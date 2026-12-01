@@ -8,6 +8,7 @@ import { JOB_PATHS, classifyEventFrame, pickAscensionRuleId, pickChapterPickCard
 import { CHAPTER_PICK_SKIP_ID } from '../src/utils/chapterPick.js';
 import { getAscensionRule, getAscensionRuleOffer } from '../src/systems/ascensionRule.js';
 import { BALANCE } from '../src/data/constants.js';
+import { getFieldMapShape } from '../src/systems/fieldNodeState.js';
 
 const SHORT = { seed: 7, maxSteps: 800 };
 
@@ -37,11 +38,11 @@ test('짧은 예산에서도 실제로 성장한다 — 막힘 감시가 비어 
     assert.ok(run.moments.every(([at], index) => at >= 0 && at <= run.hours && (index === 0 || at >= run.moments[index - 1][0])));
 });
 
-test('v3 (Wave 128) · v4 (오버월드 3단계): 받은 곁가지 이야기 임무는 그 이야기가 시작되는 지역에서 끝내고, 회차마다 이야기별 단계를 남긴다', async () => {
+test('v3 (Wave 128) · v4 (오버월드 3단계) · v5 (노드 지도 측정): 받은 곁가지 이야기 임무는 그 이야기가 시작되는 지역에서 끝내고, 회차마다 이야기별 단계를 남긴다', async () => {
     const { DRIVER_VERSION } = await import('../scripts/naturalPlay/driver.mjs');
-    assert.equal(DRIVER_VERSION, 4);
+    assert.equal(DRIVER_VERSION, 5);
     const result = await runNaturalPlay(SHORT);
-    assert.equal(result.driverVersion, 4);
+    assert.equal(result.driverVersion, 5);
     const [run] = result.runs;
     // 본편 장이 여는 이야기(사라진 마법사 · 잊혀진 사령관)와, 게시판에서 받은 곁가지 이야기 임무가 여는 이야기가 함께 열린다.
     for (const chainId of ['lost_wizard', 'forgotten_commander', 'last_hero', 'water_apostle']) {
@@ -347,4 +348,53 @@ test('자동 걷기 정책(오버월드 3단계)은 옵션이다 — 끄면 흔�
 
     await assert.rejects(() => runNaturalPlay({ ...SHORT, fieldWalkAuto: 'yes', field: 'all' }), /unknown fieldWalkAuto/);
     await assert.rejects(() => runNaturalPlay({ ...SHORT, fieldWalkAuto: 'on' }), /needs field/);
+});
+
+test('노드 지도 정책(v5, 2026-12)은 옵션이다 — 기본은 흔적이 없고, 켜면 실제 노드 걸음 · 마당 전이로 결정론적이며 끝나면 모양을 되돌린다', async () => {
+    const ALL = { seed: 1, path: 'knight', maxSteps: 1500, field: 'all', bagRoom: 'tidy' };
+    const grid = await runNaturalPlay(ALL);
+    assert.equal(grid.mapShape, undefined, '격자(기본)는 결과에 흔적이 없다 — v4 결과와 바이트 동일한 근거');
+    assert.equal(grid.runs[0].field.summits, undefined);
+    assert.deepEqual(await runNaturalPlay({ ...ALL, mapShape: 'grid' }), grid);
+
+    const NODE = { ...ALL, mapShape: 'node' };
+    const node = await runNaturalPlay(NODE);
+    assert.deepEqual(await runNaturalPlay(NODE), node);
+    assert.equal(getFieldMapShape(), 'grid', '측정이 끝나면 새 지도의 모양을 되돌린다');
+    assert.deepEqual([node.mapShape, node.nodePath, node.reclimb], ['node', 'chest', 'off']);
+    assert.equal(node.stalled, null, JSON.stringify(node.stalled));
+    const record = node.runs[0].field;
+    assert.equal(record.fallbacks, 0, JSON.stringify(record));
+    assert.ok(record.summits > 0 && record.clears > 0 && record.chests > 0 && record.encounters > 0, JSON.stringify(record));
+    assert.ok(record.exits > 0 && record.reclimbs === 0, '다시 오르기를 끄면 마당에서 출구로 나간다');
+    assert.ok(record.clears <= record.summits, '클리어는 마당에 처음 닿을 때만이다');
+
+    for (const nodePath of ['fight', 'random']) {
+        const run = await runNaturalPlay({ ...NODE, nodePath });
+        assert.deepEqual(await runNaturalPlay({ ...NODE, nodePath }), run, nodePath);
+        assert.equal(run.stalled, null, nodePath);
+        assert.equal(run.runs[0].field.fallbacks, 0, nodePath);
+        assert.notDeepEqual(run.runs[0].field, record, `${nodePath}는 다른 길을 오른다`);
+    }
+
+    const reclimb = await runNaturalPlay({ ...NODE, reclimb: 'on' });
+    assert.equal(reclimb.stalled, null);
+    assert.ok(reclimb.runs[0].field.reclimbs > 0, JSON.stringify(reclimb.runs[0].field));
+
+    const walk = await runNaturalPlay({ ...NODE, fieldWalkAuto: 'on' });
+    const walkRecord = walk.runs[0].field;
+    assert.equal(walk.stalled, null);
+    assert.equal(walkRecord.fallbacks, 0);
+    assert.ok(walkRecord.walk.steps > 0 && walkRecord.walk.steps <= walkRecord.steps, JSON.stringify(walkRecord.walk));
+    assert.ok((walkRecord.walk.stops.chest ?? 0) > 0, '자동 오르기는 상자를 고르지 않고 멈춘다(상자는 손 정책이 연다)');
+
+    // 오늘의 시련 — 마지막 지도는 마당의 문이 열려 있다. 노드 지도에서도 판이 끝난다(막힘 없음).
+    const trial = await runNaturalPlay({ seed: 1, jobPath: ['전사'], runs: 1, maxSteps: 4000, field: 'all', trialDay: '2026-12-01', mapShape: 'node' });
+    assert.ok(trial.trial.result, '시련 판이 끝난다');
+    assert.equal(getFieldMapShape(), 'grid');
+
+    await assert.rejects(() => runNaturalPlay({ ...ALL, mapShape: 'hex' }), /unknown mapShape/);
+    await assert.rejects(() => runNaturalPlay({ ...SHORT, mapShape: 'node' }), /needs field/);
+    await assert.rejects(() => runNaturalPlay({ ...ALL, nodePath: 'fight' }), /need mapShape node/);
+    await assert.rejects(() => runNaturalPlay({ ...NODE, nodePath: 'left' }), /unknown nodePath/);
 });

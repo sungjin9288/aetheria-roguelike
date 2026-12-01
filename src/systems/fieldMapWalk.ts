@@ -2,6 +2,7 @@ import { BALANCE } from '../data/constants';
 import { deriveSeed } from '../utils/seededRandom';
 import { generateFieldMap, toCoord, toIndex } from './fieldMapGen';
 import { applyFieldTraitToLayout, getActiveFieldTraitEffects, readFieldTrait } from './fieldTrait';
+import { createFieldNodeState, getFieldMapShape } from './fieldNodeState';
 import { isTrialPlayer } from '../utils/trialPlayer';
 import type { FieldDirection, FieldMapLayout, FieldMapState } from '../types/fieldMap';
 import type { GameMap } from '../types/map';
@@ -70,11 +71,15 @@ const getFieldMapSeed = (player: Pick<Player, 'stats' | 'meta'>, loc: string, se
         : deriveSeed(explores(player), loc, 'field-map', seq, 'journey', deaths, rank);
 };
 
-/** 새 지도 — 방문마다 새로 만들고(순번), 위험은 이전 지도에서 이어진다(드나들며 위험을 지우지 못한다). */
+/**
+ * 새 지도 — 방문마다 새로 만들고(순번), 위험은 이전 지도에서 이어진다(드나들며 위험을 지우지 못한다).
+ * 모양이 노드(`getFieldMapShape`, 2026-12 — 측정 · 시험만 켠다)면 같은 순번 · 씨앗의 노드 지도다(위험은 쓰지 않는다).
+ */
 export const createFieldMapState = (player: Pick<Player, 'stats' | 'meta' | 'fieldMap'>, loc: string, mapData: GameMap): FieldMapState => {
     const previous = player.fieldMap;
     const seq = toCount(previous?.seq) + 1;
     const seed = getFieldMapSeed(player, loc, seq);
+    if (getFieldMapShape() === 'node') return createFieldNodeState({ loc, seq, seed });
     const layout = generateFieldMap(loc, seed, mapData.level, mapData.exits ?? []);
     return {
         loc,

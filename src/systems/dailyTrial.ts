@@ -20,6 +20,7 @@ import { calculateFullStats } from '../utils/statsCalculator.js';
 import { getJobGearPool, getUsableGearTier } from '../utils/wanderingMerchant.js';
 import { CombatEngine } from './CombatEngine.js';
 import { generateFieldMap } from './fieldMapGen.js';
+import { createFieldNodeState, getFieldMapShape } from './fieldNodeState.js';
 
 /**
  * 2026-11 오늘의 시련 — 같은 날 누구나 같은 직업 · 레벨 · 장비 · 유물 · 지역 · 지도로 시작하는 짧은 판(명세 §3).
@@ -104,6 +105,7 @@ export const createDailyTrialField = (dayKey: string, mapNumber: number): FieldM
     const isLast = mapNumber >= BALANCE.DAILY_TRIAL_MAPS;
     const mapPlan = { exits: isLast ? [] : [DAILY_TRIAL_EXIT], level: BALANCE.DAILY_TRIAL_MAP_LEVEL };
     const seed = plan.mapSeeds[mapNumber - 1];
+    if (getFieldMapShape() === 'node') return createFieldNodeState({ loc: plan.region, seq: mapNumber, seed, plan: mapPlan });
     const layout = generateFieldMap(plan.region, seed, mapPlan.level, mapPlan.exits);
     return {
         loc: plan.region,
