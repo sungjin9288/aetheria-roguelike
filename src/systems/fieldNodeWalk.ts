@@ -4,7 +4,7 @@ import type { FieldNode, FieldNodeKind, FieldNodeLayout } from '../types/fieldNo
 /**
  * 2026-12 노드 지도 걷기(docs/design/overhaul-2026-12/NODE_MAP_RULES.md §3 · §6). 순수 함수이고 게임 난수를 쓰지 않는다 —
  * 같은 지도 · 같은 자리면 같은 걸음이다. 이동은 위로만 한 층씩(정할 사항 1 (a)), 안개는 지금 층 + 2층(정할 사항 3 (a)).
- * 자동 오르기는 상자를 고르지 않고(정할 사항 8 (a)), 하루 자동 탐험은 상자 최대 경로를 오른다(§6).
+ * 자동 오르기는 조우 최다 경로를 오르되 상자를 고르지 않고(정할 사항 8 (a), 원장 §196), 하루 자동 탐험은 상자 최대 경로를 오른다(§6).
  */
 
 export type FieldNodeStopReason = 'summit' | 'chest' | 'arrived' | 'unreachable';
@@ -61,11 +61,44 @@ export const canReachFieldNode = (layout: FieldNodeLayout, from: number, target:
 
 const byStepPreference = (a: FieldNode, b: FieldNode) => STEP_RANK[a.kind] - STEP_RANK[b.kind] || a.col - b.col;
 
-/** 자동 오르기 한 걸음 — 조우 > 오솔길 > 왼쪽 열. 상자는 고르지 않고, 앞이 상자뿐이면 멈춘다. 꼭대기 마당에서 멈춘다. */
+interface RouteScore {
+    chests: number;
+    encounters: number;
+    next: number | null;
+}
+
+/**
+ * 노드마다 꼭대기까지 가장 좋은 길의 점수와 다음 노드 — `compare`가 앞세우는 길, 같으면 왼쪽 열이다. 노드 id는 층 순서라
+ * 뒤에서부터 한 번 훑으면 된다.
+ */
+const scoreFieldNodeRoutes = (
+    layout: FieldNodeLayout, compare: (a: RouteScore, b: RouteScore) => number,
+): Map<number, RouteScore> => {
+    const best = new Map<number, RouteScore>();
+    for (let index = layout.nodes.length - 1; index >= 0; index -= 1) {
+        const node = layout.nodes[index];
+        const choice = node.next
+            .map((id) => ({ id, score: best.get(id) as RouteScore, col: layout.nodes[id].col }))
+            .sort((a, b) => compare(a.score, b.score) || a.col - b.col)[0];
+        best.set(node.id, {
+            chests: (node.kind === 'chest' ? 1 : 0) + (choice?.score.chests ?? 0),
+            encounters: (node.kind === 'encounter' ? 1 : 0) + (choice?.score.encounters ?? 0),
+            next: choice?.id ?? null,
+        });
+    }
+    return best;
+};
+
+/**
+ * 자동 오르기 한 걸음 — 지금 노드에서 꼭대기까지 조우가 가장 많은 길(같으면 왼쪽 열)의 다음 노드다. 그 노드가 상자면 밟지 않고
+ * 멈춘다(이유 '상자') — 상자는 플레이어가 고른다. 꼭대기 마당에서 멈춘다.
+ * 바로 다음 층만 보고 조우 > 오솔길을 고르던 첫 규칙은 지도당 조우가 적은 길로 빠져 상자 ÷ 조우가 격자 자동 걷기보다 +18%였다(원장 §196).
+ */
 export const planNodeAutoClimb = (layout: FieldNodeLayout, pos: number): FieldNodeStep => {
     if (layout.nodes[pos]?.kind === 'summit') return { kind: 'stop', reason: 'summit' };
-    const candidates = getNextFieldNodes(layout, pos).filter((node) => node.kind !== 'chest').sort(byStepPreference);
-    return candidates.length > 0 ? { kind: 'step', nodeId: candidates[0].id } : { kind: 'stop', reason: 'chest' };
+    const next = scoreFieldNodeRoutes(layout, (a, b) => b.encounters - a.encounters).get(pos)?.next ?? null;
+    if (next === null) return { kind: 'stop', reason: 'unreachable' };
+    return layout.nodes[next].kind === 'chest' ? { kind: 'stop', reason: 'chest' } : { kind: 'step', nodeId: next };
 };
 
 /**
@@ -82,27 +115,9 @@ export const planNodeRouteTo = (layout: FieldNodeLayout, pos: number, target: nu
     return safe.length > 0 ? { kind: 'step', nodeId: safe[0].id } : { kind: 'stop', reason: 'chest' };
 };
 
-interface RouteScore {
-    chests: number;
-    encounters: number;
-    next: number | null;
-}
-
 /** 하루 자동 탐험의 경로 — from 다음 노드부터 꼭대기까지. 상자가 가장 많은 길, 같으면 조우가 많은 길, 같으면 왼쪽이다. */
 export const planNodeChestRoute = (layout: FieldNodeLayout, from: number): number[] => {
-    const best = new Map<number, RouteScore>();
-    for (let index = layout.nodes.length - 1; index >= 0; index -= 1) {
-        const node = layout.nodes[index];
-        const own = { chests: node.kind === 'chest' ? 1 : 0, encounters: node.kind === 'encounter' ? 1 : 0 };
-        const choice = node.next
-            .map((id) => ({ id, score: best.get(id) as RouteScore, col: layout.nodes[id].col }))
-            .sort((a, b) => b.score.chests - a.score.chests || b.score.encounters - a.score.encounters || a.col - b.col)[0];
-        best.set(node.id, {
-            chests: own.chests + (choice?.score.chests ?? 0),
-            encounters: own.encounters + (choice?.score.encounters ?? 0),
-            next: choice?.id ?? null,
-        });
-    }
+    const best = scoreFieldNodeRoutes(layout, (a, b) => b.chests - a.chests || b.encounters - a.encounters);
     const route: number[] = [];
     for (let id = best.get(from)?.next ?? null; id !== null; id = best.get(id)?.next ?? null) route.push(id);
     return route;

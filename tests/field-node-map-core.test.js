@@ -180,26 +180,70 @@ test('[안개] 종류는 지금 층 + 안개 층까지 · 밟은 노드 · 입�
     }
 });
 
-test('[자동 오르기] 상자를 고르지 않고 조우 > 오솔길 > 왼쪽, 상자뿐이면 멈추고 꼭대기에서 멈춘다(§6)', () => {
-    for (const layout of sampleLayouts('plain')) {
-        const { path, stop } = walkNodeAutoClimb(layout, layout.entrance);
-        assert.ok(path.every((id) => layout.nodes[id].kind !== 'chest'), '자동 오르기는 상자를 밟지 않는다');
-        let pos = layout.entrance;
-        for (const id of path) { assert.ok(canStepToFieldNode(layout, pos, id)); pos = id; }
-        if (stop === 'summit') assert.equal(pos, layout.summit);
-        else {
-            assert.equal(stop, 'chest');
-            assert.ok(layout.nodes[pos].next.every((id) => layout.nodes[id].kind === 'chest'), '상자뿐일 때만 멈춘다');
+/** 독립 오라클 — 노드에서 꼭대기까지 모든 길을 펼쳐 조우가 가장 많은 길 중 열 순서가 사전순으로 가장 왼쪽인 길(시작 노드 제외) */
+const bestEncounterRoute = (layout, from) => {
+    const memo = new Map();
+    const walk = (id) => {
+        if (memo.has(id)) return memo.get(id);
+        const node = layout.nodes[id];
+        const own = node.kind === 'encounter' ? 1 : 0;
+        let best = { encounters: own, cols: [], ids: [] };
+        for (const nextId of node.next) {
+            const sub = walk(nextId);
+            const cand = { encounters: own + sub.encounters, cols: [layout.nodes[nextId].col, ...sub.cols], ids: [nextId, ...sub.ids] };
+            const better = best.ids.length === 0 || cand.encounters > best.encounters
+                || (cand.encounters === best.encounters && cand.cols.join(',') < best.cols.join(','));
+            if (better) best = cand;
         }
-        const step = planNodeAutoClimb(layout, layout.entrance);
-        if (step.kind === 'step') {
-            const options = layout.nodes[layout.entrance].next.map((id) => layout.nodes[id]).filter((node) => node.kind !== 'chest');
-            const rank = { encounter: 0, path: 1 };
-            const best = Math.min(...options.map((node) => rank[node.kind]));
-            assert.equal(rank[layout.nodes[step.nodeId].kind], best);
+        memo.set(id, best);
+        return best;
+    };
+    return walk(from).ids;
+};
+
+test('[자동 오르기] 조우가 가장 많은 길(같으면 왼쪽)을 오르고, 그 길의 다음 노드가 상자면 멈추며, 꼭대기에서 멈춘다(원장 §196)', () => {
+    for (const trait of ['plain', 'chest']) {
+        for (const layout of sampleLayouts(trait)) {
+            const { path, stop } = walkNodeAutoClimb(layout, layout.entrance);
+            assert.ok(path.every((id) => layout.nodes[id].kind !== 'chest'), '자동 오르기는 상자를 밟지 않는다');
+            let pos = layout.entrance;
+            for (const id of path) { assert.ok(canStepToFieldNode(layout, pos, id)); pos = id; }
+            const route = bestEncounterRoute(layout, layout.entrance);
+            assert.deepEqual(path, route.slice(0, path.length), '걸은 길은 조우 최다 · 왼쪽 길의 앞부분이다');
+            if (stop === 'summit') assert.equal(pos, layout.summit);
+            else {
+                assert.equal(stop, 'chest');
+                assert.equal(layout.nodes[route[path.length]].kind, 'chest', '그 길의 다음 노드가 상자일 때만 멈춘다');
+            }
+            assert.deepEqual(planNodeAutoClimb(layout, layout.summit), { kind: 'stop', reason: 'summit' });
         }
-        assert.deepEqual(planNodeAutoClimb(layout, layout.summit), { kind: 'stop', reason: 'summit' });
     }
+});
+
+test('[자동 오르기] 지금 층만 보는 규칙과 다르다 — 다음 층에 조우가 있어도 길 전체의 조우가 많은 쪽을 오른다', () => {
+    // 노드 id는 층 순서다. 입구(0) → 조우(1) · 오솔길(2), 1 → 오솔길(3) → 꼭대기(6), 2 → 조우(4) → 조우(5) → 꼭대기(6)
+    const node = (id, kind, row, col, next) => ({ id, kind, row, col, next });
+    const layout = {
+        entrance: 0,
+        summit: 6,
+        nodes: [
+            node(0, 'entrance', 0, 1, [1, 2]),
+            node(1, 'encounter', 1, 0, [3]),
+            node(2, 'path', 1, 2, [4]),
+            node(3, 'path', 2, 0, [6]),
+            node(4, 'encounter', 2, 2, [5]),
+            node(5, 'encounter', 3, 2, [6]),
+            node(6, 'summit', 4, 1, []),
+        ],
+    };
+    assert.deepEqual(planNodeAutoClimb(layout, 0), { kind: 'step', nodeId: 2 });
+    assert.deepEqual(walkNodeAutoClimb(layout, 0), { path: [2, 4, 5, 6], stop: 'summit' });
+    // 조우 수가 같으면 왼쪽 — 왼쪽 길 1(조우) → 3(조우) = 2, 오른쪽 길 2 → 4 → 5 = 2
+    const tied = { ...layout, nodes: layout.nodes.map((n) => (n.id === 3 ? { ...n, kind: 'encounter' } : n)) };
+    assert.deepEqual(planNodeAutoClimb(tied, 0), { kind: 'step', nodeId: 1 });
+    const chestAhead = { ...layout, nodes: layout.nodes.map((n) => (n.id === 2 ? { ...n, kind: 'chest' } : n)) };
+    // 오른쪽 길(상자 → 조우 → 조우)이 조우 2로 가장 많고 그 다음 노드가 상자다
+    assert.deepEqual(planNodeAutoClimb(chestAhead, 0), { kind: 'stop', reason: 'chest' });
 });
 
 test('[하루 자동 탐험] 상자 최대 경로는 목표 상자 수를 열고 꼭대기에 닿는다(§6)', () => {
