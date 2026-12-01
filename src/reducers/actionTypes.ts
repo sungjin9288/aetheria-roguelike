@@ -15,7 +15,7 @@ import type { buildRunSummary } from '../utils/gameUtils.js';
 import type { DeathLoreView } from '../utils/deathLore.js';
 import type { DailyTrialSave } from './dailyTrial';
 import type { GameMode } from './gameStates';
-import type { FieldDirection, FieldMapTrait, FieldPending } from '../types/fieldMap';
+import type { FieldDirection, FieldMapTrait, FieldPending, FieldSummitChoice } from '../types/fieldMap';
 
 export type UseCombatItemPayload = {
     itemId: string;
@@ -163,6 +163,8 @@ export const AT = Object.freeze({
     FIELD_AUTO_START: 'FIELD_AUTO_START',
     // 2026-11 지도 갈래 — 클리어한 지역의 새 지도 성격 고르기(`systems/fieldTrait.ts`).
     FIELD_CHOOSE_TRAIT: 'FIELD_CHOOSE_TRAIT',
+    // 2026-12 노드 지도의 꼭대기 마당 — 출구 · 보스 문 · 다시 오르기(`systems/fieldNodeState.ts`, 설정으로만 켠다).
+    FIELD_SUMMIT: 'FIELD_SUMMIT',
 
     // v4.0 — Relic / Prestige / Title / Daily
     SET_PENDING_RELICS: 'SET_PENDING_RELICS',
@@ -423,13 +425,18 @@ export interface ActionPayloadMap {
     [AT.BEGIN_AI_EVENT]: undefined;
     [AT.RESOLVE_AI_EVENT]: ResolveAiEventPayload;
     [AT.FIELD_ENTER]: undefined;
-    /** `auto`면 자동 탐험의 걸음이다(미믹이 나오지 않는다). `now`는 상자 아이템 id · 기록의 시각. */
-    [AT.FIELD_STEP]: { direction: FieldDirection; auto?: boolean; now: number };
+    /**
+     * `auto`면 자동 탐험의 걸음이다(미믹이 나오지 않는다). `now`는 상자 아이템 id · 기록의 시각.
+     * 칸 지도는 `direction`, 노드 지도(2026-12)는 `nodeId`(이어진 바로 위 층 노드) — 지도 모양과 맞지 않는 걸음은 무시한다.
+     */
+    [AT.FIELD_STEP]: ({ direction: FieldDirection; nodeId?: undefined } | { nodeId: number; direction?: undefined }) & { auto?: boolean; now: number };
     /** 화면 쪽 훅이 처리를 시작한 일 — 지금 남은 일과 종류가 같을 때만 지운다. */
     [AT.FIELD_CLEAR_PENDING]: { kind: FieldPending['kind'] };
     [AT.FIELD_AUTO_START]: { now: number };
     /** `seq`는 화면이 본 지도 순번 — 그 사이 지도가 바뀌었으면 무시한다. 닫기는 `trait: 'plain'`. */
     [AT.FIELD_CHOOSE_TRAIT]: { seq: number; trait: FieldMapTrait; now: number };
+    /** 노드 지도의 꼭대기 마당에서 고르기 — `seq`는 화면이 본 지도 순번(그 사이 지도가 바뀌었으면 무시한다). */
+    [AT.FIELD_SUMMIT]: { seq: number; choice: FieldSummitChoice; now: number };
 
     // ── v4.0 — Relic / Prestige / Title / Daily ──────────────────────────
     [AT.SET_PENDING_RELICS]: Relic[] | null;

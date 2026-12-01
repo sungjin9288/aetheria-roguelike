@@ -142,6 +142,7 @@ const TRIAL_ACTION_KIND: Record<ActionType, TrialActionKind> = {
     [AT.RESOLVE_AI_EVENT]: 'blocked',
     [AT.FIELD_AUTO_START]: 'blocked',
     [AT.FIELD_CHOOSE_TRAIT]: 'blocked',
+    [AT.FIELD_SUMMIT]: 'play',
     [AT.CLAIM_CHAPTER_PICK]: 'blocked',
     [AT.ASCEND]: 'blocked',
     [AT.DEFER_ASCENSION]: 'blocked',

@@ -11,6 +11,8 @@ const TRIAL_ACTION_ACCESS: Record<keyof GameActions, 'allow' | 'block'> = {
     fieldOpenDoor: 'allow',
     fieldEnter: 'allow',
     fieldStep: 'allow',
+    fieldStepNode: 'allow',
+    fieldSummit: 'allow',
     processFieldPending: 'allow',
     combat: 'allow',
     combatUseItem: 'allow',

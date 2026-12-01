@@ -5,6 +5,7 @@ import { MSG } from '../data/messages';
 import { GS } from '../reducers/gameStates';
 import { getFieldDoor } from '../systems/fieldDoor';
 import { getFieldMapLayout, isFieldMapRegion, planFieldAutoStep } from '../systems/fieldMapWalk';
+import { isFieldNodeState } from '../systems/fieldNodeState';
 import { canRepeatFieldStep, planFieldTapStep, type FieldTapStep } from '../systems/fieldTapWalk';
 import { isModalFocusScopeOpen } from '../platform/modalFocus';
 import { getAutoExploreStep, type AutoExploreState } from '../utils/autoExplore';
@@ -91,7 +92,9 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     const loc = player?.loc || '';
     const mapData = loc ? DB.MAPS[loc] : null;
     const inRegion = isFieldMapRegion(loc, mapData);
-    const field = inRegion && player?.fieldMap?.loc === loc ? player.fieldMap : null;
+    const regionField = inRegion && player?.fieldMap?.loc === loc ? player.fieldMap : null;
+    // 노드 지도(2026-12)는 아직 화면이 그리지 않는다 — 측정 · 시험만 켜므로 칸 지도 화면에 넘기지 않는다(처리할 일은 넘긴다).
+    const field = regionField && !isFieldNodeState(regionField) ? regionField : null;
     const layout = useMemo(
         () => (field && mapData ? getFieldMapLayout(field, mapData) : null),
         [field, mapData],
@@ -108,12 +111,13 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
 
     // (1) 지도 지역인데 지도가 없다(이전 세이브 · 새 여정의 시작 지역) — 대기 상태에서 만든다.
     useEffect(() => {
-        if (inRegion && !field && gameState === GS.IDLE) actionsRef.current.fieldEnter();
-    }, [inRegion, field, gameState]);
+        if (inRegion && !regionField && gameState === GS.IDLE) actionsRef.current.fieldEnter();
+    }, [inRegion, regionField, gameState]);
 
     // (2) 처리할 일 — 같은 일을 두 번 넘기지 않게 지도 순번 · 위치 · 종류로 표시한다(StrictMode의 두 번째 이펙트).
-    const pending = field?.pending ?? null;
-    const pendingKey = pending && field ? `${field.seq}:${field.pos}:${pending.kind}` : null;
+    // 처리할 일은 지도 모양과 상관없이 넘긴다 — 노드 지도의 조우 · 출구 · 문도 같은 액션이다.
+    const pending = regionField?.pending ?? null;
+    const pendingKey = pending && regionField ? `${regionField.seq}:${regionField.pos}:${pending.kind}` : null;
     const handledRef = useRef<string | null>(null);
     useEffect(() => {
         if (!pendingKey || blocked || paused || gameState !== GS.IDLE) return;

@@ -753,10 +753,11 @@ export const BALANCE = {
     FIELD_MAP_GEN_ATTEMPTS: 24,
     FIELD_MAP_FOG_RADIUS: 2,
     // 2026-12 노드 지도 규칙 코어(docs/design/overhaul-2026-12/NODE_MAP_RULES.md, 소유자 결정 "권고대로") — 아직 게임이 읽지 않는다.
-    //   구간(지역 레벨 ÷ 10)마다 중간 층 수 · 모든 경로의 조우 하한 E · 폭 Δ. 셋 다 시작값이고 PR 2 측정(드라이버 v5)으로 정한다.
+    //   구간(지역 레벨 ÷ 10)마다 중간 층 수 · 모든 경로의 조우 하한 E · 폭 Δ. 층 수 · 폭은 시작값이고, 조우 하한은 PR 2 측정(드라이버 v5)으로
+    //   [2,2,2,3,3,3,4,4] → [1,1,2,2,3,3,3,4]로 정했다(원장 §195.3 — 상자 최대 경로의 조우가 손 정책 표의 −4 ~ +13%).
     //   상자 상한은 지금 상자 수(`getFieldChestCountRange` + 0 ~ 1)이고, 상자 최대 경로가 그 수를 연다.
     FIELD_NODE_ROWS_BY_BAND: [6, 7, 8, 9, 10, 11, 12, 12],
-    FIELD_NODE_ENCOUNTER_MIN_BY_BAND: [2, 2, 2, 3, 3, 3, 4, 4],
+    FIELD_NODE_ENCOUNTER_MIN_BY_BAND: [1, 1, 2, 2, 3, 3, 3, 4],
     FIELD_NODE_ENCOUNTER_SPREAD_BY_BAND: [2, 2, 2, 3, 3, 3, 4, 4],
     FIELD_NODE_ROW_THREE_CHANCE: 0.4,      // 중간 층이 노드 3개일 확률(아니면 2개)
     FIELD_NODE_LINK_BOTH_CHANCE: 0.35,     // 연결을 만들 때 위 · 아래 노드를 함께 넘길 확률 — 낮을수록 갈림이 많다
@@ -765,6 +766,9 @@ export const BALANCE = {
     FIELD_NODE_KIND_ATTEMPTS: 12,          // 모양 하나에서 종류 배정을 다시 해 보는 횟수
     FIELD_NODE_REPAIR_STEPS: 400,          // 종류 배정의 국소 탐색 걸음 — 상자 경로를 고정한 뒤 나머지 노드를 한 자리씩 바꿔 경로 제약을 맞춘다
     FIELD_NODE_FOG_ROWS: 2,                // 지금 층에서 이만큼 위까지 노드 종류가 보인다(위치 · 길 · 꼭대기 마당은 늘 보인다)
+    // 사냥 지역 지도의 모양 — 'grid'(2026-11 칸 걷기) · 'node'(2026-12 노드 지도). 노드 지도는 화면 · 세이브 이전이 아직 없어
+    //   측정(드라이버 v5 `--map-shape node`) · 시험만 `setFieldMapShapeOverride`로 켠다. 기본값을 바꾸는 것은 전환 PR(설계 §11 5번)이다.
+    FIELD_MAP_SHAPE: 'grid' as 'grid' | 'node',
     FIELD_CHEST_BASE: 3,
     FIELD_CHEST_EXTRA_MAX: 1,
     FIELD_CHEST_MIN_SPACING: 4,

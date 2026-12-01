@@ -8,7 +8,7 @@ import { isFieldMapRegion } from '../../systems/fieldMapWalk';
 import { buildAreaBossChallengeCard } from '../../utils/bossChallengeCard';
 import { getEnemyThreat } from '../../utils/enemyThreat';
 import { applyBattleStartRelics } from './exploreFlow';
-import type { FieldDirection, FieldMapTrait } from '../../types/fieldMap';
+import type { FieldDirection, FieldMapTrait, FieldSummitChoice } from '../../types/fieldMap';
 import type { Player } from '../../types';
 import type { GameActionDeps } from '../actionDeps';
 
@@ -68,6 +68,16 @@ export const createFieldActions = (deps: GameActionDeps, links: FieldActionLinks
         fieldStep: (direction: FieldDirection, auto = false) => dispatch({
             type: AT.FIELD_STEP,
             payload: { direction, auto, now: Date.now() },
+        }),
+        /** 노드 지도(2026-12)의 한 걸음 — 이어진 바로 위 층 노드. 받을지는 리듀서가 정한다. */
+        fieldStepNode: (nodeId: number, auto = false) => dispatch({
+            type: AT.FIELD_STEP,
+            payload: { nodeId, auto, now: Date.now() },
+        }),
+        /** 노드 지도 꼭대기 마당의 고르기 — 출구 · 보스 문 · 다시 오르기(`seq`는 본 지도 순번). */
+        fieldSummit: (seq: number, choice: FieldSummitChoice) => dispatch({
+            type: AT.FIELD_SUMMIT,
+            payload: { seq, choice, now: Date.now() },
         }),
         /** 지도 갈래 — 이 지도의 성격을 고른다(닫기는 `plain`). 고를 수 있는지는 리듀서가 정한다. */
         fieldChooseTrait: (seq: number, trait: FieldMapTrait) => dispatch({

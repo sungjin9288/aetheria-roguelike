@@ -48,7 +48,21 @@ export type FieldPending =
  */
 export type FieldMapTrait = 'plain' | 'elite' | 'chest' | 'event' | 'quiet';
 
+/** 지도 모양 — 칸 걷기(2026-11) · 노드 지도(2026-12, `systems/fieldNodeState.ts`) */
+export type FieldMapShape = 'grid' | 'node';
+
+/** 노드 지도 꼭대기 마당의 고르기 — 출구(목적지) · 열린 보스 문 · 같은 지역의 새 지도(다시 오르기) */
+export type FieldSummitChoice =
+    | { kind: 'exit'; to: string }
+    | { kind: 'door' }
+    | { kind: 'reclimb' };
+
 export interface FieldMapState {
+    /**
+     * 노드 지도면 `'node'` — 그때 `pos` · `visited`는 노드 번호이고 `danger`는 쓰지 않는다(0). 없으면 칸 지도(이전 세이브 포함).
+     * 노드 지도는 아직 측정 · 시험만 켠다(`BALANCE.FIELD_MAP_SHAPE`).
+     */
+    shape?: 'node';
     loc: string;
     /** 이 여정에서 만든 지도 순번 — 같은 탐험 수에서 다시 들어가도 새 지도가 나오게 한다 */
     seq: number;
