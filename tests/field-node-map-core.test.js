@@ -1,0 +1,237 @@
+// 2026-12 노드 지도 규칙 코어(docs/design/overhaul-2026-12/NODE_MAP_RULES.md, 소유자 결정 "권고대로") — PR 1 계약.
+// 게임 경로는 아직 이 코드를 읽지 않는다. 생성기 · 걷기는 순수 함수이고, 이 파일은 설계 §1 · §2 · §3 · §5 · §6의 불변식을
+// 실제 지역 데이터 × 씨앗 × 성격 전수로 잡는다. 수치(층 수 · 조우 목표 · 폭)는 PR 2 측정으로 정하므로 여기서는 고정하지 않는다.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { BALANCE } from '../src/data/constants.ts';
+import { MAPS } from '../src/data/maps.ts';
+import {
+    generateFieldNodeMap,
+    getFieldNodeBandRows,
+    getFieldNodeRows,
+    getFieldNodeTargets,
+    tallyFieldNodePaths,
+} from '../src/systems/fieldNodeMapGen.ts';
+import {
+    canReachFieldNode,
+    canStepToFieldNode,
+    isFieldNodeKindVisible,
+    planNodeAutoClimb,
+    planNodeChestRoute,
+    planNodeRouteTo,
+    walkNodeAutoClimb,
+} from '../src/systems/fieldNodeWalk.ts';
+import { deriveSeed } from '../src/utils/seededRandom.ts';
+
+const TRAITS = ['plain', 'elite', 'chest', 'event', 'quiet'];
+const SEEDS = 6;
+
+const sampleLayouts = (trait) => {
+    const layouts = [];
+    for (const loc of BALANCE.FIELD_MAP_REGIONS) {
+        const map = MAPS[loc];
+        for (let index = 0; index < SEEDS; index += 1) {
+            const seed = deriveSeed(index, loc, 'node-map-contract');
+            layouts.push(generateFieldNodeMap(loc, seed, map.level, map.exits ?? [], trait));
+        }
+    }
+    return layouts;
+};
+
+const middleNodes = (layout) => layout.nodes.filter((node) => node.kind !== 'entrance' && node.kind !== 'summit');
+
+test('[생성] 같은 입력이면 같은 지도이고, 게임 난수(Math.random)를 쓰지 않는다', () => {
+    const original = Math.random;
+    Math.random = () => { throw new Error('노드 지도 생성은 Math.random을 쓰지 않는다'); };
+    try {
+        const loc = BALANCE.FIELD_MAP_REGIONS[3];
+        const map = MAPS[loc];
+        const first = generateFieldNodeMap(loc, 1234, map.level, map.exits ?? []);
+        // 캐시를 밀어내도록 다른 지도를 충분히 만든 뒤 다시 만든다
+        for (let seed = 0; seed < 12; seed += 1) generateFieldNodeMap(loc, 9000 + seed, map.level, map.exits ?? []);
+        const again = generateFieldNodeMap(loc, 1234, map.level, map.exits ?? []);
+        assert.notEqual(first, again, '캐시 밖에서 다시 만든 지도여야 한다');
+        assert.deepEqual(again, first);
+        assert.notDeepEqual(generateFieldNodeMap(loc, 1235, map.level, map.exits ?? []).nodes, first.nodes, '씨앗이 다르면 지도가 다르다');
+    } finally {
+        Math.random = original;
+    }
+});
+
+test('[모양] 입구 → 중간 층 → 꼭대기 마당, 층마다 2 ~ 3개 · 열 차이 1 이하 · 위로 1 ~ 2개 · 교차 없음 · 모두 들고 난다', () => {
+    for (const trait of TRAITS) {
+        for (const layout of sampleLayouts(trait)) {
+            const { nodes, rows } = layout;
+            assert.equal(nodes[layout.entrance].kind, 'entrance');
+            assert.equal(nodes[layout.summit].kind, 'summit');
+            assert.equal(layout.summit, nodes.length - 1);
+            assert.equal(nodes[layout.summit].row, rows + 1);
+            nodes.forEach((node, id) => assert.equal(node.id, id));
+            const incoming = new Map();
+            for (const node of nodes) for (const next of node.next) incoming.set(next, (incoming.get(next) ?? 0) + 1);
+            for (let row = 1; row <= rows; row += 1) {
+                const rowNodes = nodes.filter((node) => node.row === row);
+                assert.ok(rowNodes.length >= 2 && rowNodes.length <= 3, `${layout.loc} ${row}층 노드 수 ${rowNodes.length}`);
+                assert.deepEqual(rowNodes.map((node) => node.col), [...rowNodes.map((node) => node.col)].sort((a, b) => a - b));
+                const links = [];
+                for (const node of rowNodes) {
+                    assert.ok(incoming.get(node.id) > 0, `${layout.loc} 노드 ${node.id}에 들어오는 길이 없다`);
+                    assert.ok(node.next.length >= 1, `${layout.loc} 노드 ${node.id}에 나가는 길이 없다`);
+                    if (row === rows) { assert.deepEqual(node.next, [layout.summit]); continue; }
+                    assert.ok(node.next.length <= 2);
+                    for (const next of node.next) {
+                        assert.equal(nodes[next].row, row + 1);
+                        assert.ok(Math.abs(nodes[next].col - node.col) <= 1, `${layout.loc} 열 차이 2 연결`);
+                        links.push([node.col, nodes[next].col]);
+                    }
+                }
+                for (const [a, b] of links) for (const [c, d] of links) {
+                    assert.ok(!(a < c && b > d), `${layout.loc} ${row}층 연결선이 교차한다`);
+                }
+            }
+            assert.deepEqual(nodes[layout.entrance].next, nodes.filter((node) => node.row === 1).map((node) => node.id));
+            assert.ok(rows >= getFieldNodeBandRows(MAPS[layout.loc].level));
+        }
+    }
+});
+
+test('[경로 제약] 상자 최대 경로 = 목표 상자 수 · 모든 경로의 조우는 [E, E + Δ] · 1층 상자 없음 · 갈림이 의미 있다(§2)', () => {
+    for (const trait of TRAITS) {
+        let emergencies = 0;
+        for (const layout of sampleLayouts(trait)) {
+            const { targets } = layout;
+            const tallies = tallyFieldNodePaths(layout.nodes);
+            assert.equal(Math.max(...tallies.map((tally) => tally.chests)), targets.chests, `${trait} ${layout.loc} 상자 최대 경로`);
+            for (const tally of tallies) {
+                assert.ok(tally.encounters >= targets.encounterMin, `${trait} ${layout.loc} 조우 ${tally.encounters} < ${targets.encounterMin}`);
+                assert.ok(tally.encounters <= targets.encounterMin + targets.encounterSpread, `${trait} ${layout.loc} 조우 상한 초과`);
+            }
+            assert.ok(tallies.length >= 2, `${trait} ${layout.loc} 모든 경로가 같은 묶음`);
+            assert.ok(layout.nodes.filter((node) => node.row === 1).every((node) => node.kind !== 'chest'), '1층에는 상자가 없다');
+            if (layout.emergency) { emergencies += 1; continue; }
+            for (let row = 1; row <= layout.rows; row += 1) {
+                const kinds = new Set(layout.nodes.filter((node) => node.row === row).map((node) => node.kind));
+                assert.ok(kinds.size >= 2, `${trait} ${layout.loc} ${row}층 종류가 한 가지`);
+            }
+            const chests = layout.nodes.filter((node) => node.kind === 'chest');
+            assert.deepEqual(chests.map((node) => node.chestId), chests.map((_, index) => index), '상자 번호는 0부터 차례다');
+        }
+        // 비상 지도는 시도가 모두 실패할 때뿐이다 — 표본의 2% 미만(측정: 2,160장 × 성격 넷에서 0 ~ 1%)
+        assert.ok(emergencies < BALANCE.FIELD_MAP_REGIONS.length * SEEDS * 0.02, `${trait} 비상 지도 ${emergencies}장`);
+    }
+});
+
+test('[성격] plain은 성격 없는 지도와 같고, 성격은 목표만 바꾼다 — 상자 성격은 상자 +2, 층이 모자라면 층을 늘린다(§5)', () => {
+    for (const loc of BALANCE.FIELD_MAP_REGIONS.slice(0, 12)) {
+        const map = MAPS[loc];
+        const seed = deriveSeed(7, loc, 'node-map-trait');
+        assert.deepEqual(generateFieldNodeMap(loc, seed, map.level, map.exits ?? []), generateFieldNodeMap(loc, seed, map.level, map.exits ?? [], 'plain'));
+        const plain = getFieldNodeTargets(loc, seed, map.level, 'plain');
+        const chest = getFieldNodeTargets(loc, seed, map.level, 'chest');
+        assert.equal(chest.chests, plain.chests + 2);
+        assert.ok(chest.encounterMin >= plain.encounterMin, '상자 성격은 조우 문턱이 낮아 조우가 줄지 않는다');
+        assert.ok(getFieldNodeTargets(loc, seed, map.level, 'quiet').encounterMin <= plain.encounterMin);
+        assert.equal(getFieldNodeRows(map.level, plain), getFieldNodeBandRows(map.level), '보통 지도는 구간 층 수 그대로다');
+        const chestLayout = generateFieldNodeMap(loc, seed, map.level, map.exits ?? [], 'chest');
+        assert.equal(chestLayout.rows, getFieldNodeRows(map.level, chest));
+        assert.ok(chestLayout.rows >= chest.chests + chest.encounterMin);
+        assert.deepEqual(generateFieldNodeMap(loc, seed, map.level, map.exits ?? [], 'elite').nodes,
+            generateFieldNodeMap(loc, seed, map.level, map.exits ?? [], 'plain').nodes, '정예 성격은 배분을 바꾸지 않는다');
+    }
+});
+
+test('[성격] 층 수가 같은 성격끼리는 모양(열 · 연결)이 같고 종류만 다르다', () => {
+    let compared = 0;
+    for (const loc of BALANCE.FIELD_MAP_REGIONS) {
+        const map = MAPS[loc];
+        const seed = deriveSeed(3, loc, 'node-map-shape');
+        const plain = generateFieldNodeMap(loc, seed, map.level, map.exits ?? [], 'plain');
+        const quiet = generateFieldNodeMap(loc, seed, map.level, map.exits ?? [], 'quiet');
+        if (plain.emergency || quiet.emergency || plain.rows !== quiet.rows) continue;
+        const shapeOf = (layout) => layout.nodes.map(({ row, col, next }) => ({ row, col, next }));
+        // 기본 모양에서 배정이 모두 실패하면 다음 모양 후보로 넘어가므로 드물게 다를 수 있다
+        if (JSON.stringify(shapeOf(plain)) === JSON.stringify(shapeOf(quiet))) compared += 1;
+    }
+    assert.ok(compared >= BALANCE.FIELD_MAP_REGIONS.length * 0.9, `같은 모양 ${compared}/${BALANCE.FIELD_MAP_REGIONS.length}`);
+});
+
+test('[걷기] 다음 층의 이어진 노드만 밟는다 · 되돌아가기 · 층 건너뛰기 없음(§3)', () => {
+    const [layout] = sampleLayouts('plain');
+    const first = layout.nodes[layout.entrance].next[0];
+    assert.equal(canStepToFieldNode(layout, layout.entrance, first), true);
+    assert.equal(canStepToFieldNode(layout, first, layout.entrance), false, '되돌아가지 않는다');
+    const twoUp = layout.nodes[layout.nodes[first].next[0]].next[0];
+    assert.equal(canStepToFieldNode(layout, layout.entrance, twoUp), false, '층을 건너뛰지 않는다');
+    assert.equal(canStepToFieldNode(layout, layout.entrance, layout.nodes.length + 5), false);
+    assert.equal(canReachFieldNode(layout, layout.entrance, layout.summit), true);
+    assert.equal(canReachFieldNode(layout, layout.summit, layout.entrance), false);
+});
+
+test('[안개] 종류는 지금 층 + 안개 층까지 · 밟은 노드 · 입구 · 꼭대기 마당만 보인다', () => {
+    const [layout] = sampleLayouts('plain');
+    const far = middleNodes(layout).find((node) => node.row > BALANCE.FIELD_NODE_FOG_ROWS);
+    assert.ok(far, '안개 밖 노드가 있는 지도');
+    assert.equal(isFieldNodeKindVisible(layout, layout.entrance, far.id), false);
+    assert.equal(isFieldNodeKindVisible(layout, layout.entrance, far.id, [far.id]), true, '밟은 노드는 보인다');
+    assert.equal(isFieldNodeKindVisible(layout, layout.entrance, layout.summit), true);
+    for (const node of middleNodes(layout).filter((item) => item.row <= BALANCE.FIELD_NODE_FOG_ROWS)) {
+        assert.equal(isFieldNodeKindVisible(layout, layout.entrance, node.id), true);
+    }
+});
+
+test('[자동 오르기] 상자를 고르지 않고 조우 > 오솔길 > 왼쪽, 상자뿐이면 멈추고 꼭대기에서 멈춘다(§6)', () => {
+    for (const layout of sampleLayouts('plain')) {
+        const { path, stop } = walkNodeAutoClimb(layout, layout.entrance);
+        assert.ok(path.every((id) => layout.nodes[id].kind !== 'chest'), '자동 오르기는 상자를 밟지 않는다');
+        let pos = layout.entrance;
+        for (const id of path) { assert.ok(canStepToFieldNode(layout, pos, id)); pos = id; }
+        if (stop === 'summit') assert.equal(pos, layout.summit);
+        else {
+            assert.equal(stop, 'chest');
+            assert.ok(layout.nodes[pos].next.every((id) => layout.nodes[id].kind === 'chest'), '상자뿐일 때만 멈춘다');
+        }
+        const step = planNodeAutoClimb(layout, layout.entrance);
+        if (step.kind === 'step') {
+            const options = layout.nodes[layout.entrance].next.map((id) => layout.nodes[id]).filter((node) => node.kind !== 'chest');
+            const rank = { encounter: 0, path: 1 };
+            const best = Math.min(...options.map((node) => rank[node.kind]));
+            assert.equal(rank[layout.nodes[step.nodeId].kind], best);
+        }
+        assert.deepEqual(planNodeAutoClimb(layout, layout.summit), { kind: 'stop', reason: 'summit' });
+    }
+});
+
+test('[하루 자동 탐험] 상자 최대 경로는 목표 상자 수를 열고 꼭대기에 닿는다(§6)', () => {
+    for (const trait of TRAITS) {
+        for (const layout of sampleLayouts(trait)) {
+            const route = planNodeChestRoute(layout, layout.entrance);
+            assert.equal(route.at(-1), layout.summit);
+            let pos = layout.entrance;
+            for (const id of route) { assert.ok(canStepToFieldNode(layout, pos, id)); pos = id; }
+            assert.equal(route.filter((id) => layout.nodes[id].kind === 'chest').length, layout.targets.chests);
+        }
+    }
+});
+
+test('[눌러 걷기] 목표 노드까지 오르고, 목표가 아닌 상자는 밟지 않는다 · 닿을 수 없으면 멈춘다', () => {
+    for (const layout of sampleLayouts('chest').slice(0, 40)) {
+        for (const target of middleNodes(layout).filter((node) => node.row >= 3).map((node) => node.id)) {
+            let pos = layout.entrance;
+            const walked = [];
+            for (let guard = 0; guard < layout.nodes.length; guard += 1) {
+                const step = planNodeRouteTo(layout, pos, target);
+                if (step.kind === 'stop') { assert.notEqual(step.reason, 'unreachable'); break; }
+                assert.ok(canStepToFieldNode(layout, pos, step.nodeId));
+                walked.push(step.nodeId);
+                pos = step.nodeId;
+            }
+            assert.ok(walked.slice(0, -1).every((id) => layout.nodes[id].kind !== 'chest'), '가는 길의 상자는 밟지 않는다');
+            if (pos !== target) assert.equal(planNodeRouteTo(layout, pos, target).reason, 'chest');
+        }
+        const lastRow = middleNodes(layout).filter((node) => node.row === layout.rows);
+        const higher = lastRow.at(-1);
+        const deadEnd = planNodeRouteTo(layout, higher.id, layout.nodes[layout.entrance].next[0]);
+        assert.deepEqual(deadEnd, { kind: 'stop', reason: 'unreachable' }, '아래로는 닿을 수 없다');
+    }
+});
