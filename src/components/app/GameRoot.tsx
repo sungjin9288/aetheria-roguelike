@@ -370,6 +370,8 @@ const GameRoot = ({
         actions: {
             fieldEnter: engine.actions.fieldEnter,
             fieldStep: engine.actions.fieldStep,
+            fieldStepNode: engine.actions.fieldStepNode,
+            fieldSummit: engine.actions.fieldSummit,
             fieldStartAuto: engine.actions.fieldStartAuto,
             processFieldPending: engine.actions.processFieldPending,
             combat: engine.actions.combat,

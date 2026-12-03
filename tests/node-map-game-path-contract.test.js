@@ -1,7 +1,7 @@
 // 2026-12 노드 지도 게임 경로(docs/design/overhaul-2026-12/NODE_MAP_RULES.md §3 · §4 · §6 · §7) — PR 2 계약.
 // 노드 지도는 설정(`BALANCE.FIELD_MAP_SHAPE`, 기본 'grid')으로만 켜고, 측정(드라이버 v5 `--map-shape node`) · 이 시험이
 // `setFieldMapShapeOverride`로 켠다. 이 파일은 켰을 때 실제 리듀서 · 액션 팩토리 경로가 설계대로 도는지와, 기본값에서는
-// 칸 지도가 그대로인지를 잡는다. 화면(노드 지도 뷰)과 세이브 이전은 다음 PR이다.
+// 칸 지도가 그대로인지를 잡는다. 화면은 node-map-view-contract(작업 단위 4)가, 세이브 이전은 전환 PR(작업 단위 5)이 잡는다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

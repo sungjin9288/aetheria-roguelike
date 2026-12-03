@@ -1,0 +1,158 @@
+import { DB } from '../data/db';
+import { MSG } from '../data/messages';
+import { isFieldDoorOpen } from '../systems/fieldDoor';
+import { isAtFieldNodeSummit } from '../systems/fieldNodeState';
+import { canReachFieldNode, isFieldNodeKindVisible } from '../systems/fieldNodeWalk';
+import { getAreaBossName, getBossGaugeValue, isAreaBossChallengeable } from './bossGauge';
+import { getVisibleLocationName } from './challengeRules';
+import { getMapAccess } from './mapAccess';
+import { isTrialPlayer } from './trialPlayer';
+import type { FieldMapState } from '../types/fieldMap';
+import type { FieldNodeColumn, FieldNodeKind, FieldNodeLayout } from '../types/fieldNodeMap';
+import type { Player } from '../types/player';
+
+/**
+ * 2026-12 노드 지도 화면의 뷰모델(docs/design/overhaul-2026-12/NODE_MAP_RULES.md §2 · §3 · §4 · §7, 작업 단위 4). 표시만 한다 —
+ * 걸음 · 마당의 고르기 판정은 리듀서(`FIELD_STEP` · `FIELD_SUMMIT`)가 소유하고, 여기서는 같은 판정 함수를 읽어 무엇을 그리고
+ * 무엇을 누를 수 있는지만 정한다. 안개(정할 사항 3 (a)): 위치 · 길은 늘 보이고 종류는 지금 층 + 안개 층 수 · 밟은 노드만 보인다.
+ */
+
+/** 보이는 종류 — 안개 속이면 `fog`(종류를 새지 않는다) */
+export type FieldNodeVisibleKind = FieldNodeKind | 'fog';
+
+/** current = 지금 자리 · visited = 지나온 곳 · next = 바로 갈 수 있음 · ahead = 위로 닿을 수 있음 · closed = 닿을 수 없음 */
+export type FieldNodeViewState = 'current' | 'visited' | 'next' | 'ahead' | 'closed';
+
+export interface FieldNodeViewNode {
+    id: number;
+    row: number;
+    col: FieldNodeColumn;
+    kind: FieldNodeVisibleKind;
+    state: FieldNodeViewState;
+    /** 누르면 그 노드까지 걷는다(바로 위 층이면 한 걸음, 멀면 한 걸음씩) */
+    tappable: boolean;
+    label: string;
+}
+
+export interface FieldNodeViewEdge {
+    from: number;
+    to: number;
+    /** 지나온 길 — 두 끝을 모두 밟았다 */
+    walked: boolean;
+}
+
+export interface FieldSummitExitView {
+    to: string;
+    name: string;
+    /** 들어갈 수 없는 이유 — 들어갈 수 있으면 null */
+    blockedText: string | null;
+}
+
+export type FieldSummitDoorView =
+    | { state: 'open'; bossName: string }
+    | { state: 'closed'; bossName: string; gaugePct: number }
+    | { state: 'none' };
+
+export interface FieldSummitView {
+    /** 꼭대기에 서 있고 처리할 일이 없다 — 고르기 카드를 그린다 */
+    open: boolean;
+    door: FieldSummitDoorView;
+    exits: FieldSummitExitView[];
+    /** 같은 지역의 새 지도 — 오늘의 시련에는 없다 */
+    reclimb: boolean;
+}
+
+export interface FieldNodeViewModel {
+    rows: number;
+    nodes: FieldNodeViewNode[];
+    edges: FieldNodeViewEdge[];
+    chestsOpened: number;
+    chestsMax: number;
+    summit: FieldSummitView;
+}
+
+const getNodeKindName = (kind: FieldNodeVisibleKind): string => MSG.FIELD_NODE_KIND_NAME[kind];
+
+const getNodeLabel = (row: number, kind: FieldNodeVisibleKind, state: FieldNodeViewState, isEdgeRow: boolean): string => {
+    const name = getNodeKindName(kind);
+    const place = isEdgeRow ? name : MSG.FIELD_NODE_ROW_LABEL(row, name);
+    return MSG.FIELD_NODE_ARIA(place, MSG.FIELD_NODE_STATE_LABEL[state]);
+};
+
+const getNodeState = (layout: FieldNodeLayout, field: FieldMapState, id: number): FieldNodeViewState => {
+    if (id === field.pos) return 'current';
+    if (field.visited.includes(id)) return 'visited';
+    if (layout.nodes[field.pos]?.next.includes(id)) return 'next';
+    return canReachFieldNode(layout, field.pos, id) ? 'ahead' : 'closed';
+};
+
+const getExitBlockedText = (
+    player: Player, loc: string, to: string, seasonActive: boolean,
+): string | null => {
+    if (isTrialPlayer(player)) return null;
+    const access = getMapAccess(DB.MAPS, loc, to, player.level || 1, seasonActive);
+    if (!access.reason) return null;
+    if (access.reason === 'level') return MSG.MOVE_LEVEL_REQUIRED(access.requiredLevel);
+    return access.reason === 'season' ? MSG.MOVE_SEASON_ONLY : MSG.MOVE_NO_EXIT;
+};
+
+const getSummitDoor = (player: Player, loc: string): FieldSummitDoorView => {
+    const mapData = DB.MAPS[loc];
+    const bossName = getAreaBossName(mapData);
+    if (!bossName) return { state: 'none' };
+    if (isFieldDoorOpen(player, loc, mapData)) return { state: 'open', bossName };
+    // 닫힌 문(정할 사항 7 (a)) — 게이지는 원정 HUD 칩에 이미 보이므로 새 정보를 드러내지 않는다. 시련은 마지막 지도에서만 문이 열린다.
+    if (isTrialPlayer(player) || !isAreaBossChallengeable(mapData, player)) return { state: 'none' };
+    return { state: 'closed', bossName, gaugePct: Math.round(getBossGaugeValue(player, loc) * 100) };
+};
+
+/**
+ * 노드 지도 화면에 그릴 것. `canWalk`가 거짓(처리할 일 · 자동 진행 · 덮개 화면)이면 어떤 노드도 누를 수 없고,
+ * 마당의 고르기도 처리할 일이 없을 때만 열린다.
+ */
+export const getFieldNodeViewModel = (
+    player: Player,
+    field: FieldMapState,
+    layout: FieldNodeLayout,
+    options: { canWalk: boolean; seasonActive: boolean },
+): FieldNodeViewModel => {
+    const nodes = layout.nodes.map((node) => {
+        const state = getNodeState(layout, field, node.id);
+        const kind: FieldNodeVisibleKind = isFieldNodeKindVisible(layout, field.pos, node.id, field.visited) ? node.kind : 'fog';
+        const isEdgeRow = node.kind === 'entrance' || node.kind === 'summit';
+        return {
+            id: node.id,
+            row: node.row,
+            col: node.col,
+            kind,
+            state,
+            tappable: options.canWalk && (state === 'next' || state === 'ahead'),
+            label: getNodeLabel(node.row, kind, state, isEdgeRow),
+        };
+    });
+    const visited = new Set(field.visited);
+    const edges = layout.nodes.flatMap((node) => node.next.map((to) => ({
+        from: node.id,
+        to,
+        walked: visited.has(node.id) && visited.has(to),
+    })));
+    const atSummit = isAtFieldNodeSummit(field, layout);
+    const trial = isTrialPlayer(player);
+    return {
+        rows: layout.rows,
+        nodes,
+        edges,
+        chestsOpened: field.openedChests.length,
+        chestsMax: layout.targets.chests,
+        summit: {
+            open: atSummit && !field.pending,
+            door: getSummitDoor(player, field.loc),
+            exits: layout.exits.map((to) => ({
+                to,
+                name: trial ? MSG.FIELD_SUMMIT_TRIAL_NEXT : getVisibleLocationName(player, to) ?? to,
+                blockedText: getExitBlockedText(player, field.loc, to, options.seasonActive),
+            })),
+            reclimb: !trial,
+        },
+    };
+};
