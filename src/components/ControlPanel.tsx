@@ -398,7 +398,8 @@ const ControlPanel = ({
           scoutAvailability={scoutAvailability}
           onScout={actions?.scout ? () => actions.scout?.() : undefined}
           recommendedKey={recommendedButton}
-          fieldPad={walkingField ? (
+          walking={Boolean(walkingField)}
+          fieldPad={walkingField?.field ? (
             <FieldPad
               canWalk={walkingField.canWalk}
               onWalk={walkingField.walk}

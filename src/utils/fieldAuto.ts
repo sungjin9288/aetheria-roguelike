@@ -4,7 +4,10 @@ import { MSG } from '../data/messages';
 import { planFieldAutoWalk, type FieldAutoWalkPlan, type FieldAutoWalkStopReason } from '../systems/fieldAutoWalk';
 import { getFieldDoor } from '../systems/fieldDoor';
 import { areAllFieldChestsOpened } from '../systems/fieldMapWalk';
+import { isFieldNodeAutoResumable } from '../systems/fieldNodeState';
+import type { FieldNodeStopReason } from '../systems/fieldNodeWalk';
 import type { FieldMapLayout, FieldMapState } from '../types/fieldMap';
+import type { FieldNodeLayout } from '../types/fieldNodeMap';
 import type { Player } from '../types/player';
 import { getAutoExploreHpStopRatio, isAutoExploreUnlocked, type AutoExploreStopReason } from './autoExplore';
 import { getMapAccess } from './mapAccess';
@@ -67,15 +70,18 @@ export const getFieldAutoRunsUsed = (player: Pick<Player, 'stats'>, now: number)
  * 끝은 자동 경로(`planFieldAutoStep`)와 같다: 상자를 다 열고 입구에 돌아왔을 때다. 상자만 보던 동안
  * 입구로 돌아가는 길에 멈춘 탐험을 다시 켜면 새 지도를 만들고 횟수를 하나 더 썼다(설계 §7 위반).
  */
-export const isFieldAutoResumable = (field: FieldMapState | null | undefined, layout: FieldMapLayout | null): boolean => (
-    Boolean(field?.autoRun && layout && !(areAllFieldChestsOpened(field, layout) && field.pos === layout.entrance))
-);
+export const isFieldAutoResumable = (field: FieldMapState | null | undefined, layout: FieldMapLayout | FieldNodeLayout | null): boolean => {
+    if (!field?.autoRun || !layout) return false;
+    // 노드 지도(2026-12)의 끝은 꼭대기 마당 도착이다(설계 NODE_MAP_RULES §6).
+    if ('nodes' in layout) return isFieldNodeAutoResumable(field, layout);
+    return !(areAllFieldChestsOpened(field, layout) && field.pos === layout.entrance);
+};
 
 export const getFieldAutoAvailability = (
     player: Pick<Player, 'stats' | 'fieldClearedRegions' | 'level' | 'gold' | 'premiumCurrency'>,
     loc: string,
     field: FieldMapState | null | undefined,
-    layout: FieldMapLayout | null,
+    layout: FieldMapLayout | FieldNodeLayout | null,
     now: number,
 ): FieldAutoAvailability => {
     const total = BALANCE.FIELD_AUTO_RUNS_PER_DAY;
@@ -148,13 +154,21 @@ export const planPlayerFieldAutoWalk = (
 };
 
 /** 자동 걷기가 멈춘 이유 한 줄 — 행동을 권하지 않는다(Wave 88). 조우 판정의 이유는 자동 탐험과 같은 낱말을 쓴다. */
+/**
+ * 노드 지도 자동 오르기(`planNodeAutoClimb`)가 멈춘 이유를 자동 걷기의 낱말로 — 꼭대기는 '꼭대기', 상자는 '상자',
+ * 닿을 곳이 없으면 '더 걸을 곳이 없음'이다(설계 NODE_MAP_RULES §6).
+ */
+export const getFieldNodeWalkStopReason = (reason: FieldNodeStopReason): FieldAutoWalkStopReason | 'summit' => (
+    reason === 'summit' ? 'summit' : reason === 'chest' ? 'chest' : 'stuck'
+);
+
 export const getFieldWalkStopText = (
-    reason: FieldAutoWalkStopReason | AutoExploreStopReason | 'manual' | 'hidden',
+    reason: FieldAutoWalkStopReason | 'summit' | AutoExploreStopReason | 'manual' | 'hidden',
     player: Parameters<typeof getAutoExploreHpStopRatio>[0],
 ): string => {
     if (reason === 'manual') return MSG.FIELD_WALK_STOPPED_MANUAL;
     if (reason === 'hp_low') return MSG.FIELD_WALK_STOPPED(MSG.FIELD_AUTO_STOP_HP_LOW(Math.round(getAutoExploreHpStopRatio(player) * 100)));
-    if (reason === 'chest' || reason === 'door' || reason === 'exit' || reason === 'stuck') {
+    if (reason === 'chest' || reason === 'door' || reason === 'exit' || reason === 'stuck' || reason === 'summit') {
         return MSG.FIELD_WALK_STOPPED(MSG.FIELD_WALK_STOP_REASON[reason]);
     }
     return MSG.FIELD_WALK_STOPPED(MSG.FIELD_AUTO_STOP_REASON[reason]);

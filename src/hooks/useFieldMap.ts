@@ -5,15 +5,18 @@ import { MSG } from '../data/messages';
 import { GS } from '../reducers/gameStates';
 import { getFieldDoor } from '../systems/fieldDoor';
 import { getFieldMapLayout, isFieldMapRegion, planFieldAutoStep } from '../systems/fieldMapWalk';
-import { isFieldNodeState } from '../systems/fieldNodeState';
+import { getFieldNodeLayout, isFieldNodeState, planFieldNodeAutoRunStep } from '../systems/fieldNodeState';
+import { planNodeAutoClimb, planNodeRouteTo } from '../systems/fieldNodeWalk';
 import { canRepeatFieldStep, planFieldTapStep, type FieldTapStep } from '../systems/fieldTapWalk';
 import { isModalFocusScopeOpen } from '../platform/modalFocus';
 import { getAutoExploreStep, type AutoExploreState } from '../utils/autoExplore';
 import {
-    getFieldAutoAvailability, getFieldAutoStopText, getFieldWalkStopText, isFieldAutoWalkUnlocked, planPlayerFieldAutoWalk,
-    type FieldAutoAvailability,
+    getFieldAutoAvailability, getFieldAutoStopText, getFieldNodeWalkStopReason, getFieldWalkStopText, isFieldAutoWalkUnlocked,
+    planPlayerFieldAutoWalk, type FieldAutoAvailability,
 } from '../utils/fieldAuto';
-import type { FieldDirection, FieldMapLayout, FieldMapState } from '../types/fieldMap';
+import type { FieldDirection, FieldMapLayout, FieldMapState, FieldSummitChoice } from '../types/fieldMap';
+import type { FieldNodeLayout } from '../types/fieldNodeMap';
+import type { GameMap } from '../types/map';
 import type { AddLog } from './actionDeps';
 
 /**
@@ -29,6 +32,10 @@ type AutoMode = 'run' | 'walk';
 export interface FieldMapActions {
     fieldEnter: () => unknown;
     fieldStep: (direction: FieldDirection, auto?: boolean) => unknown;
+    /** 노드 지도(2026-12)의 한 걸음 — 이어진 바로 위 층 노드 */
+    fieldStepNode: (nodeId: number, auto?: boolean) => unknown;
+    /** 노드 지도 꼭대기 마당의 고르기 — `seq`는 화면이 본 지도 순번 */
+    fieldSummit: (seq: number, choice: FieldSummitChoice) => unknown;
     fieldStartAuto: () => unknown;
     processFieldPending: () => unknown;
     combat: (kind: string) => unknown;
@@ -48,11 +55,28 @@ export interface UseFieldMapInput {
     seasonActive: boolean;
 }
 
+/** 노드 지도(2026-12, 설계 NODE_MAP_RULES 작업 단위 4)의 화면 조작 — 노드를 눌러 오르고, 꼭대기에서 갈 곳을 고른다 */
+export interface FieldNodeControl {
+    field: FieldMapState;
+    layout: FieldNodeLayout;
+    /** 노드를 눌렀다 — 바로 위 층이면 한 걸음, 멀면 그곳까지 한 걸음씩 오른다. 지금 자리면 목표를 지운다. */
+    walkTo: (nodeId: number) => void;
+    /** 지금 오르는 목표 노드 — 없으면 null */
+    target: number | null;
+    /** 꼭대기 마당의 고르기 — 출구 · 열린 보스 문 · 다시 오르기(받을지는 리듀서가 정한다) */
+    chooseSummit: (choice: FieldSummitChoice) => void;
+    /** 시즌 이벤트 중인가 — 마당의 출구 잠금 문구가 리듀서의 출구 판정과 같아야 한다 */
+    seasonActive: boolean;
+}
+
 export interface FieldMapControl {
-    /** 지금 지역이 지도 지역이고 그 지도가 있다 */
+    /** 지금 지역이 지도 지역이고 그 지도가 있다(칸 지도든 노드 지도든) */
     active: boolean;
+    /** 칸 지도의 상태 · 모양 — 노드 지도면 null이고 `node`가 채워진다 */
     field: FieldMapState | null;
     layout: FieldMapLayout | null;
+    /** 노드 지도면 그 조작 — 칸 지도면 null */
+    node: FieldNodeControl | null;
     /** 지금 손으로 걸을 수 있다(대기 상태 · 처리할 일 없음 · 자동 탐험 꺼짐) */
     canWalk: boolean;
     walk: (direction: FieldDirection) => void;
@@ -80,6 +104,10 @@ const isTypingTarget = (target: EventTarget | null): boolean => {
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 };
 
+const getAnyFieldLayout = (field: FieldMapState, mapData: GameMap): FieldMapLayout | FieldNodeLayout => (
+    isFieldNodeState(field) ? getFieldNodeLayout(field, mapData) : getFieldMapLayout(field, mapData)
+);
+
 const KEY_DIRECTIONS: Record<string, FieldDirection> = {
     ArrowUp: 'up',
     ArrowDown: 'down',
@@ -93,12 +121,18 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     const mapData = loc ? DB.MAPS[loc] : null;
     const inRegion = isFieldMapRegion(loc, mapData);
     const regionField = inRegion && player?.fieldMap?.loc === loc ? player.fieldMap : null;
-    // 노드 지도(2026-12)는 아직 화면이 그리지 않는다 — 측정 · 시험만 켜므로 칸 지도 화면에 넘기지 않는다(처리할 일은 넘긴다).
+    // 칸 지도와 노드 지도(2026-12)는 같은 `fieldMap`이고 `shape`가 가른다 — 칸 지도 화면에는 칸 지도만, 노드 지도 화면에는 노드 지도만 넘긴다.
     const field = regionField && !isFieldNodeState(regionField) ? regionField : null;
+    const nodeField = regionField && isFieldNodeState(regionField) ? regionField : null;
     const layout = useMemo(
         () => (field && mapData ? getFieldMapLayout(field, mapData) : null),
         [field, mapData],
     );
+    const nodeLayout = useMemo(
+        () => (nodeField && mapData ? getFieldNodeLayout(nodeField, mapData) : null),
+        [nodeField, mapData],
+    );
+    const anyLayout = layout ?? nodeLayout;
 
     const stateRef = useRef(state);
     const actionsRef = useRef(actions);
@@ -133,8 +167,8 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     // 함께일 때만, 자동 걷기는 켠 지도(순번)에서만 켜져 있다.
     const [mode, setMode] = useState<AutoMode | null>(null);
     const [walkSeq, setWalkSeq] = useState<number | null>(null);
-    const running = mode === 'run' && inRegion && Boolean(field?.autoRun);
-    const walking = mode === 'walk' && inRegion && Boolean(field) && field?.seq === walkSeq;
+    const running = mode === 'run' && inRegion && Boolean(regionField?.autoRun);
+    const walking = mode === 'walk' && inRegion && Boolean(regionField) && regionField?.seq === walkSeq;
     const looping = running || walking;
     // 자동 걷기가 한 번 멈춘 상자 — 다시 켜면 그 상자 옆에서는 멈추지 않는다(지도 순번마다 새로 시작).
     const acknowledgedRef = useRef<{ seq: number; chests: number[] }>({ seq: -1, chests: [] });
@@ -182,6 +216,26 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
                             return;
                         }
                         if (current.pending) return; // 처리할 일 이펙트가 넘긴다
+                        if (isFieldNodeState(current)) {
+                            // 노드 지도: 자동 걷기는 자동 오르기(조우 최다 길, 상자 앞 · 꼭대기에서 멈춤), 자동 탐험은 상자 최대 경로(설계 §6).
+                            const nodeMap = getFieldNodeLayout(current, currentMap);
+                            if (walkMode) {
+                                const climb = planNodeAutoClimb(nodeMap, current.pos);
+                                if (climb.kind === 'stop') {
+                                    halt(getFieldWalkStopText(getFieldNodeWalkStopReason(climb.reason), latest.player));
+                                    return;
+                                }
+                                actionsRef.current.fieldStepNode(climb.nodeId, false);
+                                return;
+                            }
+                            const nodeId = planFieldNodeAutoRunStep(current, nodeMap);
+                            if (nodeId === null) {
+                                halt(MSG.FIELD_AUTO_DONE_NODE);
+                                return;
+                            }
+                            actionsRef.current.fieldStepNode(nodeId, true);
+                            return;
+                        }
                         const currentLayout = getFieldMapLayout(current, currentMap);
                         if (walkMode) {
                             if (acknowledgedRef.current.seq !== current.seq) acknowledgedRef.current = { seq: current.seq, chests: [] };
@@ -229,7 +283,7 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
 
     const idle = gameState === GS.IDLE && !postCombatResult && !pendingRelics && !currentEvent;
     const door = getFieldDoor(player, loc, mapData, layout);
-    const canWalk = Boolean(field && layout && idle && !pending && !looping && !blocked);
+    const canWalk = Boolean(regionField && anyLayout && idle && !pending && !looping && !blocked);
     const walk = useCallback((direction: FieldDirection) => {
         actionsRef.current.fieldStep(direction, false);
     }, []);
@@ -237,7 +291,7 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         const latestPlayer = stateRef.current.player;
         const current = latestPlayer?.fieldMap;
         const currentMap = latestPlayer?.loc ? DB.MAPS[latestPlayer.loc] : null;
-        if (!current || !currentMap || current.loc !== latestPlayer?.loc) return false;
+        if (!current || !currentMap || current.loc !== latestPlayer?.loc || isFieldNodeState(current)) return false;
         return canRepeatFieldStep(current, getFieldMapLayout(current, currentMap), direction);
     }, []);
 
@@ -275,9 +329,42 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         return () => window.clearTimeout(timer);
     }, [walkStep, walkCleared, canWalk, walk, timeScale, walkFrom]);
 
+    // 노드 지도(2026-12): 노드를 누르면 그곳까지 오른다 — 한 걸음은 손 걸음과 같은 `fieldStepNode(…, false)`(판정은 리듀서)이고,
+    //   다음 노드는 `planNodeRouteTo`다(가는 길의 상자는 밟지 않고 목표인 상자만 연다). 멈춤 규칙은 칸 눌러 걷기와 같다 —
+    //   도착 · 길 없음 · 조우 · 자동 진행 · 대기 상태가 아님이면 목표를 지우고, 대화상자가 열리면 그 뒤에서 걷지 않는다.
+    const [nodeTarget, setNodeTarget] = useState<number | null>(null);
+    const nodeWalkTo = useCallback((nodeId: number) => {
+        const current = stateRef.current.player?.fieldMap;
+        if (!current || !isFieldNodeState(current) || nodeId === current.pos) {
+            setNodeTarget(null);
+            return;
+        }
+        setNodeTarget(nodeId);
+    }, []);
+    const nodeStep = useMemo(() => (
+        nodeTarget === null || !nodeField || !nodeLayout ? null : planNodeRouteTo(nodeLayout, nodeField.pos, nodeTarget)
+    ), [nodeTarget, nodeField, nodeLayout]);
+    const nodeCleared = nodeTarget !== null && (!nodeStep || nodeStep.kind === 'stop' || Boolean(pending) || looping || !idle);
+    if (nodeCleared) setNodeTarget(null);
+    const nodeFrom = nodeField?.pos ?? null;
+    useEffect(() => {
+        if (!nodeStep || nodeStep.kind !== 'step' || nodeCleared || !canWalk || nodeFrom === null) return undefined;
+        const timer = window.setTimeout(() => {
+            const covered = isModalFocusScopeOpen();
+            if (covered || nodeStep.nodeId === nodeTarget) setNodeTarget(null);
+            if (!covered) actionsRef.current.fieldStepNode(nodeStep.nodeId, false);
+        }, BALANCE.FIELD_WALK_REPEAT_MS * timeScale);
+        return () => window.clearTimeout(timer);
+    }, [nodeStep, nodeCleared, canWalk, timeScale, nodeFrom, nodeTarget]);
+    const chooseSummit = useCallback((choice: FieldSummitChoice) => {
+        const current = stateRef.current.player?.fieldMap;
+        if (!current || !isFieldNodeState(current)) return;
+        actionsRef.current.fieldSummit(current.seq, choice);
+    }, []);
+
     // 방향 키 — 입력 칸에 글을 쓰는 동안과 대화상자가 열린 동안은 받지 않는다(시트의 방향 키 스크롤을 막지 않는다).
     useEffect(() => {
-        if (!canWalk || typeof window === 'undefined') return undefined;
+        if (!canWalk || !field || typeof window === 'undefined') return undefined;
         const onKey = (event: KeyboardEvent) => {
             const direction = KEY_DIRECTIONS[event.key];
             if (!direction || event.altKey || event.ctrlKey || event.metaKey || isTypingTarget(event.target)) return;
@@ -287,7 +374,7 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [canWalk, walk]);
+    }, [canWalk, field, walk]);
 
     // 하루 횟수의 날짜 — 렌더에서 시계를 읽지 않고 1분마다 다시 읽는다.
     const [clock, setClock] = useState(() => Date.now());
@@ -295,15 +382,15 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         const timer = window.setInterval(() => setClock(Date.now()), 60_000);
         return () => window.clearInterval(timer);
     }, []);
-    const availability = getFieldAutoAvailability(player || {}, loc, field, layout, clock);
-    const canStart = Boolean(field && layout && idle && !pending && !looping && !blocked && availability.lock === null);
+    const availability = getFieldAutoAvailability(player || {}, loc, regionField, anyLayout, clock);
+    const canStart = Boolean(regionField && anyLayout && idle && !pending && !looping && !blocked && availability.lock === null);
     const startAuto = useCallback(() => {
         const latestPlayer = stateRef.current.player;
         const current = latestPlayer?.fieldMap;
         const currentMap = latestPlayer?.loc ? DB.MAPS[latestPlayer.loc] : null;
         if (!latestPlayer || !current || !currentMap) return;
         const now = getFieldAutoAvailability(
-            latestPlayer, latestPlayer.loc || '', current, getFieldMapLayout(current, currentMap), Date.now(),
+            latestPlayer, latestPlayer.loc || '', current, getAnyFieldLayout(current, currentMap), Date.now(),
         );
         if (now.lock) return;
         if (now.resumable) {
@@ -318,7 +405,7 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     }, [running, halt]);
 
     const walkUnlocked = isFieldAutoWalkUnlocked(player);
-    const canStartWalk = Boolean(field && layout && idle && !pending && !looping && !blocked && walkUnlocked);
+    const canStartWalk = Boolean(regionField && anyLayout && idle && !pending && !looping && !blocked && walkUnlocked);
     const startAutoWalk = useCallback(() => {
         const latestPlayer = stateRef.current.player;
         const current = latestPlayer?.fieldMap;
@@ -330,9 +417,12 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         if (walking) halt(getFieldWalkStopText('manual', stateRef.current.player));
     }, [walking, halt]);
     return {
-        active: Boolean(field && layout),
+        active: Boolean(regionField && anyLayout),
         field,
         layout,
+        node: nodeField && nodeLayout
+            ? { field: nodeField, layout: nodeLayout, walkTo: nodeWalkTo, target: nodeTarget, chooseSummit, seasonActive }
+            : null,
         canWalk,
         walk,
         repeatMs: BALANCE.FIELD_WALK_REPEAT_MS * timeScale,

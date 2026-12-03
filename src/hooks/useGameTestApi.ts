@@ -19,6 +19,8 @@ import type { GraveEntry } from '../utils/graveUtils';
 import type { RunSummary } from '../reducers/actionTypes';
 import { BALANCE, CONSTANTS } from '../data/constants';
 import { createFieldMapState, getFieldMapLayout, isFieldMapRegion } from '../systems/fieldMapWalk';
+import { getFieldNodeLayout, setFieldMapShapeOverride } from '../systems/fieldNodeState';
+import { planNodeChestRoute } from '../systems/fieldNodeWalk';
 import { getFieldDoor } from '../systems/fieldDoor';
 import { getFieldBiome } from '../systems/fieldBiome';
 import { buildFieldQaBesideChestMap, buildFieldQaDoorMap, buildFieldQaWalkChestMap, pickFieldQaBiomeRegion, pickFieldQaTraitRegion } from './fieldQaSeeds';
@@ -374,6 +376,12 @@ export interface CanonicalEventChanceRelicChoiceSnapshot {
 /** 3단계 — `biome`: 숲이 아닌 바이옴의 새 지도 · `door`: 열린 보스 문 바로 옆 · `walkChest`: 위험한 칸 하나(상자 옆)만 남은 지도(전직 뒤) */
 export type FieldMapSeedKind = 'walk' | 'mimic' | 'opened' | 'cleared' | 'paid' | 'biome' | 'door' | 'walkChest' | 'trait' | 'firstChest';
 
+/**
+ * 2026-12 노드 지도 화면(작업 단위 4) — 이 페이지의 지도 모양을 노드로 바꾸고(`setFieldMapShapeOverride`, 게임 기본은 칸 지도) 시드한다.
+ * `walk`: 입구에 선 새 지도 · `summit`: 상자가 가장 많은 길로 올라 꼭대기에 선 지도 · `door`: 구역 보스가 있는 지역의 꼭대기, 게이지 가득(문이 열린다)
+ */
+export type NodeMapSeedKind = 'walk' | 'summit' | 'door';
+
 /** 2026-11 오늘의 시련 — `entry`: 첫 전직 뒤 시작의 마을 대기 · `door`: 걷는 시련의 셋째 지도, 보스 문 옆(한 번 치면 쓰러지는 공격력) · `doomed`: 생명 1 */
 export type DailyTrialSeedKind = 'entry' | 'door' | 'doomed';
 
@@ -447,6 +455,7 @@ export interface AetheriaTestApi {
      * 자리에 미믹 처리할 일을 남기고(훅이 전투를 연다), 'cleared'는 그 지역을 클리어한 기록과 오늘 쓰지 않은 자동 탐험을 준다.
      */
     seedFieldMapScenario: (kind?: FieldMapSeedKind) => boolean;
+    seedNodeMapScenario: (kind?: NodeMapSeedKind) => boolean;
     /** 2026-11 오늘의 시련: 입구를 열거나(본편) 걷는 시련의 끝을 앞당긴다. `door`는 문으로 가는 방향, 나머지는 성공 여부를 돌려준다. */
     seedDailyTrialScenario: (kind: DailyTrialSeedKind) => FieldDirection | boolean;
     /**
@@ -2105,6 +2114,51 @@ export const useGameTestApi = (
                     type: AT.SET_PLAYER,
                     payload: { ...patch, hp: fullStats.maxHp, mp: fullStats.maxMp },
                 });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return true;
+            },
+            seedNodeMapScenario: (kind: NodeMapSeedKind = 'walk') => {
+                const er = engineRef.current;
+                const loc = kind === 'door' ? pickFieldQaBiomeRegion() : BALANCE.FIELD_MAP_REGIONS[0];
+                const mapData = loc ? DB.MAPS[loc] : null;
+                const job = DB.CLASSES[CONSTANTS.DEFAULT_JOB]?.next?.[0];
+                if (!loc || !mapData || !job || !isFieldMapRegion(loc, mapData)) return false;
+                setFieldMapShapeOverride('node');
+                const fresh = createFieldMapState({ ...er.player, fieldMap: null }, loc, mapData);
+                const layout = getFieldNodeLayout(fresh, mapData);
+                const route = planNodeChestRoute(layout, layout.entrance);
+                const climbed = kind === 'walk' ? null : {
+                    pos: layout.summit,
+                    visited: [layout.entrance, ...route].sort((a, b) => a - b),
+                    openedChests: route.flatMap((id) => {
+                        const chestId = layout.nodes[id]?.chestId;
+                        return chestId === undefined ? [] : [chestId];
+                    }).sort((a, b) => a - b),
+                };
+                const level = typeof mapData.level === 'number' ? Math.max(10, mapData.level + 2) : 10;
+                const patch = {
+                    job,
+                    loc,
+                    level,
+                    exp: 0,
+                    nextExp: getLevelExpRequirement(level),
+                    atk: 500,
+                    inv: (er.player.inv || []).slice(0, 5),
+                    status: [],
+                    activeExpedition: null,
+                    fieldMap: climbed ? { ...fresh, ...climbed } : fresh,
+                    fieldClearedRegions: [],
+                    stats: {
+                        ...er.player.stats,
+                        firstChestRelic: true,
+                        ...(kind === 'door' ? { bossGauge: { ...(er.player.stats?.bossGauge || {}), [loc]: 1 } } : {}),
+                    },
+                };
+                const fullStats = calculateFullStats({ ...er.player, ...patch })!;
+                er.dispatch({ type: AT.SET_PENDING_RELICS, payload: null });
+                er.dispatch({ type: AT.SET_POST_COMBAT_RESULT, payload: null });
+                er.dispatch({ type: AT.SET_ENEMY, payload: null });
+                er.dispatch({ type: AT.SET_PLAYER, payload: { ...patch, hp: fullStats.maxHp, mp: fullStats.maxMp } });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                 return true;
             },

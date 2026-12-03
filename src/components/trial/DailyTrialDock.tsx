@@ -17,7 +17,7 @@ const DailyTrialDock = ({ control, bag }: DailyTrialDockProps) => {
     return (
         <div className="ae-field-dock-wrap">
             <div data-testid="daily-trial-dock" aria-label={MSG.FIELD_DOCK_LABEL} role="group" className="ae-field-dock ae-trial-dock is-walk">
-                {control && (
+                {control?.field && (
                     <div className="ae-dock-pad">
                         <FieldPad canWalk={control.canWalk} onWalk={control.walk} repeatMs={control.repeatMs} canRepeat={control.canRepeat} />
                     </div>
