@@ -71,6 +71,7 @@ import { getMapAccess } from '../../src/utils/mapAccess.ts';
 // v5 (2026-12 노드 지도 측정): `--map-shape node`가 새 지도를 노드 지도로 만들고(`setFieldMapShapeOverride`) 노드를 고른다 —
 //   손 정책 `--node-path chest|fight|random`(상자 최대 · 조우 최대 · 무작위 경로), 꼭대기 마당에서 열린 문 → (`--reclimb on`이고 이 지역이
 //   목표면) 다시 오르기 → 들어갈 수 있는 첫 출구. 기본 `grid`는 v4와 결과가 바이트 동일하다(`driverVersion` 제외 — 계약이 잡는다).
+//   게임 기본 모양이 노드로 바뀐 뒤(2026-12 전환)에도 드라이버 기본은 `grid`다 — 모양을 늘 명시로 고정하므로 v5 결과와 그대로 짝 비교한다.
 export const DRIVER_VERSION = 5;
 
 /**
@@ -403,8 +404,9 @@ export const runNaturalPlay = async (options) => {
     const fieldRegionsBackup = [...BALANCE.FIELD_MAP_REGIONS];
     if (field === 'all') BALANCE.FIELD_MAP_REGIONS.splice(0, BALANCE.FIELD_MAP_REGIONS.length, ...ALL_FIELD_HUNT_REGIONS);
     if (field === 'forest') BALANCE.FIELD_MAP_REGIONS.splice(0, BALANCE.FIELD_MAP_REGIONS.length, ...FOREST_ONLY_FIELD_REGIONS);
-    // 노드 지도(v5) — 측정하는 동안만 새 지도의 모양을 바꾼다(시련의 첫 지도도 이 뒤에 만들어진다). 끝나면 되돌린다.
-    if (useNodeMap) setFieldMapShapeOverride('node');
+    // 지도 모양(v5) — 측정하는 동안 새 지도의 모양을 정책 값으로 고정한다(시련의 첫 지도도 이 뒤에 만들어진다). 끝나면 되돌린다.
+    //   게임 기본값(`BALANCE.FIELD_MAP_SHAPE`)이 2026-12 전환으로 노드가 되었으므로 `grid`도 명시해야 격자 짝이 격자로 돈다.
+    setFieldMapShapeOverride(mapShape);
 
     const initial = structuredClone(INITIAL_STATE);
     initial.player.stats.currentRun.startedAt = firstRunStartedAt(seed);
@@ -844,7 +846,7 @@ export const runNaturalPlay = async (options) => {
         Math.random = realRandom;
         restoreDate();
         BALANCE.FIELD_MAP_REGIONS.splice(0, BALANCE.FIELD_MAP_REGIONS.length, ...fieldRegionsBackup);
-        if (useNodeMap) setFieldMapShapeOverride(null);
+        setFieldMapShapeOverride(null);
     }
     if (run) closeRun();
     result.steps = step;

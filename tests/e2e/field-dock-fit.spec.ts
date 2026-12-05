@@ -28,6 +28,8 @@ const measureDock = (page: Page) => page.evaluate(() => {
     const buttons = dock ? [...dock.querySelectorAll('button')] : [];
     return {
         buttons: buttons.length,
+        // 노드 지도(2026-12 전환부터 기본)의 도크에는 탐험 주 행동이 없다 — 이동 · 지도 · 정찰 · 가방 넷이다.
+        nodeMap: Boolean(document.querySelector('[data-field-shape="node"]')),
         lowestBottom: Math.max(...buttons.map((button) => button.getBoundingClientRect().bottom)),
         shellOverflow: shell.scrollHeight - shell.clientHeight,
     };
@@ -37,7 +39,7 @@ const expectDockFits = async (page: Page, device: (typeof DEVICES)[number], step
     await expect(page.getByTestId('control-field-actions')).toBeVisible({ timeout: 8_000 });
     await waitForModeTransition(page);
     const geometry = await measureDock(page);
-    expect(geometry.buttons, `${step}: 독 단추`).toBeGreaterThanOrEqual(5);
+    expect(geometry.buttons, `${step}: 독 단추`).toBeGreaterThanOrEqual(geometry.nodeMap ? 4 : 5);
     expect(geometry.lowestBottom, `${step}: 독 마지막 줄이 홈 표시줄 위에 있다`).toBeLessThanOrEqual(device.height - device.bottom);
     expect(geometry.shellOverflow, `${step}: 화면이 넘치지 않는다`).toBeLessThanOrEqual(0);
 };

@@ -18,20 +18,20 @@ export interface DailyTrialRegion {
 }
 
 export const DAILY_TRIAL_REGIONS: readonly DailyTrialRegion[] = [
-    { region: '신성한 호수', level: 10, weaponTierDown: 1, enhance: 2, hpPotions: 5, mpPotions: 2 },
-    { region: '고대 하수도', level: 13, weaponTierDown: 1, enhance: 2, hpPotions: 5, mpPotions: 2 },
-    { region: '몰락한 전초기지', level: 27, weaponTierDown: 1, enhance: 3, hpPotions: 5, mpPotions: 2 },
-    { region: '기계 폐도', level: 44, weaponTierDown: 0, enhance: 4, hpPotions: 5, mpPotions: 2 },
-    { region: '저주받은 묘지', level: 47, weaponTierDown: 0, enhance: 5, hpPotions: 6, mpPotions: 2 },
-    { region: '암흑 성', level: 41, weaponTierDown: 1, enhance: 3, hpPotions: 5, mpPotions: 2 },
-    { region: '용암 지대', level: 52, weaponTierDown: 0, enhance: 5, hpPotions: 6, mpPotions: 2 },
-    { region: '세계수 숲', level: 41, weaponTierDown: 1, enhance: 2, hpPotions: 5, mpPotions: 2 },
-    { region: '폭풍의 고원', level: 58, weaponTierDown: 0, enhance: 4, hpPotions: 6, mpPotions: 2 },
-    { region: '천공 정원', level: 47, weaponTierDown: 1, enhance: 2, hpPotions: 5, mpPotions: 2 },
+    { region: '신성한 호수', level: 7, weaponTierDown: 1, enhance: 2, hpPotions: 5, mpPotions: 2 },
+    { region: '고대 하수도', level: 10, weaponTierDown: 1, enhance: 2, hpPotions: 5, mpPotions: 2 },
+    { region: '몰락한 전초기지', level: 22, weaponTierDown: 1, enhance: 3, hpPotions: 5, mpPotions: 2 },
+    { region: '기계 폐도', level: 36, weaponTierDown: 0, enhance: 4, hpPotions: 5, mpPotions: 2 },
+    { region: '저주받은 묘지', level: 46, weaponTierDown: 0, enhance: 5, hpPotions: 6, mpPotions: 2 },
+    { region: '암흑 성', level: 32, weaponTierDown: 1, enhance: 3, hpPotions: 5, mpPotions: 2 },
+    { region: '용암 지대', level: 54, weaponTierDown: 0, enhance: 5, hpPotions: 6, mpPotions: 2 },
+    { region: '세계수 숲', level: 32, weaponTierDown: 1, enhance: 2, hpPotions: 5, mpPotions: 2 },
+    { region: '폭풍의 고원', level: 53, weaponTierDown: 0, enhance: 4, hpPotions: 6, mpPotions: 2 },
+    { region: '천공 정원', level: 38, weaponTierDown: 1, enhance: 2, hpPotions: 5, mpPotions: 2 },
 ];
 
 /** 시련 직업에 따른 시작 레벨 보정 — 같은 지역 · 같은 레벨에서 벌어지는 직업 차이를 줄인다(측정으로 정한다). */
-export const DAILY_TRIAL_JOB_LEVEL_OFFSET: Readonly<Record<string, number>> = { 성직자: 5, 레인저: 1, 나이트: 1, 전사: -2, 어쌔신: 1 };
+export const DAILY_TRIAL_JOB_LEVEL_OFFSET: Readonly<Record<string, number>> = { 성직자: 9, 레인저: 1, 나이트: 1, 전사: -2, 어쌔신: 2 };
 
 /** 시련에서 쓸모가 없는 유물 효과 — 골드 · 경험 · 전리품 · 사건 · 심연 · 숨은 보스 */
 export const DAILY_TRIAL_EXCLUDED_RELIC_EFFECTS: ReadonlySet<RelicEffect> = new Set<RelicEffect>([

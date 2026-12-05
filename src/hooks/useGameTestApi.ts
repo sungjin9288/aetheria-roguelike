@@ -19,7 +19,7 @@ import type { GraveEntry } from '../utils/graveUtils';
 import type { RunSummary } from '../reducers/actionTypes';
 import { BALANCE, CONSTANTS } from '../data/constants';
 import { createFieldMapState, getFieldMapLayout, isFieldMapRegion } from '../systems/fieldMapWalk';
-import { getFieldNodeLayout, setFieldMapShapeOverride } from '../systems/fieldNodeState';
+import { getFieldNodeLayout, isFieldNodeState, setFieldMapShapeOverride } from '../systems/fieldNodeState';
 import { planNodeChestRoute } from '../systems/fieldNodeWalk';
 import { getFieldDoor } from '../systems/fieldDoor';
 import { getFieldBiome } from '../systems/fieldBiome';
@@ -377,7 +377,7 @@ export interface CanonicalEventChanceRelicChoiceSnapshot {
 export type FieldMapSeedKind = 'walk' | 'mimic' | 'opened' | 'cleared' | 'paid' | 'biome' | 'door' | 'walkChest' | 'trait' | 'firstChest';
 
 /**
- * 2026-12 노드 지도 화면(작업 단위 4) — 이 페이지의 지도 모양을 노드로 바꾸고(`setFieldMapShapeOverride`, 게임 기본은 칸 지도) 시드한다.
+ * 2026-12 노드 지도 화면(작업 단위 4) — 이 페이지의 지도 모양을 노드로 고정하고(`setFieldMapShapeOverride` — 칸 지도 시드는 칸으로 고정한다) 시드한다.
  * `walk`: 입구에 선 새 지도 · `summit`: 상자가 가장 많은 길로 올라 꼭대기에 선 지도 · `door`: 구역 보스가 있는 지역의 꼭대기, 게이지 가득(문이 열린다)
  */
 export type NodeMapSeedKind = 'walk' | 'summit' | 'door';
@@ -800,6 +800,13 @@ export const useGameTestApi = (
                             door: getFieldDoor(e.player, e.player.loc!, mapData, layout),
                             biome: getFieldBiome(e.player.loc, mapData),
                         };
+                    })(),
+                    // 노드 지도(2026-12 전환부터 기본)의 노드 · 길 — e2e 탐험 도우미가 상자를 피해 조우가 이어지는 길을 고른다.
+                    fieldNodes: (() => {
+                        const field = e.player.fieldMap;
+                        const mapData = field && e.player.loc ? DB.MAPS[e.player.loc] : null;
+                        if (!field || !mapData || field.loc !== e.player.loc || !isFieldNodeState(field)) return null;
+                        return getFieldNodeLayout(field, mapData).nodes.map((node) => ({ id: node.id, row: node.row, kind: node.kind, next: node.next }));
                     })(),
                 },
                 enemy: e.enemy
@@ -2062,6 +2069,8 @@ export const useGameTestApi = (
                 const job = DB.CLASSES[CONSTANTS.DEFAULT_JOB]?.next?.[0];
                 if (!loc || !mapData || !job || !isFieldMapRegion(loc, mapData)) return false;
                 const level = typeof mapData.level === 'number' ? Math.max(10, mapData.level + 2) : 10;
+                // 칸 지도 시드 — 게임 기본(2026-12 전환부터 노드)과 무관하게 이 페이지의 새 지도를 칸 모양으로 고정한다.
+                setFieldMapShapeOverride('grid');
                 const base = { ...er.player, loc, fieldMap: null };
                 const created = createFieldMapState(base, loc, mapData);
                 // 클리어한 지역의 새 지도는 성격을 고를 수 있다 — 갈래 시드(trait)만 고르기 전이고 나머지는 보통 지도를 고른 뒤다.
@@ -2168,6 +2177,8 @@ export const useGameTestApi = (
                 if (kind === 'entry') {
                     const job = DB.CLASSES[CONSTANTS.DEFAULT_JOB]?.next?.[0];
                     if (!job || run) return false;
+                    // 걷는 시련 시드는 칸 지도다 — 이 페이지에서 시작하는 시련의 지도를 칸 모양으로 고정한다(게임 기본은 노드).
+                    setFieldMapShapeOverride('grid');
                     const patch = { job, loc: CONSTANTS.START_LOCATION, level: 12, exp: 0, nextExp: getLevelExpRequirement(12), status: [], activeExpedition: null, fieldMap: null };
                     const fullStats = calculateFullStats({ ...er.player, ...patch })!;
                     er.dispatch({ type: AT.SET_PENDING_RELICS, payload: null });

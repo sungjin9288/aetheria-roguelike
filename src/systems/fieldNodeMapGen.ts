@@ -17,6 +17,7 @@ import type {
  *  2 · 3. 모든 경로의 조우 수가 [E, E + Δ] 안 — 상자를 다 여는 길도 E번은 싸운다
  *  4. 노드가 둘 이상인 층은 종류가 섞이고, 모든 경로가 같은 (상자, 조우) 묶음이 아니다
  *  5. 1층에는 상자가 없다
+ *  6. 상자 최대 경로의 조우 수는 E + `FIELD_NODE_CHEST_PATH_EXTRA_ENCOUNTERS` 이하 — 상자를 다 여는 길이 싸움까지 많은 길이 되지 않는다
  */
 
 const COLUMNS: readonly FieldNodeColumn[] = [0, 1, 2];
@@ -200,11 +201,13 @@ const violationScore = (shape: Shape, kinds: readonly FieldNodeKind[][], targets
     for (const set of reach) for (const tally of set) tallies.add(tally);
     const encounterMax = targets.encounterMin + targets.encounterSpread;
     let score = tallies.size < 2 ? 1 : 0;
+    const chestPathEncounterMax = targets.encounterMin + BALANCE.FIELD_NODE_CHEST_PATH_EXTRA_ENCOUNTERS;
     for (const tally of tallies) {
         const encounters = Math.floor(tally / TALLY_ENCOUNTER);
         const chests = tally % TALLY_ENCOUNTER;
         score += Math.max(0, targets.encounterMin - encounters) + Math.max(0, encounters - encounterMax)
             + Math.max(0, chests - targets.chests);
+        if (chests === targets.chests) score += Math.max(0, encounters - chestPathEncounterMax);
     }
     for (const rowKinds of kinds) if (rowKinds.length > 1 && new Set(rowKinds).size < 2) score += 1;
     return score;
@@ -214,7 +217,9 @@ const satisfiesTargets = (nodes: readonly FieldNode[], targets: FieldNodeTargets
     const tallies = tallyFieldNodePaths(nodes);
     if (tallies.length < 2) return false;
     const encounterMax = targets.encounterMin + targets.encounterSpread;
-    return tallies.every((tally) => tally.encounters >= targets.encounterMin && tally.encounters <= encounterMax)
+    const chestPathEncounterMax = targets.encounterMin + BALANCE.FIELD_NODE_CHEST_PATH_EXTRA_ENCOUNTERS;
+    return tallies.every((tally) => tally.encounters >= targets.encounterMin && tally.encounters <= encounterMax
+        && (tally.chests !== targets.chests || tally.encounters <= chestPathEncounterMax))
         && Math.max(...tallies.map((tally) => tally.chests)) === targets.chests;
 };
 

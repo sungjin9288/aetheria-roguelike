@@ -8,7 +8,7 @@ import { JOB_PATHS, classifyEventFrame, pickAscensionRuleId, pickChapterPickCard
 import { CHAPTER_PICK_SKIP_ID } from '../src/utils/chapterPick.js';
 import { getAscensionRule, getAscensionRuleOffer } from '../src/systems/ascensionRule.js';
 import { BALANCE } from '../src/data/constants.js';
-import { getFieldMapShape } from '../src/systems/fieldNodeState.js';
+import { getFieldMapShape, setFieldMapShapeOverride } from '../src/systems/fieldNodeState.js';
 
 const SHORT = { seed: 7, maxSteps: 800 };
 
@@ -356,11 +356,18 @@ test('노드 지도 정책(v5, 2026-12)은 옵션이다 — 기본은 흔적이 
     assert.equal(grid.mapShape, undefined, '격자(기본)는 결과에 흔적이 없다 — v4 결과와 바이트 동일한 근거');
     assert.equal(grid.runs[0].field.summits, undefined);
     assert.deepEqual(await runNaturalPlay({ ...ALL, mapShape: 'grid' }), grid);
+    // 게임 기본 모양(2026-12 전환부터 노드)과 무관하게 격자 정책은 격자를 걷는다 — 드라이버가 모양을 늘 명시로 고정한다.
+    setFieldMapShapeOverride('node');
+    try {
+        assert.deepEqual(await runNaturalPlay(ALL), grid, '바깥 모양 설정이 격자 측정을 바꾸지 않는다');
+    } finally {
+        setFieldMapShapeOverride(null);
+    }
 
     const NODE = { ...ALL, mapShape: 'node' };
     const node = await runNaturalPlay(NODE);
     assert.deepEqual(await runNaturalPlay(NODE), node);
-    assert.equal(getFieldMapShape(), 'grid', '측정이 끝나면 새 지도의 모양을 되돌린다');
+    assert.equal(getFieldMapShape(), BALANCE.FIELD_MAP_SHAPE, '측정이 끝나면 새 지도의 모양을 되돌린다');
     assert.deepEqual([node.mapShape, node.nodePath, node.reclimb], ['node', 'chest', 'off']);
     assert.equal(node.stalled, null, JSON.stringify(node.stalled));
     const record = node.runs[0].field;
@@ -391,7 +398,7 @@ test('노드 지도 정책(v5, 2026-12)은 옵션이다 — 기본은 흔적이 
     // 오늘의 시련 — 마지막 지도는 마당의 문이 열려 있다. 노드 지도에서도 판이 끝난다(막힘 없음).
     const trial = await runNaturalPlay({ seed: 1, jobPath: ['전사'], runs: 1, maxSteps: 4000, field: 'all', trialDay: '2026-12-01', mapShape: 'node' });
     assert.ok(trial.trial.result, '시련 판이 끝난다');
-    assert.equal(getFieldMapShape(), 'grid');
+    assert.equal(getFieldMapShape(), BALANCE.FIELD_MAP_SHAPE);
 
     await assert.rejects(() => runNaturalPlay({ ...ALL, mapShape: 'hex' }), /unknown mapShape/);
     await assert.rejects(() => runNaturalPlay({ ...SHORT, mapShape: 'node' }), /needs field/);
