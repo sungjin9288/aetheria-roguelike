@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 
@@ -33,6 +33,12 @@ import { getScoutAvailability, shouldTriggerScout } from '../src/utils/scoutEven
 import { deriveSeed } from '../src/utils/seededRandom.ts';
 import { calculateFullStats } from '../src/utils/statsCalculator.ts';
 import { renderStatic, sliceElementByTestId } from './helpers/render.ts';
+import { setFieldMapShapeOverride } from '../src/systems/fieldNodeState.ts';
+
+// 칸 지도(2026-11) 계약 — 2026-12 전환으로 새 지도의 기본 모양이 노드가 됐다. 칸 지도는 세이브에 남은 지도가 끝날 때까지 걷고
+//   정리 PR(`DATA_VERSION` 5.2)이 지울 때까지 살아 있으므로 이 파일은 모양을 칸 지도로 고정해 그 경로를 지킨다(모듈의 다른 문장보다 먼저).
+setFieldMapShapeOverride('grid');
+after(() => setFieldMapShapeOverride(null));
 
 // 2026-11 지도 갈래 — 명세 docs/PRE_PLAYTEST_FEATURES_2026-11.md §1.
 //   클리어한 지역의 새 지도에서만 성격을 고르고, 고르지 않은 지도(plain)는 지금 지도와 같다. 새 추첨은 없다.

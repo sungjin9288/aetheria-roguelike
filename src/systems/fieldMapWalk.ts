@@ -73,7 +73,7 @@ const getFieldMapSeed = (player: Pick<Player, 'stats' | 'meta'>, loc: string, se
 
 /**
  * 새 지도 — 방문마다 새로 만들고(순번), 위험은 이전 지도에서 이어진다(드나들며 위험을 지우지 못한다).
- * 모양이 노드(`getFieldMapShape`, 2026-12 — 측정 · 시험만 켠다)면 같은 순번 · 씨앗의 노드 지도다(위험은 쓰지 않는다).
+ * 모양이 노드(`getFieldMapShape`, 2026-12 전환부터 기본)면 같은 순번 · 씨앗의 노드 지도다(위험은 쓰지 않는다).
  */
 export const createFieldMapState = (player: Pick<Player, 'stats' | 'meta' | 'fieldMap'>, loc: string, mapData: GameMap): FieldMapState => {
     const previous = player.fieldMap;

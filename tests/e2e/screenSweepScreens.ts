@@ -85,14 +85,22 @@ export const visitNewScreens = async (page: Page, check: Check) => {
 
     // 첫 여정의 첫 상자 → 유물 선택.
     await seedField(page, 'firstChest');
-    const first = await readState(page);
-    const beside = { layout: first.player.fieldLayout, pos: first.player.fieldMap.pos };
-    const chest = beside.layout.chests.find((entry: { index: number }) => {
-        const dx = Math.abs((entry.index % beside.layout.width) - (beside.pos % beside.layout.width));
-        const dy = Math.abs(Math.floor(entry.index / beside.layout.width) - Math.floor(beside.pos / beside.layout.width));
-        return dx + dy === 1;
-    });
-    await stepField(page, directionToward(beside.layout.width, beside.pos, chest.index));
+    // 지도는 앞 시드(지도 갈래) 때부터 보이므로 지도가 보이는 것으로는 이 시드가 반영됐는지 모른다 — 상자 옆에 선 상태를 읽을 때까지 기다린다.
+    const besideChest = async () => {
+        const state = await readState(page);
+        const layout = state.player?.fieldLayout;
+        const pos = state.player?.fieldMap?.pos;
+        if (!layout || typeof pos !== 'number') return null;
+        const chest = layout.chests.find((entry: { index: number }) => {
+            const dx = Math.abs((entry.index % layout.width) - (pos % layout.width));
+            const dy = Math.abs(Math.floor(entry.index / layout.width) - Math.floor(pos / layout.width));
+            return dx + dy === 1;
+        });
+        return chest ? { width: layout.width as number, pos, chest: chest.index as number } : null;
+    };
+    await expect.poll(besideChest, { timeout: 8_000 }).not.toBeNull();
+    const beside = (await besideChest())!;
+    await stepField(page, directionToward(beside.width, beside.pos, beside.chest));
     await expect(page.getByTestId('relic-choice-skip')).toBeVisible({ timeout: 8_000 });
     await check('첫 상자 유물 선택');
     await page.getByTestId('relic-choice-skip').click();

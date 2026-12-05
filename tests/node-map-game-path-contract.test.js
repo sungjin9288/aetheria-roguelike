@@ -1,7 +1,8 @@
 // 2026-12 노드 지도 게임 경로(docs/design/overhaul-2026-12/NODE_MAP_RULES.md §3 · §4 · §6 · §7) — PR 2 계약.
-// 노드 지도는 설정(`BALANCE.FIELD_MAP_SHAPE`, 기본 'grid')으로만 켜고, 측정(드라이버 v5 `--map-shape node`) · 이 시험이
-// `setFieldMapShapeOverride`로 켠다. 이 파일은 켰을 때 실제 리듀서 · 액션 팩토리 경로가 설계대로 도는지와, 기본값에서는
-// 칸 지도가 그대로인지를 잡는다. 화면은 node-map-view-contract(작업 단위 4)가, 세이브 이전은 전환 PR(작업 단위 5)이 잡는다.
+// 새 지도의 모양은 설정(`BALANCE.FIELD_MAP_SHAPE`)이고 2026-12 전환(작업 단위 5)부터 기본이 노드다. 이 파일은 실제 리듀서 · 액션
+// 팩토리 경로가 설계대로 도는지와, 세이브에 남은 칸 지도(`shape` 없음)가 끝날 때까지 칸 지도로 걷는지를 잡는다. 시험은 모양을
+// `setFieldMapShapeOverride`로 명시해 기본값과 무관하게 돈다. 화면은 node-map-view-contract가, 칸 지도 코드를 지우며 하는 세이브
+// 이전(`DATA_VERSION` 5.2)은 정리 PR이 잡는다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -13,6 +14,7 @@ import { GS } from '../src/reducers/gameStates.ts';
 import { INITIAL_STATE, gameReducer } from '../src/reducers/gameReducer.ts';
 import { createFieldActions } from '../src/hooks/gameActions/fieldActions.ts';
 import { getFieldChestReward, isFieldChestMimic } from '../src/systems/fieldChest.ts';
+import { getFieldTraitOffer, isFieldTraitChoiceOpen } from '../src/systems/fieldTrait.ts';
 import { createFieldMapState } from '../src/systems/fieldMapWalk.ts';
 import {
     getFieldMapShape,
@@ -23,6 +25,7 @@ import {
 import { generateFieldNodeMap } from '../src/systems/fieldNodeMapGen.ts';
 import { getAreaBossName } from '../src/utils/bossGauge.ts';
 import { getMapAccess } from '../src/utils/mapAccess.ts';
+import { migrateData } from '../src/utils/dataMigration.ts';
 
 const NOW = Date.UTC(2026, 11, 1, 3, 0, 0);
 const LOC = BALANCE.FIELD_MAP_REGIONS[0];
@@ -30,15 +33,17 @@ const MAP = DB.MAPS[LOC];
 const DOOR_LOC = BALANCE.FIELD_MAP_REGIONS.find((loc) => getAreaBossName(DB.MAPS[loc]) && DB.MAPS[loc].level !== 'infinite');
 const clone = (value) => structuredClone(value);
 
-/** 노드 모양을 켠 채로 돌린다 — 끝나면 기본값으로 되돌린다(다른 시험이 칸 지도를 본다). */
-const withNodeShape = (run) => {
-    setFieldMapShapeOverride('node');
+/** 모양을 고정한 채로 돌린다 — 끝나면 기본값으로 되돌린다. */
+const withShape = (shape, run) => {
+    setFieldMapShapeOverride(shape);
     try {
         return run();
     } finally {
         setFieldMapShapeOverride(null);
     }
 };
+const withNodeShape = (run) => withShape('node', run);
+const withGridShape = (run) => withShape('grid', run);
 
 const withThrowingRandom = (run) => {
     const original = Math.random;
@@ -74,37 +79,57 @@ const layoutOf = (state) => getFieldNodeLayout(state.player.fieldMap, DB.MAPS[st
 const parentOf = (layout, nodeId) => layout.nodes.find((node) => node.next.includes(nodeId));
 
 /** 지도 씨앗을 바꿔 조건에 맞는 상자 노드를 찾는다(해시라 결정론). */
-const findChestSeed = (wantMimic) => {
+const findChestSeed = (wantMimic, loc = LOC, level = MAP.level, exits = MAP.exits ?? []) => {
     for (let seed = 1; seed < 5000; seed += 1) {
-        const layout = generateFieldNodeMap(LOC, seed, MAP.level, MAP.exits ?? []);
-        const chest = layout.nodes.find((node) => node.kind === 'chest' && isFieldChestMimic(LOC, seed, node.chestId) === wantMimic);
+        const layout = generateFieldNodeMap(loc, seed, level, exits);
+        const chest = layout.nodes.find((node) => node.kind === 'chest' && isFieldChestMimic(loc, seed, node.chestId) === wantMimic);
         if (chest) return { seed, chest };
     }
     throw new Error('조건에 맞는 상자가 없다');
 };
 
-test('기본값은 칸 지도다 — 설정을 켜지 않으면 새 지도에 노드 모양이 없다', () => {
-    assert.equal(BALANCE.FIELD_MAP_SHAPE, 'grid');
-    assert.equal(getFieldMapShape(), 'grid');
+test('기본값은 노드 지도다(2026-12 전환) — 설정을 바꾸지 않으면 새 지도가 노드 모양이다', () => {
+    assert.equal(BALANCE.FIELD_MAP_SHAPE, 'node');
+    assert.equal(getFieldMapShape(), 'node');
     const field = basePlayer().fieldMap;
-    assert.equal(field.shape, undefined);
-    assert.equal(isFieldNodeState(field), false);
+    assert.equal(field.shape, 'node');
+    assert.equal(isFieldNodeState(field), true);
 });
 
-test('노드 모양을 켜면 같은 순번 · 씨앗의 노드 지도가 입구에서 시작한다 — 위험은 쓰지 않는다', () => {
-    const grid = basePlayer().fieldMap;
+test('노드 지도는 칸 지도와 같은 순번 · 씨앗으로 입구에서 시작한다 — 위험은 쓰지 않는다', () => {
+    const grid = withGridShape(() => basePlayer().fieldMap);
     const node = withNodeShape(() => basePlayer().fieldMap);
+    assert.equal(grid.shape, undefined);
     assert.equal(node.shape, 'node');
     assert.equal(node.seq, grid.seq);
     assert.equal(node.seed, grid.seed);
     assert.deepEqual([node.pos, node.visited, node.openedChests, node.danger, node.pending], [0, [0], [], 0, null]);
-    assert.equal(getFieldMapShape(), 'grid', '끝나면 기본값으로 돌아간다');
+    assert.equal(getFieldMapShape(), BALANCE.FIELD_MAP_SHAPE, '끝나면 기본값으로 돌아간다');
+});
+
+test('세이브에 남은 칸 지도는 끝날 때까지 칸 지도로 걷고, 다음 지역의 새 지도부터 노드다', () => {
+    const gridPlayer = withGridShape(() => basePlayer());
+    const saved = { player: gridPlayer, gameState: GS.IDLE, enemy: null, grave: null, currentEvent: null, quickSlots: [], pendingRelics: [] };
+    const migrated = migrateData(JSON.parse(JSON.stringify(saved)), { now: NOW });
+    assert.deepEqual(migrated.player.fieldMap, JSON.parse(JSON.stringify(gridPlayer.fieldMap)), '불러오기가 칸 지도를 바꾸지 않는다');
+    const loaded = gameReducer(stateOf(clone(INITIAL_STATE.player)), { type: AT.LOAD_DATA, payload: migrated });
+    assert.equal(loaded.player.fieldMap.shape, undefined);
+    assert.equal(gameReducer(loaded, { type: AT.FIELD_ENTER }), loaded, '같은 지역에 다시 들어가도 지도를 만들지 않는다');
+    const walked = ['up', 'down', 'left', 'right']
+        .map((direction) => gameReducer(loaded, { type: AT.FIELD_STEP, payload: { direction, auto: false, now: NOW } }))
+        .find((next) => next.player.fieldMap.pos !== loaded.player.fieldMap.pos);
+    assert.ok(walked, '칸 지도는 방향으로 걷는다');
+    assert.equal(walked.player.fieldMap.shape, undefined);
+    assert.equal(gameReducer(loaded, { type: AT.FIELD_STEP, payload: { nodeId: 1, now: NOW } }), loaded, '칸 지도에 노드 걸음은 동일 참조');
+    const other = BALANCE.FIELD_MAP_REGIONS.find((loc) => loc !== LOC);
+    const moved = { ...loaded, player: { ...loaded.player, loc: other } };
+    assert.equal(gameReducer(moved, { type: AT.FIELD_ENTER }).player.fieldMap.shape, 'node');
 });
 
 test('지도 모양과 맞지 않는 걸음은 동일 참조다(노드 지도에 방향 · 칸 지도에 노드)', () => {
     const nodeState = withNodeShape(() => stateOf(basePlayer()));
     assert.equal(gameReducer(nodeState, { type: AT.FIELD_STEP, payload: { direction: 'up', now: NOW } }), nodeState);
-    const gridState = stateOf(basePlayer());
+    const gridState = withGridShape(() => stateOf(basePlayer()));
     assert.equal(step(gridState, 1), gridState);
 });
 
@@ -167,6 +192,55 @@ test('상자 노드는 칸 지도와 같은 상자 전이다 — 같은 보상 �
         assert.deepEqual(woke.player.fieldMap.pending, { kind: 'mimic', chestId: mimic.chest.chestId });
         const autoOpened = step(from, mimic.chest.id, { auto: true });
         assert.equal(autoOpened.player.fieldMap.pending, null, '자동 탐험에서는 미믹이 없다');
+    });
+});
+
+test('첫 상자 유물(B4)은 노드 지도에서도 같은 상자 전이다 — 미믹이 될 상자도 보통 상자 + 유물 제안 · 장부, 다음 미믹은 깨어난다', () => {
+    withNodeShape(() => {
+        const mimic = findChestSeed(true);
+        const fresh = basePlayer(LOC, { stats: { firstChestRelic: false, deaths: 0, relicCount: 0 } });
+        const base = stateOf({ ...fresh, relics: [], fieldMap: { ...fresh.fieldMap, seed: mimic.seed } });
+        const from = standOn(base, parentOf(layoutOf(base), mimic.chest.id).id);
+        const opened = withThrowingRandom(() => step(from, mimic.chest.id));
+        assert.equal(opened.player.fieldMap.pending, null, '계정 첫 상자는 미믹이 아니다');
+        assert.ok(Array.isArray(opened.pendingRelics) && opened.pendingRelics.length > 0, '유물 제안이 열린다');
+        assert.equal(opened.player.stats.firstChestRelic, true, '장부를 같은 전이가 남긴다');
+        const again = step({ ...from, player: { ...from.player, stats: { ...from.player.stats, firstChestRelic: true } } }, mimic.chest.id);
+        assert.deepEqual(again.player.fieldMap.pending, { kind: 'mimic', chestId: mimic.chest.chestId }, '장부가 있으면 같은 상자가 미믹이다');
+    });
+});
+
+test('지도 성격(B2)은 노드 지도의 입구에서 고르고, 고른 성격이 노드 종류를 정한다 — 한 걸음 뒤에는 닫힌다', () => {
+    withNodeShape(() => {
+        const state = stateOf({ ...basePlayer(), fieldClearedRegions: [LOC] });
+        const field = state.player.fieldMap;
+        assert.equal(isFieldTraitChoiceOpen(state.player), true);
+        const trait = getFieldTraitOffer(state.player, field, MAP).find((card) => card !== 'plain');
+        assert.ok(trait, '보통 지도가 아닌 카드가 있다');
+        const chosen = gameReducer(state, { type: AT.FIELD_CHOOSE_TRAIT, payload: { seq: field.seq, trait, now: NOW } });
+        assert.equal(chosen.player.fieldMap.trait, trait);
+        assert.equal(chosen.player.fieldMap.shape, 'node');
+        assert.deepEqual(layoutOf(chosen).nodes, generateFieldNodeMap(LOC, field.seed, MAP.level, MAP.exits ?? [], trait).nodes);
+        const first = layoutOf(state).nodes.find((node) => node.row === 1);
+        const walked = step(state, first.id);
+        assert.notEqual(walked, state);
+        assert.equal(isFieldTraitChoiceOpen(walked.player), false, '걸으면 보통 지도로 닫힌다');
+        assert.equal(gameReducer(walked, { type: AT.FIELD_CHOOSE_TRAIT, payload: { seq: field.seq, trait, now: NOW } }), walked);
+    });
+});
+
+test('오늘의 시련의 노드 지도에도 미믹이 없다 — 미믹이 될 상자가 보통 상자로 열린다', () => {
+    withNodeShape(() => {
+        const main = stateOf(basePlayer(CONSTANTS.START_LOCATION, { job: '전사', level: 17 }), { uid: 'owner-uid' });
+        const trial = gameReducer(main, { type: AT.BEGIN_DAILY_TRIAL, payload: { now: NOW, saved: null } });
+        const { loc, plan } = trial.player.fieldMap;
+        const mimic = findChestSeed(true, loc, plan.level, plan.exits);
+        const seeded = { ...trial, player: { ...trial.player, fieldMap: { ...trial.player.fieldMap, seed: mimic.seed } } };
+        const layout = layoutOf(seeded);
+        const chest = layout.nodes.find((node) => node.kind === 'chest' && node.chestId === mimic.chest.chestId);
+        const opened = step(standOn(seeded, parentOf(layout, chest.id).id), chest.id);
+        assert.deepEqual(opened.player.fieldMap.openedChests, [mimic.chest.chestId]);
+        assert.equal(opened.player.fieldMap.pending, null);
     });
 });
 

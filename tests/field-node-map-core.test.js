@@ -142,18 +142,27 @@ test('[성격] plain은 성격 없는 지도와 같고, 성격은 목표만 바�
 });
 
 test('[성격] 층 수가 같은 성격끼리는 모양(열 · 연결)이 같고 종류만 다르다', () => {
+    // 기본 모양에서 종류 배정이 모두 실패하면 다음 모양 후보로 넘어가므로 다를 수 있다. 변형 C(2026-12 전환 — 상자 최대 경로의
+    //   조우 상한)가 그 비율을 3% → 9 ~ 12%로 올렸다(8시드 × 45곳 실측, 성격별 88 ~ 91%). 배정 탐색을 늘리면 plain 지도까지 바뀌어
+    //   전환 측정이 무효가 되므로 상수는 그대로 두고, 시드 하나가 아니라 4시드 × 성격 셋을 모아 잰다(시드 3 하나는 84%였다).
     let compared = 0;
-    for (const loc of BALANCE.FIELD_MAP_REGIONS) {
-        const map = MAPS[loc];
-        const seed = deriveSeed(3, loc, 'node-map-shape');
-        const plain = generateFieldNodeMap(loc, seed, map.level, map.exits ?? [], 'plain');
-        const quiet = generateFieldNodeMap(loc, seed, map.level, map.exits ?? [], 'quiet');
-        if (plain.emergency || quiet.emergency || plain.rows !== quiet.rows) continue;
-        const shapeOf = (layout) => layout.nodes.map(({ row, col, next }) => ({ row, col, next }));
-        // 기본 모양에서 배정이 모두 실패하면 다음 모양 후보로 넘어가므로 드물게 다를 수 있다
-        if (JSON.stringify(shapeOf(plain)) === JSON.stringify(shapeOf(quiet))) compared += 1;
+    let same = 0;
+    for (const trait of ['quiet', 'chest', 'event']) { // 정예는 배분을 바꾸지 않아 늘 같다(위 시험)
+        for (let root = 1; root <= 4; root += 1) {
+            for (const loc of BALANCE.FIELD_MAP_REGIONS) {
+                const map = MAPS[loc];
+                const seed = deriveSeed(root, loc, 'node-map-shape');
+                const plain = generateFieldNodeMap(loc, seed, map.level, map.exits ?? [], 'plain');
+                const other = generateFieldNodeMap(loc, seed, map.level, map.exits ?? [], trait);
+                if (plain.emergency || other.emergency || plain.rows !== other.rows) continue;
+                const shapeOf = (layout) => layout.nodes.map(({ row, col, next }) => ({ row, col, next }));
+                compared += 1;
+                if (JSON.stringify(shapeOf(plain)) === JSON.stringify(shapeOf(other))) same += 1;
+            }
+        }
     }
-    assert.ok(compared >= BALANCE.FIELD_MAP_REGIONS.length * 0.9, `같은 모양 ${compared}/${BALANCE.FIELD_MAP_REGIONS.length}`);
+    assert.ok(compared >= 400, `비교한 지도 ${compared}`);
+    assert.ok(same >= compared * 0.85, `같은 모양 ${same}/${compared}`);
 });
 
 test('[걷기] 다음 층의 이어진 노드만 밟는다 · 되돌아가기 · 층 건너뛰기 없음(§3)', () => {

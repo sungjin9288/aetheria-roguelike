@@ -752,13 +752,15 @@ export const BALANCE = {
     FIELD_MAP_SIZE_MAX_BAND: 7,
     FIELD_MAP_GEN_ATTEMPTS: 24,
     FIELD_MAP_FOG_RADIUS: 2,
-    // 2026-12 노드 지도 규칙 코어(docs/design/overhaul-2026-12/NODE_MAP_RULES.md, 소유자 결정 "권고대로") — 아직 게임이 읽지 않는다.
-    //   구간(지역 레벨 ÷ 10)마다 중간 층 수 · 모든 경로의 조우 하한 E · 폭 Δ. 층 수 · 폭은 시작값이고, 조우 하한은 PR 2 측정(드라이버 v5)으로
-    //   [2,2,2,3,3,3,4,4] → [1,1,2,2,3,3,3,4]로 정했다(원장 §195.3 — 상자 최대 경로의 조우가 손 정책 표의 −4 ~ +13%).
+    // 2026-12 노드 지도 규칙 코어(docs/design/overhaul-2026-12/NODE_MAP_RULES.md, 소유자 결정 "권고대로") — 2026-12 전환부터 새 지도의 기본이다.
+    //   구간(지역 레벨 ÷ 10)마다 중간 층 수 · 모든 경로의 조우 하한 E · 폭 Δ, 상자 최대 경로의 조우 상한(E + 여분).
+    //   전환 측정(작업 단위 5, 변형 C — 소유자 결정 "C로 확정")에서 층 +1 · 하한 [1,1,2,2,3,3,3,4] → [2,2,2,3,3,3,4,4] · 폭 +2 ·
+    //   상자 최대 경로는 하한만큼만 싸운다로 정했다 — 자동 오르기 1회차 시간이 격자와 +0.4h(z 0.8), 사망 유의하지 않음.
     //   상자 상한은 지금 상자 수(`getFieldChestCountRange` + 0 ~ 1)이고, 상자 최대 경로가 그 수를 연다.
-    FIELD_NODE_ROWS_BY_BAND: [6, 7, 8, 9, 10, 11, 12, 12],
-    FIELD_NODE_ENCOUNTER_MIN_BY_BAND: [1, 1, 2, 2, 3, 3, 3, 4],
-    FIELD_NODE_ENCOUNTER_SPREAD_BY_BAND: [2, 2, 2, 3, 3, 3, 4, 4],
+    FIELD_NODE_ROWS_BY_BAND: [7, 8, 9, 10, 11, 12, 13, 13],
+    FIELD_NODE_ENCOUNTER_MIN_BY_BAND: [2, 2, 2, 3, 3, 3, 4, 4],
+    FIELD_NODE_ENCOUNTER_SPREAD_BY_BAND: [4, 4, 4, 5, 5, 5, 6, 6],
+    FIELD_NODE_CHEST_PATH_EXTRA_ENCOUNTERS: 0, // 상자 최대 경로의 조우는 하한 E + 이 값 이하
     FIELD_NODE_ROW_THREE_CHANCE: 0.4,      // 중간 층이 노드 3개일 확률(아니면 2개)
     FIELD_NODE_LINK_BOTH_CHANCE: 0.35,     // 연결을 만들 때 위 · 아래 노드를 함께 넘길 확률 — 낮을수록 갈림이 많다
     FIELD_NODE_SHAPE_ATTEMPTS: 24,
@@ -766,9 +768,10 @@ export const BALANCE = {
     FIELD_NODE_KIND_ATTEMPTS: 12,          // 모양 하나에서 종류 배정을 다시 해 보는 횟수
     FIELD_NODE_REPAIR_STEPS: 400,          // 종류 배정의 국소 탐색 걸음 — 상자 경로를 고정한 뒤 나머지 노드를 한 자리씩 바꿔 경로 제약을 맞춘다
     FIELD_NODE_FOG_ROWS: 2,                // 지금 층에서 이만큼 위까지 노드 종류가 보인다(위치 · 길 · 꼭대기 마당은 늘 보인다)
-    // 사냥 지역 지도의 모양 — 'grid'(2026-11 칸 걷기) · 'node'(2026-12 노드 지도). 노드 지도는 화면 · 세이브 이전이 아직 없어
-    //   측정(드라이버 v5 `--map-shape node`) · 시험만 `setFieldMapShapeOverride`로 켠다. 기본값을 바꾸는 것은 전환 PR(설계 §11 5번)이다.
-    FIELD_MAP_SHAPE: 'grid' as 'grid' | 'node',
+    // 사냥 지역 지도의 모양 — 'node'(2026-12 노드 지도, 설계 §11 5번 전환) · 'grid'(2026-11 칸 걷기). 새로 만드는 지도만 이 값을 따르고,
+    //   세이브에 남은 칸 지도(`shape` 없음)는 끝날 때까지 칸 지도로 걷는다 — 칸 지도 코드를 지우는 정리 PR이 `DATA_VERSION` 5.2 이전을 함께 한다.
+    //   측정의 격자 짝은 드라이버 `--map-shape grid`(`setFieldMapShapeOverride`)다.
+    FIELD_MAP_SHAPE: 'node' as 'grid' | 'node',
     FIELD_CHEST_BASE: 3,
     FIELD_CHEST_EXTRA_MAX: 1,
     FIELD_CHEST_MIN_SPACING: 4,

@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { BALANCE, CONSTANTS } from '../src/data/constants.ts';
@@ -15,6 +15,12 @@ import { getFirstChestRelicOffer, isFirstChestRelicOpen } from '../src/systems/f
 import { migrateData } from '../src/utils/dataMigration.ts';
 import { getMapAccess } from '../src/utils/mapAccess.ts';
 import { pickPermanentPlayerState } from '../src/utils/permanentProgress.ts';
+import { setFieldMapShapeOverride } from '../src/systems/fieldNodeState.ts';
+
+// 칸 지도(2026-11) 계약 — 2026-12 전환으로 새 지도의 기본 모양이 노드가 됐다. 칸 지도는 세이브에 남은 지도가 끝날 때까지 걷고
+//   정리 PR(`DATA_VERSION` 5.2)이 지울 때까지 살아 있으므로 이 파일은 모양을 칸 지도로 고정해 그 경로를 지킨다(모듈의 다른 문장보다 먼저).
+setFieldMapShapeOverride('grid');
+after(() => setFieldMapShapeOverride(null));
 
 // 2026-11 첫 여정의 첫 상자 — 명세 docs/PRE_PLAYTEST_FEATURES_2026-11.md §2.
 //   계정의 첫 여정에서 처음 여는 상자는 미믹이 아니고 보통 보상에 더해 유물 3장 중 하나를 고르게 한다. 계정당 한 번이다.

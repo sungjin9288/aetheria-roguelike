@@ -61,7 +61,7 @@ export const waitForModeTransition = async (page: Page) => {
     )), { timeout: 5_000 }).toBe(true);
 };
 
-/* ───────────── 2026-11 지역 지도 걷기 — 지도 지역(고요한 숲)에는 탐험 단추가 없고, 걸어서 조우하면 탐험 1회다 ───────────── */
+/* ───────────── 지역 지도 — 지도 지역(고요한 숲)에는 탐험 단추가 없고, 걸어서(칸 지도 2026-11) · 노드를 눌러(노드 지도 2026-12, 기본) 조우하면 탐험 1회다 ───────────── */
 
 type FieldDirection = 'up' | 'down' | 'left' | 'right';
 
@@ -138,13 +138,53 @@ const nextFieldStep = (snapshot: FieldSnapshot): FieldDirection | null => {
         ?? pick((index) => !seen.has(index));
 };
 
-/** 탐험할 수 있는 표면이 보인다 — 탐험 단추 또는 지도의 방향 패드 */
+/** 노드 지도(2026-12 전환부터 사냥 지역의 기본)의 지금 오를 수 있는 노드 */
+const nodeMapNext = (page: Page) => page.locator('[data-field-shape="node"] [data-node-state="next"]');
+
+/** 노드 지도가 보이고 오를 노드가 있다 — 조우 · 연출 중에는 거짓이다. */
+const isNodeMapReady = async (page: Page) => {
+    if ((await nodeMapNext(page).count()) === 0) return false;
+    const snapshot = await readFieldSnapshot(page);
+    return snapshot.gameState === 'idle' && snapshot.pending === null
+        && nodeMapNext(page).first().isEnabled({ timeout: 200 }).catch(() => false);
+};
+
+/** 탐험할 수 있는 표면이 보인다 — 탐험 단추, 칸 지도의 방향 패드, 또는 노드 지도의 오를 노드 */
 export const expectExploreReady = async (page: Page, timeout = 8_000) => {
-    await expect(page.getByTestId('control-explore').or(page.getByTestId('field-pad-up'))).toBeVisible({ timeout });
+    await expect(page.getByTestId('control-explore').or(page.getByTestId('field-pad-up')).or(nodeMapNext(page).first()))
+        .toBeVisible({ timeout });
+};
+
+interface TextNode { id: number; row: number; kind: string; next: number[] }
+
+/**
+ * 노드 지도에서 다음 노드 하나를 고른다 — 꼭대기까지 상자를 가장 적게 지나고(상자는 미믹 · 첫 상자 유물 선택으로 시험을 흔든다),
+ * 그 가운데 조우가 가장 많은 길의 첫 노드다. 노드 · 길은 QA 텍스트 상태(`fieldNodes`)에서 읽는다.
+ */
+const climbNodeOnce = async (page: Page) => {
+    const nodes: TextNode[] | null = await page.evaluate(() => JSON.parse(window.render_game_to_text?.() || '{}').player?.fieldNodes ?? null);
+    const nextIds = await nodeMapNext(page).evaluateAll((elements) => elements.map((element) => Number(element.getAttribute('data-node-id'))));
+    if (!nodes || nextIds.length === 0) throw new Error('노드 지도에서 오를 노드가 없다');
+    const byId = new Map(nodes.map((node) => [node.id, node]));
+    const memo = new Map<number, { chests: number; encounters: number }>();
+    const best = (id: number): { chests: number; encounters: number } => {
+        const cached = memo.get(id);
+        if (cached) return cached;
+        const node = byId.get(id)!;
+        const own = { chests: node.kind === 'chest' ? 1 : 0, encounters: node.kind === 'encounter' ? 1 : 0 };
+        const tails = node.next.map(best);
+        const tail = tails.sort((a, b) => a.chests - b.chests || b.encounters - a.encounters)[0] ?? { chests: 0, encounters: 0 };
+        const value = { chests: own.chests + tail.chests, encounters: own.encounters + tail.encounters };
+        memo.set(id, value);
+        return value;
+    };
+    const [pick] = [...nextIds].sort((a, b) => best(a).chests - best(b).chests || best(b).encounters - best(a).encounters || a - b);
+    await page.getByTestId(`field-node-${pick}`).click();
 };
 
 /**
- * 탐험 1회 — 탐험 단추가 있으면 누르고, 지도 지역이면 방향 패드로 걸어 조우(= `explore()` 1회)가 일어날 때까지 걷는다.
+ * 탐험 1회 — 탐험 단추가 있으면 누르고, 지도 지역이면 방향 패드로 걷거나(칸 지도) 노드를 눌러 올라(노드 지도)
+ * 조우(= `explore()` 1회)가 일어날 때까지 간다.
  * 조우 결과(전투 · 이벤트 · 아무 일 없음)는 탐험 단추를 누른 것과 같다(걷기는 난수를 쓰지 않는다).
  */
 export const exploreOnce = async (page: Page, options: { maxSteps?: number } = {}) => {
@@ -156,11 +196,21 @@ export const exploreOnce = async (page: Page, options: { maxSteps?: number } = {
     }
     const start = await readFieldSnapshot(page);
     const maxSteps = options.maxSteps ?? 120;
+    const nodeMap = (await nodeMapNext(page).count()) > 0;
     for (let step = 0; step < maxSteps; step += 1) {
         const snapshot = await readFieldSnapshot(page);
         if (snapshot.explores > start.explores || snapshot.gameState !== start.gameState) return;
         if (snapshot.pending) {
             await page.waitForTimeout(50);
+            continue;
+        }
+        if (nodeMap) {
+            // 노드 지도 — 조우 노드를 누르면 탐험 1회다(길 노드는 조용히 오른다).
+            await climbNodeOnce(page);
+            await expect.poll(async () => {
+                const after = await readFieldSnapshot(page);
+                return after.pos !== snapshot.pos || after.pending !== null || after.explores > start.explores || after.gameState !== start.gameState;
+            }, { timeout: 5_000 }).toBe(true);
             continue;
         }
         const direction = nextFieldStep(snapshot);
@@ -177,7 +227,7 @@ export const exploreOnce = async (page: Page, options: { maxSteps?: number } = {
 
 /**
  * 지도 걷기 중 끼어든 화면을 정리한다 — 전투는 공격, 결과 카드는 주 행동(지도 지역은 '닫기'), 유물 선택은 넘기기,
- * 이벤트는 마지막 선택지(지나친다). 방향 패드를 다시 누를 수 있으면 끝난다.
+ * 이벤트는 마지막 선택지(지나친다). 방향 패드(칸 지도) · 오를 노드(노드 지도)를 다시 누를 수 있으면 끝난다.
  */
 /** 지금 있고 누를 수 있다 — 없는 요소를 기다리지 않는다(전투 중에는 방향 패드가 없다). */
 const isPadReady = async (page: Page) => {
@@ -191,7 +241,7 @@ export const settleFieldInterruption = async (page: Page, timeout = 20_000) => {
     const tap = (testId: string) => page.getByTestId(testId).click({ timeout: 1_000 }).catch(() => undefined);
     const visible = (testId: string) => page.getByTestId(testId).isVisible().catch(() => false);
     while (Date.now() < deadline) {
-        if (await isPadReady(page)) return;
+        if (await isPadReady(page) || await isNodeMapReady(page)) return;
         if (await visible('combat-action-attack')) {
             await tap('combat-action-attack');
         } else if (await visible('post-combat-close')) {

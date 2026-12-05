@@ -21,9 +21,8 @@ test.describe('Explore flow', () => {
         await expect(page.getByTestId('control-map-signal')).toBeVisible({ timeout: 5_000 });
 
         await page.getByTestId('control-expedition-start').click();
-        // 2026-11 지역 지도 걷기: 첫 사냥 지역(고요한 숲)은 탐험 단추 대신 지도와 방향 패드다 — 걸어서 조우하면 탐험 1회다.
-        await expect(page.getByTestId('field-map')).toBeVisible({ timeout: 5_000 });
-        await expect(page.getByTestId('field-pad')).toHaveAccessibleName('걷기');
+        // 2026-12 노드 지도 전환: 첫 사냥 지역(고요한 숲)은 탐험 단추 대신 오르는 노드 지도다 — 노드를 눌러 조우하면 탐험 1회다.
+        await expect(page.getByTestId('field-map')).toHaveAttribute('data-field-shape', 'node', { timeout: 5_000 });
         await expect(explore).toHaveCount(0);
     });
 

@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { BALANCE } from '../src/data/constants.ts';
@@ -10,6 +10,12 @@ import { CombatEngine } from '../src/systems/CombatEngine.ts';
 import { isFieldChestMimic } from '../src/systems/fieldChest.ts';
 import { createFieldMapState, getFieldMapLayout } from '../src/systems/fieldMapWalk.ts';
 import { deriveSeed } from '../src/utils/seededRandom.ts';
+import { setFieldMapShapeOverride } from '../src/systems/fieldNodeState.ts';
+
+// 칸 지도(2026-11) 계약 — 2026-12 전환으로 새 지도의 기본 모양이 노드가 됐다. 칸 지도는 세이브에 남은 지도가 끝날 때까지 걷고
+//   정리 PR(`DATA_VERSION` 5.2)이 지울 때까지 살아 있으므로 이 파일은 모양을 칸 지도로 고정해 그 경로를 지킨다(모듈의 다른 문장보다 먼저).
+setFieldMapShapeOverride('grid');
+after(() => setFieldMapShapeOverride(null));
 
 // 2026-11-24 소유자 결정 "사망하면 새 지도"(원장 §189): 지도 씨앗은 평생 탐험 수 · 지역 · 순번에 여정(사망 수 · 계승 단계)을 더한다.
 //   순번은 사망에서 1로 돌아가고 평생 탐험 수는 탐험 없이 상자로 걸어가 죽으면 그대로라, 여정을 넣지 않던 동안

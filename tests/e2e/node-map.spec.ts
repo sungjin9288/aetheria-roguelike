@@ -2,8 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { startE2ERun } from './testHelpers';
 
 /**
- * E2E: 노드 지도 화면(docs/design/overhaul-2026-12/NODE_MAP_RULES.md 작업 단위 4). 게임 기본은 칸 지도이고, QA 시드
- * `seedNodeMapScenario`가 이 페이지만 노드 모양으로 바꾼다. 세 폭에서 배치(노드 단추 44px 이상 · 가로 넘침 없음 · 글자 11px 이상),
+ * E2E: 노드 지도 화면(docs/design/overhaul-2026-12/NODE_MAP_RULES.md 작업 단위 4). 게임 기본은 노드 지도이고(작업 단위 5 전환),
+ * QA 시드 `seedNodeMapScenario`가 이 페이지의 모양을 노드로 고정한다(칸 지도 시드는 칸으로 고정한다). 세 폭에서 배치(노드 단추 44px 이상 · 가로 넘침 없음 · 글자 11px 이상),
  * 노드를 눌러 오르기, 꼭대기 마당(다시 오르기 · 열린 보스 문)을 본다. 판정의 정본은 tests/node-map-view-contract.test.js ·
  * node-map-game-path-contract.test.js다.
  */
@@ -85,6 +85,12 @@ for (const size of SIZES) {
             const nextId = await next.getAttribute('data-node-id');
             await expect(next).toBeEnabled();
             await next.click();
+            // 누르면 걸음이 박자마다 나간다 — 걸음(또는 그 노드의 조우)이 시작된 뒤에 정리한다. 바로 정리하면 걸음 전의 대기 상태를
+            //   '돌아왔다'로 읽고, 조우 노드면 그 뒤에 열린 전투를 기다리지 않는다.
+            await expect.poll(() => page.evaluate(() => {
+                const state = JSON.parse(window.render_game_to_text?.() || '{}');
+                return state.gameState !== 'idle' || state.player?.fieldMap?.pos !== 0;
+            }), { timeout: 8_000 }).toBe(true);
             await settleToNodeMap(page);
             await expect(map).toHaveAttribute('data-field-pos', nextId!, { timeout: 8_000 });
             await expect(page.getByTestId(`field-node-${nextId}`)).toHaveAttribute('data-node-state', 'current');

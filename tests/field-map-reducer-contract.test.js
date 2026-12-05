@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { BALANCE, CONSTANTS } from '../src/data/constants.ts';
@@ -34,6 +34,12 @@ import {
 import { spawnEnemy } from '../src/utils/exploreUtils.ts';
 import { getProtocolDayKey } from '../src/utils/protocolCycle.ts';
 import { createDomainRandom } from '../src/utils/seededRandom.ts';
+import { setFieldMapShapeOverride } from '../src/systems/fieldNodeState.ts';
+
+// 칸 지도(2026-11) 계약 — 2026-12 전환으로 새 지도의 기본 모양이 노드가 됐다. 칸 지도는 세이브에 남은 지도가 끝날 때까지 걷고
+//   정리 PR(`DATA_VERSION` 5.2)이 지울 때까지 살아 있으므로 이 파일은 모양을 칸 지도로 고정해 그 경로를 지킨다(모듈의 다른 문장보다 먼저).
+setFieldMapShapeOverride('grid');
+after(() => setFieldMapShapeOverride(null));
 
 // 2026-11 지역 지도 걷기 — 설계 docs/OVERWORLD_WALK_DESIGN_2026-11.md §9 계약 5 ~ 10(리듀서 전이 · 범위 · 미믹 · 자동 탐험).
 

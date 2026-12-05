@@ -60,7 +60,7 @@ export type FieldSummitChoice =
 export interface FieldMapState {
     /**
      * 노드 지도면 `'node'` — 그때 `pos` · `visited`는 노드 번호이고 `danger`는 쓰지 않는다(0). 없으면 칸 지도(이전 세이브 포함).
-     * 노드 지도는 아직 측정 · 시험만 켠다(`BALANCE.FIELD_MAP_SHAPE`).
+     * 새 지도의 모양은 `BALANCE.FIELD_MAP_SHAPE`(2026-12 전환부터 노드)이고, 세이브에 남은 칸 지도는 그대로 칸 지도다.
      */
     shape?: 'node';
     loc: string;
