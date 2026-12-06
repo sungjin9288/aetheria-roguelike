@@ -1,4 +1,4 @@
-import test, { after } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -25,25 +25,21 @@ import {
     readDailyTrialLedger,
     recordDailyTrial,
 } from '../src/systems/dailyTrial.ts';
-import { getFieldDoor } from '../src/systems/fieldDoor.ts';
+import { isFieldDoorOpen } from '../src/systems/fieldDoor.ts';
 import { isFieldTraitChoiceOpen } from '../src/systems/fieldTrait.ts';
 import { isFirstChestRelicOpen } from '../src/systems/firstChestRelic.ts';
-import { getFieldMapLayout, getFieldNeighbor, isFieldMapRegion } from '../src/systems/fieldMapWalk.ts';
+import { isFieldMapRegion } from '../src/systems/fieldMapWalk.ts';
+import { getFieldNodeLayout, isAtFieldNodeSummit } from '../src/systems/fieldNodeState.ts';
+import { planNodeChestRoute } from '../src/systems/fieldNodeWalk.ts';
 import { getAreaBossName } from '../src/utils/bossGauge.ts';
 import { canEquip } from '../src/utils/equipmentValidation.ts';
 import { pickPermanentPlayerState } from '../src/utils/permanentProgress.ts';
 import { getProtocolDayKey } from '../src/utils/protocolCycle.ts';
 import { createSeededRandom } from '../src/utils/seededRandom.ts';
 import { calculateFullStats } from '../src/utils/statsCalculator.ts';
-import { setFieldMapShapeOverride } from '../src/systems/fieldNodeState.ts';
-
-// 칸 지도(2026-11) 계약 — 2026-12 전환으로 새 지도의 기본 모양이 노드가 됐다. 칸 지도는 세이브에 남은 지도가 끝날 때까지 걷고
-//   정리 PR(`DATA_VERSION` 5.2)이 지울 때까지 살아 있으므로 이 파일은 모양을 칸 지도로 고정해 그 경로를 지킨다(모듈의 다른 문장보다 먼저).
-setFieldMapShapeOverride('grid');
-after(() => setFieldMapShapeOverride(null));
-
 /**
  * 2026-11 오늘의 시련(H8) — 같은 날 누구나 같은 조건의 짧은 판. 본편은 시련 동안 통째로 보관되고 기록 장부 하나만 남는다.
+ * 시련의 지도 세 장은 노드 지도다(2026-12) — 오솔길도 조우이고 마당의 출구가 다음 지도다(node-map-game-path-contract가 한 장씩 잡는다).
  */
 
 const NOW = new Date(2026, 10, 24, 12, 0, 0).getTime();
@@ -115,34 +111,19 @@ const withRandom = async (seed, run) => {
 
 const begin = (engine, saved = null, now = NOW) => engine.dispatch({ type: AT.BEGIN_DAILY_TRIAL, payload: { now, saved } });
 
-const DIRECTIONS = ['up', 'right', 'down', 'left'];
+const layoutOf = (state) => getFieldNodeLayout(state.player.fieldMap, DB.MAPS[state.player.loc]);
+const summit = (state, choice, now = NOW) => ({ type: AT.FIELD_SUMMIT, payload: { seq: state.player.fieldMap.seq, choice, now } });
 
-/** 목표 칸(상자 → 문 → 출구)으로 가는 다음 걸음 */
-const nextStep = (state) => {
+/** 다음 걸음 — 마당이면 열린 보스 문 → 출구, 아니면 상자가 가장 많은 길(상자 → 문 → 출구 순서의 손 정책) */
+const nextMove = (state, now) => {
     const { player } = state;
-    const mapData = DB.MAPS[player.loc];
-    const field = player.fieldMap;
-    const layout = getFieldMapLayout(field, mapData);
-    const door = getFieldDoor(player, field.loc, mapData, layout);
-    const chests = layout.chests.filter((chest) => !field.openedChests.includes(chest.id)).map((chest) => chest.index);
-    const targets = new Set(chests.length ? chests : door !== null ? [door] : layout.exits.map((exit) => exit.index));
-    const blocked = new Set([...layout.exits.map((exit) => exit.index), ...(door !== null ? [door] : [])].filter((index) => !targets.has(index)));
-    if (targets.has(field.pos)) return DIRECTIONS.find((dir) => getFieldNeighbor(layout, field.pos, dir) !== null) ?? null;
-    const first = new Map();
-    const queue = [field.pos];
-    const seen = new Set(queue);
-    while (queue.length) {
-        const here = queue.shift();
-        if (targets.has(here)) return first.get(here);
-        for (const dir of DIRECTIONS) {
-            const next = getFieldNeighbor(layout, here, dir);
-            if (next === null || seen.has(next) || blocked.has(next)) continue;
-            seen.add(next);
-            first.set(next, first.get(here) ?? dir);
-            queue.push(next);
-        }
+    const layout = layoutOf(state);
+    if (isAtFieldNodeSummit(player.fieldMap, layout)) {
+        if (isFieldDoorOpen(player, player.loc, DB.MAPS[player.loc])) return summit(state, { kind: 'door' }, now);
+        return layout.exits.length ? summit(state, { kind: 'exit', to: layout.exits[0] }, now) : null;
     }
-    return null;
+    const nodeId = planNodeChestRoute(layout, player.fieldMap.pos)[0];
+    return nodeId === undefined ? null : { type: AT.FIELD_STEP, payload: { nodeId, auto: false, now } };
 };
 
 /** 결과가 나올 때까지 실제 전이로 걷는다 — 조우 · 전투 · 사건 · 유물 · 물약 · 나가지 않는 손 정책. */
@@ -168,9 +149,9 @@ const playOut = async (engine, { maxTurns = 4_000, everyTurn } = {}) => {
             continue;
         }
         if (state.player.fieldMap?.pending) { await actions.processFieldPending(); continue; }
-        const direction = nextStep(state);
-        assert.ok(direction, '시련 지도에는 언제나 다음 걸음이 있다');
-        engine.dispatch({ type: AT.FIELD_STEP, payload: { direction, auto: false, now: NOW + turn } });
+        const move = nextMove(state, NOW + turn);
+        assert.ok(move, '시련 지도에는 언제나 다음 걸음이 있다');
+        engine.dispatch(move);
     }
 };
 
@@ -382,28 +363,41 @@ test('시련 안의 도감 · 전설 각인 · 시즌 · 업적 · 칭호 · 정
     assert.deepEqual(engine.state.legendaryAcquisitions, main.legendaryAcquisitions, '전설 획득 화면도 본편의 것이다');
 });
 
-test('지도 세 장: 출구는 다음 지도이고, 마지막 지도는 출구 없이 보스 문이 열려 있다', async () => {
+test('지도 세 장: 마당의 출구는 다음 지도이고, 마지막 지도는 출구 없이 보스 문이 열려 있다', () => {
     const engine = makeEngine(makeMain());
     begin(engine);
     const plan = getDailyTrialPlan(DAY_KEY);
+    const mapData = DB.MAPS[plan.region];
     for (let map = 1; map <= BALANCE.DAILY_TRIAL_MAPS; map += 1) {
         const { player } = engine.state;
         assert.equal(player.loc, plan.region);
         assert.equal(player.trialRun.map, map);
+        assert.equal(player.fieldMap.shape, 'node');
+        assert.equal(player.fieldMap.seq, map);
         assert.equal(player.fieldMap.seed, plan.mapSeeds[map - 1]);
-        const layout = getFieldMapLayout(player.fieldMap, DB.MAPS[plan.region]);
-        const door = getFieldDoor(player, plan.region, DB.MAPS[plan.region], layout);
+        assert.equal(player.fieldMap.pos, 0, '새 지도의 입구에 선다');
+        const layout = layoutOf(engine.state);
+        // 조우는 지우고 마당까지 실제 걸음으로 오른다 — 출구 · 문 전이만 본다.
+        for (let guard = 0; guard < layout.nodes.length && !isAtFieldNodeSummit(engine.state.player.fieldMap, layout); guard += 1) {
+            engine.dispatch({ type: AT.SET_PLAYER, payload: (p) => ({ fieldMap: { ...p.fieldMap, pending: null } }) });
+            engine.dispatch(nextMove(engine.state, NOW + guard));
+        }
+        engine.dispatch({ type: AT.SET_PLAYER, payload: (p) => ({ fieldMap: { ...p.fieldMap, pending: null } }) });
+        const top = engine.state;
+        assert.equal(isAtFieldNodeSummit(top.player.fieldMap, layout), true, `${map}번 지도의 마당에 닿는다`);
+        assert.deepEqual(top.player.fieldClearedRegions, [], '시련은 지역을 클리어하지 않는다');
+        assert.equal(gameReducer(top, summit(top, { kind: 'reclimb' })), top, '시련에는 다시 오르기가 없다');
         if (map < BALANCE.DAILY_TRIAL_MAPS) {
-            assert.equal(door, null, '앞 지도에는 문이 없다');
+            assert.equal(isFieldDoorOpen(top.player, plan.region, mapData), false, '앞 지도에는 문이 없다');
+            assert.equal(gameReducer(top, summit(top, { kind: 'door' })), top, '닫힌 문은 고를 수 없다');
             assert.equal(layout.exits.length, 1);
-            // 위험 걸음을 지우고 출구까지 곧장 걷는다 — 출구 전이만 본다.
-            for (let guard = 0; guard < 2_000 && engine.state.player.trialRun.map === map; guard += 1) {
-                engine.dispatch({ type: AT.SET_PLAYER, payload: (p) => ({ fieldMap: { ...p.fieldMap, danger: 0, pending: null, openedChests: layout.chests.map((chest) => chest.id) } }) });
-                engine.dispatch({ type: AT.FIELD_STEP, payload: { direction: nextStep(engine.state), auto: false, now: NOW + guard } });
-            }
+            engine.dispatch(summit(top, { kind: 'exit', to: layout.exits[0] }));
         } else {
             assert.equal(layout.exits.length, 0, '마지막 지도는 나갈 출구가 없다');
-            assert.notEqual(door, null, '보스 문이 처음부터 열려 있다');
+            assert.equal(isFieldDoorOpen(top.player, plan.region, mapData), true, '보스 문이 처음부터 열려 있다');
+            const door = gameReducer(top, summit(top, { kind: 'door' }));
+            assert.deepEqual(door.player.fieldMap.pending, { kind: 'door' }, '문을 고르면 도전 카드가 열린다');
+            assert.equal(door.player.trialRun.map, map);
         }
     }
 });
@@ -422,7 +416,7 @@ test('보스를 쓰러뜨리면 완주다 — 깬 지도는 셋이고 본편의 
     for (const action of [
         { type: AT.SET_GAME_STATE, payload: GS.IDLE },
         { type: AT.ABANDON_DAILY_TRIAL },
-        { type: AT.FIELD_STEP, payload: { direction: 'up', now: NOW } },
+        { type: AT.FIELD_STEP, payload: { nodeId: 1, now: NOW } },
     ]) assert.equal(gameReducer(frozen, action), frozen, '결과가 나온 판은 더 걷지 않는다');
     engine.dispatch({ type: AT.END_DAILY_TRIAL, payload: { now: NOW } });
     assert.deepEqual(engine.state.player.stats.areaBossDefeated, main.player.stats.areaBossDefeated);

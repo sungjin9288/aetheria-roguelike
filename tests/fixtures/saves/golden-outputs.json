@@ -11096,5 +11096,611 @@
         "pendingRelics": null
       }
     }
+  },
+  {
+    "id": "P22-grid-fieldMap-idle",
+    "result": {
+      "threw": false,
+      "output": {
+        "version": 5.1,
+        "player": {
+          "name": "P22",
+          "loc": "고요한 숲",
+          "fieldMap": {
+            "shape": "node",
+            "loc": "고요한 숲",
+            "seq": 3,
+            "seed": 123456789,
+            "pos": 0,
+            "visited": [
+              0
+            ],
+            "openedChests": [],
+            "pending": null,
+            "autoRun": false,
+            "trait": "chest"
+          },
+          "equip": {
+            "weapon": {
+              "name": "녹슨 단검",
+              "type": "weapon",
+              "val": 5,
+              "tier": 1,
+              "price": 50,
+              "jobs": [
+                "모험가",
+                "도적",
+                "마법사",
+                "어쌔신",
+                "레인저"
+              ],
+              "desc": "기본 단검",
+              "desc_stat": "ATK+5",
+              "baseItemName": "녹슨 단검"
+            },
+            "armor": {
+              "name": "여행자 튜닉",
+              "type": "armor",
+              "val": 2,
+              "tier": 1,
+              "price": 50,
+              "jobs": [
+                "모험가",
+                "전사",
+                "마법사",
+                "도적",
+                "레인저",
+                "성직자",
+                "무당",
+                "시간술사",
+                "드래곤 나이트",
+                "사냥의 군주",
+                "그림자 주군"
+              ],
+              "desc": "활동하기 편한 얇은 옷.",
+              "desc_stat": "DEF+2",
+              "baseItemName": "여행자 튜닉"
+            }
+          },
+          "tempBuff": {
+            "atk": 0,
+            "def": 0,
+            "turn": 0,
+            "name": null
+          },
+          "skillLoadout": {
+            "selected": 0,
+            "cooldowns": {}
+          },
+          "meta": {
+            "essence": 0,
+            "rank": 0,
+            "bonusAtk": 0,
+            "bonusHp": 0,
+            "bonusMp": 0,
+            "mirror": {},
+            "essenceLifetime": 0,
+            "storyMilestones": {
+              "seen": [],
+              "pending": []
+            },
+            "endgame": {
+              "version": 1,
+              "primalShards": 0,
+              "legacyInventoryMigrated": true,
+              "lastEndgameReceiptKey": null,
+              "trueEndingSeen": false
+            }
+          },
+          "inv": [],
+          "settings": {
+            "readabilityMode": "standard",
+            "equipmentDetailMode": "auto"
+          },
+          "stats": {
+            "kills": 0,
+            "total_gold": 0,
+            "deaths": 0,
+            "killRegistry": {},
+            "bossKills": 0,
+            "rests": 0,
+            "claimedQuestIds": [],
+            "visitedMaps": [
+              "고요한 숲"
+            ],
+            "exploresByLocation": {},
+            "exploreState": {
+              "sinceNarrativeEvent": 0,
+              "sinceDiscovery": 0,
+              "sinceRelic": 0,
+              "quietStreak": 0,
+              "lastOutcome": "start"
+            },
+            "escapes": 0,
+            "syntheses": 0,
+            "maxKillStreak": 0,
+            "discoveryChains": [],
+            "currentRun": {
+              "startedAt": 1700000000000,
+              "complete": false,
+              "killsAtStart": 0,
+              "bossKillsAtStart": 0,
+              "totalGoldAtStart": 0,
+              "escapesAtStart": 0,
+              "visitedMapsAtStart": [
+                "고요한 숲"
+              ],
+              "maxKillStreak": 0
+            },
+            "codex": {
+              "weapons": {
+                "녹슨 단검": {
+                  "discovered": true
+                }
+              },
+              "armors": {
+                "여행자 튜닉": {
+                  "discovered": true
+                }
+              },
+              "shields": {},
+              "monsters": {},
+              "recipes": {},
+              "materials": {}
+            },
+            "synthProtects": 0,
+            "cosmeticTitles": []
+          },
+          "quests": [],
+          "activeExpedition": null,
+          "lastExpeditionSummary": null,
+          "classJourney": {
+            "version": 2,
+            "sequence": 0,
+            "byJob": {}
+          },
+          "expeditionSequence": 0,
+          "returnSupplyRewards": {
+            "version": 1,
+            "receipts": {}
+          },
+          "expeditionFocusQuestIds": [],
+          "combatFlags": {
+            "comboCount": 0,
+            "deathSaveUsed": false,
+            "voidHeartUsed": false,
+            "voidHeartArmed": false
+          },
+          "premiumCurrency": 0,
+          "reviveTokens": 0,
+          "seasonPass": {
+            "xp": 0,
+            "tier": 0,
+            "claimed": [],
+            "isPremium": false,
+            "seasonId": "S1"
+          },
+          "weeklyProtocol": {
+            "kills": 0,
+            "explores": 0,
+            "bossKills": 0,
+            "lastResetWeek": 0,
+            "claimed": []
+          },
+          "eventChainProgress": {}
+        },
+        "quickSlots": [
+          null,
+          null,
+          null
+        ],
+        "pendingRelics": null
+      }
+    }
+  },
+  {
+    "id": "P23-grid-fieldMap-mimic-pending",
+    "result": {
+      "threw": false,
+      "output": {
+        "version": 5.1,
+        "player": {
+          "name": "P23",
+          "loc": "고요한 숲",
+          "fieldMap": {
+            "shape": "node",
+            "loc": "고요한 숲",
+            "seq": 3,
+            "seed": 123456789,
+            "pos": 0,
+            "visited": [
+              0
+            ],
+            "openedChests": [
+              2
+            ],
+            "pending": {
+              "kind": "mimic",
+              "chestId": 2
+            },
+            "autoRun": false
+          },
+          "equip": {
+            "weapon": {
+              "name": "녹슨 단검",
+              "type": "weapon",
+              "val": 5,
+              "tier": 1,
+              "price": 50,
+              "jobs": [
+                "모험가",
+                "도적",
+                "마법사",
+                "어쌔신",
+                "레인저"
+              ],
+              "desc": "기본 단검",
+              "desc_stat": "ATK+5",
+              "baseItemName": "녹슨 단검"
+            },
+            "armor": {
+              "name": "여행자 튜닉",
+              "type": "armor",
+              "val": 2,
+              "tier": 1,
+              "price": 50,
+              "jobs": [
+                "모험가",
+                "전사",
+                "마법사",
+                "도적",
+                "레인저",
+                "성직자",
+                "무당",
+                "시간술사",
+                "드래곤 나이트",
+                "사냥의 군주",
+                "그림자 주군"
+              ],
+              "desc": "활동하기 편한 얇은 옷.",
+              "desc_stat": "DEF+2",
+              "baseItemName": "여행자 튜닉"
+            }
+          },
+          "tempBuff": {
+            "atk": 0,
+            "def": 0,
+            "turn": 0,
+            "name": null
+          },
+          "skillLoadout": {
+            "selected": 0,
+            "cooldowns": {}
+          },
+          "meta": {
+            "essence": 0,
+            "rank": 0,
+            "bonusAtk": 0,
+            "bonusHp": 0,
+            "bonusMp": 0,
+            "mirror": {},
+            "essenceLifetime": 0,
+            "storyMilestones": {
+              "seen": [],
+              "pending": []
+            },
+            "endgame": {
+              "version": 1,
+              "primalShards": 0,
+              "legacyInventoryMigrated": true,
+              "lastEndgameReceiptKey": null,
+              "trueEndingSeen": false
+            }
+          },
+          "inv": [],
+          "settings": {
+            "readabilityMode": "standard",
+            "equipmentDetailMode": "auto"
+          },
+          "stats": {
+            "kills": 0,
+            "total_gold": 0,
+            "deaths": 0,
+            "killRegistry": {},
+            "bossKills": 0,
+            "rests": 0,
+            "claimedQuestIds": [],
+            "visitedMaps": [
+              "고요한 숲"
+            ],
+            "exploresByLocation": {},
+            "exploreState": {
+              "sinceNarrativeEvent": 0,
+              "sinceDiscovery": 0,
+              "sinceRelic": 0,
+              "quietStreak": 0,
+              "lastOutcome": "start"
+            },
+            "escapes": 0,
+            "syntheses": 0,
+            "maxKillStreak": 0,
+            "discoveryChains": [],
+            "currentRun": {
+              "startedAt": 1700000000000,
+              "complete": false,
+              "killsAtStart": 0,
+              "bossKillsAtStart": 0,
+              "totalGoldAtStart": 0,
+              "escapesAtStart": 0,
+              "visitedMapsAtStart": [
+                "고요한 숲"
+              ],
+              "maxKillStreak": 0
+            },
+            "codex": {
+              "weapons": {
+                "녹슨 단검": {
+                  "discovered": true
+                }
+              },
+              "armors": {
+                "여행자 튜닉": {
+                  "discovered": true
+                }
+              },
+              "shields": {},
+              "monsters": {},
+              "recipes": {},
+              "materials": {}
+            },
+            "synthProtects": 0,
+            "cosmeticTitles": []
+          },
+          "quests": [],
+          "activeExpedition": null,
+          "lastExpeditionSummary": null,
+          "classJourney": {
+            "version": 2,
+            "sequence": 0,
+            "byJob": {}
+          },
+          "expeditionSequence": 0,
+          "returnSupplyRewards": {
+            "version": 1,
+            "receipts": {}
+          },
+          "expeditionFocusQuestIds": [],
+          "combatFlags": {
+            "comboCount": 0,
+            "deathSaveUsed": false,
+            "voidHeartUsed": false,
+            "voidHeartArmed": false
+          },
+          "premiumCurrency": 0,
+          "reviveTokens": 0,
+          "seasonPass": {
+            "xp": 0,
+            "tier": 0,
+            "claimed": [],
+            "isPremium": false,
+            "seasonId": "S1"
+          },
+          "weeklyProtocol": {
+            "kills": 0,
+            "explores": 0,
+            "bossKills": 0,
+            "lastResetWeek": 0,
+            "claimed": []
+          },
+          "eventChainProgress": {}
+        },
+        "quickSlots": [
+          null,
+          null,
+          null
+        ],
+        "pendingRelics": null
+      }
+    }
+  },
+  {
+    "id": "P24-grid-fieldMap-autoRun",
+    "result": {
+      "threw": false,
+      "output": {
+        "version": 5.1,
+        "player": {
+          "name": "P24",
+          "loc": "고요한 숲",
+          "fieldMap": {
+            "shape": "node",
+            "loc": "고요한 숲",
+            "seq": 3,
+            "seed": 123456789,
+            "pos": 0,
+            "visited": [
+              0
+            ],
+            "openedChests": [],
+            "pending": null,
+            "autoRun": true
+          },
+          "equip": {
+            "weapon": {
+              "name": "녹슨 단검",
+              "type": "weapon",
+              "val": 5,
+              "tier": 1,
+              "price": 50,
+              "jobs": [
+                "모험가",
+                "도적",
+                "마법사",
+                "어쌔신",
+                "레인저"
+              ],
+              "desc": "기본 단검",
+              "desc_stat": "ATK+5",
+              "baseItemName": "녹슨 단검"
+            },
+            "armor": {
+              "name": "여행자 튜닉",
+              "type": "armor",
+              "val": 2,
+              "tier": 1,
+              "price": 50,
+              "jobs": [
+                "모험가",
+                "전사",
+                "마법사",
+                "도적",
+                "레인저",
+                "성직자",
+                "무당",
+                "시간술사",
+                "드래곤 나이트",
+                "사냥의 군주",
+                "그림자 주군"
+              ],
+              "desc": "활동하기 편한 얇은 옷.",
+              "desc_stat": "DEF+2",
+              "baseItemName": "여행자 튜닉"
+            }
+          },
+          "tempBuff": {
+            "atk": 0,
+            "def": 0,
+            "turn": 0,
+            "name": null
+          },
+          "skillLoadout": {
+            "selected": 0,
+            "cooldowns": {}
+          },
+          "meta": {
+            "essence": 0,
+            "rank": 0,
+            "bonusAtk": 0,
+            "bonusHp": 0,
+            "bonusMp": 0,
+            "mirror": {},
+            "essenceLifetime": 0,
+            "storyMilestones": {
+              "seen": [],
+              "pending": []
+            },
+            "endgame": {
+              "version": 1,
+              "primalShards": 0,
+              "legacyInventoryMigrated": true,
+              "lastEndgameReceiptKey": null,
+              "trueEndingSeen": false
+            }
+          },
+          "inv": [],
+          "settings": {
+            "readabilityMode": "standard",
+            "equipmentDetailMode": "auto"
+          },
+          "stats": {
+            "kills": 0,
+            "total_gold": 0,
+            "deaths": 0,
+            "killRegistry": {},
+            "bossKills": 0,
+            "rests": 0,
+            "claimedQuestIds": [],
+            "visitedMaps": [
+              "고요한 숲"
+            ],
+            "exploresByLocation": {},
+            "exploreState": {
+              "sinceNarrativeEvent": 0,
+              "sinceDiscovery": 0,
+              "sinceRelic": 0,
+              "quietStreak": 0,
+              "lastOutcome": "start"
+            },
+            "escapes": 0,
+            "syntheses": 0,
+            "maxKillStreak": 0,
+            "discoveryChains": [],
+            "currentRun": {
+              "startedAt": 1700000000000,
+              "complete": false,
+              "killsAtStart": 0,
+              "bossKillsAtStart": 0,
+              "totalGoldAtStart": 0,
+              "escapesAtStart": 0,
+              "visitedMapsAtStart": [
+                "고요한 숲"
+              ],
+              "maxKillStreak": 0
+            },
+            "codex": {
+              "weapons": {
+                "녹슨 단검": {
+                  "discovered": true
+                }
+              },
+              "armors": {
+                "여행자 튜닉": {
+                  "discovered": true
+                }
+              },
+              "shields": {},
+              "monsters": {},
+              "recipes": {},
+              "materials": {}
+            },
+            "synthProtects": 0,
+            "cosmeticTitles": []
+          },
+          "quests": [],
+          "activeExpedition": null,
+          "lastExpeditionSummary": null,
+          "classJourney": {
+            "version": 2,
+            "sequence": 0,
+            "byJob": {}
+          },
+          "expeditionSequence": 0,
+          "returnSupplyRewards": {
+            "version": 1,
+            "receipts": {}
+          },
+          "expeditionFocusQuestIds": [],
+          "combatFlags": {
+            "comboCount": 0,
+            "deathSaveUsed": false,
+            "voidHeartUsed": false,
+            "voidHeartArmed": false
+          },
+          "premiumCurrency": 0,
+          "reviveTokens": 0,
+          "seasonPass": {
+            "xp": 0,
+            "tier": 0,
+            "claimed": [],
+            "isPremium": false,
+            "seasonId": "S1"
+          },
+          "weeklyProtocol": {
+            "kills": 0,
+            "explores": 0,
+            "bossKills": 0,
+            "lastResetWeek": 0,
+            "claimed": []
+          },
+          "eventChainProgress": {}
+        },
+        "quickSlots": [
+          null,
+          null,
+          null
+        ],
+        "pendingRelics": null
+      }
+    }
   }
 ]

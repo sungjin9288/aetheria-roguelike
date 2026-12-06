@@ -18,14 +18,12 @@ import type { FullStats } from '../utils/statsCalculator';
 import type { GraveEntry } from '../utils/graveUtils';
 import type { RunSummary } from '../reducers/actionTypes';
 import { BALANCE, CONSTANTS } from '../data/constants';
-import { createFieldMapState, getFieldMapLayout, isFieldMapRegion } from '../systems/fieldMapWalk';
-import { getFieldNodeLayout, isFieldNodeState, setFieldMapShapeOverride } from '../systems/fieldNodeState';
-import { planNodeChestRoute } from '../systems/fieldNodeWalk';
-import { getFieldDoor } from '../systems/fieldDoor';
+import { createFieldMapState, isFieldMapRegion } from '../systems/fieldMapWalk';
+import { getFieldNodeLayout } from '../systems/fieldNodeState';
+import { isFieldDoorOpen } from '../systems/fieldDoor';
 import { getFieldBiome } from '../systems/fieldBiome';
-import { buildFieldQaBesideChestMap, buildFieldQaDoorMap, buildFieldQaWalkChestMap, pickFieldQaBiomeRegion, pickFieldQaTraitRegion } from './fieldQaSeeds';
+import { buildFieldQaBesideChestMap, buildFieldQaMimicMap, buildFieldQaSummitMap, pickFieldQaBiomeRegion, pickFieldQaTraitRegion } from './fieldQaSeeds';
 import { createDailyTrialField } from '../systems/dailyTrial';
-import type { FieldDirection } from '../types/fieldMap';
 import { getLevelExpRequirement } from '../systems/expCurve';
 import { DB } from '../data/db';
 import { DEATH_LORE } from '../data/deathLore';
@@ -370,19 +368,21 @@ export interface CanonicalEventChanceRelicChoiceSnapshot {
  * 통해서만 엔진을 조작·관측한다. 새 멤버를 추가하면 여기에도 시그니처를 추가할 것 —
  * `const testApi: AetheriaTestApi = {...}`가 어긋난 멤버를 즉시 컴파일 에러로 잡는다.
  */
-/** 지역 지도 QA 시드의 갈래 */
-/** walk: 새 지도 · mimic: 첫 상자의 미믹이 깨어남 · opened: 상자를 모두 연 지도(나가면 클리어) · cleared: 클리어한 지역 */
-/** `paid` — 클리어한 지역, 오늘 무료 자동 탐험을 다 쓴 상태(다음 한 번은 골드) · 골드 넉넉 */
-/** 3단계 — `biome`: 숲이 아닌 바이옴의 새 지도 · `door`: 열린 보스 문 바로 옆 · `walkChest`: 위험한 칸 하나(상자 옆)만 남은 지도(전직 뒤) */
-export type FieldMapSeedKind = 'walk' | 'mimic' | 'opened' | 'cleared' | 'paid' | 'biome' | 'door' | 'walkChest' | 'trait' | 'firstChest';
+/**
+ * 지역 지도 QA 시드의 갈래(2026-12 칸 지도 정리부터 노드 지도) — walk: 입구에 선 새 지도 · mimic: 상자가 가장 많은 길의 첫 상자에서
+ * 미믹이 깨어남 · opened: 상자를 모두 연 지도(꼭대기에 닿으면 클리어) · cleared: 클리어한 지역 · paid: 클리어한 지역, 오늘 무료 자동 탐험을
+ * 다 쓴 상태(다음 한 번은 골드) · 골드 넉넉 · biome: 숲이 아닌 바이옴의 새 지도 · door: 그 지역의 꼭대기 마당, 게이지 가득(문이 열린다) ·
+ * trait: 지도 갈래 카드가 셋인 지역 · firstChest: 첫 여정, 열지 않은 상자 바로 아래 노드
+ */
+export type FieldMapSeedKind = 'walk' | 'mimic' | 'opened' | 'cleared' | 'paid' | 'biome' | 'door' | 'trait' | 'firstChest';
 
 /**
- * 2026-12 노드 지도 화면(작업 단위 4) — 이 페이지의 지도 모양을 노드로 고정하고(`setFieldMapShapeOverride` — 칸 지도 시드는 칸으로 고정한다) 시드한다.
- * `walk`: 입구에 선 새 지도 · `summit`: 상자가 가장 많은 길로 올라 꼭대기에 선 지도 · `door`: 구역 보스가 있는 지역의 꼭대기, 게이지 가득(문이 열린다)
+ * 2026-12 노드 지도 화면(작업 단위 4) — `walk`: 입구에 선 새 지도 · `summit`: 상자가 가장 많은 길로 올라 꼭대기에 선 지도 ·
+ * `door`: 구역 보스가 있는 지역의 꼭대기, 게이지 가득(문이 열린다)
  */
 export type NodeMapSeedKind = 'walk' | 'summit' | 'door';
 
-/** 2026-11 오늘의 시련 — `entry`: 첫 전직 뒤 시작의 마을 대기 · `door`: 걷는 시련의 셋째 지도, 보스 문 옆(한 번 치면 쓰러지는 공격력) · `doomed`: 생명 1 */
+/** 2026-11 오늘의 시련 — `entry`: 첫 전직 뒤 시작의 마을 대기 · `door`: 걷는 시련의 셋째 지도 꼭대기 마당(문이 열린다, 한 번 치면 쓰러지는 공격력) · `doomed`: 생명 1 */
 export type DailyTrialSeedKind = 'entry' | 'door' | 'doomed';
 
 export interface AetheriaTestApi {
@@ -456,8 +456,8 @@ export interface AetheriaTestApi {
      */
     seedFieldMapScenario: (kind?: FieldMapSeedKind) => boolean;
     seedNodeMapScenario: (kind?: NodeMapSeedKind) => boolean;
-    /** 2026-11 오늘의 시련: 입구를 열거나(본편) 걷는 시련의 끝을 앞당긴다. `door`는 문으로 가는 방향, 나머지는 성공 여부를 돌려준다. */
-    seedDailyTrialScenario: (kind: DailyTrialSeedKind) => FieldDirection | boolean;
+    /** 2026-11 오늘의 시련: 입구를 열거나(본편) 걷는 시련의 끝을 앞당긴다. 성공 여부를 돌려준다. */
+    seedDailyTrialScenario: (kind: DailyTrialSeedKind) => boolean;
     /**
      * 2026-11 H5: 충전 강타를 모은 보스(`bossName` — 실제 `mechanics`, `mapName`에서)와 싸우는 중으로 만든다. 보스 생명은 3200이고
      * 예고 칩은 충전 강타 · 끊기까지 남은 피해다(`partialDamage`만큼 이미 깎인 상태). 생명은 실효 최대치다.
@@ -783,30 +783,28 @@ export const useGameTestApi = (
                     dailyTrialDays: e.player.stats?.dailyTrial?.days ?? [],
                     fieldClearedRegions: e.player.fieldClearedRegions ?? [],
                     fieldAutoRuns: e.player.stats?.fieldAutoRuns ?? null,
-                    // 지도 칸(벽 · 길 · 풀숲) · 입구 · 출구 · 상자 자리 — e2e 걷기 도우미가 경로를 고른다.
+                    // 노드 지도의 노드 · 길 · 입구 · 꼭대기 · 출구 · 보스 문 · 바이옴 — e2e 탐험 도우미가 길을 고른다.
+                    fieldNodes: (() => {
+                        const field = e.player.fieldMap;
+                        const mapData = field && e.player.loc ? DB.MAPS[e.player.loc] : null;
+                        if (!field || !mapData || field.loc !== e.player.loc) return null;
+                        return getFieldNodeLayout(field, mapData).nodes.map((node) => ({
+                            id: node.id, row: node.row, kind: node.kind, next: node.next,
+                            ...(node.chestId === undefined ? {} : { chestId: node.chestId }),
+                        }));
+                    })(),
                     fieldLayout: (() => {
                         const field = e.player.fieldMap;
                         const mapData = field && e.player.loc ? DB.MAPS[e.player.loc] : null;
                         if (!field || !mapData || field.loc !== e.player.loc) return null;
-                        const layout = getFieldMapLayout(field, mapData);
+                        const layout = getFieldNodeLayout(field, mapData);
                         return {
-                            width: layout.width,
-                            height: layout.height,
-                            tiles: layout.tiles,
                             entrance: layout.entrance,
-                            exits: layout.exits.map((exit) => ({ index: exit.index, to: exit.to })),
-                            chests: layout.chests.map((chest) => ({ id: chest.id, index: chest.index })),
-                            // 3단계: 보이는 보스 문의 칸(닫혀 있으면 null) · 바이옴
-                            door: getFieldDoor(e.player, e.player.loc!, mapData, layout),
+                            summit: layout.summit,
+                            exits: layout.exits,
+                            doorOpen: isFieldDoorOpen(e.player, e.player.loc!, mapData),
                             biome: getFieldBiome(e.player.loc, mapData),
                         };
-                    })(),
-                    // 노드 지도(2026-12 전환부터 기본)의 노드 · 길 — e2e 탐험 도우미가 상자를 피해 조우가 이어지는 길을 고른다.
-                    fieldNodes: (() => {
-                        const field = e.player.fieldMap;
-                        const mapData = field && e.player.loc ? DB.MAPS[e.player.loc] : null;
-                        if (!field || !mapData || field.loc !== e.player.loc || !isFieldNodeState(field)) return null;
-                        return getFieldNodeLayout(field, mapData).nodes.map((node) => ({ id: node.id, row: node.row, kind: node.kind, next: node.next }));
                     })(),
                 },
                 enemy: e.enemy
@@ -2069,25 +2067,16 @@ export const useGameTestApi = (
                 const job = DB.CLASSES[CONSTANTS.DEFAULT_JOB]?.next?.[0];
                 if (!loc || !mapData || !job || !isFieldMapRegion(loc, mapData)) return false;
                 const level = typeof mapData.level === 'number' ? Math.max(10, mapData.level + 2) : 10;
-                // 칸 지도 시드 — 게임 기본(2026-12 전환부터 노드)과 무관하게 이 페이지의 새 지도를 칸 모양으로 고정한다.
-                setFieldMapShapeOverride('grid');
-                const base = { ...er.player, loc, fieldMap: null };
-                const created = createFieldMapState(base, loc, mapData);
+                const created = createFieldMapState({ ...er.player, fieldMap: null }, loc);
                 // 클리어한 지역의 새 지도는 성격을 고를 수 있다 — 갈래 시드(trait)만 고르기 전이고 나머지는 보통 지도를 고른 뒤다.
                 const fresh = kind === 'cleared' || kind === 'paid' ? { ...created, trait: 'plain' as const } : created;
-                const layout = getFieldMapLayout(fresh, mapData);
-                const chest = layout.chests[0];
-                const fieldMap = kind === 'mimic' && chest
-                    ? { ...fresh, pos: chest.index, visited: [...new Set([...fresh.visited, chest.index])].sort((a, b) => a - b), openedChests: [chest.id], pending: { kind: 'mimic' as const, chestId: chest.id } }
-                    : kind === 'opened'
-                        ? { ...fresh, openedChests: layout.chests.map((entry) => entry.id).sort((a, b) => a - b) }
-                        : kind === 'door'
-                            ? buildFieldQaDoorMap(fresh, layout)?.field ?? null
-                            : kind === 'walkChest'
-                                ? buildFieldQaWalkChestMap(fresh, layout)
-                                : kind === 'firstChest'
-                                    ? buildFieldQaBesideChestMap(fresh, layout)
-                                    : fresh;
+                const layout = getFieldNodeLayout(fresh, mapData);
+                const allChests = layout.nodes.flatMap((node) => (node.chestId === undefined ? [] : [node.chestId])).sort((a, b) => a - b);
+                const fieldMap = kind === 'mimic' ? buildFieldQaMimicMap(fresh, layout)
+                    : kind === 'opened' ? { ...fresh, openedChests: allChests }
+                        : kind === 'door' ? buildFieldQaSummitMap(fresh, layout)
+                            : kind === 'firstChest' ? buildFieldQaBesideChestMap(fresh, layout)
+                                : fresh;
                 if (!fieldMap) return false;
                 const patch = {
                     job,
@@ -2132,18 +2121,8 @@ export const useGameTestApi = (
                 const mapData = loc ? DB.MAPS[loc] : null;
                 const job = DB.CLASSES[CONSTANTS.DEFAULT_JOB]?.next?.[0];
                 if (!loc || !mapData || !job || !isFieldMapRegion(loc, mapData)) return false;
-                setFieldMapShapeOverride('node');
-                const fresh = createFieldMapState({ ...er.player, fieldMap: null }, loc, mapData);
+                const fresh = createFieldMapState({ ...er.player, fieldMap: null }, loc);
                 const layout = getFieldNodeLayout(fresh, mapData);
-                const route = planNodeChestRoute(layout, layout.entrance);
-                const climbed = kind === 'walk' ? null : {
-                    pos: layout.summit,
-                    visited: [layout.entrance, ...route].sort((a, b) => a - b),
-                    openedChests: route.flatMap((id) => {
-                        const chestId = layout.nodes[id]?.chestId;
-                        return chestId === undefined ? [] : [chestId];
-                    }).sort((a, b) => a - b),
-                };
                 const level = typeof mapData.level === 'number' ? Math.max(10, mapData.level + 2) : 10;
                 const patch = {
                     job,
@@ -2155,7 +2134,7 @@ export const useGameTestApi = (
                     inv: (er.player.inv || []).slice(0, 5),
                     status: [],
                     activeExpedition: null,
-                    fieldMap: climbed ? { ...fresh, ...climbed } : fresh,
+                    fieldMap: kind === 'walk' ? fresh : buildFieldQaSummitMap(fresh, layout),
                     fieldClearedRegions: [],
                     stats: {
                         ...er.player.stats,
@@ -2177,8 +2156,6 @@ export const useGameTestApi = (
                 if (kind === 'entry') {
                     const job = DB.CLASSES[CONSTANTS.DEFAULT_JOB]?.next?.[0];
                     if (!job || run) return false;
-                    // 걷는 시련 시드는 칸 지도다 — 이 페이지에서 시작하는 시련의 지도를 칸 모양으로 고정한다(게임 기본은 노드).
-                    setFieldMapShapeOverride('grid');
                     const patch = { job, loc: CONSTANTS.START_LOCATION, level: 12, exp: 0, nextExp: getLevelExpRequirement(12), status: [], activeExpedition: null, fieldMap: null };
                     const fullStats = calculateFullStats({ ...er.player, ...patch })!;
                     er.dispatch({ type: AT.SET_PENDING_RELICS, payload: null });
@@ -2193,13 +2170,14 @@ export const useGameTestApi = (
                     return true;
                 }
                 const last = createDailyTrialField(run.dayKey, BALANCE.DAILY_TRIAL_MAPS);
-                const door = buildFieldQaDoorMap(last, getFieldMapLayout(last, DB.MAPS[last.loc]));
-                if (!door) return false;
+                const lastMap = DB.MAPS[last.loc];
+                if (!lastMap) return false;
+                const summit = buildFieldQaSummitMap(last, getFieldNodeLayout(last, lastMap));
                 er.dispatch({
                     type: AT.SET_PLAYER,
-                    payload: { atk: 99_999, trialRun: { ...run, map: BALANCE.DAILY_TRIAL_MAPS }, fieldMap: door.field },
+                    payload: { atk: 99_999, trialRun: { ...run, map: BALANCE.DAILY_TRIAL_MAPS }, fieldMap: summit },
                 });
-                return door.toward;
+                return true;
             },
             seedBehaviorComboScenario: (effect: string, options: { enemyHpRatio?: number; beatCount?: number } = {}) => {
                 const er = engineRef.current;

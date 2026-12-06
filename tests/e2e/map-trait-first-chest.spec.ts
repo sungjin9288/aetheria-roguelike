@@ -1,9 +1,10 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { startE2ERun, stepField, walkFieldTo } from './testHelpers';
+import { climbFieldTo, findReachableChest, readFieldSnapshot, startE2ERun } from './testHelpers';
 
 /**
  * E2E: 지도 갈래 · 첫 여정의 첫 상자(2026-11, docs/PRE_PLAYTEST_FEATURES_2026-11.md §1 · §2).
- *   클리어한 지역의 새 지도 → 카드 2 ~ 3장(기본 선택 없음) → 고르고 확정 → 그 지도의 상자 수 · 리로드 유지 / 고르지 않기 → 보통 지도.
+ *   클리어한 지역의 새 지도 → 카드 2 ~ 3장(기본 선택 없음) → 고르고 확정 → 같은 씨앗 · 같은 노드 지도(정예 성격은 배분을 바꾸지 않는다) ·
+ *   리로드 유지 / 고르지 않기 → 보통 지도.
  *   계정 첫 여정의 첫 상자 → 유물 3장 → 리로드해도 같은 제안 → 고르면 지도로 돌아오고 둘째 상자는 보통 상자다.
  *   판정의 정본은 tests/field-map-trait-contract.test.js · first-chest-relic-contract.test.js다. 여기서는 화면 경로와 세 폭의 배치를 본다.
  */
@@ -50,18 +51,21 @@ const expectPanelLayout = async (page: Page, panel: Locator, width: number) => {
     }
 };
 
-/** 바로 옆 칸의 열지 않은 상자와 그 방향 */
-const adjacentChest = async (page: Page) => {
-    const { player } = await readState(page);
-    const { width, chests } = player.fieldLayout;
-    const pos = player.fieldMap.pos;
-    const dirs = { up: -width, down: width, left: -1, right: 1 } as const;
-    for (const [direction, delta] of Object.entries(dirs) as Array<[keyof typeof dirs, number]>) {
-        const hit = chests.find((chest: { id: number; index: number }) => chest.index === pos + delta && !player.fieldMap.openedChests.includes(chest.id));
-        if (hit) return { direction, chest: hit };
-    }
-    throw new Error('옆에 열지 않은 상자가 없다');
+/** 바로 위 층의 열지 않은 상자 노드 — 'firstChest' 씨앗은 그 상자 바로 아래 노드에 선다(지도가 반영될 때까지 기다린다). */
+const chestAbove = async (page: Page) => {
+    const find = async () => {
+        const snapshot = await readFieldSnapshot(page);
+        const here = snapshot.nodes?.find((node) => node.id === snapshot.pos);
+        return here ? snapshot.nodes!.find((node) => here.next.includes(node.id)
+            && node.kind === 'chest' && !snapshot.opened.includes(node.chestId!)) ?? null : null;
+    };
+    await expect.poll(find, { timeout: 8_000 }).not.toBeNull();
+    return (await find())!;
 };
+
+/** 지도로 돌아와 노드를 누를 수 있다 */
+const expectFieldWalkable = (page: Page) => expect(page.locator('[data-field-shape="node"] [data-node-state="next"]').first())
+    .toBeEnabled({ timeout: 8_000 });
 
 for (const { width, height } of SIZES) {
     test.describe(`지도 갈래 · 첫 상자 @${width}`, () => {
@@ -92,7 +96,8 @@ for (const { width, height } of SIZES) {
             const after = (await readState(page)).player;
             expect(after.fieldMap.trait).toBe('elite');
             expect(after.fieldMap.seed).toBe(before.fieldMap.seed);
-            expect(after.fieldLayout.tiles).toBe(before.fieldLayout.tiles);
+            // 정예 성격은 조우 문턱 · 상자 수를 바꾸지 않는다 — 노드 지도가 그대로다(field-node-map-core [성격]).
+            expect(after.fieldNodes).toEqual(before.fieldNodes);
             await expect(page.getByTestId('field-map')).toBeVisible();
         });
 
@@ -107,36 +112,35 @@ for (const { width, height } of SIZES) {
             await page.keyboard.press('Escape');
             await expect(page.getByTestId('field-trait-panel')).toHaveCount(0);
             expect((await readState(page)).player.fieldMap.trait).toBe('plain');
-            await expect(page.getByTestId('field-pad-up')).toBeEnabled({ timeout: 8_000 });
+            await expectFieldWalkable(page);
         });
 
         test('첫 여정의 첫 상자 — 유물 셋이 뜨고, 고르면 지도로 돌아와 둘째 상자는 보통 상자다', async ({ page }) => {
             await seed(page, 'firstChest');
             await expect(page.getByTestId('field-map')).toBeVisible({ timeout: 8_000 });
             const before = (await readState(page)).player;
-            const { direction, chest } = await adjacentChest(page);
-            await stepField(page, direction);
+            const chest = await chestAbove(page);
+            await page.getByTestId(`field-node-${chest.id}`).click();
             const panel = page.getByTestId('relic-choice-panel');
             await expect(panel).toBeVisible({ timeout: 8_000 });
             await expect(page.getByTestId('relic-choice-2')).toBeVisible();
             await expectPanelLayout(page, panel, width);
             const opened = (await readState(page)).player;
-            expect(opened.fieldMap.openedChests).toContain(chest.id);
+            expect(opened.fieldMap.openedChests).toContain(chest.chestId);
             expect(opened.fieldMap.pending).toBeNull();
             expect(opened.gold).toBeGreaterThan(before.gold);
             expect(opened.firstChestRelic).toBe(true);
 
             await page.getByTestId('relic-choice-0').click();
             await expect(panel).toBeHidden({ timeout: 8_000 });
-            await expect(page.getByTestId('field-pad-up')).toBeEnabled({ timeout: 8_000 });
+            await expectFieldWalkable(page);
 
-            const next = (await readState(page)).player;
-            const other = next.fieldLayout.chests.find((entry: { id: number }) => !next.fieldMap.openedChests.includes(entry.id));
-            await walkFieldTo(page, other.index);
-            await expect.poll(async () => {
-                const state = await readState(page);
-                return state.player.fieldMap.openedChests.includes(other.id);
-            }).toBe(true);
+            const other = findReachableChest(await readFieldSnapshot(page));
+            expect(other, '위로 닿는 둘째 상자').not.toBeNull();
+            await climbFieldTo(page, other!.id);
+            await expect.poll(async () => (await readState(page)).player.fieldMap.openedChests.includes(other!.chestId)).toBe(true);
+            // 둘째 상자는 유물 선택을 열지 않는다(미믹이면 전투가 된다 — 어느 쪽이든 유물 제안은 없다).
+            expect((await readState(page)).pendingRelics).toBeNull();
             await expect(page.getByTestId('relic-choice-panel')).toHaveCount(0);
         });
     });
@@ -147,8 +151,8 @@ test('첫 상자의 유물 선택 중 리로드해도 같은 제안이 다시 �
     await expect.poll(async () => (await readState(page)).player?.level, { timeout: 20_000 }).toBe(18);
     await seed(page, 'firstChest');
     await expect(page.getByTestId('field-map')).toBeVisible({ timeout: 8_000 });
-    const { direction } = await adjacentChest(page);
-    await stepField(page, direction);
+    const chest = await chestAbove(page);
+    await page.getByTestId(`field-node-${chest.id}`).click();
     await expect(page.getByTestId('relic-choice-panel')).toBeVisible({ timeout: 8_000 });
     const offered = (await readState(page)).pendingRelics;
     expect(offered).toHaveLength(3);

@@ -15,7 +15,7 @@ import type { buildRunSummary } from '../utils/gameUtils.js';
 import type { DeathLoreView } from '../utils/deathLore.js';
 import type { DailyTrialSave } from './dailyTrial';
 import type { GameMode } from './gameStates';
-import type { FieldDirection, FieldMapTrait, FieldPending, FieldSummitChoice } from '../types/fieldMap';
+import type { FieldMapTrait, FieldPending, FieldSummitChoice } from '../types/fieldMap';
 
 export type UseCombatItemPayload = {
     itemId: string;
@@ -426,10 +426,9 @@ export interface ActionPayloadMap {
     [AT.RESOLVE_AI_EVENT]: ResolveAiEventPayload;
     [AT.FIELD_ENTER]: undefined;
     /**
-     * `auto`면 자동 탐험의 걸음이다(미믹이 나오지 않는다). `now`는 상자 아이템 id · 기록의 시각.
-     * 칸 지도는 `direction`, 노드 지도(2026-12)는 `nodeId`(이어진 바로 위 층 노드) — 지도 모양과 맞지 않는 걸음은 무시한다.
+     * `nodeId`는 이어진 바로 위 층 노드다. `auto`면 자동 탐험의 걸음이다(미믹이 나오지 않는다). `now`는 상자 아이템 id · 기록의 시각.
      */
-    [AT.FIELD_STEP]: ({ direction: FieldDirection; nodeId?: undefined } | { nodeId: number; direction?: undefined }) & { auto?: boolean; now: number };
+    [AT.FIELD_STEP]: { nodeId: number; auto?: boolean; now: number };
     /** 화면 쪽 훅이 처리를 시작한 일 — 지금 남은 일과 종류가 같을 때만 지운다. */
     [AT.FIELD_CLEAR_PENDING]: { kind: FieldPending['kind'] };
     [AT.FIELD_AUTO_START]: { now: number };

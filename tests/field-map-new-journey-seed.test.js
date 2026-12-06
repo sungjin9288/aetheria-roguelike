@@ -1,4 +1,4 @@
-import test, { after } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { BALANCE } from '../src/data/constants.ts';
@@ -8,14 +8,9 @@ import { GS } from '../src/reducers/gameStates.ts';
 import { INITIAL_STATE, gameReducer } from '../src/reducers/gameReducer.ts';
 import { CombatEngine } from '../src/systems/CombatEngine.ts';
 import { isFieldChestMimic } from '../src/systems/fieldChest.ts';
-import { createFieldMapState, getFieldMapLayout } from '../src/systems/fieldMapWalk.ts';
+import { createFieldMapState } from '../src/systems/fieldMapWalk.ts';
+import { getFieldNodeLayout } from '../src/systems/fieldNodeState.ts';
 import { deriveSeed } from '../src/utils/seededRandom.ts';
-import { setFieldMapShapeOverride } from '../src/systems/fieldNodeState.ts';
-
-// 칸 지도(2026-11) 계약 — 2026-12 전환으로 새 지도의 기본 모양이 노드가 됐다. 칸 지도는 세이브에 남은 지도가 끝날 때까지 걷고
-//   정리 PR(`DATA_VERSION` 5.2)이 지울 때까지 살아 있으므로 이 파일은 모양을 칸 지도로 고정해 그 경로를 지킨다(모듈의 다른 문장보다 먼저).
-setFieldMapShapeOverride('grid');
-after(() => setFieldMapShapeOverride(null));
 
 // 2026-11-24 소유자 결정 "사망하면 새 지도"(원장 §189): 지도 씨앗은 평생 탐험 수 · 지역 · 순번에 여정(사망 수 · 계승 단계)을 더한다.
 //   순번은 사망에서 1로 돌아가고 평생 탐험 수는 탐험 없이 상자로 걸어가 죽으면 그대로라, 여정을 넣지 않던 동안
@@ -49,9 +44,14 @@ const dieAndReturn = (player) => {
     return { player: next, field: enterField(next) };
 };
 
+/** 지도의 지문 — 노드의 자리 · 종류 · 길과 미믹 상자 */
 const signature = (field) => {
-    const layout = getFieldMapLayout(field, MAP);
-    return JSON.stringify({ tiles: layout.tiles, chests: layout.chests.map((chest) => chest.index), mimics: layout.chests.filter((chest) => isFieldChestMimic(LOC, field.seed, chest.id)).map((chest) => chest.index) });
+    const layout = getFieldNodeLayout(field, MAP);
+    const chests = layout.nodes.filter((node) => node.kind === 'chest');
+    return JSON.stringify({
+        nodes: layout.nodes.map(({ row, col, kind, next }) => [row, col, kind, next]),
+        mimics: chests.filter((node) => isFieldChestMimic(LOC, field.seed, node.chestId)).map((node) => node.id),
+    });
 };
 
 test('(a) 사망하고 다시 오면 같은 평생 탐험 수에서도 다른 지도다 — 20번 연속 사망이 모두 다른 지도', () => {
@@ -70,12 +70,12 @@ test('(a) 사망하고 다시 오면 같은 평생 탐험 수에서도 다른 �
         player = { ...next, fieldMap: field };
     }
     assert.equal(seeds.size, 21, '여정마다 씨앗이 다르다');
-    assert.equal(seen.size, 21, '여정마다 지도(칸 · 상자 · 미믹)가 다르다');
+    assert.equal(seen.size, 21, '여정마다 지도(노드 · 상자 · 미믹)가 다르다');
 });
 
 test('(a) 계승한 새 여정도 다른 지도다 — 사망 수가 같아도 계승 단계가 씨앗에 든다', () => {
-    const before = createFieldMapState(journeyPlayer({ stats: { deaths: 2 } }), LOC, MAP);
-    const after = createFieldMapState(journeyPlayer({ stats: { deaths: 2 }, meta: { ...clone(INITIAL_STATE.player.meta), prestigeRank: 1 } }), LOC, MAP);
+    const before = createFieldMapState(journeyPlayer({ stats: { deaths: 2 } }), LOC);
+    const after = createFieldMapState(journeyPlayer({ stats: { deaths: 2 }, meta: { ...clone(INITIAL_STATE.player.meta), prestigeRank: 1 } }), LOC);
     assert.notEqual(before.seed, after.seed);
     assert.notEqual(signature(before), signature(after));
 });
@@ -94,9 +94,9 @@ test('(b) 같은 상태는 같은 지도다 — 다시 불러와도(직렬화 �
 });
 
 test('(b) 첫 여정(사망 0 · 계승 0)의 지도는 이전 씨앗 그대로다 — 첫 여정 지도 · 시험 고정값이 움직이지 않는다', () => {
-    const field = createFieldMapState(journeyPlayer(), LOC, MAP);
+    const field = createFieldMapState(journeyPlayer(), LOC);
     assert.equal(field.seed, deriveSeed(EXPLORES, LOC, 'field-map', 1));
-    const second = createFieldMapState({ ...journeyPlayer(), fieldMap: field }, LOC, MAP);
+    const second = createFieldMapState({ ...journeyPlayer(), fieldMap: field }, LOC);
     assert.equal(second.seed, deriveSeed(EXPLORES, LOC, 'field-map', 2));
 });
 
@@ -105,9 +105,10 @@ test('(c) 지도 씨앗은 난수를 쓰지 않는다 — Math.random을 막아�
     Math.random = () => { throw new Error('지도 씨앗이 Math.random을 불렀다'); };
     try {
         const player = journeyPlayer({ stats: { deaths: 5 } });
-        const a = createFieldMapState(player, LOC, MAP);
+        const a = createFieldMapState(player, LOC);
         const b = enterField(player);
         assert.equal(a.seed, b.seed);
+        assert.equal(signature(a), signature(b), '노드 모양도 같다');
     } finally {
         Math.random = original;
     }

@@ -52,12 +52,12 @@ import { estimateEnemyNextHit } from '../../src/utils/enemyThreat.ts';
 import { getRuleSkillMpCost, isRuleItemSealed } from '../../src/systems/chapterBossRule.ts';
 import { getBehaviorCombo, getChargeBreakMult, getCrossRhythmStrike, getFinisherStrike, getThirdBeat, isPotionSkillReady, isPursuitCrit } from '../../src/systems/relicBehaviorCombos.ts';
 import { getAutoExploreStep } from '../../src/utils/autoExplore.ts';
-import { areAllFieldChestsOpened, getFieldMapLayout, getFieldNeighbor, isFieldMapRegion, planFieldAutoStep } from '../../src/systems/fieldMapWalk.ts';
+import { isFieldMapRegion } from '../../src/systems/fieldMapWalk.ts';
 import { getFieldChestReward } from '../../src/systems/fieldChest.ts';
-import { getFieldAutoRunsUsed, isFieldAutoResumable, isFieldAutoWalkUnlocked, planPlayerFieldAutoWalk } from '../../src/utils/fieldAuto.ts';
-import { getFieldDoor, isFieldDoorOpen } from '../../src/systems/fieldDoor.ts';
+import { getFieldAutoRunsUsed, isFieldAutoWalkUnlocked } from '../../src/utils/fieldAuto.ts';
+import { isFieldDoorOpen } from '../../src/systems/fieldDoor.ts';
 import { FIELD_OTHER_TRAITS, getFieldTraitOffer, isFieldTraitChoiceOpen } from '../../src/systems/fieldTrait.ts';
-import { getFieldNodeLayout, isAtFieldNodeSummit, isFieldNodeAutoResumable, isFieldNodeState, planFieldNodeAutoRunStep, setFieldMapShapeOverride } from '../../src/systems/fieldNodeState.ts';
+import { getFieldNodeLayout, isAtFieldNodeSummit, isFieldNodeAutoResumable, planFieldNodeAutoRunStep } from '../../src/systems/fieldNodeState.ts';
 import { planNodeAutoClimb, planNodeChestRoute } from '../../src/systems/fieldNodeWalk.ts';
 import { getMapAccess } from '../../src/utils/mapAccess.ts';
 
@@ -72,7 +72,9 @@ import { getMapAccess } from '../../src/utils/mapAccess.ts';
 //   손 정책 `--node-path chest|fight|random`(상자 최대 · 조우 최대 · 무작위 경로), 꼭대기 마당에서 열린 문 → (`--reclimb on`이고 이 지역이
 //   목표면) 다시 오르기 → 들어갈 수 있는 첫 출구. 기본 `grid`는 v4와 결과가 바이트 동일하다(`driverVersion` 제외 — 계약이 잡는다).
 //   게임 기본 모양이 노드로 바뀐 뒤(2026-12 전환)에도 드라이버 기본은 `grid`다 — 모양을 늘 명시로 고정하므로 v5 결과와 그대로 짝 비교한다.
-export const DRIVER_VERSION = 5;
+// v6 (2026-12 칸 지도 정리): 칸 지도가 게임에서 사라졌다 — 지도 지역은 언제나 노드 지도이고 `--map-shape`는 없다. 걷는 정책은 v5의
+//   `--map-shape node`와 같다. v5 격자(기본) 결과와는 짝 비교하지 말 것 — 지도 모양이 다르다.
+export const DRIVER_VERSION = 6;
 
 /**
  * 이벤트 화면의 틀과 정체(H7, 2026-11) — 회차 기록 `events`의 입력이다(관찰 전용, 상태만 읽는다).
@@ -203,14 +205,14 @@ const installClock = (clock) => {
  *   남긴다(`on`은 소모품을 팔지 않아 Lv21 이후
  *   가방이 물약 · 해독제로 차 한 행동 승리의 92%가 가방 가득으로 접히지 않았다, 원장 §172.7).
  * @param {'off'|'forest'|'all'} [options.field] 지역 지도 걷기(오버월드 2단계 측정, 2026-11) — `off`(기본, v3 그대로)는 지도 지역에서도
- *   `explore()`를 바로 부른다(터미널 입력 표면 — 조우 n번 = 탐험 n번이라 결과열이 같다). `forest`는 지도 지역(`BALANCE.FIELD_MAP_REGIONS`,
- *   지금은 고요한 숲)에서 실제 걷기 전이(`AT.FIELD_STEP`)로 걷는다: 열지 않은 상자를 가까운 순서로 돌고, 다 열면 들어갈 수 있는 가장
- *   가까운 출구로 나가 다음 행동에 되돌아온다(방문마다 새 지도 — 상자 수입의 상한 쪽 정책, 설계 §9). 미믹은 기존 전투 정책으로 싸운다.
+ *   `explore()`를 바로 부른다(터미널 입력 표면 — 조우 n번 = 탐험 n번이라 결과열이 같다). `forest`는 지도 지역(측정하는 동안 고요한 숲
+ *   하나)에서 실제 오르기 전이(`AT.FIELD_STEP`)로 노드 지도를 오른다: 손 경로(`nodePath`, 기본 상자 최대 경로)로 오르고, 꼭대기 마당에서
+ *   열린 보스 문 → (`reclimb`) 다시 오르기 → 들어갈 수 있는 첫 출구로 나가 다음 행동에 되돌아온다(방문마다 새 지도). 미믹은 기존 전투 정책으로 싸운다.
  *   `all`은 3단계 전망이다 — 측정하는 동안 지도 지역 목록을 모든 사냥 지역으로 바꾸고 끝나면 되돌린다. 걸음은 행동이 아니다(가짜 시계 ·
  *   행동 수 그대로 — 걸음 수만 회차 기록 `field`에 남기고 걷는 시간은 요약기가 환산한다). 출구로 나간 뒤 되돌아오는 이동은 행동이다.
  *   옵션이라 `DRIVER_VERSION`은 그대로다.
  * @param {'off'|'on'|'unlimited'} [options.fieldAuto] 지도 자동 탐험(설계 §7) — `on`은 클리어한 지역의 새 지도에서 하루 횟수가 남아 있으면 켜 둔
- *   사람이다: 자동 경로(`planFieldAutoStep`)로 걷고, 조우는 연속 탐험과 같은 판정(`getAutoExploreStep`)이 일반 공격 · 고른 기술을 내면
+ *   사람이다: 상자 최대 경로(`planFieldNodeAutoRunStep`)로 오르고, 조우는 연속 탐험과 같은 판정(`getAutoExploreStep`)이 일반 공격 · 고른 기술을 내면
  *   그것을 쓴다. 멈추면 손으로 처리하고, 판정이 다시 탐험이면 같은 지도에서 이어 간다(횟수를 쓰지 않는다). `field`가 `off`면 쓸 수 없다.
  *   가짜 시계로 1회차가 하루 남짓이라 `on`은 회차당 몇 번뿐이다. `unlimited`는 측정 전용으로 하루 횟수를 지운다(횟수 결정 — 설계 §11-1).
  * @param {string|null} [options.trialDay] 오늘의 시련(H8, 2026-11) — 날짜 키('YYYY-MM-DD')를 주면 본편 대신 그날의 시련 한 판을 걷는다:
@@ -268,8 +270,6 @@ export const FIELD_WALK_AUTO_POLICIES = Object.freeze(['off', 'on']);
 export const MAP_TRAIT_POLICIES = Object.freeze(['plain', 'random', ...FIELD_OTHER_TRAITS]);
 /** 첫 여정의 첫 상자 유물(2026-11) — `off`는 이미 받은 계정으로 시작한다(그 기능의 영향만 재는 짝). */
 export const FIRST_CHEST_POLICIES = Object.freeze(['on', 'off']);
-/** 지도 모양(v5, 2026-12) — `grid`(기본)는 게임 그대로, `node`는 측정하는 동안만 새 지도를 노드 지도로 만든다. */
-export const MAP_SHAPE_POLICIES = Object.freeze(['grid', 'node']);
 /** 노드 지도의 손 경로 — 상자 최대(하루 자동 탐험과 같은 경로) · 조우 최대 · 무작위(별도 시드 스트림). */
 export const NODE_PATH_POLICIES = Object.freeze(['chest', 'fight', 'random']);
 /** 꼭대기 마당의 다시 오르기 — `on`은 이 지역이 목표인 동안 출구 대신 같은 지역의 새 지도를 오른다. */
@@ -311,7 +311,6 @@ const ALL_FIELD_HUNT_REGIONS = Object.keys(DB.MAPS).filter((name) => {
 });
 /** 한 행동 안에서 걷는 걸음 상한 — 처리할 일이 생기지 않으면(막힌 지도) 탐험으로 넘어간다. */
 const FIELD_WALK_GUARD = 4000;
-const FIELD_DIRECTIONS = ['up', 'right', 'down', 'left'];
 /** 연속 탐험 입력을 따로 세는 레벨(재미 분석 §2.2 — 전직 뒤 1행동 전투가 대부분인 구간). */
 const AUTO_EXPLORE_LATE_LEVEL = 21;
 /** 가방 여유 정책 — 다녀와도 칸이 나지 않았으면 이만큼의 행동 동안 다시 팔러 가지 않는다. */
@@ -355,7 +354,6 @@ export const runNaturalPlay = async (options) => {
         fieldWalkAuto = 'off',
         mapTrait = 'plain',
         firstChest = 'on',
-        mapShape = 'grid',
         nodePath = 'chest',
         reclimb = 'off',
         trialDay = null,
@@ -364,12 +362,10 @@ export const runNaturalPlay = async (options) => {
     if (!MAP_TRAIT_POLICIES.includes(mapTrait)) throw new Error(`unknown mapTrait ${mapTrait}`);
     if (mapTrait !== 'plain' && field === 'off') throw new Error(`mapTrait ${mapTrait} needs field forest|all`);
     if (!FIRST_CHEST_POLICIES.includes(firstChest)) throw new Error(`unknown firstChest ${firstChest}`);
-    if (!MAP_SHAPE_POLICIES.includes(mapShape)) throw new Error(`unknown mapShape ${mapShape}`);
+    if ('mapShape' in options) throw new Error('mapShape was removed in driver v6 — field maps are node maps only');
     if (!NODE_PATH_POLICIES.includes(nodePath)) throw new Error(`unknown nodePath ${nodePath}`);
     if (!RECLIMB_POLICIES.includes(reclimb)) throw new Error(`unknown reclimb ${reclimb}`);
-    const useNodeMap = mapShape === 'node';
-    if (useNodeMap && field === 'off') throw new Error('mapShape node needs field forest|all');
-    if (!useNodeMap && (nodePath !== 'chest' || reclimb !== 'off')) throw new Error('nodePath · reclimb need mapShape node');
+    if (field === 'off' && (nodePath !== 'chest' || reclimb !== 'off')) throw new Error('nodePath · reclimb need field forest|all');
     const choosesTrait = mapTrait !== 'plain';
     if (trialDay !== null && field !== 'all') throw new Error("trialDay needs field 'all'");
     if (!FIELD_POLICIES.includes(field)) throw new Error(`unknown field ${field}`);
@@ -404,9 +400,6 @@ export const runNaturalPlay = async (options) => {
     const fieldRegionsBackup = [...BALANCE.FIELD_MAP_REGIONS];
     if (field === 'all') BALANCE.FIELD_MAP_REGIONS.splice(0, BALANCE.FIELD_MAP_REGIONS.length, ...ALL_FIELD_HUNT_REGIONS);
     if (field === 'forest') BALANCE.FIELD_MAP_REGIONS.splice(0, BALANCE.FIELD_MAP_REGIONS.length, ...FOREST_ONLY_FIELD_REGIONS);
-    // 지도 모양(v5) — 측정하는 동안 새 지도의 모양을 정책 값으로 고정한다(시련의 첫 지도도 이 뒤에 만들어진다). 끝나면 되돌린다.
-    //   게임 기본값(`BALANCE.FIELD_MAP_SHAPE`)이 2026-12 전환으로 노드가 되었으므로 `grid`도 명시해야 격자 짝이 격자로 돈다.
-    setFieldMapShapeOverride(mapShape);
 
     const initial = structuredClone(INITIAL_STATE);
     initial.player.stats.currentRun.startedAt = firstRunStartedAt(seed);
@@ -476,7 +469,8 @@ export const runNaturalPlay = async (options) => {
         ...(useWalkAuto ? { fieldWalkAuto } : {}),
         ...(choosesTrait ? { mapTrait } : {}),
         ...(firstChest === 'off' ? { firstChest } : {}),
-        ...(useNodeMap ? { mapShape, nodePath, reclimb } : {}),
+        ...(nodePath === 'chest' ? {} : { nodePath }),
+        ...(reclimb === 'off' ? {} : { reclimb }),
         stepSeconds,
         runs: [],
         deaths: [],
@@ -557,8 +551,9 @@ export const runNaturalPlay = async (options) => {
                     // 자동 걷기 — 켠 수 · 걸음(Lv21 이후 따로) · 그동안의 조우 · 자동 전투 입력 · 멈춤 이유
                     // 지도 갈래 — 고를 수 있던 지도에서 고른 성격별 수(정책이 `plain`이 아닐 때만)
                     ...(choosesTrait ? { traits: {} } : {}),
-                    // 노드 지도(v5) — 꼭대기 마당에 닿은 수 · 다시 오른 수
-                    ...(useNodeMap ? { summits: 0, reclimbs: 0 } : {}),
+                    // 노드 지도 — 꼭대기 마당에 닿은 수 · 다시 오른 수
+                    summits: 0,
+                    reclimbs: 0,
                     ...(useWalkAuto ? { walk: { starts: 0, steps: 0, lateSteps: 0, encounters: 0, combat: 0, stops: {} } } : {}),
                 },
             } : {}),
@@ -658,7 +653,6 @@ export const runNaturalPlay = async (options) => {
     }
     // 자동 걷기(오버월드 3단계) — 켜짐은 화면 상태다(`useFieldMap`과 같다). 조우 판정은 연속 탐험 그대로(첫 전직 조건 포함)다.
     let fieldWalkRunning = false;
-    let fieldWalkAck = { key: null, chests: [], done: false };
     const fieldWalkStep = () => getAutoExploreStep({
         gameState: state.gameState, player: state.player, enemy: state.enemy, currentEvent: state.currentEvent,
         pendingRelics: state.pendingRelics, postCombatResult: state.postCombatResult, isAiThinking: Boolean(state.isAiThinking),
@@ -846,7 +840,6 @@ export const runNaturalPlay = async (options) => {
         Math.random = realRandom;
         restoreDate();
         BALANCE.FIELD_MAP_REGIONS.splice(0, BALANCE.FIELD_MAP_REGIONS.length, ...fieldRegionsBackup);
-        setFieldMapShapeOverride(null);
     }
     if (run) closeRun();
     result.steps = step;
@@ -1299,53 +1292,10 @@ export const runNaturalPlay = async (options) => {
                 chooseFieldTrait(current, mapData);
                 current = state.player.fieldMap;
             }
-            if (isFieldNodeState(current)) {
-                const next = walkFieldNode(current, mapData);
-                if (next === 'continue') continue;
-                if (next === 'return') return;
-                break;
-            }
-            let layout = getFieldMapLayout(current, mapData);
-            if (useFieldAuto && maybeRunFieldAuto(current, layout)) {
-                current = state.player.fieldMap;
-                layout = getFieldMapLayout(current, mapData);
-            }
-            const door = getFieldDoor(state.player, current.loc, mapData, layout);
-            let direction = null;
-            let auto = false;
-            let walked = false;
-            if (fieldAutoRunning) {
-                direction = planFieldAutoStep(current, layout, door);
-                if (direction) auto = true;
-                else { record.autoDone += 1; fieldAutoRunning = false; continue; }
-            }
-            if (!direction && useWalkAuto) {
-                direction = planFieldWalkAutoStep(current, layout);
-                if (direction) walked = true;
-            }
-            if (!direction) direction = planFieldManualStep(current, layout, door);
-            if (!direction) break;
-            const before = state.player;
-            dispatch({ type: AT.FIELD_STEP, payload: { direction, auto, now: clock.now } });
-            if (state.player === before) break;
-            // 클리어는 상자를 다 연 지도의 출구를 밟는 걸음이 기록한다(리듀서).
-            if ((state.player.fieldClearedRegions || []).length > (before.fieldClearedRegions || []).length) record.clears += 1;
-            record.steps += 1;
-            if (auto) record.autoSteps += 1;
-            if (walked) record.walk.steps += 1;
-            if (isLate()) {
-                record.lateSteps += 1;
-                if (auto) record.lateAutoSteps += 1;
-                if (walked) record.walk.lateSteps += 1;
-            }
-            const opened = (state.player.fieldMap?.openedChests || []).length > current.openedChests.length;
-            if (opened && state.player.fieldMap?.pending?.kind !== 'mimic') {
-                record.chests += 1;
-                record.chestGold += (Number(state.player.gold) || 0) - (Number(before.gold) || 0);
-                record.chestItems += Math.max(0, (state.player.inv || []).length - (before.inv || []).length);
-            }
-            // 첫 여정의 첫 상자 — 유물 선택 화면이 열렸다. 다음 행동이 고른다(화면과 같은 순서).
-            if (state.pendingRelics) return;
+            const next = walkFieldNode(current, mapData);
+            if (next === 'continue') continue;
+            if (next === 'return') return;
+            break;
         }
         record.fallbacks += 1;
         await buildActions().explore();
@@ -1438,7 +1388,7 @@ export const runNaturalPlay = async (options) => {
         return 'break';
     }
 
-    /** 노드 지도의 하루 자동 탐험(v5) — 켜거나 이어 간다. 새 지도로 바꿨으면 true(칸 지도의 `maybeRunFieldAuto`와 같은 규칙). */
+    /** 노드 지도의 하루 자동 탐험 — 켜거나 이어 간다. 새 지도로 바꿨으면 true. 새로 켜는 것은 갓 들어선 지도이거나 자동 탐험을 끝까지 돈 지도에서만이다. */
     function maybeRunFieldNodeAuto(current, layout) {
         if (fieldAutoRunning) return false;
         if (fieldAutoStep().kind !== 'explore') return false;
@@ -1471,95 +1421,6 @@ export const runNaturalPlay = async (options) => {
         const counts = run.field.traits;
         counts[trait] = (counts[trait] ?? 0) + 1;
         if (trait !== 'plain') buildActions().fieldChooseTrait(current.seq, trait);
-    }
-
-    /** 자동 탐험을 켜거나 이어 간다. 새 지도로 바꿨으면 true. */
-    function maybeRunFieldAuto(current, layout) {
-        if (fieldAutoRunning) return false;
-        if (fieldAutoStep().kind !== 'explore') return false;
-        // 이어 가기는 열지 않은 상자가 남았을 때만이다. 끝까지 돈 지도도 입구에서 한 걸음 떼면 게임 판정은 이어 가기를 허락하는데
-        //   (`isFieldAutoResumable`), 그때 켜면 입구로 되돌아가 다시 끝나 출구로 가는 걸음과 진동한다.
-        if (current.autoRun && isFieldAutoResumable(current, layout) && !areAllFieldChestsOpened(current, layout)) {
-            fieldAutoRunning = true;
-            run.field.autoResumes += 1;
-            return false;
-        }
-        // 새로 켜는 것은 갓 들어선 지도이거나 자동 탐험을 끝까지 돈 지도에서만이다(손으로 걷던 지도는 손으로 끝낸다).
-        const fresh = current.openedChests.length === 0 && current.visited.length === 1;
-        if (!fresh && !current.autoRun) return false;
-        if (!(state.player.fieldClearedRegions || []).includes(current.loc)) return false;
-        if (fieldAuto === 'unlimited' && getFieldAutoRunsUsed(state.player, clock.now) > 0) {
-            // 측정 전용 — 오늘 쓴 횟수를 지우고 켠다(하루 횟수가 없을 때 자동 탐험이 대신할 몫을 잰다).
-            dispatch({ type: AT.SET_PLAYER, payload: (p) => ({ ...p, stats: { ...p.stats, fieldAutoRuns: undefined } }) });
-        }
-        if (getFieldAutoRunsUsed(state.player, clock.now) >= BALANCE.FIELD_AUTO_RUNS_PER_DAY) return false;
-        const before = state.player;
-        buildActions().fieldStartAuto();
-        if (state.player === before || !state.player.fieldMap?.autoRun) return false;
-        fieldAutoRunning = true;
-        run.field.autoRuns += 1;
-        return true;
-    }
-
-    /**
-     * 자동 걷기의 다음 걸음 — 켜져 있지 않으면 켤 수 있을 때 켠다(첫 전직 뒤 · 판정이 탐험). 멈추면(상자 · 문 · 출구 · 막힘) 사람이
-     * 이어받는다: 손 정책이 상자를 열고 문 · 출구로 간다. 상자에서 멈췄으면 다음 걸음에 다시 켠다(그 상자는 다시 멈추지 않는다).
-     */
-    function planFieldWalkAutoStep(current, layout) {
-        if (!isFieldAutoWalkUnlocked(state.player)) return null;
-        const key = `${current.loc}:${current.seq}`;
-        if (fieldWalkAck.key !== key) fieldWalkAck = { key, chests: [], done: false };
-        // 상자가 아닌 이유(문 · 출구 · 막힘)로 멈춘 지도는 사람이 끝낸다 — 다시 켜면 같은 자리에서 곧바로 멈춘다.
-        if (fieldWalkAck.done) return null;
-        if (!fieldWalkRunning) {
-            if (fieldWalkStep().kind !== 'explore') return null;
-            fieldWalkRunning = true;
-            run.field.walk.starts += 1;
-        }
-        const seasonActive = Boolean(state.liveConfig?.seasonEvent?.active);
-        const plan = planPlayerFieldAutoWalk(state.player, current, layout, fieldWalkAck.chests, seasonActive);
-        if (plan.kind === 'step') return plan.direction;
-        if (plan.chestId !== undefined) fieldWalkAck = { ...fieldWalkAck, chests: [...fieldWalkAck.chests, plan.chestId] };
-        else fieldWalkAck = { ...fieldWalkAck, done: true };
-        stopFieldWalk(plan.reason);
-        return null;
-    }
-
-    /**
-     * 손으로 걷는 다음 걸음 — 열지 않은 상자, 다 열었으면 열린 보스 문(도전한다), 문이 없으면 들어갈 수 있는 출구. 출구 · 문 칸은
-     * 목표일 때만 밟는다(문은 상자 · 출구로 가는 유일한 길을 막지 않는 자리다).
-     */
-    function planFieldManualStep(current, layout, door = null) {
-        const chests = layout.chests.filter((chest) => !current.openedChests.includes(chest.id)).map((chest) => chest.index);
-        const level = Number(state.player.level) || 1;
-        const seasonActive = Boolean(state.liveConfig?.seasonEvent?.active);
-        // 오늘의 시련의 출구는 다음 지도다 — 진입 레벨을 보지 않는다(리듀서와 같다).
-        const exits = layout.exits.filter((exit) => trialDay !== null || !getMapAccess(DB.MAPS, current.loc, exit.to, level, seasonActive).reason).map((exit) => exit.index);
-        const targets = new Set(chests.length > 0 ? chests : door !== null ? [door] : exits);
-        const blocked = new Set(layout.exits.map((exit) => exit.index).filter((index) => !targets.has(index)));
-        if (door !== null && !targets.has(door)) blocked.add(door);
-        // 문이 서 있는 칸 위에서 게이지가 차 문이 발밑에 나타났으면 한 칸 비켜섰다가 다시 밟는다(밟는 걸음이 문을 연다).
-        if (door !== null && current.pos === door && targets.has(door)) {
-            return FIELD_DIRECTIONS.find((direction) => {
-                const next = getFieldNeighbor(layout, current.pos, direction);
-                return next !== null && !blocked.has(next);
-            }) ?? null;
-        }
-        const firstStep = new Map();
-        const queue = [current.pos];
-        const seen = new Set([current.pos]);
-        for (let head = 0; head < queue.length; head += 1) {
-            const here = queue[head];
-            if (here !== current.pos && targets.has(here)) return firstStep.get(here);
-            for (const direction of FIELD_DIRECTIONS) {
-                const next = getFieldNeighbor(layout, here, direction);
-                if (next === null || seen.has(next) || blocked.has(next)) continue;
-                seen.add(next);
-                firstStep.set(next, here === current.pos ? direction : firstStep.get(here));
-                queue.push(next);
-            }
-        }
-        return null;
     }
 
     /** 경제 정책이 남겨 두는 골드. */

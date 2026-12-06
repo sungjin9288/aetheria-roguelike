@@ -1,4 +1,4 @@
-// 오늘의 시련 측정: node --import tsx scripts/naturalPlay/trial.mjs [--from 2026-12-01] [--days 30] [--seeds 4] [--map-shape grid|node] [--out file.json]
+// 오늘의 시련 측정: node --import tsx scripts/naturalPlay/trial.mjs [--from 2026-12-01] [--days 30] [--seeds 4] [--out file.json]
 // 날짜마다 그날의 조건으로 시드 수만큼 한 판씩 걷고, 완주율 · 행동 수 · 직업/지역별 표를 낸다(드라이버 본체는 `driver.mjs`, 같은 정책).
 import fs from 'node:fs';
 import { runNaturalPlay } from './driver.mjs';
@@ -12,7 +12,7 @@ const from = flag('--from', '2026-12-01');
 const dayCount = Number(flag('--days', '30'));
 const seedCount = Number(flag('--seeds', '4'));
 const out = flag('--out', null);
-const mapShape = flag('--map-shape', 'grid');
+if (args.includes('--map-shape')) throw new Error('--map-shape was removed in driver v6 — field maps are node maps only');
 
 const [year, month, day] = from.split('-').map(Number);
 const dayKeys = Array.from({ length: dayCount }, (_, index) => {
@@ -24,7 +24,7 @@ const runs = [];
 for (const dayKey of dayKeys) {
     for (let seed = 1; seed <= seedCount; seed += 1) {
         // 직업 경로는 정책의 이름일 뿐이다 — 시련의 직업은 날짜가 정한다.
-        const result = await runNaturalPlay({ seed, jobPath: ['전사'], runs: 1, maxSteps: 4000, field: 'all', trialDay: dayKey, mapShape });
+        const result = await runNaturalPlay({ seed, jobPath: ['전사'], runs: 1, maxSteps: 4000, field: 'all', trialDay: dayKey });
         runs.push({ seed, steps: result.steps, ...result.trial });
     }
 }
@@ -65,4 +65,4 @@ print('전체', [['모든 날', runs]]);
 print('날짜', groupBy(runs, (run) => `${run.dayKey} ${run.loc} ${run.job} Lv${run.startLevel}`));
 print('지역', groupBy(runs, (run) => run.loc));
 print('직업', groupBy(runs, (run) => run.job));
-if (out) fs.writeFileSync(out, `${JSON.stringify({ from, dayCount, seedCount, mapShape, runs })}\n`);
+if (out) fs.writeFileSync(out, `${JSON.stringify({ from, dayCount, seedCount, runs })}\n`);

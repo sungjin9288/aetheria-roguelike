@@ -1,31 +1,20 @@
 import { expect, type Page } from '@playwright/test';
-import { openTownFacilities, startE2ERun, stepField, waitForModeTransition } from './testHelpers';
+import { climbFieldTo, findReachableChest, openTownFacilities, readFieldSnapshot, settleFieldInterruption, startE2ERun, waitForModeTransition } from './testHelpers';
 
 /**
  * 화면 전수 점검(screen-text-clipping · screen-english-words)이 같이 쓰는 2026-11 신규 화면 순회 —
- * 오버월드 지도 · '지난 소식' 시트(지도 · 전투) · 보스 문 도전 카드 · 자동 걷기 멈춤 · 지도 갈래 · 첫 상자 유물 선택 · 강화 갈래 카드 ·
+ * 오버월드(노드) 지도 · '지난 소식' 시트(지도 · 전투) · 꼭대기 마당 · 보스 문 도전 카드 · 자동 걷기 멈춤 · 지도 갈래 · 첫 상자 유물 선택 · 강화 갈래 카드 ·
  * 장 보스 규칙 전투 · 충전 강타 예고 · 오늘의 시련(입구 시트 · 걷기 · 나가기 확인 · 결과).
  * 각 화면에 도착할 때마다 `check(화면 이름)`을 부른다. 시드 · 경로는 오버월드 3단계 · H5 · H6 · B5 스펙과 같다.
  */
-type Direction = 'up' | 'down' | 'left' | 'right';
 type Check = (screen: string) => Promise<void>;
 
 const readState = (page: Page) => page.evaluate(() => JSON.parse(window.render_game_to_text?.() || '{}'));
 
-const seedField = async (page: Page, kind: 'biome' | 'door' | 'walkChest' | 'trait' | 'firstChest') => {
+const seedField = async (page: Page, kind: 'biome' | 'door' | 'trait' | 'firstChest') => {
     const ok = await page.evaluate((value) => window.__AETHERIA_TEST_API__?.seedFieldMapScenario?.(value), kind);
     expect(ok, `${kind} 씨앗`).toBe(true);
     await expect(page.getByTestId('field-map')).toBeVisible({ timeout: 8_000 });
-};
-
-const directionToward = (width: number, from: number, to: number): Direction => {
-    const dx = (to % width) - (from % width);
-    const dy = Math.floor(to / width) - Math.floor(from / width);
-    if (dx === 1 && dy === 0) return 'right';
-    if (dx === -1 && dy === 0) return 'left';
-    if (dx === 0 && dy === 1) return 'down';
-    if (dx === 0 && dy === -1) return 'up';
-    throw new Error(`이웃 칸이 아니다: ${from} → ${to}`);
 };
 
 /** 무대 아래 한 줄 소식의 '지난 소식' 단추로 전체 기록 시트를 열어 재고 닫는다(화면 B — 휴대폰 무대 화면에만 있다). */
@@ -50,28 +39,18 @@ export const visitNewScreens = async (page: Page, check: Check) => {
     if (await page.getByTestId('field-auto-start').count()) await check('오버월드 지도 · 자동 탐험 단추');
     await checkLogSheet(page, check, '지난 소식 시트 · 지도');
 
-    // 보스 문 → 구역 보스 도전 카드 → 전투.
+    // 꼭대기 마당의 보스 문 → 구역 보스 도전 카드 → 전투.
     await seedField(page, 'door');
     await expect(page.getByTestId('field-door-chip')).toBeVisible();
-    await check('오버월드 지도 · 보스 문');
-    const state = await readState(page);
-    const { layout, pos } = { layout: state.player.fieldLayout, pos: state.player.fieldMap.pos };
-    await stepField(page, directionToward(layout.width, pos, layout.door));
+    await expect(page.getByTestId('field-summit-door')).toBeEnabled();
+    await check('오버월드 지도 · 꼭대기 마당 · 보스 문');
+    await page.getByTestId('field-summit-door').click();
     await expect(page.getByTestId('event-panel')).toBeVisible({ timeout: 8_000 });
     await check('구역 보스 도전 카드');
     await page.getByTestId('event-choice-0').click();
     await expect(page.getByTestId('combat-action-attack')).toBeVisible({ timeout: 8_000 });
     await check('보스 문 전투');
     await checkLogSheet(page, check, '지난 소식 시트 · 전투');
-
-    // 자동 걷기가 열지 않은 상자 앞에서 멈춘 상태(멈춘 이유 줄은 기록에 남는다).
-    await seedField(page, 'walkChest');
-    await expect(page.getByTestId('field-walk-start')).toBeEnabled();
-    await check('자동 걷기 전');
-    await page.getByTestId('field-walk-start').click();
-    await expect.poll(async () => (await readState(page)).logTail.some((log: { text: string }) => /자동 걷기를 멈췄습니다/.test(log.text)), { timeout: 8_000 }).toBe(true);
-    await expect(page.getByTestId('field-walk-start')).toBeVisible({ timeout: 8_000 });
-    await check('자동 걷기 멈춤');
 
     // 지도 갈래 카드 셋(클리어한 지역의 새 지도) → 고른 지도.
     await seedField(page, 'trait');
@@ -83,24 +62,20 @@ export const visitNewScreens = async (page: Page, check: Check) => {
     await expect(page.getByTestId('field-trait-panel')).toHaveCount(0);
     await check('오버월드 지도 · 고른 성격');
 
-    // 첫 여정의 첫 상자 → 유물 선택.
+    // 첫 여정의 첫 상자 — 그 상자 바로 아래 노드에서 자동 걷기가 멈춘 상태(멈춘 이유 줄은 기록에 남는다) → 상자를 열면 유물 선택.
     await seedField(page, 'firstChest');
-    // 지도는 앞 시드(지도 갈래) 때부터 보이므로 지도가 보이는 것으로는 이 시드가 반영됐는지 모른다 — 상자 옆에 선 상태를 읽을 때까지 기다린다.
-    const besideChest = async () => {
-        const state = await readState(page);
-        const layout = state.player?.fieldLayout;
-        const pos = state.player?.fieldMap?.pos;
-        if (!layout || typeof pos !== 'number') return null;
-        const chest = layout.chests.find((entry: { index: number }) => {
-            const dx = Math.abs((entry.index % layout.width) - (pos % layout.width));
-            const dy = Math.abs(Math.floor(entry.index / layout.width) - Math.floor(pos / layout.width));
-            return dx + dy === 1;
-        });
-        return chest ? { width: layout.width as number, pos, chest: chest.index as number } : null;
-    };
-    await expect.poll(besideChest, { timeout: 8_000 }).not.toBeNull();
-    const beside = (await besideChest())!;
-    await stepField(page, directionToward(beside.width, beside.pos, beside.chest));
+    // 지도는 앞 시드(지도 갈래) 때부터 보이므로 지도가 보이는 것으로는 이 시드가 반영됐는지 모른다 — 성격 없는 첫 지도를 읽을 때까지 기다린다.
+    await expect.poll(async () => (await readState(page)).player?.fieldMap?.trait ?? null, { timeout: 8_000 }).toBeNull();
+    await expect(page.getByTestId('field-walk-start')).toBeEnabled();
+    await check('자동 걷기 전');
+    await page.getByTestId('field-walk-start').click();
+    await expect.poll(async () => (await readState(page)).logTail.some((log: { text: string }) => /자동 걷기를 멈췄습니다/.test(log.text)), { timeout: 8_000 }).toBe(true);
+    await expect(page.getByTestId('field-walk-start')).toBeVisible({ timeout: 8_000 });
+    await check('자동 걷기 멈춤');
+    await settleFieldInterruption(page);
+    const chest = findReachableChest(await readFieldSnapshot(page));
+    expect(chest, '위로 닿는 열지 않은 상자').not.toBeNull();
+    await climbFieldTo(page, chest!.id);
     await expect(page.getByTestId('relic-choice-skip')).toBeVisible({ timeout: 8_000 });
     await check('첫 상자 유물 선택');
     await page.getByTestId('relic-choice-skip').click();

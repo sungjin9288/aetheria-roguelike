@@ -369,7 +369,6 @@ const GameRoot = ({
         seasonActive: Boolean(engine.liveConfig?.seasonEvent?.active),
         actions: {
             fieldEnter: engine.actions.fieldEnter,
-            fieldStep: engine.actions.fieldStep,
             fieldStepNode: engine.actions.fieldStepNode,
             fieldSummit: engine.actions.fieldSummit,
             fieldStartAuto: engine.actions.fieldStartAuto,

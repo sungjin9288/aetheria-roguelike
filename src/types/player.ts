@@ -822,7 +822,7 @@ export interface Player {
      * 런 범위라 `pickPermanentPlayerState`에 넣지 않는다(사망 · 계승에서 비워진다).
      */
     fieldMap?: FieldMapState | null;
-    /** 2026-11 지역 지도: 이번 여정에서 클리어한 지역(상자를 모두 열고 출구로 나감) — 자동 탐험 자격. 여정 범위. */
+    /** 2026-11 지역 지도: 이번 여정에서 클리어한 지역(2026-12부터 노드 지도의 꼭대기 마당에 처음 닿음) — 자동 탐험 자격. 여정 범위. */
     fieldClearedRegions?: string[];
     /**
      * 2026-11 오늘의 시련을 걷는 플레이어의 표시 — 시련 플레이어에만 있고 본편 플레이어에는 없다(`isTrialPlayer`).

@@ -1,4 +1,4 @@
-import test, { after } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 
@@ -13,8 +13,8 @@ import { INITIAL_STATE, gameReducer } from '../src/reducers/gameReducer.ts';
 import { GS } from '../src/reducers/gameStates.ts';
 import { CombatEngine } from '../src/systems/CombatEngine.ts';
 import { buildDailyTrialPlayer, createDailyTrialField } from '../src/systems/dailyTrial.ts';
-import { grantFieldChestReward, isFieldChestMimic } from '../src/systems/fieldChest.ts';
-import { getFieldEncounterThreshold, getFieldMapLayout, getFieldNeighbor } from '../src/systems/fieldMapWalk.ts';
+import { grantFieldChestReward } from '../src/systems/fieldChest.ts';
+import { getFieldNodeLayout } from '../src/systems/fieldNodeState.ts';
 import { getDailyTrialView } from '../src/utils/dailyTrialView.ts';
 import { getExpeditionHudChips } from '../src/utils/expeditionHud.ts';
 import { getProtocolDayKey } from '../src/utils/protocolCycle.ts';
@@ -26,14 +26,10 @@ import { recordEliteEncounter } from '../src/utils/eliteTitles.ts';
 import { checkTitles } from '../src/utils/gameUtils.ts';
 import { runNaturalPlay } from '../scripts/naturalPlay/driver.mjs';
 import { makePlayerFixture, renderStatic, sliceElementByTestId } from './helpers/render.ts';
-import { setFieldMapShapeOverride } from '../src/systems/fieldNodeState.ts';
-
-// 칸 지도(2026-11) 계약 — 2026-12 전환으로 새 지도의 기본 모양이 노드가 됐다. 칸 지도는 세이브에 남은 지도가 끝날 때까지 걷고
-//   정리 PR(`DATA_VERSION` 5.2)이 지울 때까지 살아 있으므로 이 파일은 모양을 칸 지도로 고정해 그 경로를 지킨다(모듈의 다른 문장보다 먼저).
-setFieldMapShapeOverride('grid');
-after(() => setFieldMapShapeOverride(null));
-
-/** 2026-11 오늘의 시련 — 화면(입구 · 조작판 · 기록)과 시련 안의 규칙(미믹 없음 · 촘촘한 조우 · 정수 없음). 격리의 정본은 daily-trial-contract. */
+/**
+ * 2026-11 오늘의 시련 — 화면(입구 · 조작판 · 기록)과 시련 안의 규칙(촘촘한 조우 · 정수 없음). 격리의 정본은 daily-trial-contract.
+ * 시련 노드 지도의 미믹 없음 · 마당의 출구 · 다시 오르기 없음은 node-map-game-path-contract가 잡는다.
+ */
 
 const NOW = new Date(2026, 10, 24, 12, 0, 0).getTime();
 const DAY_KEY = getProtocolDayKey(new Date(NOW));
@@ -111,44 +107,35 @@ test('시련의 입구 시트와 결과 화면의 금빛 주 행동은 하나다
     }
 });
 
-test('시련에는 미믹이 없다 — 미믹이 될 상자도 보통 상자로 열린다 (본편에서는 깨어난다)', () => {
-    let checked = 0;
-    for (const dayKey of dayKeys(150)) {
-        const field = createDailyTrialField(dayKey, 1);
-        const mapData = DB.MAPS[field.loc];
-        const layout = getFieldMapLayout(field, mapData);
-        const chest = layout.chests.find((entry) => isFieldChestMimic(field.loc, field.seed, entry.id)
-            && ['up', 'right', 'down', 'left'].some((direction) => getFieldNeighbor(layout, entry.index, direction) !== null));
-        if (!chest) continue;
-        const opposite = { up: 'down', down: 'up', left: 'right', right: 'left' };
-        const away = ['up', 'right', 'down', 'left'].find((direction) => {
-            const index = getFieldNeighbor(layout, chest.index, direction);
-            return index !== null && !layout.chests.some((entry) => entry.index === index) && !layout.exits.some((exit) => exit.index === index);
-        });
-        if (!away) continue;
-        const pos = getFieldNeighbor(layout, chest.index, away);
+test('시련의 지도에서는 오솔길도 조우이고, 같은 지도의 본편 플레이어에게 오솔길은 그냥 길이다 (20일 × 세 장)', () => {
+    let paths = 0;
+    for (const dayKey of dayKeys(20)) {
+        const now = new Date(`${dayKey}T12:00:00`).getTime();
         const begun = gameReducer({
             ...structuredClone(INITIAL_STATE), bootStage: 'ready',
             player: makePlayerFixture({ name: '여행자', job: '전사', level: 10, loc: CONSTANTS.START_LOCATION }),
-        }, { type: AT.BEGIN_DAILY_TRIAL, payload: { now: new Date(`${dayKey}T12:00:00`).getTime(), saved: null } });
-        const standing = { ...begun, player: { ...begun.player, fieldMap: { ...field, pos, visited: [pos], danger: 0 } } };
-        const next = gameReducer(standing, { type: AT.FIELD_STEP, payload: { direction: opposite[away], now: NOW } });
-        assert.ok(next.player.fieldMap.openedChests.includes(chest.id), `${dayKey} 상자`);
-        assert.notEqual(next.player.fieldMap.pending?.kind, 'mimic', dayKey);
-        checked += 1;
+        }, { type: AT.BEGIN_DAILY_TRIAL, payload: { now, saved: null } });
+        assert.ok(begun.dailyTrial, dayKey);
+        for (let map = 1; map <= BALANCE.DAILY_TRIAL_MAPS; map += 1) {
+            const field = createDailyTrialField(dayKey, map);
+            const layout = getFieldNodeLayout(field, DB.MAPS[field.loc]);
+            for (const node of layout.nodes.filter((entry) => entry.kind === 'path')) {
+                const parent = layout.nodes.find((entry) => entry.next.includes(node.id));
+                const standing = { ...field, pos: parent.id, visited: [...new Set([0, parent.id])].sort((x, y) => x - y) };
+                const trial = { ...begun, player: { ...begun.player, fieldMap: standing } };
+                const step = (state) => gameReducer(state, { type: AT.FIELD_STEP, payload: { nodeId: node.id, now: NOW } });
+                const met = step(trial);
+                assert.equal(met.player.fieldMap.pos, node.id);
+                assert.deepEqual(met.player.fieldMap.pending, { kind: 'encounter' }, `${dayKey} ${map}번 지도 오솔길`);
+                const { trialRun: _run, ...mainPlayer } = trial.player;
+                const walked = step({ ...trial, dailyTrial: null, player: mainPlayer });
+                assert.equal(walked.player.fieldMap.pos, node.id);
+                assert.equal(walked.player.fieldMap.pending, null, `${dayKey} ${map}번 지도 본편 오솔길`);
+                paths += 1;
+            }
+        }
     }
-    assert.ok(checked >= 10, `미믹 상자 ${checked}개`);
-});
-
-test('조우 문턱은 시련에서만 3 ~ 4이고 본편은 그대로다', () => {
-    const player = trialPlayer();
-    for (let explores = 0; explores < 200; explores += 1) {
-        const stats = { ...player.stats, explores };
-        const trial = getFieldEncounterThreshold({ ...player, stats }, player.loc);
-        assert.ok(trial >= BALANCE.DAILY_TRIAL_ENCOUNTER_MIN && trial <= BALANCE.DAILY_TRIAL_ENCOUNTER_MAX);
-        const main = getFieldEncounterThreshold({ stats }, player.loc);
-        assert.ok(main >= BALANCE.FIELD_ENCOUNTER_MIN && main <= BALANCE.FIELD_ENCOUNTER_MAX);
-    }
+    assert.ok(paths >= 100, `오솔길 ${paths}개`);
 });
 
 test('시련의 상자 소모품은 골드로 바뀌지 않는다 (본편은 가진 종류면 골드다)', () => {

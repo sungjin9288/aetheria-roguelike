@@ -3433,31 +3433,6 @@
   pointer-events: none;
 }
 
-.ae-field-orb {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 6px;
-  border-radius: 999px;
-  background: rgb(var(--aether-s2-rgb) / 0.88);
-  box-shadow: inset 0 0 0 1px var(--aether-rim);
-  color: rgb(var(--aether-ink-2-rgb));
-}
-
-.ae-field-orb-ball {
-  width: 16px;
-  height: 16px;
-  border-radius: 999px;
-  background: linear-gradient(to top, rgb(var(--aether-threat-rgb)) var(--ae-orb-fill), rgb(var(--aether-s4-rgb)) var(--ae-orb-fill));
-  box-shadow: inset 0 0 0 1px var(--aether-rim);
-  transition: background 200ms ease;
-}
-
-.ae-field-orb[data-level="0"] { --ae-orb-fill: 0%; }
-.ae-field-orb[data-level="1"] { --ae-orb-fill: 35%; }
-.ae-field-orb[data-level="2"] { --ae-orb-fill: 65%; }
-.ae-field-orb[data-level="3"] { --ae-orb-fill: 100%; color: rgb(var(--aether-threat-rgb)); }
-
 .ae-field-map-news {
   position: absolute;
   z-index: 2;
@@ -3473,48 +3448,8 @@
   animation: ae-field-discovery-in 260ms cubic-bezier(.2, .8, .2, 1) both;
 }
 
-.ae-field-pad {
-  display: grid;
-  grid-template-columns: repeat(3, 46px);
-  grid-template-rows: repeat(3, 46px);
-  grid-template-areas: ". up ." "left . right" ". down .";
-  gap: 2px;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.ae-field-pad-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: var(--aether-r-sm);
-  background: linear-gradient(180deg, rgb(var(--aether-s3-rgb)) 0%, rgb(var(--aether-s2-rgb)) 100%);
-  box-shadow: inset 0 1px 0 var(--aether-rim), 0 2px 6px rgb(var(--aether-void-rgb) / 0.35);
-  color: rgb(var(--aether-ink-rgb));
-  -webkit-tap-highlight-color: transparent;
-  touch-action: none;
-}
-
-.ae-field-pad-btn:active:not(:disabled) {
-  filter: brightness(1.18);
-  transform: translateY(1px);
-}
-
-.ae-field-pad-btn:disabled {
-  opacity: 0.45;
-}
-
-.ae-field-pad-btn:focus-visible {
-  outline: 2px solid rgb(var(--aether-ether-rgb));
-  outline-offset: 2px;
-}
-
-/* 2026-11 화면 B안: 휴대폰 지도에서는 칸을 눌러 걷는다 — 방향 패드는 화면에서 빼고 화면 낭독기 · 키보드 차례에만 남긴다
- *   (포커스를 받으면 도크 위에 떠서 보인다). 이동 · 지도 · 정찰 · 가방은 한 줄 행동 막대다.
- *   데스크톱(보조 대상 · 마우스)은 이전 배치 그대로 패드를 보인다 — 칸 누르기도 함께 된다. */
+/* 지도 지역의 도크(2026-12 노드 지도) — 탐험 주 행동 대신 이동 · 지도 · 정찰 · 가방 네 단추 한 줄이다(지도의 노드를 눌러 오른다).
+ *   데스크톱(넓은 칸)도 같은 한 줄이다. */
 .ae-field-dock-wrap {
   position: relative;
 }
@@ -3524,69 +3459,16 @@
   align-items: stretch;
 }
 
-.ae-field-dock.is-walk > .ae-dock-pad:not(.ae-desktop-grid *) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.ae-field-dock.is-walk > .ae-dock-pad:not(.ae-desktop-grid *):focus-within {
-  z-index: 5;
-  left: 50%;
-  bottom: calc(100% + 8px);
-  width: auto;
-  height: auto;
-  overflow: visible;
-  clip-path: none;
-  transform: translateX(-50%);
-  padding: 6px;
-  border-radius: var(--aether-r-md);
-  background: rgb(var(--aether-s1-rgb) / 0.94);
-  box-shadow: inset 0 0 0 1px var(--aether-rim), 0 8px 24px var(--aether-shadow);
-}
-
 .ae-field-dock.is-walk > .ae-dock-btn.ae-btn {
   min-height: 56px;
-}
-
-.ae-desktop-grid .ae-field-dock.is-walk {
-  grid-template-columns: auto repeat(2, minmax(0, 1fr));
-}
-
-.ae-desktop-grid .ae-field-dock.is-walk > .ae-dock-pad {
-  grid-row: 1 / span 2;
-  display: flex;
-  align-items: center;
 }
 
 .ae-desktop-grid .ae-field-dock.is-walk > .ae-dock-btn.ae-btn {
   min-height: 0;
 }
 
-/* 노드 지도는 방향 패드가 없다 — 데스크톱도 네 단추 한 줄이다. */
-.ae-desktop-grid .ae-field-dock.is-walk.is-node {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-@container ae-control (min-width: 600px) {
-  .ae-desktop-grid .ae-field-dock.is-walk {
-    grid-template-columns: auto repeat(4, minmax(0, 1fr));
-  }
-
-  .ae-desktop-grid .ae-field-dock.is-walk.is-node {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .ae-desktop-grid .ae-field-dock.is-walk > .ae-dock-pad {
-    grid-row: auto;
-  }
-}
-
-/* 2026-12 노드 지도(NODE_MAP_RULES 작업 단위 4): 아래 입구에서 위로 오르는 세로 지도. 칸 지도와 같은 바이옴 그림 · 가장자리 색을 쓰고,
-   그 위에 길(SVG 선)과 노드 단추(52px — 터치 하한 44px 위)를 겹친다. 세로로 굴린다(지도 지역의 칸 지도처럼 화면 끌기를 막지 않는다). */
+/* 2026-12 노드 지도(NODE_MAP_RULES 작업 단위 4): 아래 입구에서 위로 오르는 세로 지도. 바이옴 그림 · 가장자리 색 위에
+   길(SVG 선)과 노드 단추(52px — 터치 하한 44px 위)를 겹친다. 세로로 굴린다(화면 끌기를 막지 않는다). */
 .ae-node-map {
   touch-action: pan-y;
 }

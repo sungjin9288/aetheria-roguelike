@@ -3,26 +3,18 @@ import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { getFieldChestReward, grantFieldChestReward, isFieldChestMimic } from '../../systems/fieldChest';
 import { advanceDailyTrialMap } from '../../systems/dailyTrial';
-import { getFieldDoor, isFieldDoorOpen } from '../../systems/fieldDoor';
+import { isFieldDoorOpen } from '../../systems/fieldDoor';
 import {
     getFieldNodeLayout,
     isAtFieldNodeSummit,
     isFieldNodeAutoResumable,
-    isFieldNodeState,
     resolveFieldNodeStep,
 } from '../../systems/fieldNodeState';
 import { getFieldTraitOffer, isFieldTraitChoiceOpen, readFieldTrait } from '../../systems/fieldTrait';
 import { getFirstChestRelicOffer, isFirstChestRelicOpen } from '../../systems/firstChestRelic';
-import {
-    areAllFieldChestsOpened,
-    createFieldMapState,
-    getFieldEncounterThreshold,
-    getFieldMapLayout,
-    isFieldMapRegion,
-    resolveFieldStep,
-} from '../../systems/fieldMapWalk';
+import { createFieldMapState, isFieldMapRegion } from '../../systems/fieldMapWalk';
 import { getMapAccess } from '../../utils/mapAccess';
-import { canPayFieldAutoCost, getFieldAutoRunCost, getFieldAutoRunsUsed, isFieldAutoResumable } from '../../utils/fieldAuto';
+import { canPayFieldAutoCost, getFieldAutoRunCost, getFieldAutoRunsUsed } from '../../utils/fieldAuto';
 import { getProtocolDayKey } from '../../utils/protocolCycle';
 import { createDomainRandom } from '../../utils/seededRandom';
 import { isTrialPlayer } from '../../utils/trialPlayer';
@@ -36,7 +28,7 @@ import { AT } from '../actionTypes';
 import { appendRewardLogs } from './rewardLog';
 
 /**
- * 2026-11 지역 지도 걷기(설계 docs/OVERWORLD_WALK_DESIGN_2026-11.md §2 · §5 · §6 · §7). 걷기 전이는 이 리듀서가 소유한다 —
+ * 사냥 지역 지도 걷기(2026-11 지역 지도 → 2026-12 노드 지도, docs/design/overhaul-2026-12/NODE_MAP_RULES.md). 걷기 전이는 이 리듀서가 소유한다 —
  * 연타 · 빠른 누름에도 상태가 갈라지지 않는다(전투 턴과 같은 원칙). 조우 · 출구 · 미믹은 처리할 일(`pending`)로 남기고 화면 쪽
  * 훅이 기존 액션(`explore` · `move` · 전투 시작)으로 처리한다. 판정 · 보상은 게임 난수를 쓰지 않는다.
  */
@@ -65,7 +57,7 @@ const fieldEnter = (state: GameState): GameState => {
     const mapData = loc ? DB.MAPS[loc] : null;
     if (!loc || !mapData || !isFieldMapRegion(loc, mapData)) return state;
     if (state.player.fieldMap?.loc === loc) return state;
-    return { ...state, player: { ...state.player, fieldMap: createFieldMapState(state.player, loc, mapData) }, syncStatus: 'syncing' };
+    return { ...state, player: { ...state.player, fieldMap: createFieldMapState(state.player, loc) }, syncStatus: 'syncing' };
 };
 
 const isWalkingAllowed = (state: GameState): boolean => (
@@ -83,7 +75,7 @@ interface FieldChestOpen {
     now: number;
 }
 
-/** 상자를 연다 — 칸 지도 · 노드 지도가 같은 전이다(미믹 · 첫 상자 유물 · 보상 해시가 지도 모양을 읽지 않는다). */
+/** 상자를 연다(미믹 · 첫 상자 유물 · 보상 해시는 지도 모양을 읽지 않는다 — `(seed, loc, chestId)`만 읽는다). */
 const openFieldChest = (state: GameState, { loc, field, opened, chestId, auto, now }: FieldChestOpen): GameState => {
     const mapData = DB.MAPS[loc];
     // 자동 탐험에서는 미믹이 나오지 않는다(설계 §7) — 그 상자는 보통 상자로 열린다.
@@ -115,7 +107,7 @@ const openFieldChest = (state: GameState, { loc, field, opened, chestId, auto, n
 
 /**
  * 노드 지도의 한 걸음(2026-12, 설계 NODE_MAP_RULES §3) — 이어진 바로 위 층 노드로만 간다. 조우 노드는 처리할 일 `encounter`,
- * 상자 노드는 칸 지도와 같은 상자 전이다. 꼭대기 마당에 처음 닿으면 이 지역을 클리어한다(정할 사항 5 (a), 시련은 클리어가 없다).
+ * 상자 노드는 상자 전이다. 꼭대기 마당에 처음 닿으면 이 지역을 클리어한다(정할 사항 5 (a), 시련은 클리어가 없다).
  */
 const fieldNodeStep = (state: GameState, loc: string, field: FieldMapState, nodeId: number, auto: boolean, now: number): GameState => {
     const layout = getFieldNodeLayout(field, DB.MAPS[loc]);
@@ -134,55 +126,10 @@ const fieldNodeStep = (state: GameState, loc: string, field: FieldMapState, node
 const fieldStep = (state: GameState, action: ActionOf<typeof AT.FIELD_STEP>): GameState => {
     if (!isWalkingAllowed(state)) return state;
     const walkable = getWalkableField(state);
-    if (!walkable) return state;
-    const { field, loc } = walkable;
-    const mapData = DB.MAPS[loc];
+    const nodeId = action.payload?.nodeId;
+    if (!walkable || typeof nodeId !== 'number') return state;
     const now = Number.isFinite(action.payload?.now) ? action.payload.now : 0;
-    const auto = Boolean(action.payload?.auto);
-    // 지도 모양과 맞지 않는 걸음(노드 지도에 방향 · 칸 지도에 노드)은 무시한다.
-    if (isFieldNodeState(field)) {
-        const nodeId = action.payload?.nodeId;
-        return typeof nodeId === 'number' ? fieldNodeStep(state, loc, field, nodeId, auto, now) : state;
-    }
-    const direction = action.payload?.direction;
-    if (!direction) return state;
-    const layout = getFieldMapLayout(field, mapData);
-    // 3단계 보스 문 — 보일 때만 밟을 수 있는 처리할 일이 된다(문은 저장된 게이지 · 격파 기록에서 나온다).
-    const door = getFieldDoor(state.player, loc, mapData, layout);
-    const result = resolveFieldStep(field, layout, direction, getFieldEncounterThreshold(state.player, loc), door);
-    const { outcome } = result;
-    if (outcome.kind === 'blocked') return state;
-
-    // 오늘의 시련: 출구는 다음 지도로 이어진다(지역을 떠나지 않는다).
-    if (outcome.kind === 'exit' && isTrialPlayer(state.player)) {
-        const player = advanceDailyTrialMap(state.player);
-        return withLogs(state, player, [{ type: 'system', text: MSG.DAILY_TRIAL_MAP_ENTERED(player.trialRun?.map ?? 1, BALANCE.DAILY_TRIAL_MAPS) }], now);
-    }
-
-    if (outcome.kind === 'exit') {
-        const access = getMapAccess(DB.MAPS, loc, outcome.to, state.player.level || 1, Boolean(state.liveConfig?.seasonEvent?.active));
-        if (access.reason) {
-            // 들어갈 수 없는 출구는 밟지 않는다 — 처리할 일이 남아 걷기가 막히지 않게 한다.
-            const text = access.reason === 'level' ? MSG.MOVE_LEVEL_REQUIRED(access.requiredLevel)
-                : access.reason === 'season' ? MSG.MOVE_SEASON_ONLY
-                    : MSG.MOVE_NO_EXIT;
-            return withLogs(state, state.player, [{ type: 'error', text }], now);
-        }
-        const cleared = state.player.fieldClearedRegions || [];
-        const newlyCleared = areAllFieldChestsOpened(field, layout) && !cleared.includes(loc);
-        const player: Player = {
-            ...state.player,
-            fieldMap: result.state,
-            ...(newlyCleared ? { fieldClearedRegions: [...cleared, loc] } : {}),
-        };
-        return newlyCleared
-            ? withLogs(state, player, [{ type: 'success', text: MSG.FIELD_CLEARED(loc) }], now)
-            : { ...state, player, syncStatus: 'syncing' };
-    }
-
-    if (outcome.kind === 'chest') return openFieldChest(state, { loc, field, opened: result.state, chestId: outcome.chestId, auto, now });
-
-    return { ...state, player: { ...state.player, fieldMap: result.state }, syncStatus: 'syncing' };
+    return fieldNodeStep(state, walkable.loc, walkable.field, nodeId, Boolean(action.payload?.auto), now);
 };
 
 const fieldClearPending = (state: GameState, action: ActionOf<typeof AT.FIELD_CLEAR_PENDING>): GameState => {
@@ -215,17 +162,14 @@ const fieldAutoStart = (state: GameState, action: ActionOf<typeof AT.FIELD_AUTO_
     const { field, loc } = walkable;
     if (!(state.player.fieldClearedRegions || []).includes(loc)) return state;
     // 같은 지도에서 다시 켜면 횟수를 쓰지 않는다(설계 §7) — 이어 가기는 화면 쪽 훅이 전이 없이 한다.
-    const resumable = isFieldNodeState(field)
-        ? isFieldNodeAutoResumable(field, getFieldNodeLayout(field, DB.MAPS[loc]))
-        : isFieldAutoResumable(field, getFieldMapLayout(field, DB.MAPS[loc]));
-    if (resumable) return state;
+    if (isFieldNodeAutoResumable(field, getFieldNodeLayout(field, DB.MAPS[loc]))) return state;
     const now = Number.isFinite(action.payload?.now) ? action.payload.now : 0;
     const used = getFieldAutoRunsUsed(state.player, now);
     // 무료를 다 쓴 뒤의 한 번은 값을 내고 시작한다 — 값을 내는 것과 횟수를 쓰는 것은 이 전이 하나다(연타에도 두 번 내지 않는다).
     const cost = getFieldAutoRunCost(used, state.player.level || 1);
     if (cost === undefined) return state;
     if (cost && !canPayFieldAutoCost(state.player, cost)) return state;
-    const fresh = createFieldMapState(state.player, loc, DB.MAPS[loc]);
+    const fresh = createFieldMapState(state.player, loc);
     const paid: Partial<Player> = !cost ? {}
         : cost.currency === 'gold' ? { gold: (state.player.gold || 0) - cost.amount }
             : { premiumCurrency: (state.player.premiumCurrency || 0) - cost.amount };
@@ -242,14 +186,14 @@ const fieldAutoStart = (state: GameState, action: ActionOf<typeof AT.FIELD_AUTO_
 };
 
 /**
- * 노드 지도의 꼭대기 마당(2026-12, 설계 NODE_MAP_RULES §4 · §6) — 출구 · 열린 보스 문은 칸 지도와 같은 처리할 일(`exit` · `door`)로
+ * 노드 지도의 꼭대기 마당(2026-12, 설계 NODE_MAP_RULES §4 · §6) — 출구 · 열린 보스 문은 처리할 일(`exit` · `door`)로
  * 남겨 같은 액션(`move` · 도전 카드)이 넘기고, 다시 오르기는 같은 지역의 새 지도다(순번 + 1, 행동 비용 없음). 오늘의 시련의 출구는
  * 다음 지도이고 다시 오르기가 없다. 마당이 아니거나 처리할 일이 남았거나 화면이 본 지도가 아니면 동일 참조다.
  */
 const fieldSummit = (state: GameState, action: ActionOf<typeof AT.FIELD_SUMMIT>): GameState => {
     if (!isWalkingAllowed(state)) return state;
     const walkable = getWalkableField(state);
-    if (!walkable || !isFieldNodeState(walkable.field) || walkable.field.pending || walkable.field.seq !== action.payload?.seq) return state;
+    if (!walkable || walkable.field.pending || walkable.field.seq !== action.payload?.seq) return state;
     const { field, loc } = walkable;
     const mapData = DB.MAPS[loc];
     const layout = getFieldNodeLayout(field, mapData);
@@ -278,7 +222,7 @@ const fieldSummit = (state: GameState, action: ActionOf<typeof AT.FIELD_SUMMIT>)
         return { ...state, player: { ...state.player, fieldMap: { ...field, pending: { kind: 'door' } } }, syncStatus: 'syncing' };
     }
     if (trial) return state;
-    return { ...state, player: { ...state.player, fieldMap: createFieldMapState(state.player, loc, mapData) }, syncStatus: 'syncing' };
+    return { ...state, player: { ...state.player, fieldMap: createFieldMapState(state.player, loc) }, syncStatus: 'syncing' };
 };
 
 export const fieldActionMap = {

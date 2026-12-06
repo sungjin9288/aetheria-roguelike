@@ -1,4 +1,4 @@
-import test, { after } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { BALANCE, CONSTANTS } from '../src/data/constants.ts';
@@ -10,28 +10,23 @@ import { GS } from '../src/reducers/gameStates.ts';
 import { INITIAL_STATE, gameReducer } from '../src/reducers/gameReducer.ts';
 import { CombatEngine } from '../src/systems/CombatEngine.ts';
 import { getFieldChestReward, isFieldChestMimic } from '../src/systems/fieldChest.ts';
-import { createFieldMapState, getFieldMapLayout, getFieldNeighbor } from '../src/systems/fieldMapWalk.ts';
+import { createFieldMapState } from '../src/systems/fieldMapWalk.ts';
+import { getFieldNodeLayout } from '../src/systems/fieldNodeState.ts';
+import { planNodeChestRoute } from '../src/systems/fieldNodeWalk.ts';
 import { getFirstChestRelicOffer, isFirstChestRelicOpen } from '../src/systems/firstChestRelic.ts';
 import { migrateData } from '../src/utils/dataMigration.ts';
 import { getMapAccess } from '../src/utils/mapAccess.ts';
 import { pickPermanentPlayerState } from '../src/utils/permanentProgress.ts';
-import { setFieldMapShapeOverride } from '../src/systems/fieldNodeState.ts';
-
-// 칸 지도(2026-11) 계약 — 2026-12 전환으로 새 지도의 기본 모양이 노드가 됐다. 칸 지도는 세이브에 남은 지도가 끝날 때까지 걷고
-//   정리 PR(`DATA_VERSION` 5.2)이 지울 때까지 살아 있으므로 이 파일은 모양을 칸 지도로 고정해 그 경로를 지킨다(모듈의 다른 문장보다 먼저).
-setFieldMapShapeOverride('grid');
-after(() => setFieldMapShapeOverride(null));
 
 // 2026-11 첫 여정의 첫 상자 — 명세 docs/PRE_PLAYTEST_FEATURES_2026-11.md §2.
 //   계정의 첫 여정에서 처음 여는 상자는 미믹이 아니고 보통 보상에 더해 유물 3장 중 하나를 고르게 한다. 계정당 한 번이다.
+//   2026-12 노드 지도 — 상자는 노드이고, 상자 노드로 이어진 아래 층 노드에서 그 노드를 밟으면 열린다(`AT.FIELD_STEP` nodeId).
 
 const LOC = BALANCE.FIELD_MAP_REGIONS[0];
 const MAP = DB.MAPS[LOC];
 const NOW = Date.UTC(2026, 10, 24, 3, 0, 0);
 const STARTED_AT = 1_790_000_000_000;
 const clone = (value) => structuredClone(value);
-const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
-const DIRECTIONS = ['up', 'down', 'left', 'right'];
 
 const freshPlayer = (overrides = {}) => {
     const base = clone(INITIAL_STATE.player);
@@ -47,29 +42,31 @@ const withThrowingRandom = (run) => {
     try { return run(); } finally { Math.random = original; }
 };
 
-/** 상자 옆에 세운 상태와 상자로 가는 방향 — `pick`은 고를 상자 */
+/**
+ * 상자 노드 바로 아래(이어진 노드)에 세운 상태와 밟을 상자 노드 — `pick`은 고를 상자 노드. 밟은 노드는 입구 · 선 노드다.
+ * 상자는 1층에 없으므로 선 노드는 언제나 입구 위의 중간 노드다.
+ */
 const besideChest = (player, seed, pick = () => true) => {
-    const fresh = { ...createFieldMapState(player, LOC, MAP), seed };
-    const layout = getFieldMapLayout(fresh, MAP);
-    for (const chest of layout.chests.filter(pick)) {
-        for (const direction of DIRECTIONS) {
-            const pos = getFieldNeighbor(layout, chest.index, direction);
-            if (pos === null || layout.chests.some((other) => other.index === pos) || layout.exits.some((exit) => exit.index === pos)) continue;
-            return { chest, direction: OPPOSITE[direction], player: { ...player, fieldMap: { ...fresh, pos, visited: [...new Set([layout.entrance, pos])].sort((a, b) => a - b) } } };
-        }
+    const fresh = { ...createFieldMapState(player, LOC), seed };
+    const layout = getFieldNodeLayout(fresh, MAP);
+    for (const chest of layout.nodes.filter((node) => node.kind === 'chest').filter(pick)) {
+        const parent = layout.nodes.find((node) => node.next.includes(chest.id));
+        if (!parent) continue;
+        const visited = [...new Set([layout.entrance, parent.id])].sort((a, b) => a - b);
+        return { chest, player: { ...player, fieldMap: { ...fresh, pos: parent.id, visited } } };
     }
     return null;
 };
-const step = (player, direction, extra = {}) => gameReducer(stateOf(player, extra), { type: AT.FIELD_STEP, payload: { direction, auto: false, now: NOW } });
+const step = (player, nodeId, extra = {}) => gameReducer(stateOf(player, extra), { type: AT.FIELD_STEP, payload: { nodeId, auto: false, now: NOW } });
 const openChest = (player, seed = 11, pick) => {
     const spot = besideChest(player, seed, pick);
-    assert.ok(spot, '상자 옆에 설 칸');
-    return { ...spot, seed, state: step(spot.player, spot.direction) };
+    assert.ok(spot, '상자 노드 아래에 설 노드');
+    return { ...spot, seed, state: step(spot.player, spot.chest.id) };
 };
 const findMimic = () => {
     for (let seed = 1; seed < 20_000; seed += 1) {
-        const spot = besideChest(freshPlayer(), seed, (chest) => isFieldChestMimic(LOC, seed, chest.id));
-        if (spot) return { seed, chestId: spot.chest.id };
+        const spot = besideChest(freshPlayer(), seed, (chest) => isFieldChestMimic(LOC, seed, chest.chestId));
+        if (spot) return { seed, chestId: spot.chest.chestId };
     }
     throw new Error('미믹 상자를 찾지 못했다');
 };
@@ -95,7 +92,7 @@ test('[상자] 처음 여는 상자는 보통 보상에 유물 제안 · 장부�
     const before = freshPlayer();
     const { state, chest, seed } = openChest(before);
     const plain = openChest(freshPlayer({ stats: { firstChestRelic: true } }), seed);
-    const reward = getFieldChestReward(LOC, MAP, seed, chest.id);
+    const reward = getFieldChestReward(LOC, MAP, seed, chest.chestId);
     assert.equal(state.player.gold - before.gold, reward.gold);
     assert.deepEqual(state.player.inv.map((item) => item.name), plain.state.player.inv.map((item) => item.name), '보통 상자와 같은 보상');
     assert.equal(state.player.gold, plain.state.player.gold);
@@ -110,7 +107,7 @@ test('[상자] 처음 여는 상자는 보통 보상에 유물 제안 · 장부�
 
 test('[상자] 처음 여는 상자는 미믹이 아니고, 그 다음 미믹 상자는 그대로 미믹이다', () => {
     const { seed, chestId } = findMimic();
-    const isIt = (chest) => chest.id === chestId;
+    const isIt = (chest) => chest.chestId === chestId;
     const first = openChest(freshPlayer(), seed, isIt);
     assert.equal(first.state.player.fieldMap.pending, null);
     assert.ok(first.state.player.fieldMap.openedChests.includes(chestId));
@@ -130,9 +127,10 @@ test('[상자] 둘째 상자는 보통 상자다 — 고르든 넘기든 다시 
         const after = gameReducer(state, action);
         assert.equal(after.pendingRelics, null, label);
         assert.equal(after.player.relics.length, label === '고르기' ? 1 : 0);
-        const spot = besideChest(after.player, seed, (entry) => entry.id !== chest.id && !isFieldChestMimic(LOC, seed, entry.id));
-        const next = step({ ...spot.player, fieldMap: { ...spot.player.fieldMap, openedChests: [chest.id] } }, spot.direction);
-        assert.ok(next.player.fieldMap.openedChests.includes(spot.chest.id), label);
+        const spot = besideChest(after.player, seed, (entry) => entry.chestId !== chest.chestId && !isFieldChestMimic(LOC, seed, entry.chestId));
+        assert.ok(spot, `${label}: 미믹이 아닌 둘째 상자`);
+        const next = step({ ...spot.player, fieldMap: { ...spot.player.fieldMap, openedChests: [chest.chestId] } }, spot.chest.id);
+        assert.ok(next.player.fieldMap.openedChests.includes(spot.chest.chestId), label);
         assert.equal(next.pendingRelics, null, label);
     }
 });
@@ -175,31 +173,28 @@ test('[저장] 유물 선택 중 다시 불러와도 같은 제안이 남고 장
     assert.deepEqual(loaded.pendingRelics.map((relic) => relic.id), state.pendingRelics.map((relic) => relic.id));
     assert.equal(loaded.player.stats.firstChestRelic, true);
     // 고르는 동안은 걷지 못한다 — 제안을 덮지 않는다.
-    assert.equal(step(loaded.player, 'up', { pendingRelics: loaded.pendingRelics }).pendingRelics, loaded.pendingRelics);
+    const layout = getFieldNodeLayout(loaded.player.fieldMap, MAP);
+    const blocked = stateOf(loaded.player, { pendingRelics: loaded.pendingRelics });
+    for (const nodeId of layout.nodes[loaded.player.fieldMap.pos].next) {
+        assert.equal(gameReducer(blocked, { type: AT.FIELD_STEP, payload: { nodeId, auto: false, now: NOW } }), blocked, `노드 ${nodeId}`);
+    }
 });
 
-test('[지도] 첫 여정이 들어갈 수 있는 지역의 지도마다 출구를 밟지 않고 걸어서 닿는 상자가 하나 이상이다', () => {
+test('[지도] 첫 여정이 들어갈 수 있는 지역의 노드 지도마다 입구에서 꼭대기 마당(출구)에 닿기 전에 여는 상자가 하나 이상이다', () => {
     const start = CONSTANTS.START_LOCATION;
     const firstRegions = BALANCE.FIELD_MAP_REGIONS.filter((loc) => (DB.MAPS[start].exits || []).includes(loc) && !getMapAccess(DB.MAPS, start, loc, 1, false).reason);
     assert.ok(firstRegions.includes(LOC), `첫 지도: ${firstRegions}`);
     for (const loc of firstRegions) {
         for (let explores = 0; explores < 300; explores += 1) {
             const player = freshPlayer({ loc, stats: { explores } });
-            const field = createFieldMapState(player, loc, DB.MAPS[loc]);
-            const layout = getFieldMapLayout(field, DB.MAPS[loc]);
-            const exits = new Set(layout.exits.map((exit) => exit.index));
-            const reached = new Set([field.pos]);
-            const queue = [field.pos];
-            while (queue.length > 0) {
-                const index = queue.shift();
-                for (const direction of DIRECTIONS) {
-                    const next = getFieldNeighbor(layout, index, direction);
-                    if (next === null || reached.has(next) || exits.has(next)) continue;
-                    reached.add(next);
-                    queue.push(next);
-                }
-            }
-            assert.ok(layout.chests.some((chest) => reached.has(chest.index)), `${loc} 탐험 ${explores}`);
+            const field = createFieldMapState(player, loc);
+            const layout = getFieldNodeLayout(field, DB.MAPS[loc]);
+            assert.equal(field.pos, layout.entrance, '새 지도는 입구에서 시작한다');
+            // 출구는 꼭대기 마당에만 있다 — 상자 최대 경로가 마당에 닿기 전에 상자를 하나 이상 지난다.
+            const route = planNodeChestRoute(layout, layout.entrance);
+            assert.equal(route.at(-1), layout.summit, `${loc} 탐험 ${explores}`);
+            const chests = route.slice(0, -1).filter((id) => layout.nodes[id].kind === 'chest');
+            assert.ok(chests.length >= 1, `${loc} 탐험 ${explores}: 마당 전에 여는 상자`);
         }
     }
 });

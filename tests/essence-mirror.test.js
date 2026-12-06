@@ -654,9 +654,9 @@ test('⑦ dataMigration v5.1: 이미 essenceLifetime이 있는 세이브는 재�
     assert.equal(migrateData(migrateData(save)).player.meta.essenceLifetime, 4_200);
 });
 
-test('⑦ CONSTANTS.DATA_VERSION은 essenceLifetime 도입과 함께 5.1로 bump', async () => {
+test('⑦ CONSTANTS.DATA_VERSION은 essenceLifetime 도입과 함께 5.1로 bump(그 뒤 5.2 — 칸 지도 정리)', async () => {
     const { CONSTANTS } = await import('../src/data/constants.js');
-    assert.equal(CONSTANTS.DATA_VERSION, 5.1);
+    assert.ok(CONSTANTS.DATA_VERSION >= 5.1);
 });
 
 test('⑦ 승천 미리보기도 essenceLifetime을 함께 누적한다', async () => {

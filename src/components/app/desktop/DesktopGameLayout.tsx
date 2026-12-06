@@ -4,7 +4,6 @@ import { GS } from '../../../reducers/gameStates';
 import { MSG } from '../../../data/messages';
 import TerminalView from '../../TerminalView';
 import ControlPanel from '../../ControlPanel';
-import FieldMapView from '../../field/FieldMapView';
 import NodeMapView from '../../field/NodeMapView';
 import { useFieldMapControl } from '../../field/fieldMapContext';
 import { DashboardFallback } from '../MobileGameLayout';
@@ -140,11 +139,6 @@ const DesktopGameLayout = ({
                         {showFieldMap && fieldMap?.node && engine.player && (
                             <div className="ae-field-map-slot is-desktop flex min-w-0">
                                 <NodeMapView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} />
-                            </div>
-                        )}
-                        {showFieldMap && fieldMap?.field && fieldMap.layout && engine.player && (
-                            <div className="ae-field-map-slot is-desktop flex min-w-0">
-                                <FieldMapView player={engine.player} field={fieldMap.field} layout={fieldMap.layout} door={fieldMap.door} onTileTap={fieldMap.walkTo} walkTarget={fieldMap.walkTarget} />
                             </div>
                         )}
                         <div className={showFieldMap ? 'ae-desktop-field-log flex min-w-0' : 'flex min-h-[200px] min-w-0 flex-1'}>

@@ -1,4 +1,4 @@
-import test, { after } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 
@@ -15,12 +15,13 @@ import { GS } from '../src/reducers/gameStates.ts';
 import { INITIAL_STATE, gameReducer } from '../src/reducers/gameReducer.ts';
 import { CombatEngine } from '../src/systems/CombatEngine.ts';
 import { getFieldChestReward, isFieldChestMimic } from '../src/systems/fieldChest.ts';
-import { fieldDistances } from '../src/systems/fieldMapGen.ts';
-import { createFieldMapState, getFieldEncounterThreshold, getFieldMapLayout, getFieldNeighbor, isFieldMapRegion } from '../src/systems/fieldMapWalk.ts';
+import { createFieldMapState, isFieldMapRegion } from '../src/systems/fieldMapWalk.ts';
+import { getFieldNodeLayout } from '../src/systems/fieldNodeState.ts';
+import { getFieldNodeTargets } from '../src/systems/fieldNodeMapGen.ts';
+import { planNodeChestRoute } from '../src/systems/fieldNodeWalk.ts';
 import {
     FIELD_OTHER_TRAITS,
     FIELD_TRAITS,
-    applyFieldTraitToLayout,
     getActiveFieldTrait,
     getFieldTraitEffects,
     getFieldTraitOffer,
@@ -33,15 +34,11 @@ import { getScoutAvailability, shouldTriggerScout } from '../src/utils/scoutEven
 import { deriveSeed } from '../src/utils/seededRandom.ts';
 import { calculateFullStats } from '../src/utils/statsCalculator.ts';
 import { renderStatic, sliceElementByTestId } from './helpers/render.ts';
-import { setFieldMapShapeOverride } from '../src/systems/fieldNodeState.ts';
-
-// 칸 지도(2026-11) 계약 — 2026-12 전환으로 새 지도의 기본 모양이 노드가 됐다. 칸 지도는 세이브에 남은 지도가 끝날 때까지 걷고
-//   정리 PR(`DATA_VERSION` 5.2)이 지울 때까지 살아 있으므로 이 파일은 모양을 칸 지도로 고정해 그 경로를 지킨다(모듈의 다른 문장보다 먼저).
-setFieldMapShapeOverride('grid');
-after(() => setFieldMapShapeOverride(null));
 
 // 2026-11 지도 갈래 — 명세 docs/PRE_PLAYTEST_FEATURES_2026-11.md §1.
 //   클리어한 지역의 새 지도에서만 성격을 고르고, 고르지 않은 지도(plain)는 지금 지도와 같다. 새 추첨은 없다.
+//   2026-12 노드 지도에서 성격은 노드 지도의 목표(상자 수 · 모든 길의 조우 하한)를 바꾼다(`getFieldNodeTargets`). 노드 모양의 불변식
+//   (성격마다 상자 최대 경로 = 목표 · 모든 길의 조우 범위 · 모든 노드가 꼭대기에 닿음)은 field-node-map-core가 지킨다.
 
 const clone = (value) => structuredClone(value);
 const NOW = Date.UTC(2026, 10, 24, 3, 0, 0);
@@ -58,7 +55,7 @@ const playerAt = (loc, overrides = {}) => {
         ...overrides,
         stats: { ...clone(INITIAL_STATE.player.stats), firstChestRelic: true, ...(overrides.stats || {}) },
     };
-    return { ...base, fieldMap: 'fieldMap' in overrides ? overrides.fieldMap : createFieldMapState(base, loc, DB.MAPS[loc]) };
+    return { ...base, fieldMap: 'fieldMap' in overrides ? overrides.fieldMap : createFieldMapState(base, loc) };
 };
 const stateOf = (player, extra = {}) => ({ ...clone(INITIAL_STATE), bootStage: 'ready', gameState: GS.IDLE, player, ...extra });
 const choose = (state, trait, seq = state.player.fieldMap.seq) => gameReducer(state, { type: AT.FIELD_CHOOSE_TRAIT, payload: { seq, trait, now: NOW } });
@@ -71,9 +68,7 @@ const withThrowingRandom = (run) => {
 const playerOffering = (loc, trait) => {
     for (let seq = 1; seq < 200; seq += 1) {
         const base = playerAt(loc);
-        const fieldMap = { ...base.fieldMap, seq, seed: deriveSeed(seq, loc, 'trait-test') };
-        const layout = getFieldMapLayout(fieldMap, DB.MAPS[loc]);
-        const player = { ...base, fieldMap: { ...fieldMap, pos: layout.entrance, visited: [layout.entrance] } };
+        const player = { ...base, fieldMap: { ...base.fieldMap, seq, seed: deriveSeed(seq, loc, 'trait-test') } };
         if (getFieldTraitOffer(player, player.fieldMap, DB.MAPS[loc]).includes(trait)) return player;
     }
     throw new Error(`${loc}에서 ${trait} 패를 찾지 못했다`);
@@ -180,14 +175,28 @@ test('[전이] 닫기는 보통 지도다 — 기록 줄 없이 정해지고, �
     const skipped = choose(state, 'plain');
     assert.equal(skipped.player.fieldMap.trait, 'plain');
     assert.equal(skipped.logs, state.logs);
-    const walk = (start) => ['up', 'right', 'down', 'left', 'up', 'right'].reduce((current, direction) => (
-        gameReducer(current, { type: AT.FIELD_STEP, payload: { direction, auto: false, now: NOW } })
-    ), start);
-    const a = walk(state).player.fieldMap;
-    const b = walk(skipped).player.fieldMap;
+    // 입구에서 언제나 가장 왼쪽 길로 꼭대기까지 오른다 — 조우 · 미믹은 처리할 일만 지우고 계속 오른다.
+    const walk = (start) => {
+        let current = start;
+        const layout = getFieldNodeLayout(current.player.fieldMap, DB.MAPS[LATE]);
+        while (current.player.fieldMap.pos !== layout.summit) {
+            const pending = current.player.fieldMap.pending;
+            if (pending) current = gameReducer(current, { type: AT.FIELD_CLEAR_PENDING, payload: { kind: pending.kind } });
+            const nodeId = layout.nodes[current.player.fieldMap.pos].next[0];
+            const next = gameReducer(current, { type: AT.FIELD_STEP, payload: { nodeId, auto: false, now: NOW } });
+            assert.notEqual(next, current, '걸음이 받아들여진다');
+            current = next;
+        }
+        return current;
+    };
+    const walkedA = walk(state);
+    const walkedB = walk(skipped);
+    const a = walkedA.player.fieldMap;
+    const b = walkedB.player.fieldMap;
     assert.equal(a.trait, undefined, '걷기를 막지 않는다');
     assert.deepEqual({ ...a, trait: 'plain' }, b);
-    assert.equal(isFieldTraitChoiceOpen(walk(state).player), false, '걸으면 보통 지도로 닫힌다');
+    assert.equal(walkedA.player.gold, walkedB.player.gold, '같은 상자 보상');
+    assert.equal(isFieldTraitChoiceOpen(walkedA.player), false, '걸으면 보통 지도로 닫힌다');
 });
 
 test('[전이] 화면 액션은 전이 하나를 부른다', () => {
@@ -201,7 +210,7 @@ test('[전이] 화면 액션은 전이 하나를 부른다', () => {
 
 test('[범위] 성격은 지도와 함께 사라진다 — 새 지도 · 사망 · 계승 · 다시 시작에 넘어가지 않는다', () => {
     const player = playerAt(LATE, { fieldMap: { ...playerAt(LATE).fieldMap, trait: 'quiet' } });
-    assert.equal(createFieldMapState(player, LATE, DB.MAPS[LATE]).trait, undefined);
+    assert.equal(createFieldMapState(player, LATE).trait, undefined);
     for (const kind of ['death', 'ascension']) {
         const kept = pickPermanentPlayerState(player, INITIAL_STATE.player, kind);
         assert.ok(!JSON.stringify(kept).includes('"quiet"'), kind);
@@ -220,78 +229,39 @@ test('[저장] 고른 성격은 세이브 봉투의 player 안이라 다시 불�
 
 // ── ⑤ 지도 ──────────────────────────────────────────────────────────────
 
-test('[지도] 보통 지도는 같은 객체다 — 성격이 없는 지도와 바이트가 같다', () => {
+test('[지도] 보통 지도는 같은 객체다 — 성격이 없는 지도와 같고, 정예 성격은 노드 배분을 바꾸지 않는다', () => {
     for (const loc of REGIONS) {
         const field = playerAt(loc).fieldMap;
-        const layout = getFieldMapLayout(field, DB.MAPS[loc]);
-        assert.equal(getFieldMapLayout({ ...field, trait: 'plain' }, DB.MAPS[loc]), layout);
-        assert.equal(getFieldMapLayout({ ...field, trait: 'elite' }, DB.MAPS[loc]), layout);
-        assert.equal(applyFieldTraitToLayout(layout, 'plain'), layout);
+        const layout = getFieldNodeLayout(field, DB.MAPS[loc]);
+        assert.equal(getFieldNodeLayout({ ...field, trait: 'plain' }, DB.MAPS[loc]), layout);
+        assert.equal(getFieldNodeLayout({ ...field, trait: 'boss' }, DB.MAPS[loc]), layout, '모르는 값은 보통 지도');
+        assert.deepEqual(getFieldNodeLayout({ ...field, trait: 'elite' }, DB.MAPS[loc]), layout, '정예는 상자 · 조우 수를 바꾸지 않는다');
     }
 });
 
-test('[지도] 상자 수만 다르다 — 벽 · 입구 · 출구는 그대로이고 약속한 수만큼, 모두 걸어서 닿는다', () => withThrowingRandom(() => {
+test('[지도] 성격은 목표만 바꾼다 — 상자 수는 차이만큼(최소 1), 모든 길의 조우 하한은 배율로 나눈 값이고, 걸으면 약속한 상자를 연다', () => withThrowingRandom(() => {
     for (const loc of REGIONS) {
-        for (let seed = 1; seed <= 25; seed += 1) {
+        const mapData = DB.MAPS[loc];
+        for (let seed = 1; seed <= 4; seed += 1) {
             const field = { ...playerAt(loc).fieldMap, seed };
-            const plain = getFieldMapLayout(field, DB.MAPS[loc]);
+            const plain = getFieldNodeLayout(field, mapData).targets;
             for (const trait of FIELD_OTHER_TRAITS) {
-                const layout = getFieldMapLayout({ ...field, trait }, DB.MAPS[loc]);
-                const delta = getFieldTraitEffects(trait).chests;
-                assert.equal(layout.tiles, plain.tiles);
-                assert.equal(layout.entrance, plain.entrance);
-                assert.deepEqual(layout.exits, plain.exits);
-                assert.equal(layout.chests.length, plain.chests.length + delta, `${loc}#${seed} ${trait}`);
-                assert.ok(layout.chests.length >= 1);
-                const shared = Math.min(layout.chests.length, plain.chests.length);
-                assert.deepEqual(layout.chests.slice(0, shared), plain.chests.slice(0, shared), '보통 지도의 상자는 자리를 옮기지 않는다');
-                assert.deepEqual(layout.chests.map((chest) => chest.id), layout.chests.map((_, index) => index));
-                const cells = layout.chests.map((chest) => chest.index);
-                assert.equal(new Set(cells).size, cells.length);
-                const distance = fieldDistances(layout.tiles, layout.width, layout.entrance);
-                const exits = new Set(layout.exits.map((exit) => exit.index));
-                for (const index of cells) {
-                    assert.ok(distance[index] > 0 && !exits.has(index), `${loc}#${seed} ${trait} 상자 ${index}`);
-                }
-                assert.equal(getFieldMapLayout({ ...field, trait }, DB.MAPS[loc]), layout, '같은 지도 · 성격은 같은 객체');
+                const fx = getFieldTraitEffects(trait);
+                const layout = getFieldNodeLayout({ ...field, trait }, mapData);
+                assert.deepEqual(layout.targets, getFieldNodeTargets(loc, seed, mapData.level, trait), '지도 상태의 성격이 생성기에 닿는다');
+                assert.equal(layout.targets.chests, Math.max(1, plain.chests + fx.chests), `${loc}#${seed} ${trait} 상자`);
+                assert.equal(layout.targets.encounterMin, Math.max(1, Math.round(plain.encounterMin / fx.encounterSteps)), `${loc}#${seed} ${trait} 조우`);
+                assert.equal(layout.targets.encounterSpread, plain.encounterSpread);
+                const route = planNodeChestRoute(layout, layout.entrance);
+                assert.equal(route.filter((id) => layout.nodes[id].kind === 'chest').length, layout.targets.chests, '상자 최대 경로가 약속한 수를 연다');
             }
         }
     }
+    assert.ok(getFieldTraitEffects('chest').encounterSteps < 1, '상자가 많은 지도는 조우가 많다');
+    assert.ok(getFieldTraitEffects('quiet').encounterSteps > 1, '고요한 지도는 조우가 적다');
 }));
 
-test('[지도] 더한 상자는 모든 출구 · 다른 상자로 가는 길을 막지 않는다(상자를 밟지 않고 걸어도 닿는다)', () => {
-    for (const loc of REGIONS) {
-        const field = { ...playerAt(loc).fieldMap, trait: 'chest' };
-        const layout = getFieldMapLayout(field, DB.MAPS[loc]);
-        const reached = new Set([layout.entrance]);
-        const queue = [layout.entrance];
-        while (queue.length > 0) {
-            const index = queue.shift();
-            for (const direction of ['up', 'down', 'left', 'right']) {
-                const next = getFieldNeighbor(layout, index, direction);
-                if (next !== null && !reached.has(next)) { reached.add(next); queue.push(next); }
-            }
-        }
-        for (const exit of layout.exits) assert.ok(reached.has(exit.index), `${loc} 출구`);
-        for (const chest of layout.chests) assert.ok(reached.has(chest.index), `${loc} 상자`);
-    }
-});
-
 // ── ⑥ 조우 · 정예 · 사건 · 상자 ─────────────────────────────────────────
-
-test('[조우] 문턱은 성격의 배율이다 — 상자가 많은 길은 짧고 고요한 길은 길다', () => {
-    for (let explores = 0; explores < 40; explores += 1) {
-        const base = playerAt(LATE, { stats: { explores } });
-        const plain = getFieldEncounterThreshold(base, LATE);
-        for (const trait of FIELD_TRAITS) {
-            const player = { ...base, fieldMap: { ...base.fieldMap, trait } };
-            const expected = Math.max(1, Math.round(plain * getFieldTraitEffects(trait).encounterSteps));
-            assert.equal(getFieldEncounterThreshold(player, LATE), expected, trait);
-        }
-    }
-    assert.ok(getFieldTraitEffects('chest').encounterSteps < 1);
-    assert.ok(getFieldTraitEffects('quiet').encounterSteps > 1);
-});
 
 const spawnWith = (player, script) => {
     let draws = 0;
@@ -416,21 +386,20 @@ test('[상자] 정예 성격만 보통 상자의 골드 · 재료를 올린다 �
 
 test('[상자] 실제 걸음이 지도의 성격으로 보상을 준다', () => {
     const player = playerOffering(LATE, 'elite');
-    const layout = getFieldMapLayout(player.fieldMap, DB.MAPS[LATE]);
-    const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
-    const chest = layout.chests.find((entry) => !isFieldChestMimic(LATE, player.fieldMap.seed, entry.id));
-    const direction = ['up', 'down', 'left', 'right'].find((dir) => {
-        const next = getFieldNeighbor(layout, chest.index, dir);
-        return next !== null && !layout.chests.some((other) => other.index === next) && !layout.exits.some((exit) => exit.index === next);
-    });
-    const pos = getFieldNeighbor(layout, chest.index, direction);
+    const layout = getFieldNodeLayout({ ...player.fieldMap, trait: 'elite' }, DB.MAPS[LATE]);
+    const chest = layout.nodes.find((node) => node.kind === 'chest' && !isFieldChestMimic(LATE, player.fieldMap.seed, node.chestId));
+    assert.ok(chest, '미믹이 아닌 상자 노드');
+    const parent = layout.nodes.find((node) => node.next.includes(chest.id));
     const open = (trait) => {
-        const start = stateOf({ ...player, gold: 0, fieldMap: { ...player.fieldMap, trait, pos, visited: [layout.entrance, pos] } });
-        return gameReducer(start, { type: AT.FIELD_STEP, payload: { direction: OPPOSITE[direction], auto: false, now: NOW } }).player.gold;
+        const visited = [...new Set([layout.entrance, parent.id])].sort((x, y) => x - y);
+        const start = stateOf({ ...player, gold: 0, fieldMap: { ...player.fieldMap, trait, pos: parent.id, visited } });
+        const opened = gameReducer(start, { type: AT.FIELD_STEP, payload: { nodeId: chest.id, auto: false, now: NOW } });
+        assert.deepEqual(opened.player.fieldMap.openedChests, [chest.chestId]);
+        return opened.player.gold;
     };
     const plain = open('plain');
     assert.ok(plain > 0);
-    assert.ok(open('elite') >= Math.floor(getFieldChestReward(LATE, DB.MAPS[LATE], player.fieldMap.seed, chest.id, false, 'elite').gold));
+    assert.ok(open('elite') >= Math.floor(getFieldChestReward(LATE, DB.MAPS[LATE], player.fieldMap.seed, chest.chestId, false, 'elite').gold));
     assert.ok(open('elite') > plain);
 });
 
@@ -468,5 +437,10 @@ test('[문구] 수치는 BALANCE의 값이고 권하지 않는다(Wave 88) · �
     assert.ok(MSG.FIELD_TRAIT_GAIN.elite(getFieldTraitEffects('elite')).includes(`${getFieldTraitEffects('elite').chestGold}배`));
     assert.ok(MSG.FIELD_TRAIT_GAIN.chest(getFieldTraitEffects('chest')).includes(`${getFieldTraitEffects('chest').chests}개`));
     assert.ok(MSG.FIELD_TRAIT_GAIN.event(getFieldTraitEffects('event')).includes(`${getFieldTraitEffects('event').events}배`));
-    assert.ok(MSG.FIELD_TRAIT_GAIN.quiet(getFieldTraitEffects('quiet')).includes(pct(getFieldTraitEffects('quiet').encounterSteps - 1)));
+    // 노드 지도의 조우는 걸음 수가 아니라 길마다 마주치는 노드 수다 — 그 수는 지역 구간이 정해 고정 백분율이 없으므로 방향만 말한다.
+    const quietGain = MSG.FIELD_TRAIT_GAIN.quiet(getFieldTraitEffects('quiet'));
+    const chestCost = MSG.FIELD_TRAIT_COST.chest(getFieldTraitEffects('chest'));
+    assert.ok(quietGain.includes('줄어'), quietGain);
+    assert.ok(chestCost.includes('늘어'), chestCost);
+    for (const line of [quietGain, chestCost]) assert.doesNotMatch(line, /\d/u, `지어낸 수치 없음: ${line}`);
 });

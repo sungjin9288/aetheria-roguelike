@@ -1,35 +1,8 @@
 /**
- * 2026-11 지역 지도 걷기(설계 docs/OVERWORLD_WALK_DESIGN_2026-11.md). 지도 모양(`FieldMapLayout`)은 시드에서 다시 만들고
- * 저장하지 않는다 — 세이브에는 걷는 상태(`FieldMapState`)만 남는다.
+ * 사냥 지역 지도(2026-12 노드 지도, docs/design/overhaul-2026-12/NODE_MAP_RULES.md). 지도 모양(`FieldNodeLayout`,
+ * `types/fieldNodeMap.ts`)은 씨앗에서 다시 만들고 저장하지 않는다 — 세이브에는 걷는 상태(`FieldMapState`)만 남는다.
+ * 2026-11 칸 지도는 2026-12 정리에서 지웠다 — 세이브에 남은 칸 지도는 `DATA_VERSION` 5.2 이전(`utils/fieldMapMigration.ts`)이 바꾼다.
  */
-
-export type FieldDirection = 'up' | 'down' | 'left' | 'right';
-
-/** 칸 글자: 벽 `#` · 길 `.`(위험 0) · 풀숲 `,`(위험 1) · 깊은 곳 `;`(위험 1.5). 입구 · 출구 · 상자는 칸 번호로 덧씌운다. */
-export type FieldTileChar = '#' | '.' | ',' | ';';
-
-export interface FieldExit {
-    index: number;
-    to: string;
-}
-
-export interface FieldChestSpot {
-    id: number;
-    index: number;
-}
-
-export interface FieldMapLayout {
-    loc: string;
-    seed: number;
-    width: number;
-    height: number;
-    tiles: string;
-    entrance: number;
-    exits: FieldExit[];
-    chests: FieldChestSpot[];
-    /** 생성 시도가 모두 실패해 고정 비상 지도를 쓴다 */
-    emergency: boolean;
-}
 
 /**
  * 걷기가 리듀서에 남기고 화면 쪽 훅이 처리하는 일 — 조우는 `explore()`, 출구는 이동 액션, 미믹은 전투 시작이 소유한다.
@@ -48,9 +21,6 @@ export type FieldPending =
  */
 export type FieldMapTrait = 'plain' | 'elite' | 'chest' | 'event' | 'quiet';
 
-/** 지도 모양 — 칸 걷기(2026-11) · 노드 지도(2026-12, `systems/fieldNodeState.ts`) */
-export type FieldMapShape = 'grid' | 'node';
-
 /** 노드 지도 꼭대기 마당의 고르기 — 출구(목적지) · 열린 보스 문 · 같은 지역의 새 지도(다시 오르기) */
 export type FieldSummitChoice =
     | { kind: 'exit'; to: string }
@@ -58,20 +28,17 @@ export type FieldSummitChoice =
     | { kind: 'reclimb' };
 
 export interface FieldMapState {
-    /**
-     * 노드 지도면 `'node'` — 그때 `pos` · `visited`는 노드 번호이고 `danger`는 쓰지 않는다(0). 없으면 칸 지도(이전 세이브 포함).
-     * 새 지도의 모양은 `BALANCE.FIELD_MAP_SHAPE`(2026-12 전환부터 노드)이고, 세이브에 남은 칸 지도는 그대로 칸 지도다.
-     */
-    shape?: 'node';
+    /** 지도 모양 — 언제나 노드 지도다. 이 값이 없는 세이브는 칸 지도이고 `DATA_VERSION` 5.2 이전이 바꾼다. */
+    shape: 'node';
     loc: string;
     /** 이 여정에서 만든 지도 순번 — 같은 탐험 수에서 다시 들어가도 새 지도가 나오게 한다 */
     seq: number;
     seed: number;
+    /** 지금 선 노드 번호 */
     pos: number;
-    /** 밟은 칸 번호(오름차순) — 안개와 "이미 밟은 칸은 위험 0"이 읽는다 */
+    /** 밟은 노드 번호(오름차순) */
     visited: number[];
     openedChests: number[];
-    danger: number;
     pending?: FieldPending | null;
     /** 이 지도에서 자동 탐험 횟수를 이미 썼다 — 멈춘 뒤 다시 켜도 횟수를 쓰지 않는다 */
     autoRun?: boolean;

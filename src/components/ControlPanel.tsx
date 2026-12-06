@@ -38,7 +38,6 @@ import { isStorySceneSeen } from '../utils/storySceneLedger';
 import AutoExploreToggle from './control/AutoExploreToggle';
 import { useAutoExploreControl } from './control/autoExploreContext';
 import { useFieldMapControl } from './field/fieldMapContext';
-import FieldPad from './field/FieldPad';
 import FieldAutoButton from './field/FieldAutoButton';
 import DailyTrialDock from './trial/DailyTrialDock';
 import { isTrialPlayer } from '../utils/trialPlayer';
@@ -399,14 +398,6 @@ const ControlPanel = ({
           onScout={actions?.scout ? () => actions.scout?.() : undefined}
           recommendedKey={recommendedButton}
           walking={Boolean(walkingField)}
-          fieldPad={walkingField?.field ? (
-            <FieldPad
-              canWalk={walkingField.canWalk}
-              onWalk={walkingField.walk}
-              repeatMs={walkingField.repeatMs}
-              canRepeat={walkingField.canRepeat}
-            />
-          ) : undefined}
           autoExplore={walkingField ? <FieldAutoButton control={walkingField} />
             : autoExplore?.unlocked ? <AutoExploreToggle control={autoExplore} /> : null}
           auxiliary={auxiliaryButtons.length > 0 ? (
