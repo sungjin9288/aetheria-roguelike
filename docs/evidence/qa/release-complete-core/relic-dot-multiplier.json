@@ -5,7 +5,7 @@
     "src/data/relics.ts": "bebb63def30729876202ad58f344f39407a557e346bfaf856eddbaff1f81b66c",
     "src/systems/CombatEngine.actions.ts": "c17ebcda89dadf18d610a5d682408f9f9be21c26762f1cd40ffb4eb263fd3a90",
     "src/systems/relicDotMultiplierAudit.ts": "6eb7b8877edbd22b035ce13e3944029a39f099b3e32bb372900d46c1ad1985c2",
-    "src/utils/dataMigration.ts": "92f19020fa32e195c27cd63b32e5be2cc82eddd970a10344971d9e2d6d999e4b",
+    "src/utils/dataMigration.ts": "331196c90b105f749c3cd999e274bdf9f34d5911f01b90f47c26b9bdeb96264d",
     "src/reducers/handlers/combatHandlers.ts": "d37f2784bc53c8f250009186d826dc28967dd27c99392b233e62a6b2d8e30739",
     "tests/relic-dot-multiplier-coherence.test.js": "7494a19ce16e0249d39b592b55f73d70995632f11965f998dc5214448a488533",
     "scripts/verify-relic-dot-multiplier.mjs": "55ddc162ca69d4e999b0d01f708543e3f3556bdb61f0488e14d65dc6a8a0d02e",

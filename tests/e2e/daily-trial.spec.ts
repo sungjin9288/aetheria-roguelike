@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openTownFacilities, readFieldSnapshot, settleFieldInterruption, startE2ERun, stepField, waitForModeTransition } from './testHelpers';
+import { exploreOnce, openTownFacilities, settleFieldInterruption, startE2ERun, waitForModeTransition } from './testHelpers';
 
 /**
- * E2E: 오늘의 시련(docs/PRE_PLAYTEST_FEATURES_2026-11.md §3). 안전지대의 입구 → 조건 시트 → 시작 → 지도 걷기 · 전투 → 보스 문 → 결과 →
- * 본편 그대로. 세 폭의 배치와 본편 저장 칸이 시련 동안 바뀌지 않는 것을 본다. 판정의 정본은 tests/daily-trial-contract.test.js다.
+ * E2E: 오늘의 시련(docs/PRE_PLAYTEST_FEATURES_2026-11.md §3). 안전지대의 입구 → 조건 시트 → 시작 → 노드 지도 오르기 · 전투 →
+ * 셋째 지도 꼭대기 마당의 보스 문 → 결과 → 본편 그대로. 세 폭의 배치와 본편 저장 칸이 시련 동안 바뀌지 않는 것을 본다.
+ * 판정의 정본은 tests/daily-trial-contract.test.js다(마당의 출구가 다음 지도라는 것도 거기서 실제 전이로 본다).
  *
  * 시련은 날짜가 정하므로 시계를 한 날로 옮겨 놓고(흐르는 시계) 잰다.
  */
@@ -37,6 +38,23 @@ const shiftClock = async (page: Page) => {
         }
         window.Date = ShiftedDate as DateConstructor;
     }, offset);
+};
+
+/**
+ * 화면의 난수(`Math.random` — 지도 조우 · 전투 행동 씨앗)를 고정한다. 시련 조건은 날짜가 정하지만 첫 조우의 적(정예 여부)과 전투는
+ * 난수라, 고정하지 않으면 걷기 시험이 가끔 첫 전투에서 쓰러지거나(쓰러짐은 아래 '쓰러지면' 시험의 몫이다) 유물 선택이 끼어든다.
+ */
+const seedRandom = async (page: Page, seed: number) => {
+    await page.addInitScript((initial) => {
+        let state = initial >>> 0;
+        Math.random = () => {
+            state = (state + 0x6d2b79f5) >>> 0;
+            let value = state;
+            value = Math.imul(value ^ (value >>> 15), value | 1);
+            value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+            return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+        };
+    }, seed);
 };
 
 const seedTrial = (page: Page, kind: 'entry' | 'door' | 'doomed') => page.evaluate(
@@ -78,7 +96,7 @@ const expectLegible = async (page: Page, testId: string, width: number) => {
         const visible = (node: Element) => node.getClientRects().length > 0 && !node.closest('.sr-only');
         const texts = [...root.querySelectorAll('*'), root].filter((node) => visible(node)
             && [...node.childNodes].some((child) => child.nodeType === Node.TEXT_NODE && child.textContent?.trim()));
-        const buttons = [...root.querySelectorAll('button')].filter(visible).filter((node) => !node.closest('.ae-dock-pad'));
+        const buttons = [...root.querySelectorAll('button')].filter(visible);
         return {
             smallest: Math.min(...texts.map((node) => parseFloat(getComputedStyle(node).fontSize))),
             buttons: buttons.map((node) => {
@@ -165,36 +183,35 @@ test('걷기 → 조우 → 전투 → 셋째 지도의 보스 문 → 완주 �
     test.setTimeout(150_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await shiftClock(page);
+    await seedRandom(page, 20261205);
     await startE2ERun(page, { name: '용사' });
     const before = await enterTown(page);
     await startTrial(page);
 
-    // 조우가 날 때까지 밟지 않은 칸으로 걷는다 — 전투 화면에도 시련 줄이 남는다.
-    const deltas = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] } as const;
-    for (let step = 0; step < 120; step += 1) {
-        const snapshot = await readFieldSnapshot(page);
-        if (snapshot.gameState !== 'idle') break;
-        const { layout, pos } = snapshot;
-        if (!layout || pos === null) throw new Error('시련 지도가 없다');
-        const avoid = new Set([...layout.exits.map((exit) => exit.index), ...layout.chests.map((chest) => chest.index)]);
-        const neighbors = (Object.keys(deltas) as Array<keyof typeof deltas>).map((direction) => ({
-            direction,
-            index: (Math.floor(pos / layout.width) + deltas[direction][1]) * layout.width + (pos % layout.width) + deltas[direction][0],
-        })).filter(({ index }) => layout.tiles[index] !== undefined && layout.tiles[index] !== '#' && !avoid.has(index));
-        const next = neighbors.find(({ index }) => !snapshot.visited.includes(index)) ?? neighbors[step % neighbors.length];
-        if (snapshot.pending) { await page.waitForTimeout(80); continue; }
-        await stepField(page, next.direction).catch(() => undefined);
-        await page.waitForTimeout(60);
+    // 조우가 날 때까지 노드를 눌러 오른다(시련은 상자가 아닌 노드가 모두 조우다) — 전투 화면에도 시련 줄이 남는다.
+    // 조우 대신 유물 발견이 나오면 넘기고 계속 오른다(유물 선택은 대기 상태라 전투가 아니다).
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+        const state = await readState(page);
+        if (state.gameState !== 'idle') break;
+        if (state.pendingRelics?.length) {
+            await page.getByTestId('relic-choice-skip').click();
+            await expect(page.getByTestId('relic-choice-panel')).toHaveCount(0);
+            continue;
+        }
+        await exploreOnce(page);
     }
     await expect.poll(async () => (await readState(page)).gameState, { timeout: 8_000 }).not.toBe('idle');
     await expect(page.getByTestId('daily-trial-hud')).toBeVisible();
     await settleFieldInterruption(page, 60_000);
     await expect(page.getByTestId('daily-trial-hud-text')).toContainText(/행동 [1-9]\d*번/);
 
-    const toward = await seedTrial(page, 'door');
-    expect(typeof toward).toBe('string');
+    // 셋째 지도의 꼭대기 마당 — 출구도 다시 오르기도 없고 보스 문만 열려 있다.
+    expect(await seedTrial(page, 'door')).toBe(true);
     await expect(page.getByTestId('daily-trial-hud-text')).toContainText('지도 3/3');
-    await stepField(page, toward as 'up' | 'down' | 'left' | 'right');
+    await expect(page.getByTestId('field-summit-card')).toBeVisible({ timeout: 8_000 });
+    await expect(page.getByTestId('field-summit-exit')).toHaveCount(0);
+    await expect(page.getByTestId('field-summit-reclimb')).toHaveCount(0);
+    await page.getByTestId('field-summit-door').click();
     await expect(page.getByTestId('event-panel')).toBeVisible({ timeout: 8_000 });
     await page.getByTestId('event-choice-0').click();
     for (let turn = 0; turn < 12 && !(await page.getByTestId('daily-trial-result').isVisible()); turn += 1) {
@@ -223,10 +240,9 @@ test('쓰러지면 시련만 끝난다 — 사망 화면 · 묘비 없이 여정
     await startE2ERun(page, { name: '용사' });
     const before = await enterTown(page);
     await startTrial(page);
-    expect(await seedTrial(page, 'door')).toBeTruthy();
-    const toward = await seedTrial(page, 'door');
-    await seedTrial(page, 'doomed');
-    await stepField(page, toward as 'up' | 'down' | 'left' | 'right');
+    expect(await seedTrial(page, 'door')).toBe(true);
+    expect(await seedTrial(page, 'doomed')).toBe(true);
+    await page.getByTestId('field-summit-door').click();
     await page.getByTestId('event-choice-0').click();
     for (let turn = 0; turn < 12 && !(await page.getByTestId('daily-trial-result').isVisible()); turn += 1) {
         await page.getByTestId('combat-action-attack').click({ timeout: 4_000 }).catch(() => undefined);

@@ -10,7 +10,7 @@ import { DB } from '../src/data/db.ts';
 import { MSG } from '../src/data/messages.ts';
 import { INITIAL_STATE } from '../src/reducers/gameReducer.ts';
 import { createFieldMapState } from '../src/systems/fieldMapWalk.ts';
-import { getFieldNodeLayout, setFieldMapShapeOverride } from '../src/systems/fieldNodeState.ts';
+import { getFieldNodeLayout } from '../src/systems/fieldNodeState.ts';
 import { canReachFieldNode, planNodeChestRoute } from '../src/systems/fieldNodeWalk.ts';
 import { getAreaBossName } from '../src/utils/bossGauge.ts';
 import { getMapAccess } from '../src/utils/mapAccess.ts';
@@ -29,24 +29,15 @@ const nodeTag = (html, id) => {
     return match[0];
 };
 
-const withNodeShape = (run) => {
-    setFieldMapShapeOverride('node');
-    try {
-        return run();
-    } finally {
-        setFieldMapShapeOverride(null);
-    }
-};
-
-const makePlayer = (loc = LOC, overrides = {}) => withNodeShape(() => {
+const makePlayer = (loc = LOC, overrides = {}) => {
     const player = {
         ...structuredClone(INITIAL_STATE.player),
         name: '오르는 사람', job: '전사', level: 10, loc, hp: 500, maxHp: 500, mp: 100, maxMp: 100, inv: [],
         ...overrides,
     };
     player.stats = { ...player.stats, firstChestRelic: true, ...(overrides.stats ?? {}) };
-    return { ...player, fieldMap: createFieldMapState(player, loc, DB.MAPS[loc]) };
-});
+    return { ...player, fieldMap: createFieldMapState(player, loc) };
+};
 
 const layoutOf = (player) => getFieldNodeLayout(player.fieldMap, DB.MAPS[player.loc]);
 

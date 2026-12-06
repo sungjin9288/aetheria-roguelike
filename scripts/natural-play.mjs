@@ -1,4 +1,4 @@
-// 자연 플레이 한 시드: node --import tsx scripts/natural-play.mjs --seed 1 [--path knight] [--runs 1] [--max-steps N] [--rule-decline none|all|stacked|rank:N] [--rule-pick default|fixed|random] [--economy none|basic|materials] [--chapter-pick none|skip|relic|prefix|enhance|random] [--enhance-branch first|alt|random] [--boss-response none|basic|full] [--relic-pick recommend|first] [--relic-play none|observe|aware] [--auto-explore off|on] [--bag-room off|on|tidy] [--field off|forest|all] [--field-auto off|on|unlimited] [--field-walk-auto off|on] [--map-trait plain|random|elite|chest|event|quiet] [--first-chest on|off] [--map-shape grid|node] [--node-path chest|fight|random] [--reclimb off|on] [--out file.json]
+// 자연 플레이 한 시드: node --import tsx scripts/natural-play.mjs --seed 1 [--path knight] [--runs 1] [--max-steps N] [--rule-decline none|all|stacked|rank:N] [--rule-pick default|fixed|random] [--economy none|basic|materials] [--chapter-pick none|skip|relic|prefix|enhance|random] [--enhance-branch first|alt|random] [--boss-response none|basic|full] [--relic-pick recommend|first] [--relic-play none|observe|aware] [--auto-explore off|on] [--bag-room off|on|tidy] [--field off|forest|all] [--field-auto off|on|unlimited] [--field-walk-auto off|on] [--map-trait plain|random|elite|chest|event|quiet] [--first-chest on|off] [--node-path chest|fight|random] [--reclimb off|on] [--out file.json]
 // 2026-10 Wave 117 — 드라이버 본체는 `scripts/naturalPlay/driver.mjs`.
 import fs from 'node:fs';
 import { JOB_PATHS, runNaturalPlay } from './naturalPlay/driver.mjs';
@@ -8,6 +8,7 @@ const flag = (name, fallback) => {
     const index = args.indexOf(name);
     return index >= 0 ? args[index + 1] : fallback;
 };
+if (args.includes('--map-shape')) throw new Error('--map-shape was removed in driver v6 — field maps are node maps only');
 const pathName = flag('--path', 'knight');
 const jobPath = JOB_PATHS[pathName];
 if (!jobPath) throw new Error(`unknown --path ${pathName} (${Object.keys(JOB_PATHS).join(', ')})`);
@@ -31,7 +32,6 @@ const result = await runNaturalPlay({
     fieldWalkAuto: flag('--field-walk-auto', 'off'),
     mapTrait: flag('--map-trait', 'plain'),
     firstChest: flag('--first-chest', 'on'),
-    mapShape: flag('--map-shape', 'grid'),
     nodePath: flag('--node-path', 'chest'),
     reclimb: flag('--reclimb', 'off'),
 });

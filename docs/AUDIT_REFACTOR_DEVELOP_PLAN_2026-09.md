@@ -11903,3 +11903,54 @@ NODE_MAP_RULES §11 작업 단위 5의 앞부분이다. 새로 만드는 사냥 
 - 작업 단위 5 뒷부분(정리 PR): 칸 지도 코드 · 상수 삭제, `DATA_VERSION` 5.2 + `migrateData`(설계 §8 — 처리할 일이 있는 격자는 처리 뒤 변환, 골든 세 경우), 문서 정리.
 - iPhone 수용과 사람 플레이테스트.
 - 실제 앱에서 3번 지도 · 보스 문까지는 가지 않았다(보스 문은 e2e `node-map.spec.ts`가 잡는다).
+
+## 200. 칸 지도 정리 — 작업 단위 5 뒷부분 (2026-12-06, 베이스 = `068633f7`(#263), 브랜치 `chore/node-map-grid-cleanup`)
+
+NODE_MAP_RULES §11 작업 단위 5의 뒷부분이다. §199가 새 지도의 기본을 노드 지도로 바꾼 뒤, 남아 있던 칸 지도(격자) 코드 · 상수 · 시험 · 드라이버 모드를 지우고 세이브에 남은 칸 지도를 `DATA_VERSION` 5.2로 옮긴다. 게임 규칙 · 수치는 바꾸지 않았다.
+
+### 200.1 지운 것
+- src: `components/field/FieldMapView.tsx` · `FieldPad.tsx` · `fieldTileArt.ts`, `systems/fieldAutoWalk.ts` · `fieldTapWalk.ts`, `utils/fieldMapPalette.ts`. `systems/fieldMapGen.ts`는 구간 표(`getFieldMapBand` · `getFieldChestCountRange`)만 남았고, `fieldMapWalk.ts`는 지역 판정 · 새 지도 · 도착만 남았다. `getFieldMapShape` · `setFieldMapShapeOverride` · `BALANCE.FIELD_MAP_SHAPE`, 문 칸(`getFieldDoor` → 꼭대기 마당의 `isFieldDoorOpen`), 칸 상수(지도 크기 · 안개 · 위험 구슬 · 조우 걸음 문턱 · 시련 조우 문턱 · 칸 크기), 칸 화면 문구(방향 · 칸 안내 · 위험 표시)를 지웠다.
+- 드라이버 v6: `--map-shape` · `mapShape`를 지웠다(넘기면 던진다 — CLI와 `runNaturalPlay` 모두). 칸 걷기 정책 · 칸 자동 걷기 · 칸 하루 자동 탐험을 지웠다. v6 결과는 v5 `--map-shape node` 결과와 같다(`driverVersion` 제외 — 시드 3 · 나이트 · 6,000걸음 `--field all --field-walk-auto on`, 시련 3일 × 시드 2로 확인).
+- 시험: `field-tap-walk-contract`(칸 눌러 걷기 · 방향 패드 반복 — 노드 눌러 걷기는 `field-node-map-core` '[눌러 걷기]')를 지웠다. 나머지 칸 지도 시험은 노드 지도로 옮겼다(200.3).
+
+### 200.2 세이브 이전 (`DATA_VERSION` 5.1 → 5.2, 정할 사항 10 (a))
+- `utils/fieldMapMigration.ts`(`migrateGridFieldMap`)를 `migrateData`가 부른다. `shape`가 없는 `fieldMap`은 같은 지역 · 순번 · 씨앗의 노드 지도 입구가 되고, 처리할 일 · 자동 탐험 · 성격 · 시련 계획은 남으며, 칸 번호 · 위험 · 칸 지도에서 연 상자는 버린다. 미믹이 기다리던 상자 번호만 연 상자로 남긴다(같은 미믹을 두 번 만나지 않는다 — 미믹 처리는 씨앗 · 지역 · 상자 번호만 읽는다). 읽을 수 없는 지도는 null, 없는 지도는 없는 그대로, 노드 지도는 그대로 통과한다(멱등).
+- 설계 §8 권고 1과 다른 점: 처리할 일이 있는 격자를 "처리 뒤 변환"하지 않고 곧바로 바꾼다. 격자 코드가 없어 격자 상태를 걸을 수 없고, 처리할 일은 지도 모양을 읽지 않아 결과가 같다. 처리할 일이 없는 지도도 순번만 남기지 않고 같은 씨앗의 노드 지도 입구다(다시 불러와도 같은 지도).
+- 오늘의 시련 칸은 `loadDailyTrialSave` → `migrateData`로 같은 경로다.
+- 시험: 골든 P22(처리할 일 없음 · 성격) · P23(미믹 대기) · P24(자동 탐험 중)를 더했다(기존 74건 출력은 바이트 그대로). `tests/node-map-save-migration.test.js` 7건 — 불러온 뒤 `FIELD_STEP`으로 실제로 오른다, 시련 저장소 경로.
+
+### 200.3 옮긴 시험(칸 지도 → 노드 지도)
+| 파일 | 전 → 뒤 | 바뀐 것 |
+|---|---|---|
+| `field-map-contract` | 13 → 7 | 칸 전용(크기 · 안개 · 위험 · 문턱) 삭제. 전 지역 × 6시드 목표 상자 수 · 출구, 도착 시 새 지도(`getFieldMapOnArrival`), 하루 자동 탐험 걸음이 막히지 않고 꼭대기에 닿음 |
+| `field-map-reducer-contract` | 14 → 14 | 걸음을 `FIELD_STEP {nodeId}`로. 상자 최대 길을 끝까지 걷는 난수 없음 계약(전보다 강함), 자동 탐험이 끝난 지도 = 꼭대기 마당 |
+| `field-map-new-journey-seed` | 5 → 5 | 지문을 노드 배치로 |
+| `overworld-phase3-contract` | 11 → 8 | 문은 꼭대기 마당의 `FIELD_SUMMIT {door}`로. 문 열림 조건 · 같은 도전 카드(deepEqual) · 물러남 · 지도 지역 탐험은 카드 없음 · 하루 자동 탐험은 문을 고르지 않음. 칸 문 자리 · 칸 자동 걷기 삭제(자동 오르기는 `field-node-map-core`) |
+| `field-map-trait-contract` | 20 → 18 | 노드 걸음으로. "성격은 목표만 바꾼다"(전 지역 × 4시드 — 상자 수 · 조우 하한 = 구간 값 ÷ 배율 · 폭 같음)가 칸 조우 문턱 시험을 대신한다. 문구 단언은 백분율 대신 방향(줄어 · 늘어, 숫자 없음) — 노드 지도에는 정해진 백분율이 없다 |
+| `first-chest-relic-contract` | 8 → 8 | 상자 아래 노드에서 상자를 밟는다. [지도]는 첫 여정 지역 × 탐험 수 300가지에서 상자 최대 길이 마당 전에 상자를 연다 |
+| `daily-trial-contract` | 19 → 19 | 손 정책(상자 → 문 → 출구)을 노드 걸음으로. 세 장 흐름의 단언을 늘렸다(앞 두 장 문 닫힘 · 출구 하나, 마지막 장 출구 0 · 문 열림) |
+| `daily-trial-surface-contract` | 11 → 11 | 시련 미믹 없음은 `node-map-game-path-contract`가 잡아 삭제. 조우 문턱 3 ~ 4는 "시련 지도의 오솔길도 조우"(20일 × 세 장, 오솔길 542개, 본편 대조)로 |
+| `node-map-game-path-contract` | 17 → 14 | 모양 설정 걷어냄. 칸 지도 비교 2건 삭제(세이브 칸 지도는 이전이 잡는다) |
+| `node-map-view-contract` | 6 → 6 | 모양 설정 걷어냄 |
+| `natural-play-driver-contract` | 17 → 17 | v6. 모양 설정 · 격자 동치 삭제, `mapShape`를 넘기면 던지는 단언 추가 |
+
+e2e(200.4)에서는 칸 지도 시드 `walkChest`를 지우고 `door` · `firstChest` · `mimic` 시드를 노드 지도 위치(꼭대기 마당 · 첫 상자 바로 아래 · 첫 상자)로 바꿨다. QA 텍스트 상태의 `fieldLayout`은 `{entrance, summit, exits, doorOpen, biome}`이다.
+
+### 200.4 e2e
+- `testHelpers.ts`의 칸 지도 도구(방향 걸음 · 칸 BFS · 패드 대기)를 지우고 노드 도구만 남겼다(`exploreOnce` · `settleFieldInterruption` · `climbFieldTo` · `climbFieldToSummit` · `findReachableChest`). 다른 스펙은 지운 도구를 쓰지 않는다.
+- 옮긴 스펙(시험 수 그대로): `field-map` 15 · `overworld-phase3` 9 · `map-trait-first-chest` 11 · `daily-trial` 6 · `desktop-layout` 지도 구역 3, 화면 순회(`screenSweepScreens.ts`). 방향 패드 · 칸 눌러 걷기 · 기록 시트 중 방향 키 단언을 지웠고, `field-map` 1번 시험은 '지난 소식' 시트(열기 · Escape · 초점 복귀)로 바꿨다.
+- 바뀐 계약: 클리어는 "상자를 다 열고 나갈 때"가 아니라 "꼭대기에 처음 닿을 때"이고, 하루 자동 탐험은 꼭대기에서 끝난다(연 상자 = 상자 최대 길의 상자 수).
+- `daily-trial` 걷기 시험만 화면의 `Math.random`을 고정 씨앗으로 둔다 — 390px × 10회 반복에서 정예(Lv55 시련 캐릭터를 쓰러뜨린다)와 전투 직전 유물 발견이 한 번씩 끼어 2/10이 붉었다. 쓰러짐은 '쓰러지면' 시험이 따로 본다. 앱의 난수 호출 순서가 바뀌면 씨앗만 바꾸면 된다.
+- 실행: 관련 스펙 17개 88/88(9.1분), 헬퍼를 쓰는 다른 스펙 9개 34/34, 390px 18개 시험 × 10회 178/180(실패 2건은 위 시련 걷기 — 고친 뒤 그 시험 × 10회 10/10).
+
+### 200.5 문서
+CLAUDE.md의 사냥 지역 지도 · 휴대폰 지도 걷기 · 드라이버 v6 줄, NODE_MAP_RULES §8(구현 기록) · §11, 지역 지도 걷기 설계(2026-11)의 대체 머리말, iPhone 수용 런북 23번 · 사람 플레이테스트 킷의 걷는 법을 노드 지도로 고쳤다.
+
+### 200.6 검증
+- `npm run verify`(type-check · lint · `test:unit` 6,881/6,881 · build:guard) 통과. 시험 수가 6,892 → 6,881인 것은 칸 지도 전용 시험을 지웠기 때문이다(200.3).
+- `evidence:verify` 15/15. 다시 쓴 증빙 3종(`progression-diagnostic-v2` · `equipment-combat-power` · `relic-dot-multiplier`)은 소스 해시 · 출처 목록만 바뀌었고 리포트 본문은 같다(필드 단위 비교).
+- e2e는 200.4. CI는 아직 돌리지 않았다.
+
+### 200.7 남은 것
+- iPhone 수용과 사람 플레이테스트(작업 단위 5의 마지막). 칸 지도 세이브를 가진 기기에서 5.2 이전을 실제로 한 번 본다.
+- 바이옴 배경 그림(§11 '그림').

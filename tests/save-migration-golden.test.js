@@ -165,12 +165,13 @@ test('golden: 시즌 기본값은 레지스트리의 첫 시즌이고 모양이 
     // 전부 stale해지고 구세이브가 없던 시즌으로 들어간다.
     assert.equal(FIRST_SEASON.id, 'S1');
 
-    const migrated = migrateData({ version: 5.1, player: { name: 'golden' } }, { now: FIXED_NOW });
+    const migrated = migrateData({ version: CONSTANTS.DATA_VERSION, player: { name: 'golden' } }, { now: FIXED_NOW });
     assert.deepEqual(migrated.player.seasonPass, {
         xp: 0, tier: 0, claimed: [], isPremium: false, seasonId: 'S1',
     });
     assert.equal(migrated.version, CONSTANTS.DATA_VERSION);
-    assert.equal(CONSTANTS.DATA_VERSION, 5.1, '이 트랙은 DATA_VERSION을 올리지 않는다');
+    // 시즌 트랙은 DATA_VERSION을 올리지 않았다(5.1). 5.2는 2026-12 칸 지도 정리의 이전이다.
+    assert.equal(CONSTANTS.DATA_VERSION, 5.2);
 });
 
 test('golden: 시즌 필드가 없던 입력들도 기록된 출력과 동일하다 (회전 도입 전후 동치)', () => {

@@ -10,7 +10,6 @@ const TRIAL_ACTION_ACCESS: Record<keyof GameActions, 'allow' | 'block'> = {
     // 걷기 · 전투 · 사건 · 유물 · 장비
     fieldOpenDoor: 'allow',
     fieldEnter: 'allow',
-    fieldStep: 'allow',
     fieldStepNode: 'allow',
     fieldSummit: 'allow',
     processFieldPending: 'allow',

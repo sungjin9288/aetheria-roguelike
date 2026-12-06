@@ -8,7 +8,7 @@ import { isFieldMapRegion } from '../../systems/fieldMapWalk';
 import { buildAreaBossChallengeCard } from '../../utils/bossChallengeCard';
 import { getEnemyThreat } from '../../utils/enemyThreat';
 import { applyBattleStartRelics } from './exploreFlow';
-import type { FieldDirection, FieldMapTrait, FieldSummitChoice } from '../../types/fieldMap';
+import type { FieldMapTrait, FieldSummitChoice } from '../../types/fieldMap';
 import type { Player } from '../../types';
 import type { GameActionDeps } from '../actionDeps';
 
@@ -65,11 +65,6 @@ export const createFieldActions = (deps: GameActionDeps, links: FieldActionLinks
         fieldOpenDoor: openFieldBossDoor,
         /** 지도 지역에 있는데 지도가 없으면(이전 세이브 · 새 여정의 시작) 지도를 만든다. */
         fieldEnter: () => dispatch({ type: AT.FIELD_ENTER }),
-        fieldStep: (direction: FieldDirection, auto = false) => dispatch({
-            type: AT.FIELD_STEP,
-            payload: { direction, auto, now: Date.now() },
-        }),
-        /** 노드 지도(2026-12)의 한 걸음 — 이어진 바로 위 층 노드. 받을지는 리듀서가 정한다. */
         fieldStepNode: (nodeId: number, auto = false) => dispatch({
             type: AT.FIELD_STEP,
             payload: { nodeId, auto, now: Date.now() },

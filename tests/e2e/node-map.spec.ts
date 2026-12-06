@@ -2,8 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { startE2ERun } from './testHelpers';
 
 /**
- * E2E: 노드 지도 화면(docs/design/overhaul-2026-12/NODE_MAP_RULES.md 작업 단위 4). 게임 기본은 노드 지도이고(작업 단위 5 전환),
- * QA 시드 `seedNodeMapScenario`가 이 페이지의 모양을 노드로 고정한다(칸 지도 시드는 칸으로 고정한다). 세 폭에서 배치(노드 단추 44px 이상 · 가로 넘침 없음 · 글자 11px 이상),
+ * E2E: 노드 지도 화면(docs/design/overhaul-2026-12/NODE_MAP_RULES.md 작업 단위 4). 사냥 지역의 지도는 노드 지도뿐이다(작업 단위 5에서
+ * 칸 지도를 지웠다). QA 시드는 `seedNodeMapScenario`(입구 · 꼭대기 마당 · 열린 보스 문)다. 세 폭에서 배치(노드 단추 44px 이상 · 가로 넘침 없음 · 글자 11px 이상),
  * 노드를 눌러 오르기, 꼭대기 마당(다시 오르기 · 열린 보스 문)을 본다. 판정의 정본은 tests/node-map-view-contract.test.js ·
  * node-map-game-path-contract.test.js다.
  */

@@ -75,7 +75,8 @@ export const CONSTANTS = {
     DEATH_BEAT_MS: 1200,
     // cycle 195: SAVE_KEY 제거 — Firebase Firestore 사용으로 localStorage save key 미사용 (dead).
     // 5.1 — meta.essenceLifetime 도입 (dataMigration에서 essence + 거울 구매 이력으로 역산)
-    DATA_VERSION: 5.1,
+    // 5.2 — 2026-12 칸 지도 정리: 세이브의 칸 지도를 노드 지도로 바꾼다(`utils/fieldMapMigration.ts`)
+    DATA_VERSION: 5.2,
     // cycle 309: REMOTE_CONFIG_ENABLED 제거 — RemoteConfigLoader.ts (dead module) 외
     //   read 0건. RemoteConfigLoader 자체가 import 0건이라 cascade dead.
     MONSTER_PREFIXES,
@@ -734,10 +735,10 @@ export const BALANCE = {
     AUTO_EXPLORE_PROBE_VARIANCE_ROLL: 0,
     AUTO_EXPLORE_PROBE_OTHER_ROLL: 0.999999,
 
-    // 2026-11 지역 지도 걷기(docs/OVERWORLD_WALK_DESIGN_2026-11.md) — 3단계(소유자 결정 2026-11-16): 사냥 지역 전부가 지도다
+    // 2026-11 지역 지도(docs/OVERWORLD_WALK_DESIGN_2026-11.md) — 3단계(소유자 결정 2026-11-16): 사냥 지역 전부가 지도다
     //   (안전지대 · 층이 있는 혼돈의 심연 · 몬스터 없는 곳 제외 — 목록 = `maps.ts`의 사냥 지역, 계약이 둘을 대조한다).
-    //   크기는 지역 레벨 10레벨 구간마다 가로 · 세로 +2칸(13 × 19 → 27 × 33), 상자는 3 + ⌊구간 ÷ 2⌋ + 0 ~ 1개.
-    //   조우 문턱은 풀숲 평균 10걸음(6 ~ 14), 이미 밟은 칸은 위험 0. 상자 · 미믹 값은 2단계에서 측정으로 정한다.
+    //   2026-12부터 지도는 노드 지도(아래)이고 칸 지도는 지웠다(`DATA_VERSION` 5.2가 이전 세이브의 칸 지도를 노드 지도로 바꾼다).
+    //   지역 레벨 10레벨 구간(최대 `FIELD_MAP_SIZE_MAX_BAND`)마다 층이 늘고, 상자는 3 + ⌊구간 ÷ 2⌋ + 0 ~ 1개다.
     FIELD_MAP_REGIONS: [
         '고요한 숲', '서쪽 평원', '호수의 신전', '신성한 호수', '잊혀진 폐허', '버려진 광산', '수정 동굴', '고대 하수도', '바람의 고원',
         '몰락한 전초기지', '어둠의 동굴', '화염의 협곡', '화염의 사원', '용의 둥지', '피라미드', '얼음 성채', '북부 설원', '빙하 심연',
@@ -746,13 +747,8 @@ export const BALANCE = {
         '차원의 균열 전초기지', '폐기된 연구소', '저주받은 묘지', '용암 지대', '폭풍의 고원', '에테르 폐허', '공허의 회랑', '종말의 전장',
         '고대 보물고', '봄의 정원', '서리 폭풍 유적',
     ],
-    FIELD_MAP_WIDTH_BASE: 13,
-    FIELD_MAP_HEIGHT_BASE: 19,
-    FIELD_MAP_SIZE_STEP: 2,
     FIELD_MAP_SIZE_MAX_BAND: 7,
-    FIELD_MAP_GEN_ATTEMPTS: 24,
-    FIELD_MAP_FOG_RADIUS: 2,
-    // 2026-12 노드 지도 규칙 코어(docs/design/overhaul-2026-12/NODE_MAP_RULES.md, 소유자 결정 "권고대로") — 2026-12 전환부터 새 지도의 기본이다.
+    // 2026-12 노드 지도(docs/design/overhaul-2026-12/NODE_MAP_RULES.md, 소유자 결정 "권고대로") — 사냥 지역 지도의 유일한 모양이다.
     //   구간(지역 레벨 ÷ 10)마다 중간 층 수 · 모든 경로의 조우 하한 E · 폭 Δ, 상자 최대 경로의 조우 상한(E + 여분).
     //   전환 측정(작업 단위 5, 변형 C — 소유자 결정 "C로 확정")에서 층 +1 · 하한 [1,1,2,2,3,3,3,4] → [2,2,2,3,3,3,4,4] · 폭 +2 ·
     //   상자 최대 경로는 하한만큼만 싸운다로 정했다 — 자동 오르기 1회차 시간이 격자와 +0.4h(z 0.8), 사망 유의하지 않음.
@@ -768,18 +764,8 @@ export const BALANCE = {
     FIELD_NODE_KIND_ATTEMPTS: 12,          // 모양 하나에서 종류 배정을 다시 해 보는 횟수
     FIELD_NODE_REPAIR_STEPS: 400,          // 종류 배정의 국소 탐색 걸음 — 상자 경로를 고정한 뒤 나머지 노드를 한 자리씩 바꿔 경로 제약을 맞춘다
     FIELD_NODE_FOG_ROWS: 2,                // 지금 층에서 이만큼 위까지 노드 종류가 보인다(위치 · 길 · 꼭대기 마당은 늘 보인다)
-    // 사냥 지역 지도의 모양 — 'node'(2026-12 노드 지도, 설계 §11 5번 전환) · 'grid'(2026-11 칸 걷기). 새로 만드는 지도만 이 값을 따르고,
-    //   세이브에 남은 칸 지도(`shape` 없음)는 끝날 때까지 칸 지도로 걷는다 — 칸 지도 코드를 지우는 정리 PR이 `DATA_VERSION` 5.2 이전을 함께 한다.
-    //   측정의 격자 짝은 드라이버 `--map-shape grid`(`setFieldMapShapeOverride`)다.
-    FIELD_MAP_SHAPE: 'node' as 'grid' | 'node',
     FIELD_CHEST_BASE: 3,
     FIELD_CHEST_EXTRA_MAX: 1,
-    FIELD_CHEST_MIN_SPACING: 4,
-    FIELD_DANGER_GRASS: 1,
-    FIELD_DANGER_DEEP: 1.5,
-    FIELD_ENCOUNTER_MIN: 6,
-    FIELD_ENCOUNTER_MAX: 14,
-    FIELD_DANGER_SIGNAL_STEPS: [0.45, 0.6, 0.75],
     FIELD_CHEST_GOLD_MULT: 1.5,
     FIELD_CHEST_MATERIAL_CHANCE: 0.25,
     // 미믹은 고위험 고보상이다(2026-11-17 소유자 결정 "강한 대신 죽지 않고 잡으면 좋은 걸, 그래서 출현률이 낮아야"):
@@ -803,14 +789,14 @@ export const BALANCE = {
     FIELD_AUTO_EXTRA_GOLD_PER_LEVEL: 200,
     FIELD_AUTO_EXTRA_CRYSTAL_COSTS: [10, 20, 40],
     FIELD_AUTO_STEP_MS: 200,           // 자동 탐험 걸음 박자(전투 속도 ×2면 절반) — 걷는 모습을 빠르게 보인다(설계 §7)
-    FIELD_WALK_REPEAT_MS: 170,         // 방향 패드를 누르고 있을 때 다음 걸음까지
-    FIELD_TILE_PX: 38,                 // 지도 칸 크기의 하한 — 실제 칸은 화면 폭 ÷ 8, 38 ~ 56px(`FieldMapView`, 설계 §8)
-    // 2026-11 오버월드 3단계(소유자 결정 2026-11-16) — 자동 걷기(첫 전직 뒤, 하루 횟수 없음)의 걸음 박자. 자동 걷기는 상자를 열지
-    //   않는다 — 열지 않은 상자 옆에 닿으면 멈추고, 지도를 다 밟으면 보스 문(없으면 출구) 옆에서 멈춘다(`systems/fieldAutoWalk.ts`).
+    FIELD_WALK_REPEAT_MS: 170,         // 누른 노드까지 오를 때 다음 걸음까지(`planNodeRouteTo`)
+    // 2026-11 오버월드 3단계(소유자 결정 2026-11-16) — 자동 걷기(첫 전직 뒤, 하루 횟수 없음)의 걸음 박자. 2026-12부터 노드 지도의
+    //   자동 오르기다 — 상자를 열지 않고 상자 앞 · 꼭대기 마당에서 멈춘다(`planNodeAutoClimb`).
     FIELD_AUTO_WALK_STEP_MS: 200,
     // 2026-11 지도 갈래(docs/PRE_PLAYTEST_FEATURES_2026-11.md §1, `systems/fieldTrait.ts`) — 이번 여정에서 클리어한 지역의 다음 지도에서
     //   보통 지도 1장 + 다른 성격 1 ~ 2장 중 하나를 고른다. 새 추첨 없이 이미 있는 문턱 · 지도 상자 수만 바꾼다.
-    //   encounterSteps 조우 문턱 배율(>1이면 뜸하다) · chests 상자 수 차이 · eliteChance 일반 조우의 정예 추첨 문턱에 더하는 값 ·
+    //   encounterSteps 모든 길의 조우 하한을 나누는 값(>1이면 조우가 적다, `getFieldNodeTargets`) · chests 상자 수 차이 ·
+    //   eliteChance 일반 조우의 정예 추첨 문턱에 더하는 값 ·
     //   events 사건 · 정찰 문턱 배율 · chestGold 보통 상자 골드 배율 · chestMaterial 보통 상자 재료 문턱에 더하는 값.
     FIELD_TRAIT_OTHERS_MIN: 1,
     FIELD_TRAIT_OTHERS_MAX: 2,
@@ -827,9 +813,7 @@ export const BALANCE = {
     // 2026-11 오늘의 시련(명세 docs/PRE_PLAYTEST_FEATURES_2026-11.md §3) — 시작 조건의 크기. 지역별 시작 레벨 · 강화 · 물약은
     //   `data/dailyTrial.ts`의 표가 소유한다(몬스터 수치는 바꾸지 않는다 — 완주율은 시작 조건으로만 맞춘다).
     DAILY_TRIAL_MAPS: 3,                // 한 판의 지도 수 — 마지막 지도에는 출구가 없고 보스 문이 처음부터 열려 있다
-    DAILY_TRIAL_MAP_LEVEL: 70,          // 지도 크기 · 상자 수를 정하는 레벨(`getFieldMapBand`) — 지역 레벨과 무관하게 가장 큰 지도
-    DAILY_TRIAL_ENCOUNTER_MIN: 3,       // 시련 지도의 조우 문턱(위험 걸음 수) — 본편 6 ~ 14보다 촘촘하다
-    DAILY_TRIAL_ENCOUNTER_MAX: 4,
+    DAILY_TRIAL_MAP_LEVEL: 70,          // 지도 층 · 상자 수를 정하는 레벨(`getFieldMapBand`) — 지역 레벨과 무관하게 가장 큰 지도
     DAILY_TRIAL_RELICS: 2,
     DAILY_TRIAL_LEDGER_DAYS: 30,        // 장부에 남기는 날 수
     DAILY_TRIAL_HISTORY_DAYS: 5,        // 입구 화면이 보여 주는 지난 기록 수

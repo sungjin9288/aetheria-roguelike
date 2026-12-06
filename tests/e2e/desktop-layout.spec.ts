@@ -179,16 +179,16 @@ for (const viewport of VIEWPORTS) {
 }
 
 /**
- * 지역 지도 걷기의 데스크톱 배치 — 지도는 가운데 칸의 남은 높이를 쓰고, 방향 패드 · 도크 · 자동 탐험은 화면 안이다.
+ * 지역 지도(노드 지도)의 데스크톱 배치 — 지도는 가운데 칸의 남은 높이를 쓰고, 도크 · 자동 탐험은 화면 안이다.
  * 지도가 `min(52vh, 460px)` 고정 높이이던 동안 1024×768 · 1440×900에서 조작판이 가운데 칸 아래로 밀려 잘렸다
- * (가운데 칸은 넘침을 숨겨 스크롤로도 닿지 않았다 — 걷기는 방향 키로만 됐다).
+ * (가운데 칸은 넘침을 숨겨 스크롤로도 닿지 않았다).
  */
 const FIELD_VIEWPORTS = [
     { width: 1024, height: 768 },
     { width: 1280, height: 800 },
     { width: 1440, height: 900 },
 ] as const;
-const FIELD_CONTROLS = ['field-pad-up', 'field-pad-down', 'field-pad-left', 'field-pad-right', 'control-move', 'control-map-open', 'control-open-bag', 'field-auto-start'] as const;
+const FIELD_CONTROLS = ['control-move', 'control-map-open', 'control-open-bag', 'field-auto-start'] as const;
 // 지도 칸의 최소 높이(.ae-field-map-slot) — 남은 높이가 이보다 작아지면 칸이 스크롤된다.
 const FIELD_MAP_MIN_HEIGHT = 168;
 
@@ -202,7 +202,7 @@ for (const viewport of FIELD_VIEWPORTS) {
             hasTouch: false,
         });
 
-        test('지도 · 방향 패드 · 도크 · 자동 탐험이 화면 안에 있고 가운데 칸이 잘리지 않는다', async ({ page }) => {
+        test('지도 · 도크 · 자동 탐험이 화면 안에 있고 가운데 칸이 잘리지 않는다 — 마우스로 노드를 눌러 오른다', async ({ page }) => {
             await startE2ERun(page);
             const seeded = await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedFieldMapScenario?.('cleared'));
             expect(seeded).toBe(true);
@@ -221,14 +221,19 @@ for (const viewport of FIELD_VIEWPORTS) {
             await expectNoHorizontalOverflow(page);
             await expectReadableAndTouchable(page.getByTestId('desktop-game-layout'));
 
-            // 마우스로 걷는다 — 방향 패드를 누르면 지도 위치가 바뀐다(막힌 방향은 건너뛴다). 새 지도는 위험 0이라 한 걸음에 조우가 없다.
+            // 마우스로 오른다 — 입구 바로 위의 상자가 아닌 노드(길이 있으면 길 — 조우가 끼지 않는다)를 누르면 지도 위치가 바뀐다.
             const before = await map.getAttribute('data-field-pos');
-            for (const direction of ['up', 'left', 'right', 'down']) {
-                await stage.getByTestId(`field-pad-${direction}`).click();
-                await page.waitForTimeout(250);
-                if ((await map.getAttribute('data-field-pos')) !== before) break;
-            }
-            await expect(map).not.toHaveAttribute('data-field-pos', before!);
+            const nodes: Array<{ id: number; kind: string; next: number[] }> = await page.evaluate(() => (
+                JSON.parse(window.render_game_to_text?.() || '{}').player?.fieldNodes ?? []
+            ));
+            const here = nodes.find((node) => String(node.id) === before)!;
+            const candidates = nodes.filter((node) => here.next.includes(node.id) && node.kind !== 'chest');
+            const pick = candidates.find((node) => node.kind === 'path') ?? candidates[0];
+            expect(pick, '상자가 아닌 다음 노드').toBeTruthy();
+            const node = stage.getByTestId(`field-node-${pick.id}`);
+            await expect(node).toBeInViewport();
+            await node.click();
+            await expect(map).toHaveAttribute('data-field-pos', String(pick.id), { timeout: 8_000 });
         });
     });
 }

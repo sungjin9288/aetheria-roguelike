@@ -1,11 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
-import { exploreOnce, readFieldSnapshot, settleFieldInterruption, startE2ERun, stepField } from './testHelpers';
+import { exploreOnce, readFieldSnapshot, settleFieldInterruption, startE2ERun } from './testHelpers';
 
 /**
  * E2E: 오버월드 3단계(docs/OVERWORLD_WALK_DESIGN_2026-11.md §5 · §7 · §11, 소유자 결정 2026-11-16) — 화면 경로와 세 폭의 배치.
- *   1. 숲이 아닌 바이옴의 지도를 걷는다 — 조우 = 탐험 1회, 지도 그림은 그 바이옴이다.
- *   2. 보스 문을 밟으면 탐험의 도전 카드와 같은 카드가 열리고, 도전하면 그 구역 보스와 싸운다.
- *   3. 자동 걷기(전직 뒤)는 열지 않은 상자 앞에서 멈추고 상자를 열지 않는다 — 멈춘 이유가 기록에 남는다.
+ *   1. 숲이 아닌 바이옴의 지도를 오른다 — 조우 = 탐험 1회, 지도 그림은 그 바이옴이다.
+ *   2. 게이지가 찬 지역의 꼭대기 마당에서 보스 문을 고르면 탐험의 도전 카드와 같은 카드가 열리고, 도전하면 그 구역 보스와 싸운다.
+ *   3. 자동 걷기(전직 뒤 — 노드 지도에서는 자동 오르기)는 열지 않은 상자 앞이나 꼭대기에서 멈추고 상자를 열지 않는다 — 멈춘 이유가 기록에 남는다.
+ * 2026-12 노드 지도 전환으로 문은 칸이 아니라 꼭대기 마당의 단추다(NODE_MAP_RULES §4).
  * 판정의 정본은 tests/overworld-phase3-contract.test.js다. 안전 영역은 기기 값을 변수로 넣어 잰다(field-dock-fit과 같은 방법).
  */
 
@@ -16,11 +17,10 @@ const DEVICES = [
 ] as const;
 
 type Device = (typeof DEVICES)[number];
-type Direction = 'up' | 'down' | 'left' | 'right';
 
 const readState = (page: Page) => page.evaluate(() => JSON.parse(window.render_game_to_text?.() || '{}'));
 
-const seed = async (page: Page, kind: 'biome' | 'door' | 'walkChest') => {
+const seed = async (page: Page, kind: 'biome' | 'door') => {
     const ok = await page.evaluate((value) => window.__AETHERIA_TEST_API__?.seedFieldMapScenario?.(value), kind);
     expect(ok, `${kind} 씨앗`).toBe(true);
     await expect(page.getByTestId('field-map')).toBeVisible({ timeout: 8_000 });
@@ -30,7 +30,7 @@ const seed = async (page: Page, kind: 'biome' | 'door' | 'walkChest') => {
 const expectFieldFits = async (page: Page, device: Device, step: string) => {
     const geometry = await page.evaluate(() => {
         const shell = document.querySelector<HTMLElement>('[data-app-shell]')!;
-        // 2026-11 화면 B안: 휴대폰 방향 패드는 화면에서 빠진다(키보드 차례에만) — 누르는 단추는 행동 막대 · 자동 단추다.
+        // 누르는 단추는 행동 막대 · 자동 단추다(지도의 노드 · 마당 단추는 node-map.spec.ts가 잰다).
         const controls = [...document.querySelectorAll<HTMLElement>('[data-testid="control-field-actions"] > button, [data-testid^="field-auto-"], [data-testid^="field-walk-"]')]
             .filter((node) => node.tagName === 'BUTTON');
         const rects = controls.map((node) => node.getBoundingClientRect());
@@ -59,16 +59,6 @@ const expectFieldFits = async (page: Page, device: Device, step: string) => {
     expect(geometry.pageOverflow, `${step}: 가로 넘침 없음`).toBeLessThanOrEqual(0);
 };
 
-const directionToward = (width: number, from: number, to: number): Direction => {
-    const dx = (to % width) - (from % width);
-    const dy = Math.floor(to / width) - Math.floor(from / width);
-    if (dx === 1 && dy === 0) return 'right';
-    if (dx === -1 && dy === 0) return 'left';
-    if (dx === 0 && dy === 1) return 'down';
-    if (dx === 0 && dy === -1) return 'up';
-    throw new Error(`이웃 칸이 아니다: ${from} → ${to}`);
-};
-
 for (const device of DEVICES) {
     test.describe(`오버월드 3단계 · ${device.label} ${device.width}×${device.height}`, () => {
         test.beforeEach(async ({ page }) => {
@@ -80,7 +70,7 @@ for (const device of DEVICES) {
             }, device);
         });
 
-        test('숲이 아닌 바이옴의 지도를 걷는다 — 조우는 탐험 1회이고 지도로 돌아온다', async ({ page }) => {
+        test('숲이 아닌 바이옴의 지도를 오른다 — 조우는 탐험 1회이고 지도로 돌아온다', async ({ page }) => {
             test.setTimeout(90_000);
             await seed(page, 'biome');
             const map = page.getByTestId('field-map');
@@ -99,22 +89,24 @@ for (const device of DEVICES) {
             await expectFieldFits(page, device, '조우 뒤');
         });
 
-        test('보스 문을 밟으면 도전 카드가 열리고, 도전하면 그 구역 보스와 싸운다', async ({ page }) => {
+        test('꼭대기 마당의 보스 문을 고르면 도전 카드가 열리고, 도전하면 그 구역 보스와 싸운다', async ({ page }) => {
             await seed(page, 'door');
             const chip = page.getByTestId('field-door-chip');
             await expect(chip).toBeVisible();
             const chipText = (await chip.textContent()) ?? '';
-            await expectFieldFits(page, device, '문 앞');
+            await expect(page.getByTestId('field-summit-card')).toBeVisible();
+            await expectFieldFits(page, device, '마당');
 
             const state = await readState(page);
-            const { layout, pos } = { layout: state.player.fieldLayout, pos: state.player.fieldMap.pos };
-            expect(layout.door, '문이 열려 있다').not.toBeNull();
-            await expect(page.getByTestId('field-map')).toHaveAttribute('data-field-door', String(layout.door));
-            await stepField(page, directionToward(layout.width, pos, layout.door));
+            const { fieldLayout: layout, fieldMap } = state.player;
+            expect(layout.doorOpen, '문이 열려 있다').toBe(true);
+            expect(fieldMap.pos, '꼭대기 마당에 섰다').toBe(layout.summit);
+            const door = page.getByTestId('field-summit-door');
+            await expect(door).toBeEnabled();
+            await door.click();
 
             await expect(page.getByTestId('event-panel')).toBeVisible({ timeout: 8_000 });
-            const card = await readState(page);
-            expect(card.player.fieldMap.pos, '문 칸에 섰다').toBe(layout.door);
+            expect((await readState(page)).player.fieldMap.pos, '마당에 그대로 있다').toBe(layout.summit);
             await page.getByTestId('event-choice-0').click();
             await expect(page.getByTestId('combat-action-attack')).toBeVisible({ timeout: 8_000 });
             const combat = await readState(page);
@@ -124,25 +116,44 @@ for (const device of DEVICES) {
             expect(overflow, '전투 화면 가로 넘침 없음').toBeLessThanOrEqual(0);
         });
 
-        test('자동 걷기는 열지 않은 상자 앞에서 멈추고 상자를 열지 않는다', async ({ page }) => {
-            await seed(page, 'walkChest');
+        test('자동 걷기는 열지 않은 상자 앞이나 꼭대기에서 멈추고 상자를 열지 않는다', async ({ page }) => {
+            test.setTimeout(90_000);
+            await seed(page, 'biome');
             const start = page.getByTestId('field-walk-start');
             await expect(start).toBeEnabled();
             await expectFieldFits(page, device, '자동 걷기 전');
             const before = await readFieldSnapshot(page);
 
+            // 자동 걷기는 한 번에 쓰러지는 조우도 대신 싸운다. 판단할 일(이벤트 · 접히지 않은 결과 카드)에서 멈추면 정리하고 다시 켠다.
+            //   지도 쪽 이유(상자 앞 · 꼭대기)로 멈추면 끝이다 — 멈춘 이유 한 줄이 기록에 남는다.
+            const mapStop = /(보물상자 앞이라|꼭대기에 닿아) 자동 걷기를 멈췄습니다/;
+            const stopLine = async () => ((await readState(page)).logTail as Array<{ text: string }>)
+                .map((log) => log.text).find((text) => mapStop.test(text)) ?? null;
             await start.click();
-            // 걷기 → 멈춤 — 멈춘 이유 한 줄이 기록에 남는다(한 걸음이라 멈추기 단추는 잠깐만 보인다).
-            await expect.poll(async () => (await readState(page)).logTail.some((log: { text: string }) => /보물상자 앞이라 자동 걷기를 멈췄습니다/.test(log.text)), { timeout: 8_000 })
-                .toBe(true);
+            const deadline = Date.now() + 60_000;
+            while (!(await stopLine())) {
+                if (Date.now() > deadline) throw new Error('자동 걷기가 지도 쪽 이유로 멈추지 않았다');
+                if (!(await page.getByTestId('field-walk-stop').isVisible())) {
+                    await settleFieldInterruption(page);
+                    if (await stopLine()) break;
+                    if (await start.isEnabled()) await start.click();
+                }
+                await page.waitForTimeout(200);
+            }
             await expect(page.getByTestId('field-walk-start')).toBeVisible({ timeout: 8_000 });
             const after = await readFieldSnapshot(page);
-            expect(after.pos, '걸었다').not.toBe(before.pos);
+            expect(after.pos, '올랐다').not.toBe(before.pos);
             expect(after.opened, '상자는 열지 않는다').toEqual(before.opened);
-            const width = after.layout!.width;
-            const besideChest = after.layout!.chests.some((chest) => !after.opened.includes(chest.id)
-                && Math.abs((chest.index % width) - (after.pos! % width)) + Math.abs(Math.floor(chest.index / width) - Math.floor(after.pos! / width)) === 1);
-            expect(besideChest, '열지 않은 상자 바로 옆이다').toBe(true);
+            const here = after.nodes!.find((node) => node.id === after.pos)!;
+            if ((await stopLine())!.startsWith('보물상자')) {
+                const besideChest = here.next.some((id) => {
+                    const next = after.nodes!.find((node) => node.id === id)!;
+                    return next.kind === 'chest' && !after.opened.includes(next.chestId!);
+                });
+                expect(besideChest, '바로 위 층에 열지 않은 상자가 있다').toBe(true);
+            } else {
+                expect(after.pos, '꼭대기 마당').toBe(after.layout!.summit);
+            }
             await expectFieldFits(page, device, '자동 걷기 뒤');
         });
     });

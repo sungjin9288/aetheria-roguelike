@@ -5,7 +5,6 @@ import TerminalView from '../TerminalView';
 import ControlPanel from '../ControlPanel';
 import EnemyStatus from '../combat/EnemyStatus';
 import FieldStage from '../field/FieldStage';
-import FieldMapView from '../field/FieldMapView';
 import NodeMapView from '../field/NodeMapView';
 import TownStage from '../town/TownStage';
 import { useFieldMapControl } from '../field/fieldMapContext';
@@ -79,7 +78,7 @@ const MobileGameLayout = ({
     const showFieldStage = !isPanelFocusState && !stageEnemy && isFieldStageMode(engine.player, engine.gameState);
     // 2026-11 지역 지도 걷기: 지도 지역의 대기 화면은 무대 대신 지도다(기록 띠는 아래에 그대로).
     const fieldMap = useFieldMapControl();
-    const showFieldMap = showFieldStage && Boolean(fieldMap?.active && ((fieldMap.field && fieldMap.layout) || fieldMap.node));
+    const showFieldMap = showFieldStage && Boolean(fieldMap?.active && fieldMap.node);
     // 2026-11 마을 무대: 안전지대의 대기 화면도 위쪽이 마을 그림 · 주인공이고, 기록은 아래 띠다(필드 무대와 같은 칸 · 같은 접힘 규칙).
     const showTownStage = !isPanelFocusState && !stageEnemy && !showFieldStage && isTownStageMode(engine.player, engine.gameState, engine.logs);
     const showScene = showFieldStage || showTownStage;
@@ -163,10 +162,6 @@ const MobileGameLayout = ({
                         {showFieldMap && fieldMap?.node ? (
                             <div className="ae-field-map-slot flex min-h-0 min-w-0 flex-1">
                                 <NodeMapView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} />
-                            </div>
-                        ) : showFieldMap && fieldMap?.field && fieldMap.layout ? (
-                            <div className="ae-field-map-slot flex min-h-0 min-w-0 flex-1">
-                                <FieldMapView player={engine.player} field={fieldMap.field} layout={fieldMap.layout} door={fieldMap.door} onTileTap={fieldMap.walkTo} walkTarget={fieldMap.walkTarget} />
                             </div>
                         ) : showFieldStage ? (
                             <div className="ae-field-stage-slot flex min-h-0 min-w-0 flex-1">

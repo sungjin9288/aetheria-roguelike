@@ -8,7 +8,6 @@ import { JOB_PATHS, classifyEventFrame, pickAscensionRuleId, pickChapterPickCard
 import { CHAPTER_PICK_SKIP_ID } from '../src/utils/chapterPick.js';
 import { getAscensionRule, getAscensionRuleOffer } from '../src/systems/ascensionRule.js';
 import { BALANCE } from '../src/data/constants.js';
-import { getFieldMapShape, setFieldMapShapeOverride } from '../src/systems/fieldNodeState.js';
 
 const SHORT = { seed: 7, maxSteps: 800 };
 
@@ -38,11 +37,11 @@ test('짧은 예산에서도 실제로 성장한다 — 막힘 감시가 비어 
     assert.ok(run.moments.every(([at], index) => at >= 0 && at <= run.hours && (index === 0 || at >= run.moments[index - 1][0])));
 });
 
-test('v3 (Wave 128) · v4 (오버월드 3단계) · v5 (노드 지도 측정): 받은 곁가지 이야기 임무는 그 이야기가 시작되는 지역에서 끝내고, 회차마다 이야기별 단계를 남긴다', async () => {
+test('v3 (Wave 128) · v4 (오버월드 3단계) · v5 (노드 지도 측정) · v6 (칸 지도 정리): 받은 곁가지 이야기 임무는 그 이야기가 시작되는 지역에서 끝내고, 회차마다 이야기별 단계를 남긴다', async () => {
     const { DRIVER_VERSION } = await import('../scripts/naturalPlay/driver.mjs');
-    assert.equal(DRIVER_VERSION, 5);
+    assert.equal(DRIVER_VERSION, 6);
     const result = await runNaturalPlay(SHORT);
-    assert.equal(result.driverVersion, 5);
+    assert.equal(result.driverVersion, 6);
     const [run] = result.runs;
     // 본편 장이 여는 이야기(사라진 마법사 · 잊혀진 사령관)와, 게시판에서 받은 곁가지 이야기 임무가 여는 이야기가 함께 열린다.
     for (const chainId of ['lost_wizard', 'forgotten_commander', 'last_hero', 'water_apostle']) {
@@ -260,7 +259,7 @@ test('지도 걷기 정책(오버월드 2단계)은 옵션이다 — 기본은 �
     const record = forest.runs[0].field;
     assert.equal(record.fallbacks, 0, '걷기가 막혀 탐험으로 넘어간 적이 없다');
     assert.ok(record.steps > 0 && record.encounters > 0 && record.chests > 0, JSON.stringify(record));
-    assert.ok(record.clears >= 1, '상자를 다 열고 출구로 나가 클리어한다');
+    assert.ok(record.clears >= 1, '꼭대기 마당에 닿아 클리어한다');
     assert.ok(record.mimicWins + record.mimicFlees + record.mimicDeaths <= record.mimics);
     assert.ok(record.mimicRareWins <= record.mimicWins);
     assert.ok(record.chestGold > 0 && record.goldEarned >= record.chestGold);
@@ -350,25 +349,15 @@ test('자동 걷기 정책(오버월드 3단계)은 옵션이다 — 끄면 흔�
     await assert.rejects(() => runNaturalPlay({ ...SHORT, fieldWalkAuto: 'on' }), /needs field/);
 });
 
-test('노드 지도 정책(v5, 2026-12)은 옵션이다 — 기본은 흔적이 없고, 켜면 실제 노드 걸음 · 마당 전이로 결정론적이며 끝나면 모양을 되돌린다', async () => {
+test('노드 지도 손 정책(v5 → v6, 2026-12)은 옵션이다 — 기본은 흔적이 없고, 실제 노드 걸음 · 마당 전이로 결정론적이며 끝나면 지도 지역 목록을 되돌린다', async () => {
+    // v6부터 지도는 노드 지도뿐이다 — 지도를 켠 결과가 곧 노드 지도 측정이다(v5의 `mapShape: 'node'`와 같은 결과).
+    const regions = [...BALANCE.FIELD_MAP_REGIONS];
     const ALL = { seed: 1, path: 'knight', maxSteps: 1500, field: 'all', bagRoom: 'tidy' };
-    const grid = await runNaturalPlay(ALL);
-    assert.equal(grid.mapShape, undefined, '격자(기본)는 결과에 흔적이 없다 — v4 결과와 바이트 동일한 근거');
-    assert.equal(grid.runs[0].field.summits, undefined);
-    assert.deepEqual(await runNaturalPlay({ ...ALL, mapShape: 'grid' }), grid);
-    // 게임 기본 모양(2026-12 전환부터 노드)과 무관하게 격자 정책은 격자를 걷는다 — 드라이버가 모양을 늘 명시로 고정한다.
-    setFieldMapShapeOverride('node');
-    try {
-        assert.deepEqual(await runNaturalPlay(ALL), grid, '바깥 모양 설정이 격자 측정을 바꾸지 않는다');
-    } finally {
-        setFieldMapShapeOverride(null);
-    }
-
-    const NODE = { ...ALL, mapShape: 'node' };
-    const node = await runNaturalPlay(NODE);
-    assert.deepEqual(await runNaturalPlay(NODE), node);
-    assert.equal(getFieldMapShape(), BALANCE.FIELD_MAP_SHAPE, '측정이 끝나면 새 지도의 모양을 되돌린다');
-    assert.deepEqual([node.mapShape, node.nodePath, node.reclimb], ['node', 'chest', 'off']);
+    const node = await runNaturalPlay(ALL);
+    assert.deepEqual(await runNaturalPlay(ALL), node);
+    assert.equal(node.mapShape, undefined, '모양 설정은 없다');
+    assert.deepEqual([node.nodePath, node.reclimb], [undefined, undefined], '기본 손 정책(상자 최대 · 다시 오르지 않음)은 흔적이 없다');
+    assert.deepEqual(await runNaturalPlay({ ...ALL, nodePath: 'chest', reclimb: 'off' }), node, '기본값을 명시해도 같다');
     assert.equal(node.stalled, null, JSON.stringify(node.stalled));
     const record = node.runs[0].field;
     assert.equal(record.fallbacks, 0, JSON.stringify(record));
@@ -377,31 +366,27 @@ test('노드 지도 정책(v5, 2026-12)은 옵션이다 — 기본은 흔적이 
     assert.ok(record.clears <= record.summits, '클리어는 마당에 처음 닿을 때만이다');
 
     for (const nodePath of ['fight', 'random']) {
-        const run = await runNaturalPlay({ ...NODE, nodePath });
-        assert.deepEqual(await runNaturalPlay({ ...NODE, nodePath }), run, nodePath);
+        const run = await runNaturalPlay({ ...ALL, nodePath });
+        assert.deepEqual(await runNaturalPlay({ ...ALL, nodePath }), run, nodePath);
+        assert.equal(run.nodePath, nodePath);
         assert.equal(run.stalled, null, nodePath);
         assert.equal(run.runs[0].field.fallbacks, 0, nodePath);
         assert.notDeepEqual(run.runs[0].field, record, `${nodePath}는 다른 길을 오른다`);
     }
 
-    const reclimb = await runNaturalPlay({ ...NODE, reclimb: 'on' });
+    const reclimb = await runNaturalPlay({ ...ALL, reclimb: 'on' });
+    assert.equal(reclimb.reclimb, 'on');
     assert.equal(reclimb.stalled, null);
     assert.ok(reclimb.runs[0].field.reclimbs > 0, JSON.stringify(reclimb.runs[0].field));
 
-    const walk = await runNaturalPlay({ ...NODE, fieldWalkAuto: 'on' });
-    const walkRecord = walk.runs[0].field;
-    assert.equal(walk.stalled, null);
-    assert.equal(walkRecord.fallbacks, 0);
-    assert.ok(walkRecord.walk.steps > 0 && walkRecord.walk.steps <= walkRecord.steps, JSON.stringify(walkRecord.walk));
-    assert.ok((walkRecord.walk.stops.chest ?? 0) > 0, '자동 오르기는 상자를 고르지 않고 멈춘다(상자는 손 정책이 연다)');
-
-    // 오늘의 시련 — 마지막 지도는 마당의 문이 열려 있다. 노드 지도에서도 판이 끝난다(막힘 없음).
-    const trial = await runNaturalPlay({ seed: 1, jobPath: ['전사'], runs: 1, maxSteps: 4000, field: 'all', trialDay: '2026-12-01', mapShape: 'node' });
+    // 오늘의 시련 — 마지막 지도는 마당의 문이 열려 있다. 노드 지도에서 판이 끝난다(막힘 없음).
+    const trial = await runNaturalPlay({ seed: 1, jobPath: ['전사'], runs: 1, maxSteps: 4000, field: 'all', trialDay: '2026-12-01' });
     assert.ok(trial.trial.result, '시련 판이 끝난다');
-    assert.equal(getFieldMapShape(), BALANCE.FIELD_MAP_SHAPE);
+    assert.deepEqual([...BALANCE.FIELD_MAP_REGIONS], regions, '지도 지역 목록을 되돌린다');
 
-    await assert.rejects(() => runNaturalPlay({ ...ALL, mapShape: 'hex' }), /unknown mapShape/);
-    await assert.rejects(() => runNaturalPlay({ ...SHORT, mapShape: 'node' }), /needs field/);
-    await assert.rejects(() => runNaturalPlay({ ...ALL, nodePath: 'fight' }), /need mapShape node/);
-    await assert.rejects(() => runNaturalPlay({ ...NODE, nodePath: 'left' }), /unknown nodePath/);
+    await assert.rejects(() => runNaturalPlay({ ...ALL, nodePath: 'left' }), /unknown nodePath/);
+    await assert.rejects(() => runNaturalPlay({ ...ALL, reclimb: 'always' }), /unknown reclimb/);
+    await assert.rejects(() => runNaturalPlay({ ...SHORT, nodePath: 'fight' }), /nodePath · reclimb need field/);
+    await assert.rejects(() => runNaturalPlay({ ...ALL, mapShape: 'grid' }), /mapShape was removed/, 'v6은 지도 모양을 고르지 않는다 — 넘기면 조용히 무시하지 않고 던진다');
+    await assert.rejects(() => runNaturalPlay({ ...SHORT, reclimb: 'on' }), /nodePath · reclimb need field/);
 });

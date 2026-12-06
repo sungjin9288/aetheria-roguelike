@@ -1893,7 +1893,8 @@ test('W12-D2: migrateData는 회전 선택 필드를 추가하지 않는다 (DAT
     ['ordinal', 'completedSeasons', 'archive'].forEach((key) => {
         assert.ok(!(key in migrated.player.seasonPass), `${key}를 마이그레이션이 썼다`);
     });
-    assert.equal(CONSTANTS.DATA_VERSION, 5.1, 'D2는 DATA_VERSION을 올리지 않는다');
+    // D2는 DATA_VERSION을 올리지 않았다(5.1 그대로였다). 5.2는 2026-12 칸 지도 정리의 이전이다(시즌과 무관).
+    assert.equal(CONSTANTS.DATA_VERSION, 5.2);
 });
 
 test('W12-D2: 이미 회전한 세이브의 선택 필드는 마이그레이션을 그대로 통과한다', () => {

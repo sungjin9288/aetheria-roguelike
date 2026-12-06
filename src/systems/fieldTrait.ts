@@ -1,8 +1,7 @@
 import { BALANCE } from '../data/constants';
-import { createDomainRandom, type RandomSource } from '../utils/seededRandom';
+import { createDomainRandom } from '../utils/seededRandom';
 import { isTrialPlayer } from '../utils/trialPlayer';
-import { fieldDistances, toCoord } from './fieldMapGen';
-import type { FieldChestSpot, FieldMapLayout, FieldMapState, FieldMapTrait } from '../types/fieldMap';
+import type { FieldMapState, FieldMapTrait } from '../types/fieldMap';
 import type { GameMap } from '../types/map';
 import type { Player } from '../types/player';
 
@@ -14,7 +13,7 @@ import type { Player } from '../types/player';
  */
 
 export interface FieldTraitEffects {
-    /** 조우 문턱 배율 — 1보다 크면 조우가 뜸하다 */
+    /** 모든 길의 조우 하한을 나누는 값 — 1보다 크면 조우가 적다(`getFieldNodeTargets`) */
     readonly encounterSteps: number;
     /** 상자 수 차이 */
     readonly chests: number;
@@ -104,49 +103,4 @@ export const isFieldTraitChoiceOpen = (player: Pick<Player, 'loc' | 'fieldMap' |
         && field.visited[0] === field.pos
         && field.openedChests.length === 0,
     );
-};
-
-const traitLayouts = new WeakMap<FieldMapLayout, Map<FieldMapTrait, FieldMapLayout>>();
-
-/** 성격이 더하는 상자 자리 — 입구에서 닿는 방 칸(풀숲 · 깊은 곳). 상자 사이 거리는 못 지키는 만큼만 줄인다(약속한 수를 지킨다). */
-const placeExtraChests = (layout: FieldMapLayout, count: number, rng: RandomSource): FieldChestSpot[] => {
-    const { tiles, width, entrance } = layout;
-    const distance = fieldDistances(tiles, width, entrance);
-    const taken = new Set([entrance, ...layout.exits.map((exit) => exit.index), ...layout.chests.map((chest) => chest.index)]);
-    const bag = [...tiles].flatMap((tile, index) => (
-        (tile === ',' || tile === ';') && distance[index] > 0 && !taken.has(index) ? [index] : []
-    ));
-    for (let last = bag.length - 1; last > 0; last -= 1) {
-        const swap = Math.floor(rng() * (last + 1));
-        [bag[last], bag[swap]] = [bag[swap], bag[last]];
-    }
-    const placed = [...layout.chests];
-    const isSpaced = (index: number, spacing: number) => placed.every((other) => {
-        const a = toCoord(width, index);
-        const b = toCoord(width, other.index);
-        return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) >= spacing;
-    });
-    for (let spacing: number = BALANCE.FIELD_CHEST_MIN_SPACING; spacing >= 1; spacing -= 1) {
-        for (const index of bag) {
-            if (placed.length >= layout.chests.length + count) return placed;
-            if (isSpaced(index, spacing)) placed.push({ id: placed.length, index });
-        }
-    }
-    return placed;
-};
-
-/** 성격의 지도 — 벽 · 입구 · 출구는 보통 지도 그대로이고 상자 수만 다르다. 같은 지도 · 성격이면 같은 객체다. */
-export const applyFieldTraitToLayout = (layout: FieldMapLayout, trait: FieldMapTrait): FieldMapLayout => {
-    const delta = EFFECTS[trait].chests;
-    if (delta === 0) return layout;
-    const byTrait = traitLayouts.get(layout) ?? new Map<FieldMapTrait, FieldMapLayout>();
-    const cached = byTrait.get(trait);
-    if (cached) return cached;
-    const chests = delta < 0
-        ? layout.chests.slice(0, Math.max(1, layout.chests.length + delta))
-        : placeExtraChests(layout, delta, createDomainRandom(layout.seed, layout.loc, 'trait-chest'));
-    const result = { ...layout, chests };
-    byTrait.set(trait, result);
-    traitLayouts.set(layout, byTrait);
-    return result;
 };

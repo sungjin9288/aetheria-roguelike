@@ -927,7 +927,6 @@ export const MSG = {
     LOG_SHEET_OPEN_LABEL: '지난 소식',
     LOG_SHEET_OPEN_ARIA: '지난 소식 전체 보기',
     LOG_SHEET_CLOSE_ARIA: '지난 소식 닫기',
-    FIELD_TAP_HINT: '칸을 누르면 그곳까지 걷습니다',
     A11Y_COMBAT_LIVE_LABEL: '이번 차례',
     A11Y_COMBAT_HP: (hp: number, maxHp: number) => `생명 ${hp}/${maxHp}`,
     COMBAT_LOG_SUMMARY_LABEL: '최근 전투',
@@ -2266,7 +2265,7 @@ export const MSG = {
     FIELD_MIMIC_FLED: '미믹에게서 달아났습니다. 상자는 비어 버렸습니다.',
     // 미믹은 정예가 아니다(정예 칭호 · 정예 칩 없음) — 나타날 때의 줄도 자기 이름으로 말한다(2026-11-17 고위험 고보상). 권고는 붙이지 않는다(Wave 88).
     FIELD_MIMIC_THREAT: (hit: number, maxHp: number, pct: number, hits: number) => `🩸 미믹의 가장 센 한 방 예상 최대 ${hit} — 최대 생명 ${maxHp}의 ${pct}% (${hits}번에 쓰러짐)`,
-    FIELD_CLEARED: (loc: string) => `${withJosa(loc, '을/를')} 모두 둘러봤습니다 — 이제 자동 탐험을 쓸 수 있습니다.`,
+    FIELD_CLEARED: (loc: string) => `${loc}의 꼭대기 마당에 올랐습니다 — 이제 자동 탐험을 쓸 수 있습니다.`,
     // 2026-11 첫 여정의 첫 상자(`systems/firstChestRelic.ts`) — 상자에서 나온 유물 고르기.
     FIRST_CHEST_RELIC_FOUND: '상자 바닥에서 오래된 유물이 빛납니다 — 하나를 고를 수 있습니다.',
     // 2026-11 지도 갈래(`systems/fieldTrait.ts`) — 수치는 BALANCE의 값을 그대로 말한다. 권하지 않는다(Wave 88).
@@ -2286,12 +2285,12 @@ export const MSG = {
         elite: (fx) => `상자 골드 ${fx.chestGold}배 · 상자에서 재료가 나올 확률 +${toPercent(fx.chestMaterial)}%`,
         chest: (fx) => `보물상자가 ${fx.chests}개 더 있습니다.`,
         event: (fx) => `사건과 정찰이 ${fx.events}배 자주 생깁니다.`,
-        quiet: (fx) => `적과 마주치기까지의 걸음이 ${toPercent(fx.encounterSteps - 1)}% 길어집니다.`,
+        quiet: () => '오르는 길마다 적과 마주치는 노드가 줄어듭니다.',
     } as Record<FieldMapTrait, (fx: FieldTraitNumbers) => string>,
     FIELD_TRAIT_COST: {
         plain: () => '없습니다.',
         elite: (fx) => `정예가 나타날 확률 +${toPercent(fx.eliteChance)}%`,
-        chest: (fx) => `적과 마주치기까지의 걸음이 ${toPercent(1 - fx.encounterSteps)}% 짧아집니다.`,
+        chest: () => '오르는 길마다 적과 마주치는 노드가 늘어납니다.',
         event: (fx) => `보물상자가 ${-fx.chests}개 적습니다.`,
         quiet: (fx) => `보물상자가 ${-fx.chests}개 적습니다.`,
     } as Record<FieldMapTrait, (fx: FieldTraitNumbers) => string>,
@@ -2300,17 +2299,10 @@ export const MSG = {
     FIELD_TRAIT_CONFIRM: '이 길로 들어가기',
     FIELD_TRAIT_SKIP: '고르지 않기',
     FIELD_TRAIT_CHOSEN: (name: string) => `${withJosa(name, '으로/로')} 들어섰습니다.`,
-    FIELD_A11Y_MAP: '지역 지도',
-    FIELD_A11Y_PAD: '걷기',
-    FIELD_DIR_UP: '위로',
-    FIELD_DIR_DOWN: '아래로',
-    FIELD_DIR_LEFT: '왼쪽으로',
-    FIELD_DIR_RIGHT: '오른쪽으로',
-    FIELD_DANGER_LABEL: ['조용함', '기척', '가까움', '곧'],
     FIELD_CHESTS_LEFT: (opened: number, total: number) => `보물상자 ${opened}/${total}`,
     FIELD_AUTO_BUTTON: (left: number, total: number) => `자동 탐험 ${left}/${total}`,
     FIELD_AUTO_STOP: '자동 탐험 멈추기',
-    FIELD_AUTO_LOCKED_UNCLEARED: '이 지역의 보물상자를 모두 열고 출구로 나가면 쓸 수 있습니다.',
+    FIELD_AUTO_LOCKED_UNCLEARED: '이 지역의 꼭대기 마당에 한 번 오르면 쓸 수 있습니다.',
     FIELD_AUTO_LOCKED_NO_RUNS: '오늘의 자동 탐험을 모두 썼습니다.',
     FIELD_AUTO_LOCKED_NO_GOLD: (cost: number) => `골드가 부족합니다 — ${withJosa(`골드 ${cost}`, '이/가')} 필요합니다.`,
     FIELD_AUTO_LOCKED_NO_CRYSTAL: (cost: number) => `에테르 크리스탈이 부족합니다 — ${cost}개가 필요합니다.`,
@@ -2320,7 +2312,6 @@ export const MSG = {
     FIELD_AUTO_STARTED_PAID_CRYSTAL: (cost: number) => `에테르 크리스탈 ${cost}개를 내고 자동 탐험을 시작합니다.`,
     FIELD_AUTO_STARTED: (left: number) => `자동 탐험을 시작합니다(오늘 남은 무료 횟수 ${left}).`,
     FIELD_AUTO_RESUMED: '자동 탐험을 이어 갑니다.',
-    FIELD_AUTO_DONE: '자동 탐험을 마쳤습니다 — 입구로 돌아왔습니다.',
     // 지도 자동 탐험이 멈춘 이유 — 연속 탐험(H1)과 같은 판정(`getAutoExploreStep`)이고 기능 이름만 다르다.
     FIELD_AUTO_STOP_REASON: {
         locked: '지금은',
@@ -2352,8 +2343,6 @@ export const MSG = {
     FIELD_WALK_STOP: '자동 걷기 멈추기',
     FIELD_WALK_STOP_REASON: {
         chest: '보물상자 앞이라',
-        door: '보스 문 앞이라',
-        exit: '지도를 다 밟아 출구 앞이라',
         stuck: '더 걸을 곳이 없어',
         summit: '꼭대기에 닿아',
     },

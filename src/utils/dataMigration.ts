@@ -8,6 +8,7 @@ import { normalizeActiveExpedition, normalizeExpeditionSummary } from './expedit
 import { getDefaultExpeditionFocusQuestIds, getPreparedExpeditionFocusQuestIds } from './expeditionMissionFocus.js';
 import { normalizeMilestoneStoryState } from './milestoneStory.js';
 import { normalizeCurrentRunProgress } from './runProgress.js';
+import { migrateGridFieldMap } from './fieldMapMigration.js';
 import { normalizeClassJourneyLedger } from './classJourney.js';
 import { normalizeReturnSupplyRewardLedger } from './returnSupplyReward.js';
 import { getSpentMirrorEssence, type MirrorLevels } from '../systems/mirrorUpgrades.js';
@@ -507,6 +508,14 @@ export const migrateData = (rawData: unknown, options: MigrateDataOptions = {}):
             const itemFields = readFields(item) ?? {};
             return { ...itemFields, enhance: itemFields.enhance || 0 };
         });
+    }
+
+    // v5.2 — 2026-12 칸 지도 정리: 세이브에 남은 칸 지도를 같은 씨앗의 노드 지도로 바꾼다(처리할 일은 남긴다).
+    //   오늘의 시련 세이브(`platform/dailyTrialStorage.ts`)도 이 함수를 거친다. 노드 지도면 그대로다(멱등).
+    if ('fieldMap' in target) {
+        const fieldMap = migrateGridFieldMap(target.fieldMap);
+        if (fieldMap === undefined) delete target.fieldMap;
+        else target.fieldMap = fieldMap;
     }
 
     // v5.0 — 진 엔딩, 이벤트 체인, 시너지

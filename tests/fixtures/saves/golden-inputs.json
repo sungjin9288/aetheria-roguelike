@@ -1066,5 +1066,94 @@
         }
       }
     }
+  },
+  {
+    "id": "P22-grid-fieldMap-idle",
+    "description": "5.1 칸 지도 fieldMap, 처리할 일 없음 — 5.2 이전(2026-12 칸 지도 정리, NODE_MAP_RULES §8)이 같은 지역 · 순번 · 씨앗의 노드 지도 입구로 바꾼다. 칸 번호 · 위험 · 연 상자는 버리고 성격은 남긴다.",
+    "input": {
+      "version": 5.1,
+      "player": {
+        "name": "P22",
+        "loc": "고요한 숲",
+        "fieldMap": {
+          "loc": "고요한 숲",
+          "seq": 3,
+          "seed": 123456789,
+          "pos": 57,
+          "visited": [
+            12,
+            13,
+            57
+          ],
+          "danger": 4.5,
+          "openedChests": [
+            0,
+            2
+          ],
+          "pending": null,
+          "trait": "chest"
+        }
+      }
+    }
+  },
+  {
+    "id": "P23-grid-fieldMap-mimic-pending",
+    "description": "5.1 칸 지도 fieldMap, 미믹 대기 — 처리할 일은 남고 그 상자 번호만 연 상자로 남는다(미믹은 씨앗 · 지역 · 상자 번호만 읽는다 — 리로드로 미믹을 피하지 못한다).",
+    "input": {
+      "version": 5.1,
+      "player": {
+        "name": "P23",
+        "loc": "고요한 숲",
+        "fieldMap": {
+          "loc": "고요한 숲",
+          "seq": 3,
+          "seed": 123456789,
+          "pos": 57,
+          "visited": [
+            12,
+            13,
+            57
+          ],
+          "danger": 4.5,
+          "openedChests": [
+            0,
+            2
+          ],
+          "pending": {
+            "kind": "mimic",
+            "chestId": 2
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "P24-grid-fieldMap-autoRun",
+    "description": "5.1 칸 지도 fieldMap, 하루 자동 탐험 중 — autoRun이 남아 노드 지도에서 이어 가며 횟수를 두 번 쓰지 않는다.",
+    "input": {
+      "version": 5.1,
+      "player": {
+        "name": "P24",
+        "loc": "고요한 숲",
+        "fieldMap": {
+          "loc": "고요한 숲",
+          "seq": 3,
+          "seed": 123456789,
+          "pos": 57,
+          "visited": [
+            12,
+            13,
+            57
+          ],
+          "danger": 4.5,
+          "openedChests": [
+            0,
+            2
+          ],
+          "pending": null,
+          "autoRun": true
+        }
+      }
+    }
   }
 ]

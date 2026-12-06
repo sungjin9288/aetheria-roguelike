@@ -1,4 +1,4 @@
-import test, { after } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { BALANCE, CONSTANTS } from '../src/data/constants.ts';
@@ -25,30 +25,23 @@ import { getFieldAutoAvailability, getFieldAutoButtonText, getFieldAutoLockText 
 import { getSellPrice } from '../src/utils/equipmentUtils.ts';
 import { findItemByName, makeItem } from '../src/utils/gameUtils.ts';
 import { getInventoryCapacity } from '../src/utils/inventoryCapacity.ts';
-import { generateFieldMap } from '../src/systems/fieldMapGen.ts';
-import {
-    createFieldMapState,
-    getFieldMapLayout,
-    getFieldNeighbor,
-} from '../src/systems/fieldMapWalk.ts';
+import { createFieldMapState } from '../src/systems/fieldMapWalk.ts';
+import { generateFieldNodeMap } from '../src/systems/fieldNodeMapGen.ts';
+import { getFieldNodeLayout } from '../src/systems/fieldNodeState.ts';
+import { planNodeChestRoute } from '../src/systems/fieldNodeWalk.ts';
 import { spawnEnemy } from '../src/utils/exploreUtils.ts';
 import { getProtocolDayKey } from '../src/utils/protocolCycle.ts';
 import { createDomainRandom } from '../src/utils/seededRandom.ts';
-import { setFieldMapShapeOverride } from '../src/systems/fieldNodeState.ts';
-
-// 칸 지도(2026-11) 계약 — 2026-12 전환으로 새 지도의 기본 모양이 노드가 됐다. 칸 지도는 세이브에 남은 지도가 끝날 때까지 걷고
-//   정리 PR(`DATA_VERSION` 5.2)이 지울 때까지 살아 있으므로 이 파일은 모양을 칸 지도로 고정해 그 경로를 지킨다(모듈의 다른 문장보다 먼저).
-setFieldMapShapeOverride('grid');
-after(() => setFieldMapShapeOverride(null));
 
 // 2026-11 지역 지도 걷기 — 설계 docs/OVERWORLD_WALK_DESIGN_2026-11.md §9 계약 5 ~ 10(리듀서 전이 · 범위 · 미믹 · 자동 탐험).
+//   지도는 2026-12부터 노드 지도다(NODE_MAP_RULES) — 걸음은 `AT.FIELD_STEP { nodeId }`이고, 걸음 · 조우 · 꼭대기 마당의 리듀서
+//   경로는 node-map-game-path-contract가 잡는다. 이 파일은 세이브 봉투 · 범위 · 미믹 · 상자 보상 · 하루 자동 탐험을 잡는다.
 
 const LOC = BALANCE.FIELD_MAP_REGIONS[0];
 const MAP = DB.MAPS[LOC];
 const NOW = Date.UTC(2026, 10, 13, 3, 0, 0);
 const DAY = 24 * 60 * 60 * 1000;
 const clone = (value) => structuredClone(value);
-const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
 
 const basePlayer = (overrides = {}) => {
     const player = {
@@ -66,29 +59,28 @@ const basePlayer = (overrides = {}) => {
     };
     // 첫 여정의 첫 상자(유물 고르기 · 미믹 아님)를 이미 받은 계정이다 — 그 계약은 first-chest-relic-contract가 맡는다.
     player.stats = { ...player.stats, firstChestRelic: true };
-    return { ...player, fieldMap: overrides.fieldMap === undefined ? createFieldMapState(player, LOC, MAP) : overrides.fieldMap };
+    return { ...player, fieldMap: overrides.fieldMap === undefined ? createFieldMapState(player, LOC) : overrides.fieldMap };
 };
 
 const stateOf = (player, extra = {}) => ({ ...clone(INITIAL_STATE), bootStage: 'ready', gameState: GS.IDLE, player, ...extra });
+const layoutOf = (field) => getFieldNodeLayout(field, MAP);
+const step = (state, nodeId, extra = {}) => gameReducer(state, { type: AT.FIELD_STEP, payload: { nodeId, auto: false, now: NOW, ...extra } });
 
-/** 상자 칸 옆 빈 칸에 세우고, 상자로 걸어갈 방향을 돌려준다. */
-const besideChest = (field, layout, chest) => {
-    for (const direction of ['up', 'down', 'left', 'right']) {
-        const next = getFieldNeighbor(layout, chest.index, direction);
-        if (next === null || layout.chests.some((other) => other.index === next) || layout.exits.some((exit) => exit.index === next)) continue;
-        return { field: { ...field, pos: next, visited: [...new Set([...field.visited, next])].sort((a, b) => a - b) }, direction: OPPOSITE[direction] };
-    }
-    throw new Error('상자 옆에 설 칸이 없다');
+/** 상자 노드로 이어지는 아래 층 노드에 세운다 — 그 상자 노드 번호로 걸으면 상자를 연다. */
+const belowChest = (field, layout, chest) => {
+    const parent = layout.nodes.find((node) => node.next.includes(chest.id));
+    if (!parent) throw new Error('상자로 이어지는 노드가 없다');
+    return { ...field, pos: parent.id, visited: [...new Set([...field.visited, parent.id])].sort((a, b) => a - b) };
 };
 
-/** 미믹 상자가 있는 지도 시드를 찾는다(해시라 결정론). */
+/** 미믹 상자가 있는 지도 씨앗을 찾는다(해시라 결정론). `chest`는 상자 노드(`chestId`가 상자 번호). */
 const findMimicSeed = () => {
     for (let seed = 1; seed < 20000; seed += 1) {
-        const layout = generateFieldMap(LOC, seed, MAP.level, MAP.exits ?? []);
-        const chest = layout.chests.find((entry) => isFieldChestMimic(LOC, seed, entry.id));
+        const layout = generateFieldNodeMap(LOC, seed, MAP.level, MAP.exits ?? []);
+        const chest = layout.nodes.find((node) => node.kind === 'chest' && isFieldChestMimic(LOC, seed, node.chestId));
         if (chest) return { seed, chest };
     }
-    throw new Error('미믹 상자가 있는 시드가 없다');
+    throw new Error('미믹 상자가 있는 씨앗이 없다');
 };
 
 const withThrowingRandom = (run) => {
@@ -104,13 +96,16 @@ const withThrowingRandom = (run) => {
 test('계약 5: 지도 · 처리할 일은 player 안이라 세이브 봉투로 복원된다(조우 · 미믹 처리할 일 포함)', () => {
     const { seed, chest } = findMimicSeed();
     const fresh = basePlayer();
-    const player = basePlayer({ fieldMap: { ...fresh.fieldMap, seed, openedChests: [chest.id], pending: { kind: 'mimic', chestId: chest.id } } });
-    const loaded = gameReducer(clone(INITIAL_STATE), {
-        type: AT.LOAD_DATA,
-        payload: { player: clone(player), gameState: GS.IDLE, enemy: null, quickSlots: [] },
-    });
-    assert.deepEqual(loaded.player.fieldMap, player.fieldMap, '지도는 그대로 돌아온다');
-    assert.equal(loaded.gameState, GS.IDLE);
+    for (const pending of [{ kind: 'mimic', chestId: chest.chestId }, { kind: 'encounter' }]) {
+        const field = { ...belowChest({ ...fresh.fieldMap, seed }, layoutOf({ ...fresh.fieldMap, seed }), chest), openedChests: [chest.chestId], pending };
+        const player = basePlayer({ fieldMap: field });
+        const loaded = gameReducer(clone(INITIAL_STATE), {
+            type: AT.LOAD_DATA,
+            payload: { player: clone(player), gameState: GS.IDLE, enemy: null, quickSlots: [] },
+        });
+        assert.deepEqual(loaded.player.fieldMap, player.fieldMap, `지도는 그대로 돌아온다(${pending.kind})`);
+        assert.equal(loaded.gameState, GS.IDLE);
+    }
 });
 
 test('계약 6: 지도 · 클리어 기록은 여정 범위, 그날 쓴 자동 탐험 횟수는 계정 범위다', () => {
@@ -135,28 +130,28 @@ test('계약 6: 지도 · 클리어 기록은 여정 범위, 그날 쓴 자동 �
 
 test('계약 7: 걷기 · 상자 · 미믹 판정은 게임 난수를 쓰지 않고 탐험 수 · 기세를 바꾸지 않는다', () => {
     const player = basePlayer();
-    const layout = getFieldMapLayout(player.fieldMap, MAP);
+    const layout = layoutOf(player.fieldMap);
     const state = stateOf(player);
     let current = state;
     withThrowingRandom(() => {
-        for (const direction of ['up', 'up', 'left', 'right', 'down', 'up', 'up', 'up']) {
-            current = gameReducer(current, { type: AT.FIELD_STEP, payload: { direction, auto: false, now: NOW } });
+        // 상자가 가장 많은 길을 손으로 오른다 — 조우 · 미믹은 처리할 일만 지운다(그 처리는 explore() · 전투 시작의 몫이다).
+        for (const nodeId of planNodeChestRoute(layout, layout.entrance)) {
+            const next = step(current, nodeId);
+            assert.notEqual(next, current, `노드 ${nodeId}로 걷는다`);
+            const pending = next.player.fieldMap.pending;
+            current = pending ? gameReducer(next, { type: AT.FIELD_CLEAR_PENDING, payload: { kind: pending.kind } }) : next;
         }
-        const chest = layout.chests[0];
-        const placed = besideChest(current.player.fieldMap, layout, chest);
-        current = gameReducer(
-            { ...current, player: { ...current.player, fieldMap: { ...placed.field, pending: null } } },
-            { type: AT.FIELD_STEP, payload: { direction: placed.direction, auto: false, now: NOW } },
-        );
     });
+    assert.equal(current.player.fieldMap.pos, layout.summit);
+    assert.equal(current.player.fieldMap.openedChests.length, layout.targets.chests, '길의 상자를 모두 열었다');
     assert.equal(current.player.stats.explores, state.player.stats.explores, '걷기는 탐험 수를 세지 않는다(조우 = explore()가 센다)');
     assert.deepEqual(current.player.stats.difficultyNotice, state.player.stats.difficultyNotice);
     // 같은 지도 · 상자는 언제나 같은 미믹 여부 · 보상이다(다시 불러와 바꿀 수 없다).
-    for (const chest of layout.chests) {
-        assert.equal(isFieldChestMimic(LOC, player.fieldMap.seed, chest.id), isFieldChestMimic(LOC, player.fieldMap.seed, chest.id));
+    for (const chest of layout.nodes.filter((node) => node.kind === 'chest')) {
+        assert.equal(isFieldChestMimic(LOC, player.fieldMap.seed, chest.chestId), isFieldChestMimic(LOC, player.fieldMap.seed, chest.chestId));
         assert.deepEqual(
-            getFieldChestReward(LOC, MAP, player.fieldMap.seed, chest.id),
-            getFieldChestReward(LOC, MAP, player.fieldMap.seed, chest.id),
+            getFieldChestReward(LOC, MAP, player.fieldMap.seed, chest.chestId),
+            getFieldChestReward(LOC, MAP, player.fieldMap.seed, chest.chestId),
         );
     }
 });
@@ -175,17 +170,16 @@ test('계약 8: 손으로 연 미믹 상자는 미믹 처리할 일, 자동 탐�
     const { seed, chest } = findMimicSeed();
     const fresh = basePlayer();
     const field = { ...fresh.fieldMap, seed };
-    const layout = getFieldMapLayout(field, MAP);
-    const placed = besideChest(field, layout, chest);
-    const player = basePlayer({ fieldMap: placed.field });
+    const player = basePlayer({ fieldMap: belowChest(field, layoutOf(field), chest) });
 
-    const manual = gameReducer(stateOf(player), { type: AT.FIELD_STEP, payload: { direction: placed.direction, auto: false, now: NOW } });
-    assert.deepEqual(manual.player.fieldMap.pending, { kind: 'mimic', chestId: chest.id });
+    const manual = step(stateOf(player), chest.id);
+    assert.deepEqual(manual.player.fieldMap.pending, { kind: 'mimic', chestId: chest.chestId });
+    assert.ok(manual.player.fieldMap.openedChests.includes(chest.chestId), '미믹 상자도 연 상자다(다시 만나지 않는다)');
     assert.equal(manual.player.gold, player.gold, '미믹 상자는 열 때 보상을 주지 않는다');
 
-    const auto = gameReducer(stateOf(player), { type: AT.FIELD_STEP, payload: { direction: placed.direction, auto: true, now: NOW } });
+    const auto = step(stateOf(player), chest.id, { auto: true });
     assert.equal(auto.player.fieldMap.pending, null, '자동 탐험에는 미믹이 없다');
-    assert.ok(auto.player.fieldMap.openedChests.includes(chest.id));
+    assert.ok(auto.player.fieldMap.openedChests.includes(chest.chestId));
     assert.ok(auto.player.gold > player.gold, '보통 상자 보상을 받는다');
 
     const cleared = gameReducer(manual, { type: AT.FIELD_CLEAR_PENDING, payload: { kind: 'mimic' } });
@@ -194,21 +188,29 @@ test('계약 8: 손으로 연 미믹 상자는 미믹 처리할 일, 자동 탐�
     assert.equal(wrongKind, manual, '다른 종류는 지우지 않는다(동일 참조)');
 });
 
-test('처리할 일이 남아 있거나 대기 상태가 아니면 걷지 않는다(동일 참조)', () => {
+test('대기 상태가 아니거나 지도 지역이 아니면 걷지 않는다(동일 참조)', () => {
+    // 처리할 일이 남은 걸음 · 되돌아가기 · 층 건너뛰기는 node-map-game-path-contract가 잡는다.
     const player = basePlayer();
-    const pending = stateOf(basePlayer({ fieldMap: { ...player.fieldMap, pending: { kind: 'encounter' } } }));
-    for (const direction of ['up', 'down', 'left', 'right']) {
-        assert.equal(gameReducer(pending, { type: AT.FIELD_STEP, payload: { direction, now: NOW } }), pending);
+    const first = layoutOf(player.fieldMap).nodes[0].next[0];
+    assert.notEqual(step(stateOf(player), first), stateOf(player), '대기 상태에서는 걷는다');
+    for (const gameState of [GS.COMBAT, GS.EVENT, GS.SHOP]) {
+        const busy = stateOf(player, { gameState });
+        assert.equal(step(busy, first), busy, gameState);
     }
-    const combat = stateOf(player, { gameState: GS.COMBAT });
-    assert.equal(gameReducer(combat, { type: AT.FIELD_STEP, payload: { direction: 'up', now: NOW } }), combat);
+    const choosing = stateOf(player, { pendingRelics: [{ id: 'r' }] });
+    assert.equal(step(choosing, first), choosing, '유물을 고르는 동안');
     const elsewhere = stateOf({ ...player, loc: CONSTANTS.START_LOCATION });
-    assert.equal(gameReducer(elsewhere, { type: AT.FIELD_STEP, payload: { direction: 'up', now: NOW } }), elsewhere);
+    assert.equal(step(elsewhere, first), elsewhere, '지도 지역이 아니다');
+    const stale = stateOf({ ...player, fieldMap: { ...player.fieldMap, loc: BALANCE.FIELD_MAP_REGIONS[1] } });
+    assert.equal(step(stale, first), stale, '다른 지역의 지도');
+    const noNode = stateOf(player);
+    assert.equal(gameReducer(noNode, { type: AT.FIELD_STEP, payload: { now: NOW } }), noNode, '노드 번호가 없는 걸음');
 });
 
 test('계약 9: 자동 탐험은 클리어한 지역에서만, 하루 무료 5 + 골드 1 + 크리스탈 3, 같은 지도의 이어 가기는 횟수 · 값을 쓰지 않는다', () => {
     const start = (state, now = NOW) => gameReducer(state, { type: AT.FIELD_AUTO_START, payload: { now } });
-    const finish = (s) => ({ ...s, player: { ...s.player, fieldMap: { ...s.player.fieldMap, openedChests: getFieldMapLayout(s.player.fieldMap, MAP).chests.map((c) => c.id) } } });
+    // 꼭대기 마당에 닿은 자동 탐험 지도는 끝났다 — 다시 켜면 새 지도 · 횟수다.
+    const finish = (s) => ({ ...s, player: { ...s.player, fieldMap: { ...s.player.fieldMap, pos: layoutOf(s.player.fieldMap).summit } } });
     const uncleared = stateOf(basePlayer());
     assert.equal(start(uncleared), uncleared, '클리어하지 않은 지역은 거부한다');
 
@@ -224,7 +226,7 @@ test('계약 9: 자동 탐험은 클리어한 지역에서만, 하루 무료 5 +
     assert.equal(state.player.stats.fieldAutoRuns.used, 1);
 
     const resumed = start(state);
-    assert.equal(resumed, state, '상자가 남은 자동 탐험 지도에서는 다시 켜도 횟수를 쓰지 않는다');
+    assert.equal(resumed, state, '꼭대기 마당에 닿지 않은 자동 탐험 지도에서는 다시 켜도 횟수를 쓰지 않는다');
 
     for (let used = 2; used <= BALANCE.FIELD_AUTO_RUNS_PER_DAY; used += 1) {
         state = start(finish(state));
@@ -408,8 +410,9 @@ test('계약 10: 미믹이 나타날 때의 위협 줄은 미믹 자신의 이�
     assert.doesNotMatch(sample, /정예/);
     const logs = [];
     const dispatched = [];
+    const { seed, chest } = findMimicSeed();
     const deps = {
-        player: { ...player, fieldMap: { ...player.fieldMap, pending: { kind: 'mimic', chestId: findMimicSeed().chest.id }, seed: findMimicSeed().seed } },
+        player: { ...player, fieldMap: { ...player.fieldMap, pending: { kind: 'mimic', chestId: chest.chestId }, seed } },
         gameState: GS.IDLE,
         dispatch: (action) => dispatched.push(action),
         addLog: (type, text) => logs.push({ type, text }),

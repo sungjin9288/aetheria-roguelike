@@ -3,7 +3,7 @@
 //   [--chapter-pick none|skip|relic|prefix|enhance|random] [--enhance-branch first|alt|random] [--boss-response none|basic|full]
 //   [--relic-pick recommend|first] [--relic-play none|observe|aware] [--auto-explore off|on] [--bag-room off|on|tidy] [--field off|forest|all]
 //   [--field-auto off|on|unlimited] [--field-walk-auto off|on] [--map-trait plain|random|elite|chest|event|quiet] [--first-chest on|off]
-//   [--map-shape grid|node] [--node-path chest|fight|random] [--reclimb off|on] [--max-steps N]
+//   [--node-path chest|fight|random] [--reclimb off|on] [--max-steps N]
 // 결과는 DIR/<path>/seed-<n>.json — 이미 있는 파일은 건너뛴다(중단 뒤 이어 돌리기). 2026-10 Wave 117.
 // 판마다 새 프로세스가 작업 트리의 소스를 그때 읽으므로, 측정이 읽는 소스의 지문을 DIR/source-digest.json에 남기고
 //   (지문이 다른 폴더는 이어 돌리지 않는다) 도는 동안 소스가 바뀌면 그때 돌던 판을 버리고 멈춘다(원장 §197).
@@ -25,10 +25,11 @@ const parseRange = (text) => text.split(',').flatMap((part) => {
 
 const out = flag('--out', null);
 if (!out) throw new Error('--out DIR is required');
+if (args.includes('--map-shape')) throw new Error('--map-shape was removed in driver v6 — field maps are node maps only');
 const seeds = parseRange(flag('--seeds', '1-24'));
 const paths = flag('--paths', 'knight,berserker,archmage,cleric,assassin').split(',');
 const jobs = Number(flag('--jobs', '2'));
-const passThrough = ['--runs', '--rule-decline', '--rule-pick', '--max-steps', '--economy', '--chapter-pick', '--enhance-branch', '--boss-response', '--relic-pick', '--relic-play', '--auto-explore', '--bag-room', '--field', '--field-auto', '--field-walk-auto', '--map-trait', '--first-chest', '--map-shape', '--node-path', '--reclimb'].flatMap((name) => (args.includes(name) ? [name, flag(name)] : []));
+const passThrough = ['--runs', '--rule-decline', '--rule-pick', '--max-steps', '--economy', '--chapter-pick', '--enhance-branch', '--boss-response', '--relic-pick', '--relic-play', '--auto-explore', '--bag-room', '--field', '--field-auto', '--field-walk-auto', '--map-trait', '--first-chest', '--node-path', '--reclimb'].flatMap((name) => (args.includes(name) ? [name, flag(name)] : []));
 const cli = path.join(path.dirname(fileURLToPath(import.meta.url)), 'natural-play.mjs');
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 

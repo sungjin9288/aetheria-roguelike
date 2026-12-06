@@ -1,10 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
-import { exploreOnce, readFieldSnapshot, settleFieldInterruption, startE2ERun, walkFieldTo } from './testHelpers';
+import {
+    climbFieldTo, climbFieldToSummit, exploreOnce, findReachableChest, readFieldSnapshot, settleFieldInterruption, startE2ERun,
+} from './testHelpers';
 
 /**
- * E2E: 지역 지도 걷기 시제품(docs/OVERWORLD_WALK_DESIGN_2026-11.md §10). 고요한 숲은 탐험 단추 대신 지도와 방향 패드다.
- * 걷기 → 조우(= 탐험 1회) → 전투 → 지도로 돌아옴 → 상자 → 미믹(QA 씨앗) → 상자를 다 열고 나가면 클리어 → 다시 들어와 자동 탐험.
- * 판정의 정본은 tests/field-map-contract.test.js · field-map-reducer-contract.test.js다. 여기서는 화면 경로와 세 폭의 배치를 본다.
+ * E2E: 지역 지도(docs/OVERWORLD_WALK_DESIGN_2026-11.md §10 → 2026-12 노드 지도, docs/design/overhaul-2026-12/NODE_MAP_RULES.md).
+ * 고요한 숲은 탐험 단추 대신 노드 지도다. 오르기 → 조우(= 탐험 1회) → 전투 → 지도로 돌아옴 → 상자 → 미믹(QA 씨앗) →
+ * 꼭대기 마당에 닿으면 클리어 → 마당의 출구로 나갔다 다시 들어와 자동 탐험. 노드 누르기 · 마당 배치 자체는 node-map.spec.ts가 본다.
+ * 판정의 정본은 tests/field-map-reducer-contract.test.js · field-node-map-core.test.js다. 여기서는 화면 경로와 세 폭의 배치를 본다.
  */
 
 const SIZES = [
@@ -25,9 +28,7 @@ const seed = async (page: Page, kind: 'walk' | 'mimic' | 'opened' | 'cleared' | 
 const expectFieldLayout = async (page: Page, width: number) => {
     await expect(page.getByTestId('field-map')).toBeVisible({ timeout: 8_000 });
     await expect(page.getByTestId('control-explore')).toHaveCount(0);
-    // 2026-11 화면 B안: 휴대폰은 칸을 눌러 걷는다 — 방향 패드는 화면에서 빠지고 키보드 · 화면 낭독기 차례에만 남는다.
-    //   누르는 것은 지도 칸과 한 줄 행동 막대(이동 · 지도 · 정찰 · 가방)다.
-    await expect(page.getByTestId('field-pad').getByRole('button'), '방향 패드는 키보드 차례에 남는다').toHaveCount(4);
+    // 누르는 것은 지도의 노드와 한 줄 행동 막대(이동 · 지도 · 정찰 · 가방)다.
     for (const id of ['control-move', 'control-map-open', 'control-scout', 'control-open-bag']) {
         const box = await page.getByTestId(id).boundingBox();
         expect(box, id).not.toBeNull();
@@ -52,41 +53,23 @@ for (const size of SIZES) {
             await startE2ERun(page);
         });
 
-        test('칸을 누르면 그 칸까지 걷고, 도착하면 목표가 지워진다 — 기록은 한 줄 소식 · 시트다', async ({ page }) => {
+        test('지도 아래 기록은 한 줄 소식이고, 지난 소식 시트는 모달로 열려 닫으면 초점이 돌아온다', async ({ page }) => {
             await seed(page, 'walk');
             const map = page.getByTestId('field-map');
             await expect(map).toBeVisible({ timeout: 8_000 });
-            await expect(page.getByTestId('field-map-tap-hint')).toBeVisible();
-            const state = await readState(page);
-            const layout = state.player.fieldLayout;
-            const pos: number = state.player.fieldMap.pos;
-            // 주인공 바로 위 칸 — 시드 지도의 입구에서 위로 한 칸은 언제나 밝혀진 길이다(입구는 아래 가장자리).
-            const target = pos - layout.width;
-            expect(layout.tiles[target], '위 칸은 걸을 수 있다').not.toBe('#');
-            const canvas = page.getByTestId('field-map-canvas');
-            const box = (await canvas.boundingBox())!;
-            const tile = await canvas.evaluate((node, cols) => Math.min(56, Math.max(38, Math.floor(node.clientWidth / cols))), 8);
-            await canvas.click({ position: { x: box.width / 2, y: box.height / 2 - tile } });
-            await expect(map).toHaveAttribute('data-field-pos', String(target), { timeout: 5_000 });
-            await expect(map).not.toHaveAttribute('data-field-target', /.+/);
-            await expect(page.getByTestId('field-map-tap-hint')).toHaveCount(0);
-
+            const pos = await map.getAttribute('data-field-pos');
             await expect(page.getByTestId('log-ticker')).toBeVisible();
             await page.getByTestId('log-sheet-open').click();
             const sheet = page.getByTestId('log-sheet');
             await expect(sheet).toBeVisible();
             await expect(sheet).toHaveAttribute('aria-modal', 'true');
-            // 시트가 열린 동안 방향 키는 시트의 것이다 — 그 뒤에서 주인공이 걷지 않는다(어긋남 점검 결함 3).
-            //   아래 칸은 방금 걸어온 칸이라 언제나 걸을 수 있다 — 막지 않으면 위치가 바뀐다(방향을 섞으면 서로 지워져 공허하다).
-            await page.keyboard.press('ArrowDown');
-            await page.waitForTimeout(400);
-            await expect(map).toHaveAttribute('data-field-pos', String(target));
             await page.keyboard.press('Escape');
             await expect(sheet).toHaveCount(0);
             await expect(page.getByTestId('log-sheet-open')).toBeFocused();
+            await expect(map).toHaveAttribute('data-field-pos', pos!);
         });
 
-        test('걷기 → 조우는 탐험 1회 → 전투 뒤 지도로 돌아오고, 상자를 연다', async ({ page }) => {
+        test('오르기 → 조우는 탐험 1회 → 전투 뒤 지도로 돌아오고, 상자를 연다', async ({ page }) => {
             test.setTimeout(90_000);
             await seed(page, 'walk');
             await expectFieldLayout(page, size.width);
@@ -99,13 +82,13 @@ for (const size of SIZES) {
             await expectFieldLayout(page, size.width);
 
             // 상자 — 보통 상자면 골드가 늘고, 미믹이면 싸운 뒤 보상을 받는다. 어느 쪽이든 그 상자는 열린다.
-            const snapshot = await readFieldSnapshot(page);
-            const chest = snapshot.layout!.chests.find((entry) => !snapshot.opened.includes(entry.id))!;
+            const chest = findReachableChest(await readFieldSnapshot(page));
+            expect(chest, '위로 닿는 열지 않은 상자').not.toBeNull();
             const goldBefore = (await readState(page)).player.gold;
-            await walkFieldTo(page, chest.index);
+            await climbFieldTo(page, chest!.id);
             await settleFieldInterruption(page);
             const opened = await readState(page);
-            expect(opened.player.fieldMap.openedChests).toContain(chest.id);
+            expect(opened.player.fieldMap.openedChests).toContain(chest!.chestId);
             expect(opened.player.gold).toBeGreaterThan(goldBefore);
             await expect(page.getByTestId('field-map')).toHaveAttribute('data-field-chests', new RegExp(`^${opened.player.fieldMap.openedChests.length}/`));
         });
@@ -130,19 +113,18 @@ for (const size of SIZES) {
             await expectFieldLayout(page, size.width);
         });
 
-        test('상자를 다 열고 나가면 클리어 — 다시 들어오면 자동 탐험이 상자를 열고 입구로 돌아온다', async ({ page }) => {
+        test('꼭대기 마당에 닿으면 클리어 — 출구로 나갔다 다시 들어오면 자동 탐험이 상자 최대 경로로 꼭대기까지 오른다', async ({ page }) => {
             test.setTimeout(120_000);
             await seed(page, 'opened');
             const auto = page.getByTestId('field-auto-start');
             await expect(auto).toBeDisabled();
             await expect(page.getByTestId('field-auto-lock')).toBeVisible();
 
-            const snapshot = await readFieldSnapshot(page);
-            const exit = snapshot.layout!.exits.find((entry) => entry.to === '시작의 마을')!;
-            await walkFieldTo(page, exit.index);
-            await expect.poll(async () => (await readState(page)).player.loc, { timeout: 8_000 }).toBe('시작의 마을');
+            await climbFieldToSummit(page);
             const cleared = await readState(page);
-            expect(cleared.player.fieldClearedRegions).toContain('고요한 숲');
+            expect(cleared.player.fieldClearedRegions, '꼭대기 마당에 처음 닿으면 클리어').toContain('고요한 숲');
+            await page.locator('[data-testid="field-summit-exit"][data-exit-to="시작의 마을"]').click();
+            await expect.poll(async () => (await readState(page)).player.loc, { timeout: 8_000 }).toBe('시작의 마을');
 
             // 마을의 주 행동은 임무 보상 수령일 수 있다 — 이동 단추로 숲에 다시 들어간다.
             const debrief = page.getByTestId('expedition-debrief-close-icon');
@@ -158,18 +140,14 @@ for (const size of SIZES) {
             await expect(page.getByTestId('field-auto-stop')).toBeVisible({ timeout: 5_000 });
 
             // 자동 탐험은 조우 전투(한 번에 쓰러지는 적)도 대신 싸운다. 멈추면(판단할 일) 정리하고 이어 간다.
+            // 자동 탐험은 미믹을 깨우지 않고, 꼭대기 마당에 닿으면 끝난다(이어 갈 수 없다).
             // 끝났는지는 정지 단추를 먼저 보고 상태를 나중에 읽어 판정한다 — 상태를 먼저 읽으면 그 사이에 자동 탐험이 끝났을 때
             //   '멈췄다'로 읽고 끝난 지도에서 새 자동 탐험(횟수 1)을 시작한다(부하가 걸린 전체 실행에서 실제로 일어났다).
             const isFinished = async () => {
                 const running = await page.getByTestId('field-auto-stop').isVisible();
                 const state = await readState(page);
                 const layout = state.player.fieldLayout;
-                return {
-                    running,
-                    done: !running
-                        && state.player.fieldMap?.openedChests.length === layout?.chests.length
-                        && state.player.fieldMap?.pos === layout?.entrance,
-                };
+                return { running, done: !running && state.player.fieldMap?.pos === layout?.summit };
             };
             const deadline = Date.now() + 90_000;
             for (;;) {
@@ -187,6 +165,9 @@ for (const size of SIZES) {
             }
             const finished = await readState(page);
             expect(finished.player.fieldAutoRuns.used, '이어 가기는 횟수를 쓰지 않는다').toBe(1);
+            // 상자 최대 경로는 이 지도의 상자 목표 수만큼 상자를 지난다 — 지난 상자는 모두 열렸다.
+            await expect(page.getByTestId('field-map')).toHaveAttribute('data-field-chests', /^(\d+)\/\1$/);
+            expect(finished.player.fieldMap.openedChests.length).toBeGreaterThan(0);
             await expect(page.getByTestId('field-auto-start')).toContainText('4/5');
             await expectFieldLayout(page, size.width);
         });
