@@ -4,10 +4,10 @@ import ActionButton from '../ui/ActionButton';
 import Chip from '../ui/Chip';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
-import { getFieldBiome } from '../../systems/fieldBiome';
+import { FIELD_BIOME_ART, getFieldBiome } from '../../systems/fieldBiome';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
-import { getVisibleLocationName, getVisibleLocationVisual, isBlindMap } from '../../utils/challengeRules';
+import { getVisibleLocationName, isBlindMap } from '../../utils/challengeRules';
 import { getChapterOf } from '../../utils/chapters';
 import { getFieldNodeViewModel, type FieldNodeViewNode, type FieldNodeVisibleKind, type FieldSummitView } from '../../utils/fieldNodeView';
 import { isTrialPlayer } from '../../utils/trialPlayer';
@@ -17,7 +17,7 @@ import type { Player } from '../../types/index.js';
 
 /**
  * 노드 지도(2026-12, docs/design/overhaul-2026-12/NODE_MAP_RULES.md 작업 단위 4) — 아래 입구에서 위로 오르는 세로 지도.
- * 바이옴 그림(지역 그림을 흐리게) 위에 길(SVG)과 노드(누르는 단추)를 겹쳐 그린다. 표시만 한다 — 걸음 · 마당의 고르기는
+ * 바이옴 배경 그림(오를수록 천천히 따라 오르는 시차) 위에 길(SVG)과 노드(누르는 단추)를 겹쳐 그린다. 표시만 한다 — 걸음 · 마당의 고르기는
  * 리듀서가 소유하고 판정은 `utils/fieldNodeView.ts`가 같은 함수로 읽는다. 노드 단추는 44px 이상이고 저마다 이름(층 · 종류 · 상태)을 단다.
  */
 
@@ -142,7 +142,7 @@ const NodeMapView = ({ player, field, layout, canWalk, seasonActive, onNodeTap, 
     const blind = isBlindMap(player);
     const mapData = DB.MAPS[layout.loc];
     const biome = getFieldBiome(layout.loc, mapData, blind);
-    const backdropSrc = getVisibleLocationVisual(player)?.src ?? null;
+    const backdropSrc = FIELD_BIOME_ART[biome];
     const heroSrc = useMemo(() => getAvatarSpriteCandidates(deriveCharacterAppearance(player))[0], [player]);
     const locationName = getVisibleLocationName(player, player.loc) ?? '';
     const chapter = blind || isTrialPlayer(player) ? null : getChapterOf(player.loc);
@@ -168,12 +168,37 @@ const NodeMapView = ({ player, field, layout, canWalk, seasonActive, onNodeTap, 
         else box.scrollTop = top;
     }, [field.pos, currentRow, maxRow, summitOpen]);
 
+    // 시차: 굴린 위치(0 = 꼭대기, 1 = 입구)를 배경에 넘긴다 — 배경은 지도보다 덜 움직인다(CSS가 옮긴다, 움직임 줄이기면 멈춘다).
+    const sectionRef = useRef<HTMLElement>(null);
+    useEffect(() => {
+        const box = scrollRef.current;
+        const section = sectionRef.current;
+        if (!box || !section) return undefined;
+        let frame = 0;
+        const update = () => {
+            frame = 0;
+            const max = box.scrollHeight - box.clientHeight;
+            const progress = max > 0 ? Math.min(1, Math.max(0, box.scrollTop / max)) : 1;
+            section.style.setProperty('--ae-node-parallax', progress.toFixed(4));
+        };
+        const onScroll = () => {
+            if (!frame) frame = requestAnimationFrame(update);
+        };
+        update();
+        box.addEventListener('scroll', onScroll, { passive: true });
+        return () => {
+            box.removeEventListener('scroll', onScroll);
+            if (frame) cancelAnimationFrame(frame);
+        };
+    }, [trackHeight]);
+
     const showTapHint = Boolean(onNodeTap) && field.visited.length <= 1 && !field.pending && !summitOpen;
     const encounterFlash = field.pending?.kind === 'encounter' || field.pending?.kind === 'mimic';
     const doorBoss = view.summit.door.state === 'open' ? view.summit.door.bossName : null;
 
     return (
         <section
+            ref={sectionRef}
             data-testid="field-map"
             data-field-shape="node"
             data-field-pos={field.pos}
@@ -184,9 +209,9 @@ const NodeMapView = ({ player, field, layout, canWalk, seasonActive, onNodeTap, 
             aria-label={MSG.FIELD_STAGE_ARIA(locationName)}
             className={`ae-field-map ae-node-map relative h-full min-h-0 w-full overflow-hidden rounded-ae-lg${encounterFlash ? ' is-encounter' : ''}`}
         >
-            {backdropSrc && (
-                <img data-testid="field-map-backdrop" src={backdropSrc} alt="" aria-hidden="true" className="ae-field-map-backdrop" />
-            )}
+            <div className="ae-node-map-backdrop" aria-hidden="true">
+                <img data-testid="field-map-backdrop" data-biome-art={biome} src={backdropSrc} alt="" decoding="async" />
+            </div>
             <div ref={scrollRef} data-testid="field-node-scroll" className="ae-node-map-scroll">
                 <div role="group" aria-label={MSG.FIELD_NODE_MAP_ARIA} className="ae-node-map-track" style={{ height: trackHeight }}>
                     <svg
