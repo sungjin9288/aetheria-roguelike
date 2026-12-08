@@ -12,6 +12,18 @@ export type FieldBiome = 'forest' | 'water' | 'ember' | 'frost' | 'sky' | 'arcan
 
 export const FIELD_BIOMES: readonly FieldBiome[] = ['forest', 'water', 'ember', 'frost', 'sky', 'arcane', 'abyss', 'ruin'];
 
+/** 노드 지도의 바이옴 배경 그림(public/assets/node-map, 원본 · 생성은 scripts/node_map_biomes.py). 길 · 노드는 화면이 겹쳐 그린다. */
+export const FIELD_BIOME_ART: Readonly<Record<FieldBiome, string>> = {
+    forest: '/assets/node-map/forest.webp',
+    water: '/assets/node-map/water.webp',
+    ember: '/assets/node-map/ember.webp',
+    frost: '/assets/node-map/frost.webp',
+    sky: '/assets/node-map/sky.webp',
+    arcane: '/assets/node-map/arcane.webp',
+    abyss: '/assets/node-map/abyss.webp',
+    ruin: '/assets/node-map/ruin.webp',
+};
+
 const THEME_TO_BIOME: Readonly<Record<string, FieldBiome>> = {
     forest: 'forest',
     water: 'water',
