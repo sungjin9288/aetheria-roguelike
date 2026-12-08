@@ -97,15 +97,93 @@ test('숲길: 걷는 연출 시간 = 칸 수 × 한 칸 시간 × 전투 속도,
     assert.equal(fieldRoadEdgeKey(1, 4), '1-4');
 });
 
-test('숲길: 설정에서 켠 플레이어의 시제품 지역에서만, 오늘의 시련은 아니다', () => {
+test('숲길: 설정에서 켠 플레이어의 노드 지도 지역 전부에서, 오늘의 시련은 아니다', () => {
     const on = { settings: { fieldRoadPrototype: true } };
-    assert.equal(isFieldRoadActive(on, FOREST), true);
-    assert.equal(isFieldRoadActive(on, '서쪽 평원'), false);
+    BALANCE.FIELD_MAP_REGIONS.forEach((loc) => {
+        assert.ok(MAPS[loc], `${loc}는 실제 지역이다`);
+        assert.equal(isFieldRoadActive(on, loc), true, loc);
+    });
+    assert.equal(isFieldRoadActive(on, '시작의 마을'), false, '안전지대는 지도가 없다');
+    assert.equal(isFieldRoadActive(on, '혼돈의 심연'), false, '심연은 노드 지도 지역이 아니다');
     assert.equal(isFieldRoadActive({ settings: {} }, FOREST), false, '기본은 끔');
     assert.equal(isFieldRoadActive({ settings: { fieldRoadPrototype: false } }, FOREST), false);
     assert.equal(isFieldRoadActive({ ...on, trialRun: { day: 'x' } }, FOREST), false);
     assert.equal(isFieldRoadActive(null, FOREST), false);
-    BALANCE.FIELD_ROAD_PROTOTYPE_REGIONS.forEach((loc) => assert.ok(MAPS[loc], `${loc}는 실제 지역이다`));
+});
+
+test('숲길: 노드 지도 지역 전부에서 길이 노드 그래프를 끊김 없이 옮긴다(지역 × 씨앗)', () => {
+    BALANCE.FIELD_MAP_REGIONS.forEach((loc) => {
+        const map = MAPS[loc];
+        for (let i = 0; i < 4; i += 1) {
+            const layout = generateFieldNodeMap(loc, deriveSeed(11, 'road-region', loc, i), map.level, map.exits ?? [], 'plain');
+            const road = generateFieldRoad(layout);
+            assert.equal(new Set(road.nodeTiles).size, layout.nodes.length, `${loc} 노드 칸이 겹치지 않는다`);
+            layout.nodes.forEach((node) => node.next.forEach((nextId) => {
+                const route = getFieldRoadRoute(road, node.id, nextId);
+                assert.equal(route[0], road.nodeTiles[node.id], `${loc} ${node.id}→${nextId} 시작`);
+                assert.equal(route[route.length - 1], road.nodeTiles[nextId], `${loc} ${node.id}→${nextId} 끝`);
+                route.forEach((index, step) => {
+                    assert.equal(road.tiles[index].kind, 'path', `${loc} 길 칸`);
+                    if (step === 0) return;
+                    const a = xy(road, route[step - 1]);
+                    const b = xy(road, index);
+                    assert.equal(Math.abs(a.x - b.x) + Math.abs(a.y - b.y), 1, `${loc} ${node.id}→${nextId} 끊김 없음`);
+                });
+            }));
+        }
+    });
+});
+
+test('길 지도 팔레트: 바이옴 8종이 같은 key를 모두 갖고, 바꾸는 것은 바닥 · 수관 · 줄기 · 물 · 꽃 · 반딧불뿐이다', async () => {
+    const { FIELD_ROAD_PALETTE, FIELD_ROAD_PALETTES, getFieldRoadPalette } = await import('../src/data/fieldRoadPalette.ts');
+    const { FIELD_BIOMES } = await import('../src/systems/fieldBiome.ts');
+    const keys = Object.keys(FIELD_ROAD_PALETTE).sort();
+    const shared = ['outline', 'rockDeep', 'rockDark', 'rockMid', 'rockLight', 'rockGlint', 'wood', 'woodLight', 'woodDark', 'gold', 'goldLight', 'stone', 'stoneLight', 'void'];
+    assert.deepEqual(Object.keys(FIELD_ROAD_PALETTES).sort(), [...FIELD_BIOMES].sort());
+    assert.equal(getFieldRoadPalette('forest'), FIELD_ROAD_PALETTE, '숲은 원래 팔레트 그대로다');
+    FIELD_BIOMES.forEach((biome) => {
+        const palette = getFieldRoadPalette(biome);
+        assert.deepEqual(Object.keys(palette).sort(), keys, `${biome} key`);
+        Object.entries(palette).forEach(([key, rgb]) => {
+            assert.equal(rgb.length, 3, `${biome}.${key}`);
+            rgb.forEach((v) => assert.ok(Number.isInteger(v) && v >= 0 && v <= 255, `${biome}.${key} ${v}`));
+        });
+        shared.forEach((key) => assert.deepEqual(palette[key], FIELD_ROAD_PALETTE[key], `${biome}.${key}는 어느 지역에서나 같다`));
+        if (biome === 'forest') return;
+        // 바닥 · 길 · 물이 숲과 다르고, 길은 바닥과 구별된다(말이 걷는 길이 읽힌다)
+        ['grassA', 'dirt', 'leafMid', 'water'].forEach((key) => assert.notDeepEqual(palette[key], FIELD_ROAD_PALETTE[key], `${biome}.${key}`));
+        const gap = palette.grassA.reduce((sum, v, i) => sum + Math.abs(v - palette.dirt[i]), 0);
+        assert.ok(gap >= 90, `${biome} 바닥과 길의 색 차이 ${gap}`);
+    });
+});
+
+test('길 지도 그림: 바이옴은 색만 바꾼다 — 숲은 기본과 같은 픽셀이고, 다른 바이옴은 그 팔레트의 색으로만 칠한다', async () => {
+    const { buildFieldRoadTilemap } = await import('../src/utils/fieldRoadScene.ts');
+    const { paintFieldRoad } = await import('../src/utils/fieldRoadPaint.ts');
+    const { FIELD_ROAD_PALETTES } = await import('../src/data/fieldRoadPalette.ts');
+    const { FIELD_BIOMES } = await import('../src/systems/fieldBiome.ts');
+    const map = buildFieldRoadTilemap(generateFieldRoad(forestLayouts()[0]));
+    const chests = [{ cell: map.nodeCells[1], open: false }];
+    const base = paintFieldRoad(map, { chests });
+    assert.deepEqual(paintFieldRoad(map, { chests, biome: 'forest' }).data, base.data);
+    const colorIndex = (biome) => new Map(Object.entries(FIELD_ROAD_PALETTES[biome]).map(([key, rgb]) => [rgb.join(','), key]));
+    const forestKeys = colorIndex('forest');
+    FIELD_BIOMES.filter((biome) => biome !== 'forest').forEach((biome) => {
+        const pixels = paintFieldRoad(map, { chests, biome });
+        const allowed = colorIndex(biome);
+        const target = FIELD_ROAD_PALETTES[biome];
+        let changed = 0;
+        for (let i = 0; i < pixels.data.length; i += 4) {
+            const rgb = `${pixels.data[i]},${pixels.data[i + 1]},${pixels.data[i + 2]}`;
+            assert.ok(allowed.has(rgb), `${biome} 팔레트 밖의 색 ${rgb}`);
+            assert.equal(pixels.data[i + 3], 255);
+            // 같은 자리는 숲에서 찍은 key의 이 바이옴 색이다(배치 · 붓질이 같다)
+            const key = forestKeys.get(`${base.data[i]},${base.data[i + 1]},${base.data[i + 2]}`);
+            if (i % 1028 === 0) assert.equal(rgb, target[key].join(','), `${biome} 픽셀 ${i / 4}`);
+            if (rgb !== `${base.data[i]},${base.data[i + 1]},${base.data[i + 2]}`) changed += 1;
+        }
+        assert.ok(changed > pixels.data.length / 4 / 2, `${biome}은 지도의 절반 넘게 숲과 다른 색이다`);
+    });
 });
 
 test('숲길: 조우 그림자는 이 지역의 보스가 아닌 몬스터이고 노드마다 정해져 있다', () => {

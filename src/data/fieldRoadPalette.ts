@@ -1,3 +1,5 @@
+import type { FieldBiome } from '../systems/fieldBiome';
+
 /**
  * 2026-12 숲길 지도(픽셀 타일)의 색 — 캔버스에 직접 찍는 그림이라 CSS 토큰이 아니라 여기 한 곳이 소유한다.
  * 캐릭터 · 몬스터 그림(public/assets/avatars · monsters)의 색 세계에 맞춘다: 채도 높은 초록 · 따뜻한 갈색 흙 · 맑은 파랑 물 · 따뜻한 검은 외곽선 — 캐릭터가 지도 위에서 떠 보이지 않게. 화가(`utils/fieldRoadPaint.ts`)와 조각 그림(`utils/fieldRoadSprites.ts`)만 읽는다.
@@ -57,3 +59,103 @@ export const FIELD_ROAD_PALETTE = {
 } as const satisfies Record<string, FieldRoadColor>;
 
 export type FieldRoadColorKey = keyof typeof FIELD_ROAD_PALETTE;
+export type FieldRoadPalette = Readonly<Record<FieldRoadColorKey, FieldRoadColor>>;
+
+/**
+ * 바이옴마다 숲 팔레트의 같은 key를 다른 색으로 읽는다(팔레트 바꿔 끼우기) — 그림(배치 · 조각 · 붓질)은 숲과 같고 색 세계만 지역을 따른다.
+ * 바위 · 나무 상자 · 금빛 · 돌문 · 외곽선은 어느 지역에서나 같은 물건이라 숲의 색 그대로다. 바닥(grass · tall · dirt) · 수관(leaf · pine) · 줄기 · 물 · 꽃 · 반딧불만 바꾼다.
+ * key 이름은 숲 기준이다: 설원의 `grass*`는 눈밭, 화염 지대의 `water*`는 용암, 폐허의 `leaf*`는 마른 잎이다.
+ */
+type BiomeOverride = Partial<Record<FieldRoadColorKey, FieldRoadColor>>;
+
+const BIOME_OVERRIDES: Readonly<Record<Exclude<FieldBiome, 'forest'>, BiomeOverride>> = {
+    // 수역 — 청록 습지 · 젖은 모래 · 짙은 물
+    water: {
+        grassA: [48, 124, 104], grassB: [40, 110, 98], grassDark: [28, 84, 84], grassLight: [84, 164, 124], grassShadow: [18, 56, 66],
+        tallBase: [22, 78, 76], tallMid: [44, 130, 104], tallTip: [132, 200, 132],
+        dirt: [168, 150, 104], dirtLight: [204, 188, 132], dirtDark: [124, 110, 82], dirtEdge: [70, 80, 72],
+        leafDeep: [10, 44, 52], leafDark: [20, 80, 72], leafMid: [36, 124, 96], leafLight: [84, 176, 120], leafGlint: [156, 220, 156],
+        pineDeep: [8, 36, 50], pineDark: [16, 66, 72], pineMid: [30, 102, 92], pineLight: [70, 152, 116], pineGlint: [136, 200, 150],
+        waterDeep: [10, 44, 120], water: [16, 92, 176], waterShallow: [40, 150, 208], waterLight: [150, 220, 240], shore: [150, 142, 104],
+        petalPink: [240, 150, 190], petalGold: [250, 226, 140], firefly: [200, 250, 240], fireflyGlow: [70, 150, 150],
+    },
+    // 화염 — 그을린 땅 · 재 길 · 붉은 잎 · 용암
+    ember: {
+        grassA: [108, 58, 44], grassB: [96, 50, 42], grassDark: [70, 36, 36], grassLight: [150, 84, 48], grassShadow: [44, 22, 28],
+        tallBase: [84, 36, 28], tallMid: [164, 78, 34], tallTip: [240, 160, 60],
+        dirt: [112, 100, 96], dirtLight: [150, 136, 126], dirtDark: [78, 68, 70], dirtEdge: [48, 38, 42],
+        leafDeep: [60, 16, 22], leafDark: [120, 32, 28], leafMid: [184, 62, 32], leafLight: [232, 116, 44], leafGlint: [250, 190, 84],
+        pineDeep: [30, 18, 24], pineDark: [58, 30, 32], pineMid: [92, 44, 38], pineLight: [140, 70, 46], pineGlint: [200, 116, 64],
+        trunk: [70, 46, 40], trunkLight: [110, 76, 60], trunkDark: [34, 22, 24],
+        waterDeep: [150, 30, 20], water: [224, 80, 24], waterShallow: [248, 150, 40], waterLight: [255, 226, 130], shore: [56, 44, 48],
+        petalPink: [250, 120, 70], petalGold: [255, 210, 90], petalWhite: [255, 236, 190], firefly: [255, 220, 130], fireflyGlow: [190, 90, 40],
+    },
+    // 한랭 — 눈밭 · 다진 얼음 길 · 눈 얹힌 침엽수 · 언 연못
+    frost: {
+        grassA: [200, 220, 236], grassB: [184, 208, 228], grassDark: [150, 180, 210], grassLight: [236, 244, 250], grassShadow: [112, 144, 184],
+        tallBase: [96, 140, 168], tallMid: [150, 196, 212], tallTip: [228, 246, 250],
+        dirt: [128, 144, 168], dirtLight: [164, 180, 200], dirtDark: [96, 110, 138], dirtEdge: [76, 92, 124],
+        leafDeep: [24, 52, 76], leafDark: [48, 92, 116], leafMid: [96, 150, 168], leafLight: [176, 216, 228], leafGlint: [240, 250, 252],
+        pineDeep: [14, 40, 60], pineDark: [26, 72, 88], pineMid: [48, 112, 116], pineLight: [140, 196, 204], pineGlint: [236, 248, 250],
+        trunk: [104, 80, 72], trunkLight: [148, 122, 108], trunkDark: [58, 42, 46],
+        waterDeep: [70, 130, 190], water: [120, 180, 224], waterShallow: [176, 220, 240], waterLight: [236, 248, 252], shore: [150, 170, 196],
+        petalPink: [170, 210, 250], petalGold: [220, 240, 250], petalWhite: [250, 252, 255], firefly: [230, 248, 255], fireflyGlow: [130, 180, 220],
+    },
+    // 창공 — 밝은 풀밭 · 흰 돌길 · 연두 수관 · 하늘빛 물
+    sky: {
+        grassA: [104, 176, 110], grassB: [92, 164, 108], grassDark: [68, 136, 104], grassLight: [150, 212, 124], grassShadow: [48, 100, 96],
+        tallBase: [56, 124, 100], tallMid: [100, 180, 116], tallTip: [190, 236, 140],
+        dirt: [196, 190, 172], dirtLight: [228, 224, 206], dirtDark: [150, 146, 136], dirtEdge: [104, 112, 108],
+        leafDeep: [24, 72, 70], leafDark: [48, 120, 84], leafMid: [92, 168, 92], leafLight: [160, 214, 104], leafGlint: [220, 244, 150],
+        pineDeep: [20, 64, 72], pineDark: [36, 104, 92], pineMid: [68, 148, 108], pineLight: [124, 192, 128], pineGlint: [190, 232, 168],
+        trunk: [150, 110, 76], trunkLight: [190, 150, 104], trunkDark: [88, 60, 46],
+        waterDeep: [40, 110, 200], water: [70, 156, 232], waterShallow: [124, 200, 244], waterLight: [210, 240, 252], shore: [190, 186, 160],
+        petalPink: [250, 160, 200], firefly: [255, 250, 210], fireflyGlow: [170, 200, 150],
+    },
+    // 비전 — 남보라 이끼 · 연보라 돌길 · 보라 수관 · 빛나는 청록 물
+    arcane: {
+        grassA: [72, 62, 136], grassB: [62, 54, 122], grassDark: [46, 40, 98], grassLight: [108, 92, 176], grassShadow: [30, 26, 70],
+        tallBase: [58, 34, 104], tallMid: [118, 64, 168], tallTip: [208, 140, 236],
+        dirt: [136, 124, 160], dirtLight: [176, 164, 196], dirtDark: [98, 88, 124], dirtEdge: [62, 54, 90],
+        leafDeep: [30, 16, 62], leafDark: [66, 34, 112], leafMid: [116, 62, 168], leafLight: [176, 108, 220], leafGlint: [230, 180, 250],
+        pineDeep: [12, 30, 62], pineDark: [22, 62, 102], pineMid: [36, 106, 140], pineLight: [76, 164, 184], pineGlint: [150, 226, 232],
+        trunk: [84, 60, 104], trunkLight: [124, 96, 146], trunkDark: [44, 30, 62],
+        waterDeep: [10, 70, 130], water: [20, 140, 190], waterShallow: [60, 208, 224], waterLight: [190, 250, 250], shore: [110, 100, 140],
+        petalPink: [240, 130, 230], petalGold: [140, 230, 240], petalWhite: [236, 226, 250], firefly: [190, 250, 255], fireflyGlow: [80, 120, 190],
+    },
+    // 심연 — 잿빛 보라 땅 · 뼈빛 길 · 검붉은 수관 · 핏빛 물
+    abyss: {
+        grassA: [70, 54, 84], grassB: [60, 46, 74], grassDark: [44, 34, 58], grassLight: [100, 76, 108], grassShadow: [26, 20, 38],
+        tallBase: [70, 22, 40], tallMid: [130, 36, 56], tallTip: [214, 84, 96],
+        dirt: [128, 116, 122], dirtLight: [168, 156, 156], dirtDark: [90, 80, 90], dirtEdge: [54, 44, 58],
+        leafDeep: [36, 10, 24], leafDark: [78, 20, 36], leafMid: [130, 36, 50], leafLight: [190, 66, 70], leafGlint: [236, 130, 116],
+        pineDeep: [16, 10, 26], pineDark: [34, 22, 48], pineMid: [58, 38, 76], pineLight: [96, 66, 112], pineGlint: [150, 110, 160],
+        trunk: [62, 44, 54], trunkLight: [100, 76, 84], trunkDark: [30, 20, 28],
+        waterDeep: [52, 10, 40], water: [104, 20, 60], waterShallow: [160, 40, 80], waterLight: [236, 120, 140], shore: [70, 60, 72],
+        petalPink: [230, 80, 110], petalGold: [200, 170, 210], petalWhite: [220, 210, 226], firefly: [255, 170, 180], fireflyGlow: [150, 50, 80],
+    },
+    // 폐허 — 마른 풀 · 모래 길 · 바랜 잎 · 탁한 물
+    ruin: {
+        grassA: [132, 126, 70], grassB: [120, 114, 66], grassDark: [94, 92, 58], grassLight: [172, 160, 84], grassShadow: [62, 62, 46],
+        tallBase: [98, 86, 44], tallMid: [162, 140, 62], tallTip: [226, 204, 108],
+        dirt: [178, 150, 104], dirtLight: [212, 186, 134], dirtDark: [132, 108, 78], dirtEdge: [88, 76, 58],
+        leafDeep: [38, 46, 30], leafDark: [72, 84, 44], leafMid: [116, 122, 56], leafLight: [164, 160, 74], leafGlint: [212, 204, 116],
+        pineDeep: [24, 40, 34], pineDark: [44, 68, 48], pineMid: [72, 98, 60], pineLight: [112, 134, 78], pineGlint: [164, 178, 110],
+        trunk: [128, 92, 58], trunkLight: [170, 130, 84], trunkDark: [70, 48, 34],
+        waterDeep: [30, 70, 96], water: [48, 110, 130], waterShallow: [88, 156, 160], waterLight: [170, 214, 204], shore: [150, 134, 96],
+        petalPink: [226, 140, 120], firefly: [255, 232, 160], fireflyGlow: [150, 130, 70],
+    },
+};
+
+export const FIELD_ROAD_PALETTES: Readonly<Record<FieldBiome, FieldRoadPalette>> = {
+    forest: FIELD_ROAD_PALETTE,
+    water: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.water },
+    ember: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.ember },
+    frost: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.frost },
+    sky: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.sky },
+    arcane: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.arcane },
+    abyss: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.abyss },
+    ruin: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.ruin },
+};
+
+export const getFieldRoadPalette = (biome: FieldBiome): FieldRoadPalette => FIELD_ROAD_PALETTES[biome] ?? FIELD_ROAD_PALETTE;

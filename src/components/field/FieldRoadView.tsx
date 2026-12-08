@@ -4,7 +4,7 @@ import Chip from '../ui/Chip';
 import { SummitCard } from './NodeMapView';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
-import { FIELD_BIOME_ART, getFieldBiome } from '../../systems/fieldBiome';
+import { FIELD_BIOME_ART, getFieldBiome, type FieldBiome } from '../../systems/fieldBiome';
 import { fieldRoadEdgeKey, getFieldRoadRoute, getFieldRoadShadowMonster } from '../../systems/fieldRoad';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
@@ -96,9 +96,10 @@ const RoadNode = ({ node, road, shadowSrc, target, onTap }: {
 // 배수를 올리면 캔버스 메모리만 는다(3배면 1152 × 3888 = 약 18MB).
 const ROAD_CANVAS_SCALE = 1;
 
-/** 숲 지도 한 장 — 잔디 · 흙길 · 풀숲 · 연못 · 나무 · 상자를 픽셀 타일로 칠한 캔버스(`utils/fieldRoadPaint.ts`). */
-const RoadCanvas = ({ tilemap, walkedKeys, chests }: {
+/** 길 지도 한 장(색은 지역의 바이옴 팔레트) — 잔디 · 흙길 · 풀숲 · 연못 · 나무 · 상자를 픽셀 타일로 칠한 캔버스(`utils/fieldRoadPaint.ts`). */
+const RoadCanvas = ({ tilemap, biome, walkedKeys, chests }: {
     tilemap: FieldRoadTilemap;
+    biome: FieldBiome;
     walkedKeys: readonly string[];
     chests: readonly FieldRoadChestMark[];
 }) => {
@@ -106,7 +107,8 @@ const RoadCanvas = ({ tilemap, walkedKeys, chests }: {
     const pixels = useMemo(() => paintFieldRoad(tilemap, {
         walked: walkedKeys.flatMap((key) => (tilemap.routeCells[key] ? [tilemap.routeCells[key]] : [])),
         chests,
-    }), [tilemap, walkedKeys, chests]);
+        biome,
+    }), [tilemap, walkedKeys, chests, biome]);
     useEffect(() => {
         const canvas = canvasRef.current;
         const ctx = canvas?.getContext('2d');
@@ -235,7 +237,7 @@ const FieldRoadView = ({
             </div>
             <div ref={scrollRef} data-testid="field-road-scroll" className="ae-node-map-scroll">
                 <div role="group" aria-label={MSG.FIELD_NODE_MAP_ARIA} className="ae-road-track" style={{ aspectRatio: `${road.width} / ${road.height}` }}>
-                    <RoadCanvas tilemap={tilemap} walkedKeys={walkedKeys} chests={chests} />
+                    <RoadCanvas tilemap={tilemap} biome={biome} walkedKeys={walkedKeys} chests={chests} />
                     {view.nodes.map((node) => (
                         <RoadNode
                             key={node.id}
