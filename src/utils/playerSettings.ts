@@ -22,6 +22,9 @@ export const isKeyboardShortcutsEnabled = (player: SettingsSource): boolean => (
  */
 export const isCombatSpeedFast = (player: SettingsSource): boolean => player?.settings?.combatSpeed === 'fast';
 
+/** 2026-12 길 필드 시제품(숲길 지도) — 기본 끔이고 플레이어가 켠 경우(`true`)만 켬이다. 표시만 바꾼다. */
+export const isFieldRoadPrototypeEnabled = (player: SettingsSource): boolean => player?.settings?.fieldRoadPrototype === true;
+
 /** 전투 연출 시간에 곱하는 배율 — 보통 1, 빠르게 `BALANCE.COMBAT_FAST_TIME_SCALE`. */
 export const getCombatTimeScale = (player: SettingsSource): number => (
     isCombatSpeedFast(player) ? BALANCE.COMBAT_FAST_TIME_SCALE : 1

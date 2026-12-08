@@ -470,6 +470,8 @@ interface PlayerSettings {
     combatSpeed?: 'normal' | 'fast' | string;
     /** 2026-11 H1: 연속 탐험의 생명 멈춤 문턱(0.3 · 0.5 · 0.7) — 없으면 기본 50%. 판정은 `utils/autoExplore.ts`. */
     autoExploreHpStop?: number;
+    /** 2026-12 길 필드 시제품: 시제품 지역의 노드 지도를 숲길로 그린다 — 없으면 끔. 판정은 노드 지도 그대로(`systems/fieldRoad.ts`). */
+    fieldRoadPrototype?: boolean;
 }
 
 export interface ExpeditionInventoryCheckpoint {

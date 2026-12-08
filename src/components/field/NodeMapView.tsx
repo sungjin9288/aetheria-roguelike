@@ -42,9 +42,10 @@ const TRACK_PAD_TOP_PX = 56;
 const TRACK_PAD_BOTTOM_PX = 48;
 // 열(왼 · 가운데 · 오른쪽)의 가로 자리(%) — 390px 폭에서 열 간격 약 117px다(설계 §1 이유).
 const COLUMN_X_PCT = [20, 50, 80] as const;
-// 지금 자리를 화면의 이 높이 비율에 둔다(위로 오를 곳이 더 많이 보이게 아래쪽). 꼭대기 마당 카드가 열리면 카드가 아래를 덮으므로 위쪽.
+// 지금 자리를 화면의 이 높이 비율에 둔다(위로 오를 곳이 더 많이 보이게 아래쪽). 꼭대기 마당 카드는 지도 아래에 서고 지도 칸이 낮아지므로
+//   꼭대기도 같은 쪽에 둔다 — 위쪽(0.2)에 두던 동안 낮아진 칸에서 꼭대기 노드가 위 가장자리에 반쯤 잘렸다.
 const FOCUS_RATIO = 0.62;
-const FOCUS_RATIO_SUMMIT = 0.2;
+const FOCUS_RATIO_SUMMIT = 0.62;
 
 const KIND_ICON: Record<FieldNodeVisibleKind, typeof Flag | null> = {
     entrance: Flag,
@@ -85,7 +86,7 @@ const NodeButton = ({ node, top, target, onTap }: { node: FieldNodeViewNode; top
     );
 };
 
-const SummitCard = ({ summit, onChoose }: { summit: FieldSummitView; onChoose?: (choice: FieldSummitChoice) => void }) => (
+export const SummitCard = ({ summit, onChoose }: { summit: FieldSummitView; onChoose?: (choice: FieldSummitChoice) => void }) => (
     <div data-testid="field-summit-card" role="group" aria-label={MSG.FIELD_SUMMIT_TITLE} className="ae-card ae-node-summit">
         <p className="font-display text-[15px] font-bold leading-tight text-ae-ink">{MSG.FIELD_SUMMIT_TITLE}</p>
         <p className="aether-type-meta font-readable text-ae-ink-2">{MSG.FIELD_SUMMIT_DESC}</p>

@@ -6,6 +6,7 @@ import ControlPanel from '../ControlPanel';
 import EnemyStatus from '../combat/EnemyStatus';
 import FieldStage from '../field/FieldStage';
 import NodeMapView from '../field/NodeMapView';
+import FieldRoadView from '../field/FieldRoadView';
 import TownStage from '../town/TownStage';
 import { useFieldMapControl } from '../field/fieldMapContext';
 import { isFieldStageMode, isTownStageMode } from '../../utils/fieldStage';
@@ -161,7 +162,9 @@ const MobileGameLayout = ({
                         )}
                         {showFieldMap && fieldMap?.node ? (
                             <div className="ae-field-map-slot flex min-h-0 min-w-0 flex-1">
-                                <NodeMapView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} />
+                                {fieldMap.node.road
+                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} stepping={fieldMap.node.stepping} />
+                                    : <NodeMapView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} />}
                             </div>
                         ) : showFieldStage ? (
                             <div className="ae-field-stage-slot flex min-h-0 min-w-0 flex-1">
