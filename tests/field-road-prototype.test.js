@@ -120,3 +120,132 @@ test('숲길: 조우 그림자는 이 지역의 보스가 아닌 몬스터이고
     }
     assert.equal(getFieldRoadShadowMonster(forestLayouts()[0], { monsters: [] }, 1), null);
 });
+
+// 숲길 지도(utils/fieldRoadScene.ts 배치 + utils/fieldRoadPaint.ts 그림) — 칸 격자를 픽셀 타일 지도로 옮긴다. 표시만 하므로
+// 그림이 길 · 노드를 가리지 않는지, 같은 지도가 같은 그림인지만 잡는다.
+// 칸당 픽셀 — 캐릭터 · 몬스터 그림과 같은 밀도(화가의 FIELD_ROAD_TILE_PX와 같아야 한다)
+const TILE_PX = 48;
+// 노드 칸 한가운데(칸의 가운데 3/8) — 서 있는 것이 덮지 않아야 하는 범위
+const NODE_CORE_FROM = Math.round(TILE_PX * 5 / 16);
+const NODE_CORE_TO = Math.round(TILE_PX * 11 / 16);
+const rgbAt = (pixels, x, y) => Array.from(pixels.data.slice((y * pixels.width + x) * 4, (y * pixels.width + x) * 4 + 3)).join(',');
+
+test('숲길 지도: 노드 · 오솔길 칸은 모두 걷는 바닥(흙길 · 풀숲)이고, 같은 숲길이면 같은 지도다', async () => {
+    const { buildFieldRoadTilemap, roadTileToCell } = await import('../src/utils/fieldRoadScene.ts');
+    for (const layout of forestLayouts()) {
+        const road = generateFieldRoad(layout);
+        const map = buildFieldRoadTilemap(road);
+        assert.equal(layout.entrance, 0, '입구는 첫 노드다(지도가 푯말을 노드 0 아래에 세운다)');
+        assert.equal(layout.summit, layout.nodes.length - 1, '꼭대기 마당은 마지막 노드다(지도가 공터 · 돌문을 그 위에 둔다)');
+        assert.equal(map.ground.length, road.width * road.height);
+        const walkable = (cell) => map.ground[cell] === 'path' || map.ground[cell] === 'tall';
+        layout.nodes.forEach((node) => {
+            assert.equal(map.nodeCells[node.id], roadTileToCell(road, road.nodeTiles[node.id]));
+            assert.ok(walkable(map.nodeCells[node.id]), `${layout.seed} 노드 ${node.id} 바닥 ${map.ground[map.nodeCells[node.id]]}`);
+            node.next.forEach((to) => {
+                const cells = map.routeCells[fieldRoadEdgeKey(node.id, to)];
+                assert.ok(cells?.length >= 2, `${layout.seed} ${node.id}→${to} 길이 없다`);
+                cells.forEach((cell) => assert.ok(walkable(cell), `${layout.seed} ${node.id}→${to} 칸 ${cell} 바닥 ${map.ground[cell]}`));
+            });
+        });
+        road.tiles.forEach((tile, index) => {
+            if (tile.kind === 'path') assert.ok(walkable(roadTileToCell(road, index)), `${layout.seed} 길 칸 ${index}이 걷는 바닥이 아니다`);
+        });
+        assert.equal(buildFieldRoadTilemap(road), map, '같은 숲길이면 같은 지도다');
+    }
+});
+
+test('숲길 지도: 나무 · 바위는 잔디 칸에만 서고, 길 · 물 바로 아래 칸에는 키 큰 나무가 없다', async () => {
+    const { buildFieldRoadTilemap, TALL_PROP_KINDS } = await import('../src/utils/fieldRoadScene.ts');
+    for (const layout of forestLayouts()) {
+        const map = buildFieldRoadTilemap(generateFieldRoad(layout));
+        assert.ok(map.props.length > map.width * 4, `${layout.seed} 숲이 비었다`);
+        const seen = new Set();
+        map.props.forEach((prop, i) => {
+            const cell = prop.row * map.width + prop.col;
+            assert.ok(!seen.has(cell), `${layout.seed} 칸 ${cell}에 둘이 섰다`);
+            seen.add(cell);
+            if (prop.kind === 'gate') assert.ok(map.plaza.includes(cell), '돌문은 마당 공터에 선다');
+            else assert.equal(map.ground[cell], 'grass', `${layout.seed} ${prop.kind}이 ${map.ground[cell]} 칸에 섰다`);
+            if (TALL_PROP_KINDS.includes(prop.kind) && prop.row > 0) {
+                assert.equal(map.ground[cell - map.width], 'grass', `${layout.seed} 키 큰 ${prop.kind}이 길 · 물(${cell - map.width})을 가린다`);
+            }
+            if (i > 0) assert.ok(map.props[i - 1].row <= prop.row, '위에서 아래 순서로 그린다(아래 나무가 위 나무를 덮는다)');
+        });
+        assert.equal(map.props.filter((prop) => prop.kind === 'gate').length, 1);
+        map.plaza.forEach((cell) => assert.equal(map.ground[cell], 'path', '마당 공터는 흙바닥이다'));
+        const water = map.ground.filter((kind) => kind === 'water').length;
+        assert.ok(water % 2 === 0, '연못은 두 줄짜리 덩어리다');
+    }
+});
+
+test('숲길 지도: 길뿐인 격자에는 아무것도 서지 않는다(돌문만)', async () => {
+    const { buildFieldRoadTilemap } = await import('../src/utils/fieldRoadScene.ts');
+    const road = generateFieldRoad(forestLayouts()[0]);
+    const allPath = { ...road, tiles: road.tiles.map(() => ({ kind: 'path' })) };
+    assert.deepEqual(buildFieldRoadTilemap(allPath).props.map((prop) => prop.kind), ['gate']);
+});
+
+test('숲길 그림: 칸당 48픽셀로 빈 곳 없이 칠하고, 같은 지도면 같은 픽셀이다', async () => {
+    const { buildFieldRoadTilemap } = await import('../src/utils/fieldRoadScene.ts');
+    const { paintFieldRoad, FIELD_ROAD_TILE_PX } = await import('../src/utils/fieldRoadPaint.ts');
+    assert.equal(FIELD_ROAD_TILE_PX, TILE_PX);
+    for (const layout of forestLayouts().slice(0, 12)) {
+        const map = buildFieldRoadTilemap(generateFieldRoad(layout));
+        const pixels = paintFieldRoad(map);
+        assert.equal(pixels.width, map.width * TILE_PX);
+        assert.equal(pixels.height, map.height * TILE_PX);
+        assert.equal(pixels.data.length, pixels.width * pixels.height * 4);
+        for (let i = 3; i < pixels.data.length; i += 4) assert.equal(pixels.data[i], 255, `${layout.seed} 비친 픽셀 ${i / 4}`);
+        assert.deepEqual(paintFieldRoad(map).data, pixels.data);
+    }
+});
+
+test('숲길 그림: 노드 칸 한가운데는 바닥 색이다(나무가 노드를 덮지 않는다)', async () => {
+    const { buildFieldRoadTilemap } = await import('../src/utils/fieldRoadScene.ts');
+    const { paintFieldRoad } = await import('../src/utils/fieldRoadPaint.ts');
+    const { FIELD_ROAD_PALETTE: P } = await import('../src/data/fieldRoadPalette.ts');
+    const floor = new Set(['dirt', 'dirtLight', 'dirtDark', 'dirtEdge', 'grassShadow', 'tallBase', 'tallMid', 'tallTip'].map((key) => P[key].join(',')));
+    for (const layout of forestLayouts()) {
+        const map = buildFieldRoadTilemap(generateFieldRoad(layout));
+        const pixels = paintFieldRoad(map);
+        map.nodeCells.forEach((cell, id) => {
+            const ox = (cell % map.width) * TILE_PX;
+            const oy = Math.floor(cell / map.width) * TILE_PX;
+            for (let y = NODE_CORE_FROM; y < NODE_CORE_TO; y += 1) {
+                for (let x = NODE_CORE_FROM; x < NODE_CORE_TO; x += 1) {
+                    assert.ok(floor.has(rgbAt(pixels, ox + x, oy + y)), `${layout.seed} 노드 ${id} (${x}, ${y}) 색 ${rgbAt(pixels, ox + x, oy + y)}`);
+                }
+            }
+        });
+    }
+});
+
+test('숲길 그림: 발자국 · 상자는 그 칸만 바꾸고, 연 상자는 닫힌 상자와 다르게 그린다', async () => {
+    const { buildFieldRoadTilemap } = await import('../src/utils/fieldRoadScene.ts');
+    const { paintFieldRoad } = await import('../src/utils/fieldRoadPaint.ts');
+    const layout = forestLayouts()[0];
+    const map = buildFieldRoadTilemap(generateFieldRoad(layout));
+    const base = paintFieldRoad(map);
+    const changedCells = (pixels) => {
+        const cells = new Set();
+        for (let i = 0; i < pixels.data.length; i += 4) {
+            if (pixels.data[i] !== base.data[i] || pixels.data[i + 1] !== base.data[i + 1] || pixels.data[i + 2] !== base.data[i + 2]) {
+                const p = i / 4;
+                cells.add(Math.floor(Math.floor(p / pixels.width) / TILE_PX) * map.width + Math.floor((p % pixels.width) / TILE_PX));
+            }
+        }
+        return cells;
+    };
+    const route = Object.values(map.routeCells).find((cells) => cells.some((cell) => map.ground[cell] === 'path'));
+    const walked = changedCells(paintFieldRoad(map, { walked: [route] }));
+    assert.ok(walked.size > 0, '발자국이 찍히지 않았다');
+    walked.forEach((cell) => assert.ok(route.includes(cell) && map.ground[cell] === 'path', `발자국이 길 밖 칸 ${cell}에 찍혔다`));
+
+    const cell = map.nodeCells[1];
+    const closed = paintFieldRoad(map, { chests: [{ cell, open: false }] });
+    const open = paintFieldRoad(map, { chests: [{ cell, open: true }] });
+    assert.deepEqual([...changedCells(closed)], [cell]);
+    assert.deepEqual([...changedCells(open)], [cell]);
+    assert.notDeepEqual(closed.data, open.data);
+});

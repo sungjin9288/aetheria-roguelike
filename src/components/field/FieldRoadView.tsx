@@ -1,28 +1,30 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CloudFog, Flag, Flower2, Gem, Mountain, Shrub, TreePine } from 'lucide-react';
+import { CloudFog } from 'lucide-react';
 import Chip from '../ui/Chip';
 import { SummitCard } from './NodeMapView';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { FIELD_BIOME_ART, getFieldBiome } from '../../systems/fieldBiome';
-import { getFieldRoadRoute, getFieldRoadShadowMonster } from '../../systems/fieldRoad';
+import { fieldRoadEdgeKey, getFieldRoadRoute, getFieldRoadShadowMonster } from '../../systems/fieldRoad';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { getVisibleLocationName, isBlindMap } from '../../utils/challengeRules';
 import { getChapterOf } from '../../utils/chapters';
 import { getFieldNodeViewModel, type FieldNodeViewNode } from '../../utils/fieldNodeView';
 import { getMonsterVisual } from '../../utils/monsterVisuals';
+import { paintFieldRoad, type FieldRoadChestMark } from '../../utils/fieldRoadPaint';
+import { buildFieldRoadTilemap, type FieldRoadTilemap } from '../../utils/fieldRoadScene';
 import { getCombatTimeScale } from '../../utils/playerSettings';
 import { BALANCE } from '../../data/constants';
 import type { FieldMapState, FieldSummitChoice } from '../../types/fieldMap';
 import type { FieldNodeLayout } from '../../types/fieldNodeMap';
-import type { FieldRoadLayout, FieldRoadTileKind } from '../../types/fieldRoad';
+import type { FieldRoadLayout } from '../../types/fieldRoad';
 import type { Player } from '../../types/index.js';
 
 /**
  * 2026-12 길 필드 시제품(소유자 결정 "C안 숲 시제품", docs/recon/FIELD_ADVENTURE_BENCHMARK_2026-12.md) — 노드 지도를 숲길로 그린다.
  * 표시만 한다: 누를 수 있는 노드 · 걸음 · 마당의 고르기는 노드 지도와 같은 판정(`utils/fieldNodeView.ts`)과 같은 콜백이다.
- * 다른 것은 (1) 길 · 나무 · 풀숲 격자 (2) 조우 노드에 선 이 지역 몬스터의 그림자 (3) 다음 노드까지 오솔길을 한 칸씩 걷는 말이다.
+ * 다른 것은 (1) 잔디 · 흙길 · 풀숲 · 연못 · 나무의 픽셀 타일 지도(`utils/fieldRoadScene.ts` 배치 + `utils/fieldRoadPaint.ts` 그림) (2) 조우 노드에 선 이 지역 몬스터의 그림자 (3) 다음 노드까지 오솔길을 한 칸씩 걷는 말이다.
  */
 
 interface FieldRoadViewProps {
@@ -42,13 +44,6 @@ interface FieldRoadViewProps {
 // 말이 화면의 이 높이 비율에 오도록 굴린다(위로 오를 곳이 더 보이게 아래쪽). 마당 카드가 열리면 위쪽.
 const FOCUS_RATIO = 0.62;
 const FOCUS_RATIO_SUMMIT = 0.2;
-
-const DECOR_ICON: Record<Exclude<FieldRoadTileKind, 'path'>, typeof TreePine> = {
-    tree: TreePine,
-    bush: Shrub,
-    rock: Mountain,
-    flowers: Flower2,
-};
 
 const prefersReducedMotion = (): boolean => (
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -75,10 +70,8 @@ const RoadNode = ({ node, road, shadowSrc, target, onTap }: {
     const showShadow = node.kind === 'encounter' && node.state !== 'visited' && node.state !== 'current' && shadowSrc;
     let mark: ReactNode = null;
     if (showShadow) mark = <img src={shadowSrc} alt="" aria-hidden="true" className="ae-road-shadow" />;
-    else if (node.kind === 'chest') mark = <Gem size={20} aria-hidden="true" />;
+    // 상자 · 입구 푯말 · 마당의 돌문은 지도 그림에 있다 — 여기는 누르는 자리와 안개 표시뿐이다
     else if (node.kind === 'fog') mark = <CloudFog size={20} aria-hidden="true" />;
-    else if (node.kind === 'summit') mark = <Mountain size={22} aria-hidden="true" />;
-    else if (node.kind === 'entrance') mark = <Flag size={18} aria-hidden="true" />;
     return (
         <button
             type="button"
@@ -96,6 +89,49 @@ const RoadNode = ({ node, road, shadowSrc, target, onTap }: {
         >
             {mark}
         </button>
+    );
+};
+
+// 픽셀 버퍼(칸당 48픽셀 — 휴대폰에서 칸의 CSS 크기와 거의 같다)를 그대로 캔버스에 옮긴다. 화면 폭 · 화소 밀도에는 CSS(`image-rendering: pixelated`)가 맞춘다.
+// 배수를 올리면 캔버스 메모리만 는다(3배면 1152 × 3888 = 약 18MB).
+const ROAD_CANVAS_SCALE = 1;
+
+/** 숲 지도 한 장 — 잔디 · 흙길 · 풀숲 · 연못 · 나무 · 상자를 픽셀 타일로 칠한 캔버스(`utils/fieldRoadPaint.ts`). */
+const RoadCanvas = ({ tilemap, walkedKeys, chests }: {
+    tilemap: FieldRoadTilemap;
+    walkedKeys: readonly string[];
+    chests: readonly FieldRoadChestMark[];
+}) => {
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const pixels = useMemo(() => paintFieldRoad(tilemap, {
+        walked: walkedKeys.flatMap((key) => (tilemap.routeCells[key] ? [tilemap.routeCells[key]] : [])),
+        chests,
+    }), [tilemap, walkedKeys, chests]);
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext('2d');
+        if (!canvas || !ctx) return;
+        const source = document.createElement('canvas');
+        source.width = pixels.width;
+        source.height = pixels.height;
+        const sourceCtx = source.getContext('2d');
+        if (!sourceCtx) return;
+        const image = sourceCtx.createImageData(pixels.width, pixels.height);
+        image.data.set(pixels.data);
+        sourceCtx.putImageData(image, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    }, [pixels]);
+    return (
+        <canvas
+            ref={canvasRef}
+            aria-hidden="true"
+            className="ae-road-scene"
+            width={pixels.width * ROAD_CANVAS_SCALE}
+            height={pixels.height * ROAD_CANVAS_SCALE}
+            data-testid="field-road-scene"
+            data-walked={walkedKeys.length}
+        />
     );
 };
 
@@ -151,12 +187,19 @@ const FieldRoadView = ({
         return [node.id, name ? getMonsterVisual(name)?.src ?? null : null] as const;
     })), [layout, mapData]);
 
-    // 지나온 오솔길 — 두 끝을 모두 밟은 연결의 칸
-    const walkedTiles = useMemo(() => {
-        const set = new Set<number>();
-        view.edges.filter((edge) => edge.walked).forEach((edge) => getFieldRoadRoute(road, edge.from, edge.to).forEach((i) => set.add(i)));
-        return set;
-    }, [view.edges, road]);
+    const tilemap = useMemo(() => buildFieldRoadTilemap(road), [road]);
+    // 상자 — 밟은(연) 상자는 열린 그림이다. 목록이 같으면 같은 객체를 써서 지도를 다시 칠하지 않는다
+    const chestKey = view.nodes.filter((node) => node.kind === 'chest').map((node) => `${node.id}:${node.state === 'visited' || node.state === 'current' ? 1 : 0}`).join(',');
+    const chests = useMemo<FieldRoadChestMark[]>(() => chestKey.split(',').filter(Boolean).map((entry) => {
+        const [id, open] = entry.split(':');
+        return { cell: tilemap.nodeCells[Number(id)], open: open === '1' };
+    }), [chestKey, tilemap]);
+    // 지나온 오솔길 — 두 끝을 모두 밟은 연결
+    const walkedKey = view.edges.filter((edge) => edge.walked).map((edge) => fieldRoadEdgeKey(edge.from, edge.to)).join('|');
+    const walkedKeys = useMemo(
+        () => walkedKey.split('|').filter(Boolean),
+        [walkedKey],
+    );
 
     // 말이 움직이면 화면 아래쪽에 오도록 굴린다(처음은 곧바로). 손으로 굴려 본 위쪽은 말이 움직일 때까지 그대로다.
     const firstScrollRef = useRef(true);
@@ -171,7 +214,6 @@ const FieldRoadView = ({
         else box.scrollTop = top;
     }, [heroPos.topRatio, summitOpen]);
 
-    const rows = useMemo(() => Array.from({ length: road.height }, (_, r) => road.height - 1 - r), [road.height]);
     const showTapHint = Boolean(onNodeTap) && field.visited.length <= 1 && !field.pending && !summitOpen && stepping === null;
     const encounterFlash = field.pending?.kind === 'encounter' || field.pending?.kind === 'mimic';
     const doorBoss = view.summit.door.state === 'open' ? view.summit.door.bossName : null;
@@ -192,20 +234,8 @@ const FieldRoadView = ({
                 <img data-testid="field-map-backdrop" data-biome-art={biome} src={FIELD_BIOME_ART[biome]} alt="" decoding="async" />
             </div>
             <div ref={scrollRef} data-testid="field-road-scroll" className="ae-node-map-scroll">
-                <div role="group" aria-label={MSG.FIELD_NODE_MAP_ARIA} className="ae-road-track" style={{ gridTemplateColumns: `repeat(${road.width}, 1fr)` }}>
-                    {rows.flatMap((y) => Array.from({ length: road.width }, (_, x) => {
-                        const index = y * road.width + x;
-                        const tile = road.tiles[index];
-                        const Icon = tile.kind === 'path' ? null : DECOR_ICON[tile.kind];
-                        const cls = tile.kind === 'path'
-                            ? `ae-road-tile is-path${tile.grass ? ' is-grass' : ''}${walkedTiles.has(index) ? ' is-walked' : ''}`
-                            : `ae-road-tile is-${tile.kind}`;
-                        return (
-                            <div key={index} aria-hidden="true" className={cls}>
-                                {Icon && <Icon aria-hidden="true" />}
-                            </div>
-                        );
-                    }))}
+                <div role="group" aria-label={MSG.FIELD_NODE_MAP_ARIA} className="ae-road-track" style={{ aspectRatio: `${road.width} / ${road.height}` }}>
+                    <RoadCanvas tilemap={tilemap} walkedKeys={walkedKeys} chests={chests} />
                     {view.nodes.map((node) => (
                         <RoadNode
                             key={node.id}
@@ -231,6 +261,7 @@ const FieldRoadView = ({
                     )}
                 </div>
             </div>
+            <div className="ae-road-vignette" aria-hidden="true" data-testid="field-road-vignette" />
             <div className="ae-field-map-top">
                 <div className="flex min-w-0 flex-wrap items-center gap-1">
                     <Chip tone="ether" data-testid="field-map-chests">{MSG.FIELD_CHESTS_LEFT(view.chestsOpened, view.chestsMax)}</Chip>
