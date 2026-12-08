@@ -257,6 +257,13 @@ export const useGameEngine = () => {
                     settings: { ...(currentPlayer.settings || {}), keyboardShortcutsEnabled: val === true },
                 }),
             }),
+            // 2026-12 길 필드 시제품: 숲길 지도 켬/끔(기본 끔, 표시만).
+            setFieldRoadPrototype: (val: boolean) => dispatch({
+                type: AT.SET_PLAYER,
+                payload: (currentPlayer: Player) => ({
+                    settings: { ...(currentPlayer.settings || {}), fieldRoadPrototype: val === true },
+                }),
+            }),
             // 2026-11 디자인 고도화 A5: 전투 연출 속도(보통 · 빠르게) — 판정은 같다.
             setCombatSpeed: (val: string) => dispatch({
                 type: AT.SET_PLAYER,

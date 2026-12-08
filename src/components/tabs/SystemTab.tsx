@@ -14,6 +14,7 @@ import {
     Save,
     Shield,
     Trophy,
+    TreePine,
     Vibrate,
     Wrench,
 } from 'lucide-react';
@@ -31,7 +32,7 @@ import { FeedbackValidator } from '../../systems/FeedbackValidator';
 import { trackRuntimeProductEvent } from '../../platform/productEventCoordinator';
 import { normalizeProductEventJob } from '../../platform/productEvents';
 import { MSG } from '../../data/messages';
-import { isCombatSpeedFast, isHapticsEnabled, isKeyboardShortcutsEnabled } from '../../utils/playerSettings';
+import { isCombatSpeedFast, isFieldRoadPrototypeEnabled, isHapticsEnabled, isKeyboardShortcutsEnabled } from '../../utils/playerSettings';
 import type { GameActions } from '../../hooks/actionDeps';
 import { getAutoExploreHpSetting } from '../../utils/autoExplore';
 import type { GameMode } from '../../reducers/gameStates';
@@ -100,7 +101,7 @@ const hasUserAgentData = (
 /** SystemTab이 실제로 호출하는 액션만 좁혀 받는다 (설정/칭호/순위/관리자). */
 type SystemTabActions = Pick<GameActions,
     'leaderboard' | 'setReadabilityMode' | 'setEquipmentDetailMode' | 'setActiveTitle' | 'liveConfig' | 'getUid' | 'isAdmin'
-    | 'setHapticsEnabled' | 'setKeyboardShortcutsEnabled' | 'setCombatSpeed' | 'setAutoExploreHpStop'
+    | 'setHapticsEnabled' | 'setKeyboardShortcutsEnabled' | 'setCombatSpeed' | 'setAutoExploreHpStop' | 'setFieldRoadPrototype'
 >;
 
 /** 2026-10-26 소유자 결정 D3 · D23: 켬/끔 두 칸(기본 켬) — 진동 · 한 글자 단축키가 같이 쓴다. */
@@ -228,6 +229,11 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
     const handleSetShortcutsEnabled = useCallback((enabled: boolean) => {
         actions?.setKeyboardShortcutsEnabled?.(enabled);
         setNotice({ type: 'success', text: MSG.SYSTEM_SHORTCUTS_CHANGED(enabled) });
+    }, [actions]);
+    const fieldRoadEnabled = isFieldRoadPrototypeEnabled(player);
+    const handleSetFieldRoad = useCallback((enabled: boolean) => {
+        actions?.setFieldRoadPrototype?.(enabled);
+        setNotice({ type: 'success', text: MSG.SYSTEM_FIELD_ROAD_CHANGED(enabled) });
     }, [actions]);
 
     const handleSetActiveTitle = useCallback((id: string) => {
@@ -578,6 +584,15 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                     desc={MSG.SYSTEM_SHORTCUTS_DESC}
                     enabled={shortcutsEnabled}
                     onChange={handleSetShortcutsEnabled}
+                />
+                <SettingToggleRow
+                    testId="field-road-settings"
+                    icon={<TreePine size={16} />}
+                    iconTone="is-good"
+                    title={MSG.SYSTEM_FIELD_ROAD_TITLE}
+                    desc={MSG.SYSTEM_FIELD_ROAD_DESC}
+                    enabled={fieldRoadEnabled}
+                    onChange={handleSetFieldRoad}
                 />
             </section>
 

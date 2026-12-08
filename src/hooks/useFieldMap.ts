@@ -5,6 +5,7 @@ import { MSG } from '../data/messages';
 import { GS } from '../reducers/gameStates';
 import { isFieldMapRegion } from '../systems/fieldMapWalk';
 import { getFieldNodeLayout, planFieldNodeAutoRunStep } from '../systems/fieldNodeState';
+import { generateFieldRoad, getFieldRoadWalkMs, isFieldRoadActive } from '../systems/fieldRoad';
 import { planNodeAutoClimb, planNodeRouteTo } from '../systems/fieldNodeWalk';
 import { isModalFocusScopeOpen } from '../platform/modalFocus';
 import { getAutoExploreStep, type AutoExploreState } from '../utils/autoExplore';
@@ -14,6 +15,7 @@ import {
 } from '../utils/fieldAuto';
 import type { FieldMapState, FieldSummitChoice } from '../types/fieldMap';
 import type { FieldNodeLayout } from '../types/fieldNodeMap';
+import type { FieldRoadLayout } from '../types/fieldRoad';
 import type { AddLog } from './actionDeps';
 
 /**
@@ -62,6 +64,10 @@ export interface FieldNodeControl {
     chooseSummit: (choice: FieldSummitChoice) => void;
     /** 시즌 이벤트 중인가 — 마당의 출구 잠금 문구가 리듀서의 출구 판정과 같아야 한다 */
     seasonActive: boolean;
+    /** 2026-12 길 필드 시제품 — 숲길 모양(켠 플레이어의 시제품 지역만, 아니면 null). 표시만 한다. */
+    road: FieldRoadLayout | null;
+    /** 손으로 오르는 다음 걸음의 노드 — 숲길은 그 오솔길을 다 걸은 뒤에 걸음을 보낸다(없으면 null) */
+    stepping: number | null;
 }
 
 export interface FieldMapControl {
@@ -90,6 +96,8 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         () => (regionField && mapData ? getFieldNodeLayout(regionField, mapData) : null),
         [regionField, mapData],
     );
+    const roadActive = isFieldRoadActive(player, loc);
+    const road = useMemo(() => (roadActive && nodeLayout ? generateFieldRoad(nodeLayout) : null), [roadActive, nodeLayout]);
 
     const stateRef = useRef(state);
     const actionsRef = useRef(actions);
@@ -230,15 +238,20 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     const nodeCleared = nodeTarget !== null && (!nodeStep || nodeStep.kind === 'stop' || Boolean(pending) || looping || !idle);
     if (nodeCleared) setNodeTarget(null);
     const nodeFrom = regionField?.pos ?? null;
+    const stepping = nodeStep && nodeStep.kind === 'step' && !nodeCleared && canWalk && nodeFrom !== null ? nodeStep.nodeId : null;
+    // 숲길(시제품)은 말이 오솔길을 다 걸은 뒤에 걸음을 보낸다 — 조우는 노드에 닿을 때 일어난다(판정 · 걸음 수는 같다).
+    const stepDelayMs = road && stepping !== null && nodeFrom !== null
+        ? getFieldRoadWalkMs(road, nodeFrom, stepping, timeScale)
+        : BALANCE.FIELD_WALK_REPEAT_MS * timeScale;
     useEffect(() => {
         if (!nodeStep || nodeStep.kind !== 'step' || nodeCleared || !canWalk || nodeFrom === null) return undefined;
         const timer = window.setTimeout(() => {
             const covered = isModalFocusScopeOpen();
             if (covered || nodeStep.nodeId === nodeTarget) setNodeTarget(null);
             if (!covered) actionsRef.current.fieldStepNode(nodeStep.nodeId, false);
-        }, BALANCE.FIELD_WALK_REPEAT_MS * timeScale);
+        }, stepDelayMs);
         return () => window.clearTimeout(timer);
-    }, [nodeStep, nodeCleared, canWalk, timeScale, nodeFrom, nodeTarget]);
+    }, [nodeStep, nodeCleared, canWalk, stepDelayMs, nodeFrom, nodeTarget]);
     const chooseSummit = useCallback((choice: FieldSummitChoice) => {
         const current = stateRef.current.player?.fieldMap;
         if (!current) return;
@@ -288,7 +301,7 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     return {
         active: Boolean(regionField && nodeLayout),
         node: regionField && nodeLayout
-            ? { field: regionField, layout: nodeLayout, walkTo: nodeWalkTo, target: nodeTarget, chooseSummit, seasonActive }
+            ? { field: regionField, layout: nodeLayout, walkTo: nodeWalkTo, target: nodeTarget, chooseSummit, seasonActive, road, stepping }
             : null,
         canWalk,
         auto: { ...availability, running, canStart },

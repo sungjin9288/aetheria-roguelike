@@ -85,7 +85,7 @@ const NodeButton = ({ node, top, target, onTap }: { node: FieldNodeViewNode; top
     );
 };
 
-const SummitCard = ({ summit, onChoose }: { summit: FieldSummitView; onChoose?: (choice: FieldSummitChoice) => void }) => (
+export const SummitCard = ({ summit, onChoose }: { summit: FieldSummitView; onChoose?: (choice: FieldSummitChoice) => void }) => (
     <div data-testid="field-summit-card" role="group" aria-label={MSG.FIELD_SUMMIT_TITLE} className="ae-card ae-node-summit">
         <p className="font-display text-[15px] font-bold leading-tight text-ae-ink">{MSG.FIELD_SUMMIT_TITLE}</p>
         <p className="aether-type-meta font-readable text-ae-ink-2">{MSG.FIELD_SUMMIT_DESC}</p>

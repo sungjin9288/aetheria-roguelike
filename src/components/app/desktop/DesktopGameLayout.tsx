@@ -5,6 +5,7 @@ import { MSG } from '../../../data/messages';
 import TerminalView from '../../TerminalView';
 import ControlPanel from '../../ControlPanel';
 import NodeMapView from '../../field/NodeMapView';
+import FieldRoadView from '../../field/FieldRoadView';
 import { useFieldMapControl } from '../../field/fieldMapContext';
 import { DashboardFallback } from '../MobileGameLayout';
 import { usePreloadPostCombatCard, useStageEnterClass } from '../stageLayoutHooks';
@@ -138,7 +139,9 @@ const DesktopGameLayout = ({
                     <>
                         {showFieldMap && fieldMap?.node && engine.player && (
                             <div className="ae-field-map-slot is-desktop flex min-w-0">
-                                <NodeMapView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} />
+                                {fieldMap.node.road
+                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} stepping={fieldMap.node.stepping} />
+                                    : <NodeMapView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} />}
                             </div>
                         )}
                         <div className={showFieldMap ? 'ae-desktop-field-log flex min-w-0' : 'flex min-h-[200px] min-w-0 flex-1'}>
