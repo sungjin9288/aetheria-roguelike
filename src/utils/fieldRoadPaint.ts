@@ -68,9 +68,9 @@ interface Canvas extends FieldRoadPixels {
     kindAt: (x: number, y: number) => number;
 }
 
-const createCanvas = (width: number, height: number): Canvas => {
-    const data = new Uint8ClampedArray(width * height * 4);
-    const kind = new Uint8Array(width * height);
+const createCanvas = (width: number, height: number, from?: { data: Uint8ClampedArray; kind: Uint8Array }): Canvas => {
+    const data = from ? from.data.slice() : new Uint8ClampedArray(width * height * 4);
+    const kind = from ? from.kind.slice() : new Uint8Array(width * height);
     return {
         width,
         height,
@@ -418,13 +418,26 @@ const paintStanding = (c: Canvas, tilemap: FieldRoadTilemap, chestMarks: readonl
     flushChests(height - 1);
 };
 
-/** 타일 지도 → 픽셀 버퍼(칸당 48픽셀). 같은 입력이면 같은 그림이다. */
-export const paintFieldRoad = (tilemap: FieldRoadTilemap, options: FieldRoadPaintOptions = {}): FieldRoadPixels => {
+// 바닥 층(바닥 · 풀잎 · 자갈 · 풀숲 · 연잎)은 발자국 · 상자와 무관하다 — 지도마다 한 번만 칠해 두고, 걸음마다 다시 칠할 때는 복사해서 그 위에 얹는다.
+// 바닥이 그림 시간의 대부분이라, 노드를 밟을 때마다 지도 전체를 다시 칠하면 휴대폰에서 걸음이 끊긴다.
+const groundLayers = new WeakMap<FieldRoadTilemap, { data: Uint8ClampedArray; kind: Uint8Array }>();
+
+const getGroundLayer = (tilemap: FieldRoadTilemap): { data: Uint8ClampedArray; kind: Uint8Array } => {
+    const cached = groundLayers.get(tilemap);
+    if (cached) return cached;
     const c = createCanvas(tilemap.width * T, tilemap.height * T);
     paintGround(c, tilemap);
     paintGroundDetail(c);
     paintTallGrass(c);
     paintLilies(c, tilemap);
+    const layer = { data: c.data, kind: c.kind };
+    groundLayers.set(tilemap, layer);
+    return layer;
+};
+
+/** 타일 지도 → 픽셀 버퍼(칸당 48픽셀). 같은 입력이면 같은 그림이다. */
+export const paintFieldRoad = (tilemap: FieldRoadTilemap, options: FieldRoadPaintOptions = {}): FieldRoadPixels => {
+    const c = createCanvas(tilemap.width * T, tilemap.height * T, getGroundLayer(tilemap));
     options.walked?.forEach((route) => paintFootprints(c, tilemap, route));
     paintStanding(c, tilemap, options.chests ?? []);
     paintFireflies(c, tilemap);

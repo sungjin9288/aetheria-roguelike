@@ -43,7 +43,7 @@ interface FieldRoadViewProps {
 
 // 말이 화면의 이 높이 비율에 오도록 굴린다(위로 오를 곳이 더 보이게 아래쪽). 마당 카드가 열리면 위쪽.
 const FOCUS_RATIO = 0.62;
-const FOCUS_RATIO_SUMMIT = 0.2;
+const FOCUS_RATIO_SUMMIT = 0.62;
 
 const prefersReducedMotion = (): boolean => (
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -253,8 +253,8 @@ const FieldRoadView = ({
                             src={heroSrc}
                             alt=""
                             aria-hidden="true"
-                            width={40}
-                            height={40}
+                            width={48}
+                            height={48}
                             className="ae-road-hero"
                             style={{ left: heroPos.left, top: heroPos.top, transitionDuration: `${stepMs}ms` }}
                         />

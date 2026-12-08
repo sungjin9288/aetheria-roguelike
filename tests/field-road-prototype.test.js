@@ -206,7 +206,8 @@ test('숲길 그림: 노드 칸 한가운데는 바닥 색이다(나무가 노�
     const { paintFieldRoad } = await import('../src/utils/fieldRoadPaint.ts');
     const { FIELD_ROAD_PALETTE: P } = await import('../src/data/fieldRoadPalette.ts');
     const floor = new Set(['dirt', 'dirtLight', 'dirtDark', 'dirtEdge', 'grassShadow', 'tallBase', 'tallMid', 'tallTip'].map((key) => P[key].join(',')));
-    for (const layout of forestLayouts()) {
+    // 배치 규칙(나무는 잔디 칸에만 · 키 큰 나무는 길 아래에 없다)은 위 테스트가 지도 120장 전부로 잡는다 — 픽셀은 성격마다 8장씩 본다(한 장 칠하는 데 약 0.1초).
+    for (const layout of forestLayouts().filter((_, i) => i % 3 === 0)) {
         const map = buildFieldRoadTilemap(generateFieldRoad(layout));
         const pixels = paintFieldRoad(map);
         map.nodeCells.forEach((cell, id) => {
