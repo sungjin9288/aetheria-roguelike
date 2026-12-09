@@ -1,4 +1,5 @@
-import { FIELD_ROAD_PALETTE, type FieldRoadColorKey } from '../data/fieldRoadPalette';
+import { getFieldRoadPalette, type FieldRoadColorKey, type FieldRoadPalette } from '../data/fieldRoadPalette';
+import type { FieldBiome } from '../systems/fieldBiome';
 import { hash01, type FieldRoadTilemap } from './fieldRoadScene';
 import { CHEST_CLOSED, CHEST_OPEN, TALL_TUFTS, bayer, getFieldRoadPropSprite, type FieldRoadSprite } from './fieldRoadSprites';
 
@@ -29,6 +30,8 @@ export interface FieldRoadPaintOptions {
     /** 지나온 오솔길(칸 목록) — 금빛 발자국을 찍는다 */
     walked?: readonly (readonly number[])[];
     chests?: readonly FieldRoadChestMark[];
+    /** 지역의 바이옴 — 같은 그림을 그 바이옴의 팔레트로 칠한다. 없으면 숲. */
+    biome?: FieldBiome;
 }
 
 // 흙길 — 중심선에서 이 거리까지는 온전한 흙, 바깥 거리까지 잔디와 섞인다
@@ -68,7 +71,7 @@ interface Canvas extends FieldRoadPixels {
     kindAt: (x: number, y: number) => number;
 }
 
-const createCanvas = (width: number, height: number, from?: { data: Uint8ClampedArray; kind: Uint8Array }): Canvas => {
+const createCanvas = (width: number, height: number, palette: FieldRoadPalette, from?: { data: Uint8ClampedArray; kind: Uint8Array }): Canvas => {
     const data = from ? from.data.slice() : new Uint8ClampedArray(width * height * 4);
     const kind = from ? from.kind.slice() : new Uint8Array(width * height);
     return {
@@ -78,7 +81,7 @@ const createCanvas = (width: number, height: number, from?: { data: Uint8Clamped
         kind,
         put: (x, y, key) => {
             if (x < 0 || x >= width || y < 0 || y >= height) return;
-            const [r, g, b] = FIELD_ROAD_PALETTE[key];
+            const [r, g, b] = palette[key];
             const i = (y * width + x) * 4;
             data[i] = r;
             data[i + 1] = g;
@@ -420,24 +423,28 @@ const paintStanding = (c: Canvas, tilemap: FieldRoadTilemap, chestMarks: readonl
 
 // 바닥 층(바닥 · 풀잎 · 자갈 · 풀숲 · 연잎)은 발자국 · 상자와 무관하다 — 지도마다 한 번만 칠해 두고, 걸음마다 다시 칠할 때는 복사해서 그 위에 얹는다.
 // 바닥이 그림 시간의 대부분이라, 노드를 밟을 때마다 지도 전체를 다시 칠하면 휴대폰에서 걸음이 끊긴다.
-const groundLayers = new WeakMap<FieldRoadTilemap, { data: Uint8ClampedArray; kind: Uint8Array }>();
+const groundLayers = new WeakMap<FieldRoadTilemap, Map<FieldBiome, { data: Uint8ClampedArray; kind: Uint8Array }>>();
 
-const getGroundLayer = (tilemap: FieldRoadTilemap): { data: Uint8ClampedArray; kind: Uint8Array } => {
-    const cached = groundLayers.get(tilemap);
+const getGroundLayer = (tilemap: FieldRoadTilemap, biome: FieldBiome, palette: FieldRoadPalette): { data: Uint8ClampedArray; kind: Uint8Array } => {
+    const byBiome = groundLayers.get(tilemap) ?? new Map<FieldBiome, { data: Uint8ClampedArray; kind: Uint8Array }>();
+    groundLayers.set(tilemap, byBiome);
+    const cached = byBiome.get(biome);
     if (cached) return cached;
-    const c = createCanvas(tilemap.width * T, tilemap.height * T);
+    const c = createCanvas(tilemap.width * T, tilemap.height * T, palette);
     paintGround(c, tilemap);
     paintGroundDetail(c);
     paintTallGrass(c);
     paintLilies(c, tilemap);
     const layer = { data: c.data, kind: c.kind };
-    groundLayers.set(tilemap, layer);
+    byBiome.set(biome, layer);
     return layer;
 };
 
-/** 타일 지도 → 픽셀 버퍼(칸당 48픽셀). 같은 입력이면 같은 그림이다. */
+/** 타일 지도 → 픽셀 버퍼(칸당 48픽셀). 같은 입력이면 같은 그림이다. 바이옴은 색만 바꾼다(배치 · 붓질은 같다). */
 export const paintFieldRoad = (tilemap: FieldRoadTilemap, options: FieldRoadPaintOptions = {}): FieldRoadPixels => {
-    const c = createCanvas(tilemap.width * T, tilemap.height * T, getGroundLayer(tilemap));
+    const biome = options.biome ?? 'forest';
+    const palette = getFieldRoadPalette(biome);
+    const c = createCanvas(tilemap.width * T, tilemap.height * T, palette, getGroundLayer(tilemap, biome, palette));
     options.walked?.forEach((route) => paintFootprints(c, tilemap, route));
     paintStanding(c, tilemap, options.chests ?? []);
     paintFireflies(c, tilemap);

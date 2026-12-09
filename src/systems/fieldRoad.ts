@@ -23,11 +23,14 @@ const tileIndex = (width: number, x: number, y: number): number => y * width + x
 
 export const fieldRoadEdgeKey = (from: number, to: number): string => `${from}-${to}`;
 
-/** 이 플레이어 · 지역에 숲길을 그린다 — 설정에서 켰고 시제품 지역이며 오늘의 시련이 아니다. */
+/**
+ * 이 플레이어 · 지역에 길 지도를 그린다 — 설정에서 켰고 노드 지도를 오르는 사냥 지역이며 오늘의 시련이 아니다.
+ * 2026-12 확장: 고요한 숲 한 곳이던 시제품을 노드 지도 지역 전부로 넓혔다 — 그림은 같고 색만 지역의 바이옴 팔레트다(`data/fieldRoadPalette.ts`).
+ */
 export const isFieldRoadActive = (player: Pick<Player, 'settings' | 'trialRun'> | null | undefined, loc: string | null | undefined): boolean => (
     isFieldRoadPrototypeEnabled(player)
     && !isTrialPlayer(player)
-    && Boolean(loc && (BALANCE.FIELD_ROAD_PROTOTYPE_REGIONS as readonly string[]).includes(loc))
+    && Boolean(loc && (BALANCE.FIELD_MAP_REGIONS as readonly string[]).includes(loc))
 );
 
 const nodeColumnX = (col: number, wobble: number): number => {

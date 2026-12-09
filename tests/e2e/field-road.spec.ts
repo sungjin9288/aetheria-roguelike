@@ -6,6 +6,7 @@ import { startE2ERun } from './testHelpers';
  * 픽셀 숲길로 그린다 — 표시만 바뀌고 걷는 규칙은 노드 지도 그대로다(정본: tests/field-road-prototype.test.js · node-map.spec.ts).
  * 세 폭에서 (1) 설정을 켜면 숲길로 그려지고 끄면 노드 지도로 돌아온다 (2) 배치(노드 단추 44px · 가로 넘침 없음 · 그림이 길 폭을 채운다)
  * (3) 노드를 눌러 걸으면 말이 그 노드에 서고 지나온 길 · 연 상자가 그림에 남는다.
+ * 2026-12 확장: 노드 지도 지역 전부에서 켜지고 색은 지역의 바이옴 팔레트다 — (4) 숲이 아닌 지역도 길로 그려지고 그 지도의 색이 숲과 다르다.
  */
 
 const SIZES = [
@@ -148,6 +149,41 @@ for (const size of SIZES) {
                 await walkTo(page, chestId);
                 await expect(map).not.toHaveAttribute('data-field-chests', opened);
             }
+        });
+
+        test('숲이 아닌 지역도 길로 그려지고, 그 바이옴의 색으로 칠한다', async ({ page }) => {
+            await setRoad(page, true);
+            const ok = await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedNodeMapScenario?.('door'));
+            expect(ok).toBe(true);
+            const back = page.getByTestId('mobile-console-return-log');
+            if (await back.isVisible().catch(() => false)) await back.click();
+            const map = page.getByTestId('field-map');
+            await expect(map).toHaveAttribute('data-field-shape', 'road', { timeout: 8_000 });
+            const biome = await map.getAttribute('data-field-biome');
+            expect(biome, '숲이 아닌 바이옴').not.toBe('forest');
+            expect((await readGame(page)).player?.loc, '고요한 숲이 아닌 지역').not.toBe('고요한 숲');
+
+            // 가장 많이 칠한 색(바닥)이 초록이 아니다 — 숲 팔레트로 칠하면 초록이 가장 많다
+            const scene = await page.getByTestId('field-road-scene').evaluate((node) => {
+                const canvas = node as HTMLCanvasElement;
+                const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+                const counts = new Map<string, number>();
+                let transparent = 0;
+                for (let i = 0; i < data.length; i += 4) {
+                    const key = `${data[i]},${data[i + 1]},${data[i + 2]}`;
+                    counts.set(key, (counts.get(key) ?? 0) + 1);
+                    if (data[i + 3] !== 255) transparent += 1;
+                }
+                const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([key]) => key);
+                return { top, transparent };
+            });
+            expect(scene.transparent, '비친 픽셀 없음').toBe(0);
+            // 숲 팔레트의 바닥 · 풀숲 색(data/fieldRoadPalette.ts)
+            const forestGround = ['62,116,54', '54,104,52', '30,74,46', '28,58,44'];
+            expect(scene.top.filter((key) => forestGround.includes(key)), `많이 칠한 색 ${scene.top.join(' / ')}`).toEqual([]);
+            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+            expect(overflow, '가로 넘침 없음').toBeLessThanOrEqual(0);
+            await expect(page.getByTestId('field-road-hero')).toBeVisible();
         });
 
         test('설정을 끄면 같은 지도가 노드 지도로 돌아온다', async ({ page }) => {
