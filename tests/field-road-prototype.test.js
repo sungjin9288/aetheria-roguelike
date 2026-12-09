@@ -8,15 +8,22 @@ import { BALANCE } from '../src/data/constants.ts';
 import { MAPS } from '../src/data/maps.ts';
 import { generateFieldNodeMap } from '../src/systems/fieldNodeMapGen.ts';
 import {
+    FIELD_ROAD_FOCUS_EDGE_PX,
+    FIELD_ROAD_NODE_HALF_PX,
     fieldRoadEdgeKey,
     generateFieldRoad,
     getFieldRoadFocusX,
+    getFieldRoadFocusY,
     getFieldRoadRoute,
     getFieldRoadShadowMonster,
     getFieldRoadWalkMs,
     isFieldRoadActive,
 } from '../src/systems/fieldRoad.ts';
+import { FIELD_ROAD_TILE_PX } from '../src/utils/fieldRoadPaint.ts';
 import { deriveSeed } from '../src/utils/seededRandom.ts';
+
+// 휴대폰 화면 폭에 보이는 칸 수(375 ~ 390px ÷ 칸 48px 남짓) — 지도 크기를 '화면 몇 장'으로 재는 기준이다
+const SCREEN_VIEW_TILES = 8;
 
 const FOREST = '고요한 숲';
 const TRAITS = ['plain', 'elite', 'chest', 'event', 'quiet'];
@@ -80,7 +87,7 @@ test('숲길: 같은 노드 지도면 같은 길이다(씨앗에서 다시 만�
 
 test('숲길: 지도는 화면보다 넓고 높다 — 고요한 숲은 가로 1 ~ 2장 · 세로 1.5 ~ 4장이고, 레벨 구간이 오르면 가로도 넓어진다', async () => {
     const { getFieldRoadWidth } = await import('../src/systems/fieldRoad.ts');
-    const view = BALANCE.FIELD_ROAD_VIEW_TILES;
+    const view = SCREEN_VIEW_TILES;
     for (const layout of forestLayouts()) {
         const road = generateFieldRoad(layout);
         assert.equal(road.width, getFieldRoadWidth(layout.band));
@@ -112,40 +119,121 @@ test('숲길: 지도는 화면보다 넓고 높다 — 고요한 숲은 가로 1
     assert.ok(spread.reduce((sum, v) => sum + v, 0) / spread.length > 0.5);
 });
 
-test('길 지도: 가로 초점은 말과 다음 갈 곳의 가운데이고, 말은 언제나 화면 안에 남는다', () => {
-    const view = BALANCE.FIELD_ROAD_VIEW_TILES;
+// 화면 폭(px) — e2e 세 폭과 같은 휴대폰 폭. 칸은 48px다(`.ae-road-track`).
+const PHONE_VIEW_TILES = [375, 390, 430].map((px) => px / FIELD_ROAD_TILE_PX);
+const NODE_MARGIN_TILES = (FIELD_ROAD_NODE_HALF_PX + FIELD_ROAD_FOCUS_EDGE_PX) / FIELD_ROAD_TILE_PX;
+
+test('길 지도: 가로 초점은 갈 곳이 가장 많이 다 보이는 자리이고, 말은 언제나 화면 안에 남는다', () => {
+    const view = SCREEN_VIEW_TILES;
     const road = { width: 18, nodeTiles: [8, 2, 9, 16] };
     // 갈 곳이 없으면(걷는 중 · 마당) 말이 가운데다
     assert.equal(getFieldRoadFocusX(road, 8, [], view), 8.5);
-    // 담을 수 있으면 말 + 갈 곳의 가운데 — 둘 다 화면 반 폭 안이다
+    // 담을 수 있으면 말 + 갈 곳의 가운데 — 둘 다 화면 안이다
     const near = getFieldRoadFocusX(road, 8, [1], view);
     assert.equal(near, (2.5 + 8.5) / 2);
-    assert.ok(Math.abs(8.5 - near) <= view / 2 && Math.abs(2.5 - near) <= view / 2);
-    // 양쪽으로 벌어져 다 못 담으면 가운데이되 말은 가장자리 한 칸 안쪽에 남는다
+    // 못 담는 갈 곳은 말이 화면 가장자리 한 칸 안쪽에 남는 데까지만 쫓는다
     const far = getFieldRoadFocusX({ width: 18, nodeTiles: [1, 16] }, 1, [1], view);
-    assert.ok(Math.abs(1.5 - far) <= view / 2 - 1);
     assert.equal(far, 1.5 + (view / 2 - 1));
-    // 실제 지도 전부 — 말은 어느 노드에 서 있어도 화면 안이다. 초점만 말에 둘 때보다 화면 밖에 놓이는 갈 곳이 줄어든다
-    let heroOnly = 0;
-    let focused = 0;
+    // 양쪽으로 벌어진 두 갈 곳 — 가운데에 두면 둘 다 반쯤 잘린다. 하나라도 다 보이는 자리로 간다
+    const split = { width: 18, nodeTiles: [8, 3, 14] };
+    const room = view / 2 - NODE_MARGIN_TILES;
+    const seenAt = (focus, xs) => xs.filter((x) => Math.abs(x - focus) <= room + 1e-9).length;
+    assert.equal(seenAt((3.5 + 14.5) / 2, [3.5, 14.5]), 0, '예전 가운데 초점은 둘 다 자른다');
+    assert.equal(seenAt(getFieldRoadFocusX(split, 8, [1, 2], view), [3.5, 14.5]), 1);
+});
+
+test('길 지도: 실제 지도 전부 · 휴대폰 세 폭 — 가로 초점은 다 보이는 갈 곳 수의 최댓값이고 예전 초점보다 덜 자른다', () => {
     const regions = BALANCE.FIELD_MAP_REGIONS.filter((loc) => typeof MAPS[loc]?.level === 'number');
+    let total = 0;
+    let hiddenBefore = 0;
+    let hiddenAfter = 0;
     regions.forEach((loc) => Array.from({ length: 6 }, (_, i) => {
         const layout = generateFieldNodeMap(loc, deriveSeed(11, 'focus', loc, i), MAPS[loc].level, MAPS[loc].exits ?? []);
-        const full = generateFieldRoad(layout);
-        layout.nodes.forEach((node) => {
-            const heroX = xy(full, full.nodeTiles[node.id]).x + 0.5;
-            const focus = getFieldRoadFocusX(full, full.nodeTiles[node.id], node.next, view);
-            assert.ok(Math.abs(heroX - focus) <= view / 2 - 1 + 1e-9, `${loc} 노드 ${node.id}`);
-            node.next.forEach((to) => {
-                const x = xy(full, full.nodeTiles[to]).x + 0.5;
-                if (Math.abs(x - heroX) > view / 2) heroOnly += 1;
-                if (Math.abs(x - focus) > view / 2) focused += 1;
+        const road = generateFieldRoad(layout);
+        PHONE_VIEW_TILES.forEach((view) => {
+            const half = view / 2;
+            const room = half - NODE_MARGIN_TILES;
+            const mapLo = Math.min(half, road.width / 2);
+            const mapHi = Math.max(road.width - half, road.width / 2);
+            const clampMap = (x) => Math.min(mapHi, Math.max(mapLo, x));
+            layout.nodes.forEach((node) => {
+                const heroX = xy(road, road.nodeTiles[node.id]).x + 0.5;
+                const xs = node.next.map((to) => xy(road, road.nodeTiles[to]).x + 0.5);
+                const focus = getFieldRoadFocusX(road, road.nodeTiles[node.id], node.next, view);
+                const where = `${loc} 노드 ${node.id} 폭 ${(view * FIELD_ROAD_TILE_PX).toFixed(0)}px`;
+                // 말은 화면 안(그림 반 칸까지)이고, 초점은 스크롤이 닿는 범위 안이다
+                assert.ok(Math.abs(heroX - focus) <= half - 0.5 + 1e-9, `${where} 말이 화면 밖`);
+                assert.ok(focus >= mapLo - 1e-9 && focus <= mapHi + 1e-9, `${where} 초점이 지도 끝 밖`);
+                const seen = (f) => xs.filter((x) => Math.abs(x - f) <= room + 1e-9).length;
+                // 독립 신탁: 말이 화면 안에 남는 범위를 촘촘히 훑은 최댓값 이상이다
+                const lo = Math.max(heroX - (half - 1), mapLo);
+                const hi = Math.min(heroX + (half - 1), mapHi);
+                let best = 0;
+                for (let f = lo; f <= hi + 1e-9; f += 0.02) best = Math.max(best, seen(f));
+                assert.ok(seen(focus) >= best, `${where}: ${seen(focus)} < ${best}`);
+                // 예전 초점(말 + 갈 곳의 가운데를 손 닿는 범위로 자른 뒤 스크롤이 지도 끝에서 멈춘 자리)
+                const center = xs.length ? (Math.min(heroX, ...xs) + Math.max(heroX, ...xs)) / 2 : heroX;
+                const before = clampMap(Math.max(heroX - (half - 1), Math.min(heroX + (half - 1), center)));
+                total += xs.length;
+                hiddenBefore += xs.length - seen(before);
+                hiddenAfter += xs.length - seen(focus);
             });
         });
         return null;
     }));
-    assert.ok(heroOnly > 0, '넓은 지도에는 말만 가운데 두면 안 보이는 갈 곳이 있다');
-    assert.ok(focused < heroOnly / 2, `화면 밖 갈 곳 ${heroOnly} → ${focused}`);
+    assert.ok(hiddenBefore > 0, '넓은 지도에는 예전 초점이 자르는 갈 곳이 있다');
+    // 노드마다 최댓값이라는 것은 위 신탁이 잡는다 — 남는 갈 곳은 말을 화면 안에 두는 한 담을 수 없는 거리다(가장자리 화살표가 가리킨다).
+    // 2026-12 실측: 3,889 → 2,559 / 26,196(14.8% → 9.8%). 예전 초점보다 늘면 붉다.
+    assert.ok(hiddenAfter < hiddenBefore, `다 보이지 않는 갈 곳 ${hiddenBefore}/${total} → ${hiddenAfter}/${total}`);
+});
+
+test('길 지도: 세로 초점 — 칸이 짧으면 말을 내려 다음 층 단추를 다 보이게 하고, 넉넉하면 비율 자리다', () => {
+    const tile = FIELD_ROAD_TILE_PX;
+    const riseY = BALANCE.FIELD_ROAD_ROW_STRIDE * tile;
+    const heroY = 1200;
+    const screen = (viewHeight, rise = riseY) => heroY - getFieldRoadFocusY({ viewHeight, heroY, riseY: rise, ratio: 0.62 });
+    const nextTop = (s) => s - riseY - FIELD_ROAD_NODE_HALF_PX;
+    const ringBottom = (s) => s + FIELD_ROAD_NODE_HALF_PX;
+    // 375×667의 길 지도 칸(223 ~ 231px) — 비율 자리(62%)에서는 다음 층이 위로 잘렸다
+    for (const viewHeight of [223, 227, 231]) {
+        assert.ok(nextTop(viewHeight * 0.62) < 0, `${viewHeight}px: 예전 자리는 다음 층을 자른다`);
+        const s = screen(viewHeight);
+        assert.ok(nextTop(s) >= FIELD_ROAD_FOCUS_EDGE_PX, `${viewHeight}px: 다음 층 위끝 ${nextTop(s)}`);
+        assert.ok(ringBottom(s) <= viewHeight - FIELD_ROAD_FOCUS_EDGE_PX, `${viewHeight}px: 지금 노드 아래끝 ${ringBottom(s)}`);
+    }
+    // 넉넉한 칸은 비율 자리 그대로다
+    assert.equal(screen(450), 450 * 0.62);
+    // 마당(위로 갈 곳 없음)도 비율 자리다
+    assert.equal(screen(227, 0), 227 * 0.62);
+    // 가로 화면처럼 둘 다 담지 못하면 갈 곳이 먼저다 — 다음 층 단추가 위끝에 붙고 말이 아래로 잘린다
+    const landscape = screen(150);
+    assert.equal(nextTop(landscape), FIELD_ROAD_FOCUS_EDGE_PX);
+    assert.ok(ringBottom(landscape) > 150);
+    // 지도 맨 위에서는 0보다 위로 굴리지 않는다
+    assert.equal(getFieldRoadFocusY({ viewHeight: 227, heroY: 60, riseY, ratio: 0.62 }), 0);
+
+    // 칸 위 칩 줄 · 아래 첫 걸음 안내가 덮는 띠(375×667 입구 실측 + 틈 4px) — 갈 곳은 칩 줄 아래, 말은 안내 줄 위에 선다
+    const covered = (viewHeight, topInset, bottomInset) => heroY - getFieldRoadFocusY({ viewHeight, heroY, riseY, ratio: 0.62, topInset, bottomInset });
+    const roomy = covered(360, 34, 41);
+    assert.ok(nextTop(roomy) >= 34, `넉넉한 칸: 다음 층 위끝 ${nextTop(roomy)}`);
+    assert.ok(ringBottom(roomy) <= 360 - 41, `넉넉한 칸: 지금 노드 아래끝 ${ringBottom(roomy)}`);
+    // 칩 줄만 있으면(첫 걸음 뒤) 375×667의 칸(231px)도 둘 다 담는다 — 예전 고정 틈 8px로는 224px 칸에서 칩 줄에 걸쳤다
+    const afterFirst = covered(231, 34, FIELD_ROAD_FOCUS_EDGE_PX);
+    assert.ok(nextTop(afterFirst) >= 34, `첫 걸음 뒤 231px: 다음 층 위끝 ${nextTop(afterFirst)}`);
+    assert.ok(ringBottom(afterFirst) <= 231 - FIELD_ROAD_FOCUS_EDGE_PX);
+    assert.ok(nextTop(screen(224)) < 34, '덮개를 모르면 다음 층이 칩 줄에 걸친다');
+    // 칩 34 + 한 층 144 + 고리 44 = 222px — 224px 칸은 칩 줄과 아래 틈을 함께 비우지 못한다. 지금 노드가 칸 안인 것이 칩 줄보다 먼저다
+    const tight = covered(224, 34, FIELD_ROAD_FOCUS_EDGE_PX);
+    assert.equal(ringBottom(tight), 224 - FIELD_ROAD_FOCUS_EDGE_PX);
+    assert.ok(nextTop(tight) >= FIELD_ROAD_FOCUS_EDGE_PX && nextTop(tight) < 34);
+    // 안내 줄이 뜬 짧은 칸(375×667 입구 244px) — 갈 곳은 칩 줄 아래, 말은 안내 줄에 가리는 만큼 가장 위다
+    const entrance = covered(244, 34, 41);
+    assert.equal(nextTop(entrance), 34);
+    assert.ok(ringBottom(entrance) <= 244 - FIELD_ROAD_FOCUS_EDGE_PX);
+    // 소식 띠가 늘어 칸이 178px까지 줄면 둘 다 담지 못한다 — 갈 곳 단추가 칸 안(위끝 틈)이고, 말을 칩 줄 때문에 칸 밖으로 밀지 않는다
+    const shrunk = covered(178, 34, FIELD_ROAD_FOCUS_EDGE_PX);
+    assert.equal(nextTop(shrunk), FIELD_ROAD_FOCUS_EDGE_PX);
+    assert.ok(ringBottom(shrunk) - 2 * FIELD_ROAD_NODE_HALF_PX < 178, `178px: 지금 노드 고리 위끝 ${ringBottom(shrunk) - 2 * FIELD_ROAD_NODE_HALF_PX}`);
 });
 
 test('숲길: 걷는 연출 시간 = 칸 수 × 한 칸 시간 × 전투 속도, 연결이 없으면 노드 지도 간격', () => {

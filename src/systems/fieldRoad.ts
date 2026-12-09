@@ -1,4 +1,5 @@
 import { BALANCE } from '../data/constants';
+import { FIELD_ROAD_TILE_PX } from '../utils/fieldRoadPaint';
 import { isFieldRoadPrototypeEnabled } from '../utils/playerSettings';
 import { createDomainRandom } from '../utils/seededRandom';
 import { isTrialPlayer } from '../utils/trialPlayer';
@@ -138,19 +139,100 @@ export const getFieldRoadRoute = (road: FieldRoadLayout, from: number, to: numbe
     road.edgeRoutes[fieldRoadEdgeKey(from, to)] ?? []
 );
 
+/** 노드 단추의 반지름(px) — `.ae-road-node`가 44px이다. 갈 곳이 '보인다'는 단추 전체가 화면 안이라는 뜻이다(중심만 보면 반쯤 잘린 단추도 보인다고 센다). */
+export const FIELD_ROAD_NODE_HALF_PX = 22;
+/** 화면 가장자리와 갈 곳 · 말 사이에 남기는 숨 쉴 틈(px) — 위 칩 줄 · 아래 소식 줄이 놓이는 `.ae-field-map-top` · `.ae-field-map-news`의 8px 여백과 같다. */
+export const FIELD_ROAD_FOCUS_EDGE_PX = 8;
+/** 칸 위 · 아래를 덮는 줄(칩 줄 · 첫 걸음 안내)과 갈 곳 · 말 사이에 남기는 틈(px) */
+export const FIELD_ROAD_OVERLAY_GAP_PX = 4;
+const FOCUS_EPSILON = 1e-6;
+
 /**
- * 화면 가로 가운데에 둘 자리(칸 단위, 칸 중심 기준) — 말과 다음에 갈 수 있는 노드를 함께 담는 가운데다.
- * 다 담기지 않을 만큼 벌어져 있으면 말이 화면 안(가장자리 한 칸 안쪽)에 남는 데까지만 옮긴다. 갈 곳이 없으면(걷는 중 · 마당) 말이 가운데다.
+ * 화면 가로 가운데에 둘 자리(칸 단위, 칸 중심 기준) — **다음에 갈 수 있는 노드가 가장 많이 다 보이는 자리**다.
+ * 말은 화면 안(가장자리 한 칸 안쪽)에 남고, 지도 끝을 넘어 굴리지 않는다(스크롤이 그 끝에서 멈추므로 끝 밖의 초점은 보이는 것을 잘못 센다).
+ * 다 보이는 수가 같은 자리 중에서는 말과 갈 곳 전체의 가운데에 가장 가까운 자리다 — 갈 곳이 없으면(걷는 중 · 마당) 말이 가운데다.
+ * 2026-12 이전에는 말과 갈 곳의 가운데를 말의 손 닿는 범위로 자르기만 해서, 넓은 지도에서 양쪽으로 벌어진 갈 곳이 둘 다 반쯤 잘렸다.
+ *
+ * @param nodeMarginTiles 갈 곳 단추의 중심이 화면 가장자리에서 떨어져야 하는 거리(칸 단위) — 단추 반지름 + 숨 쉴 틈을 화면의 칸 하나 px로 나눈 값
  */
 export const getFieldRoadFocusX = (
     road: Pick<FieldRoadLayout, 'width' | 'nodeTiles'>, heroTile: number, nextNodeIds: readonly number[], viewTiles: number,
+    nodeMarginTiles = (FIELD_ROAD_NODE_HALF_PX + FIELD_ROAD_FOCUS_EDGE_PX) / FIELD_ROAD_TILE_PX,
 ): number => {
+    const half = viewTiles / 2;
+    const mapLo = Math.min(half, road.width / 2);
+    const mapHi = Math.max(road.width - half, road.width / 2);
+    const clampMap = (x: number): number => Math.min(mapHi, Math.max(mapLo, x));
     const heroX = (heroTile % road.width) + 0.5;
     const xs = nextNodeIds.map((id) => road.nodeTiles[id]).filter((tile) => tile !== undefined).map((tile) => (tile % road.width) + 0.5);
-    if (xs.length === 0) return heroX;
+    if (xs.length === 0) return clampMap(heroX);
+    const reach = Math.max(0, half - 1);
+    const lo = Math.max(heroX - reach, mapLo);
+    const hi = Math.min(heroX + reach, mapHi);
+    // 말이 지도 끝 칸에 서 있으면 손 닿는 범위가 지도 끝 밖뿐이다 — 끝까지 굴린 자리에서도 말은 화면 안이다
+    if (lo > hi) return clampMap(heroX);
     const center = (Math.min(heroX, ...xs) + Math.max(heroX, ...xs)) / 2;
-    const reach = Math.max(0, viewTiles / 2 - 1);
-    return Math.max(heroX - reach, Math.min(heroX + reach, center));
+    const room = half - nodeMarginTiles;
+    const seen = (focus: number): number => xs.filter((x) => Math.abs(x - focus) <= room + FOCUS_EPSILON).length;
+    // 보이는 수는 갈 곳마다 [x − room, x + room] 구간이 바뀌는 끝에서만 바뀐다 — 그 끝들과 가운데(범위 안으로 자른)를 후보로 센다
+    const candidates = [lo, hi, Math.min(hi, Math.max(lo, center)), ...xs.flatMap((x) => [x - room, x + room])]
+        .filter((focus) => focus >= lo - FOCUS_EPSILON && focus <= hi + FOCUS_EPSILON);
+    let best = candidates[0];
+    let bestSeen = seen(best);
+    candidates.forEach((focus) => {
+        const count = seen(focus);
+        if (count > bestSeen || (count === bestSeen && Math.abs(focus - center) < Math.abs(best - center))) {
+            best = focus;
+            bestSeen = count;
+        }
+    });
+    return Math.min(hi, Math.max(lo, best));
+};
+
+export interface FieldRoadFocusYInput {
+    /** 굴리는 칸의 높이(px) */
+    viewHeight: number;
+    /** 말이 선 칸 중심의 높이 — 지도 맨 위에서(px) */
+    heroY: number;
+    /** 말 위로 함께 보여야 할 높이(px) — 가장 높은 갈 곳의 중심까지. 0이면 말만 담는다(마당) */
+    riseY: number;
+    /** 칸이 넉넉할 때 말을 둘 화면 높이 비율(위에서) */
+    ratio: number;
+    /** 칸 위를 덮는 띠의 높이(px, 틈 포함) — 칩 줄. 갈 곳 단추는 그 아래에 선다. 없으면 숨 쉴 틈 */
+    topInset?: number;
+    /** 칸 아래를 덮는 띠의 높이(px, 틈 포함) — 첫 걸음 안내 줄. 말은 그 위에 선다. 없으면 숨 쉴 틈 */
+    bottomInset?: number;
+}
+
+/**
+ * 세로로 굴릴 자리(scrollTop, px) — 말(지금 노드 중심)을 칸의 어느 높이에 둘지를 아래 순서로 정한다. 앞 조건을 지킬 수 없으면 그 조건에 가장 가까운 자리에
+ * 서고, 뒤 조건은 그 자리가 허락할 때만 지킨다.
+ *   1. 위의 갈 곳 단추가 칸 안이다(누를 수 있는 것이 먼저)  2. 지금 노드 고리가 칸 안이다
+ *   3. 갈 곳 단추가 위 칩 줄 아래다  4. 지금 노드 고리가 아래 안내 줄 위다  5. 칸의 `ratio` 높이에 가깝다(위로 오를 곳이 더 보이게 아래쪽)
+ * 칩 · 안내 줄은 누르기를 통과시키는 덮개라(pointer-events: none) 칸 끝보다 뒤다 — 그 둘을 비우려고 말을 칸 밖으로 밀지 않는다.
+ * 2026-12: 비율만 쓰던 동안 375×667(칸 약 227px)에서 다음 층(3칸 = 144px 위)이 언제나 위로 잘렸고, 첫 걸음 안내가 말을 가렸다.
+ */
+export const getFieldRoadFocusY = ({
+    viewHeight, heroY, riseY, ratio, topInset = FIELD_ROAD_FOCUS_EDGE_PX, bottomInset = FIELD_ROAD_FOCUS_EDGE_PX,
+}: FieldRoadFocusYInput): number => {
+    const half = FIELD_ROAD_NODE_HALF_PX;
+    // 말이 설 화면 높이(칸 위에서)의 아래 · 위 한계 — 갈 곳은 말보다 riseY 위다. 마당(riseY 0)은 위의 갈 곳이 없다
+    const above = (inset: number): number => (riseY > 0 ? riseY + half + inset : -Infinity);
+    const below = (inset: number): number => viewHeight - inset - half;
+    const bounds: Array<{ kind: 'min' | 'max'; at: number }> = [
+        { kind: 'min', at: above(FIELD_ROAD_FOCUS_EDGE_PX) },
+        { kind: 'max', at: below(FIELD_ROAD_FOCUS_EDGE_PX) },
+        { kind: 'min', at: above(Math.max(FIELD_ROAD_FOCUS_EDGE_PX, topInset)) },
+        { kind: 'max', at: below(Math.max(FIELD_ROAD_FOCUS_EDGE_PX, bottomInset)) },
+    ];
+    let lo = -Infinity;
+    let hi = Infinity;
+    bounds.forEach(({ kind, at }) => {
+        if (kind === 'min') lo = at <= hi ? Math.max(lo, at) : hi;
+        else hi = at >= lo ? Math.min(hi, at) : lo;
+    });
+    const screenY = Math.min(hi, Math.max(lo, viewHeight * ratio));
+    return Math.max(0, heroY - screenY);
 };
 
 /** 한 걸음(노드 → 다음 노드)을 걷는 연출 시간 — 칸 수 × 한 칸 시간 × 전투 속도 배율. 연결이 없으면 노드 지도의 걸음 간격이다. */

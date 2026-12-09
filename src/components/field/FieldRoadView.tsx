@@ -5,7 +5,9 @@ import { SummitCard } from './NodeMapView';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { FIELD_BIOME_ART, getFieldBiome, type FieldBiome } from '../../systems/fieldBiome';
-import { fieldRoadEdgeKey, getFieldRoadFocusX, getFieldRoadRoute, getFieldRoadShadowMonster } from '../../systems/fieldRoad';
+import {
+    FIELD_ROAD_FOCUS_EDGE_PX, FIELD_ROAD_NODE_HALF_PX, FIELD_ROAD_OVERLAY_GAP_PX, fieldRoadEdgeKey, getFieldRoadFocusX, getFieldRoadFocusY, getFieldRoadRoute, getFieldRoadShadowMonster,
+} from '../../systems/fieldRoad';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { getVisibleLocationName, isBlindMap } from '../../utils/challengeRules';
@@ -41,9 +43,10 @@ interface FieldRoadViewProps {
     stepping?: number | null;
 }
 
-// 말이 화면의 이 높이 비율에 오도록 굴린다(위로 오를 곳이 더 보이게 아래쪽). 마당 카드가 열리면 위쪽.
+// 칸이 넉넉하면 말이 화면의 이 높이 비율에 오도록 굴린다(위로 오를 곳이 더 보이게 아래쪽). 칸이 짧아 갈 곳이 잘리면 `getFieldRoadFocusY`가 더 내린다.
 const FOCUS_RATIO = 0.62;
-const FOCUS_RATIO_SUMMIT = 0.62;
+// 스크롤 자리는 기기 화소에 맞춰 반올림된다 — 단추가 화면 끝에 꼭 맞으면 1px 안쪽 어긋남은 잘린 것으로 세지 않는다
+const OFFSCREEN_TOLERANCE_PX = 1;
 
 const prefersReducedMotion = (): boolean => (
     typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -141,12 +144,23 @@ const RoadCanvas = ({ tilemap, biome, walkedKeys, chests }: {
 /** 말이 선 칸 — 다음 노드까지의 오솔길을 한 칸씩 걷는다(움직임 줄이기면 곧바로 도착한다). */
 const useHeroTile = (road: FieldRoadLayout, pos: number, stepping: number | null, stepMs: number): number => {
     const [heroTile, setHeroTile] = useState(() => road.nodeTiles[pos]);
+    // 새 지도는 바뀐 그 그림에서 곧바로 말 자리를 맞춘다 — 효과에서 맞추던 동안 한 그림은 지난 지도의 칸 번호로 서서, 초점이 그 자리에
+    //   곧바로 섰다가 다음 그림에 제자리까지 부드럽게 굴렀다(그동안 말이 칸 밖이었다).
+    const [tileRoad, setTileRoad] = useState(road);
+    if (tileRoad !== road) {
+        setTileRoad(road);
+        setHeroTile(road.nodeTiles[stepping ?? pos]);
+    }
     const heroNodeRef = useRef(pos);
+    const heroRoadRef = useRef(road);
     useEffect(() => {
         const dest = stepping ?? pos;
         const from = heroNodeRef.current;
+        // 새 지도(다시 오르기 · 다른 지역)의 노드 번호는 지난 지도의 번호와 이어지지 않는다 — 걷지 않고 곧바로 선다
+        const sameRoad = heroRoadRef.current === road;
         heroNodeRef.current = dest;
-        const route = from === dest ? [] : getFieldRoadRoute(road, from, dest);
+        heroRoadRef.current = road;
+        const route = from === dest || !sameRoad ? [] : getFieldRoadRoute(road, from, dest);
         if (route.length < 2 || prefersReducedMotion()) {
             setHeroTile(road.nodeTiles[dest]);
             return undefined;
@@ -170,6 +184,9 @@ const FieldRoadView = ({
     player, field, layout, road, canWalk, seasonActive, onNodeTap, onSummitChoose, target = null, stepping = null,
 }: FieldRoadViewProps) => {
     const scrollRef = useRef<HTMLDivElement>(null);
+    // 칸 위 · 아래에 덮여 그려지는 줄 — 세로 초점이 그 아래 · 위로 갈 곳과 말을 세운다
+    const topRowRef = useRef<HTMLDivElement>(null);
+    const hintRef = useRef<HTMLParagraphElement>(null);
     const view = useMemo(
         () => getFieldNodeViewModel(player, field, layout, { canWalk: canWalk && Boolean(onNodeTap), seasonActive }),
         [player, field, layout, canWalk, onNodeTap, seasonActive],
@@ -204,38 +221,75 @@ const FieldRoadView = ({
         [walkedKey],
     );
 
-    // 말이 움직이면 화면 아래쪽에, 가로로는 말과 다음에 갈 곳이 함께 보이게 굴린다(처음은 곧바로). 손으로 굴려 본 곳은 말이 움직일 때까지 그대로다.
+    // 말이 움직이면 굴린다 — 세로는 위의 갈 곳 단추가 다 보이게(`getFieldRoadFocusY`), 가로는 갈 곳이 가장 많이 다 보이게(`getFieldRoadFocusX`).
+    // 처음 · 새 지도 · 칸 크기가 바뀐 때는 곧바로 선다(새 지도에서 꼭대기 → 입구 1,600px 남짓을 부드럽게 굴리던 동안 말이 한동안 화면 밖이었다).
+    // 손으로 굴려 본 곳은 말이 움직이거나 칸 크기가 바뀔 때까지 그대로다.
     const nextKey = stepping === null && !summitOpen ? view.nodes.filter((node) => node.state === 'next').map((node) => node.id).join(',') : '';
     const nextIds = useMemo(() => nextKey.split(',').filter(Boolean).map(Number), [nextKey]);
-    const firstScrollRef = useRef(true);
+    const instantScrollRef = useRef(true);
+    const focusRoadRef = useRef(road);
+    // 칸 크기 — 아래 소식 띠 · 마당 카드 · 화면 회전으로 칸 높이가 바뀌면 지난 초점이 갈 곳을 자른다. 크기가 바뀌면 초점을 다시 맞춘다.
+    const viewSizeRef = useRef('');
+    const [viewSizeKey, setViewSizeKey] = useState('');
+    useEffect(() => {
+        const box = scrollRef.current;
+        if (!box || typeof ResizeObserver !== 'function') return undefined;
+        const observer = new ResizeObserver(() => {
+            const key = `${box.clientWidth}x${box.clientHeight}`;
+            if (key === viewSizeRef.current) return;
+            if (viewSizeRef.current) instantScrollRef.current = true;
+            viewSizeRef.current = key;
+            setViewSizeKey(key);
+        });
+        observer.observe(box);
+        return () => observer.disconnect();
+    }, []);
     const [offscreen, setOffscreen] = useState<{ left: boolean; right: boolean }>({ left: false, right: false });
-    // 갈 수 있는 노드가 화면 옆 밖에 있으면 그쪽 가장자리에 화살표를 세운다
+    // 갈 수 있는 노드 단추가 화면 옆으로 잘리면 그쪽 가장자리에 화살표를 세운다(중심이 아니라 단추 가장자리로 잰다)
     const measureOffscreen = useMemo(() => () => {
         const box = scrollRef.current;
         if (!box || box.scrollWidth <= 0) return;
         const tile = box.scrollWidth / road.width;
         const centers = nextIds.map((id) => ((road.nodeTiles[id] % road.width) + 0.5) * tile);
-        const left = centers.some((x) => x < box.scrollLeft);
-        const right = centers.some((x) => x > box.scrollLeft + box.clientWidth);
+        const left = centers.some((x) => x - FIELD_ROAD_NODE_HALF_PX < box.scrollLeft - OFFSCREEN_TOLERANCE_PX);
+        const right = centers.some((x) => x + FIELD_ROAD_NODE_HALF_PX > box.scrollLeft + box.clientWidth + OFFSCREEN_TOLERANCE_PX);
         setOffscreen((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
     }, [road, nextIds]);
     useEffect(() => {
         const box = scrollRef.current;
         if (!box) return;
-        const ratio = summitOpen ? FOCUS_RATIO_SUMMIT : FOCUS_RATIO;
         const tile = box.scrollWidth / road.width;
-        const focusX = getFieldRoadFocusX(road, heroTile, nextIds, tile > 0 ? box.clientWidth / tile : BALANCE.FIELD_ROAD_VIEW_TILES);
-        const top = Math.max(0, heroPos.topRatio * box.scrollHeight - box.clientHeight * ratio);
+        if (!(tile > 0)) return;
+        const heroRow = Math.floor(heroTile / road.width);
+        const rises = nextIds.map((id) => Math.floor(road.nodeTiles[id] / road.width) - heroRow).filter((rows) => rows > 0);
+        // 걷는 동안(갈 곳을 아직 모른다)도 다음 층 높이만큼 위를 비워 둔다 — 도착해서 초점이 다시 뛰지 않는다
+        let riseRows = rises.length > 0 ? Math.max(...rises) : BALANCE.FIELD_ROAD_ROW_STRIDE;
+        if (summitOpen) riseRows = 0;
+        // 덮는 줄은 배치 값(offset)으로 잰다 — 첫 걸음 안내의 등장 움직임(translateY)에 흔들리지 않는다. 굴리는 칸과 덮는 줄은 같은 지도 칸 안에 놓인다.
+        const topRow = topRowRef.current;
+        const hint = hintRef.current;
+        const topInset = topRow
+            ? Math.max(FIELD_ROAD_FOCUS_EDGE_PX, topRow.offsetTop + topRow.offsetHeight - box.offsetTop + FIELD_ROAD_OVERLAY_GAP_PX)
+            : FIELD_ROAD_FOCUS_EDGE_PX;
+        const bottomInset = hint
+            ? Math.max(FIELD_ROAD_FOCUS_EDGE_PX, box.offsetTop + box.clientHeight - hint.offsetTop + FIELD_ROAD_OVERLAY_GAP_PX)
+            : FIELD_ROAD_FOCUS_EDGE_PX;
+        const top = getFieldRoadFocusY({
+            viewHeight: box.clientHeight, heroY: heroPos.topRatio * box.scrollHeight, riseY: riseRows * tile, ratio: FOCUS_RATIO, topInset, bottomInset,
+        });
+        const focusX = getFieldRoadFocusX(road, heroTile, nextIds, box.clientWidth / tile, (FIELD_ROAD_NODE_HALF_PX + FIELD_ROAD_FOCUS_EDGE_PX) / tile);
         const left = Math.max(0, focusX * tile - box.clientWidth / 2);
-        const instant = firstScrollRef.current || prefersReducedMotion();
-        firstScrollRef.current = false;
+        const newRoad = focusRoadRef.current !== road;
+        focusRoadRef.current = road;
+        const instant = instantScrollRef.current || newRoad || prefersReducedMotion();
+        instantScrollRef.current = false;
         if (typeof box.scrollTo === 'function') box.scrollTo({ top, left, behavior: instant ? 'auto' : 'smooth' });
         else {
             box.scrollTop = top;
             box.scrollLeft = left;
         }
         measureOffscreen();
-    }, [heroPos.topRatio, heroTile, road, nextIds, summitOpen, measureOffscreen]);
+    }, [heroPos.topRatio, heroTile, road, nextIds, summitOpen, measureOffscreen, viewSizeKey]);
     useEffect(() => {
         const box = scrollRef.current;
         if (!box) return undefined;
@@ -287,6 +341,8 @@ const FieldRoadView = ({
                     ))}
                     {heroSrc && (
                         <img
+                            // 새 지도에서는 말을 새로 세운다 — 같은 그림을 두면 꼭대기 자리에서 입구까지 한 걸음 시간 동안 날아 내려온다
+                            key={`${layout.loc}:${layout.seed}`}
                             data-testid="field-road-hero"
                             data-hero-tile={heroTile}
                             src={heroSrc}
@@ -313,7 +369,7 @@ const FieldRoadView = ({
                     {side === 'left' ? <ChevronLeft size={20} aria-hidden="true" /> : <ChevronRight size={20} aria-hidden="true" />}
                 </button>
             ))}
-            <div className="ae-field-map-top">
+            <div ref={topRowRef} className="ae-field-map-top">
                 <div className="flex min-w-0 flex-wrap items-center gap-1">
                     <Chip tone="ether" data-testid="field-map-chests">{MSG.FIELD_CHESTS_LEFT(view.chestsOpened, view.chestsMax)}</Chip>
                     {doorBoss && <Chip tone="threat" data-testid="field-door-chip">{MSG.FIELD_DOOR_CHIP(doorBoss)}</Chip>}
@@ -323,7 +379,7 @@ const FieldRoadView = ({
                 </div>
             </div>
             {showTapHint && (
-                <p data-testid="field-map-tap-hint" className="ae-field-map-news aether-type-meta font-readable">
+                <p ref={hintRef} data-testid="field-map-tap-hint" className="ae-field-map-news aether-type-meta font-readable">
                     {MSG.FIELD_NODE_TAP_HINT}
                 </p>
             )}
