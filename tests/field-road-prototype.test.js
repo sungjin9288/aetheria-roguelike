@@ -22,6 +22,9 @@ import {
 import { FIELD_ROAD_TILE_PX } from '../src/utils/fieldRoadPaint.ts';
 import { deriveSeed } from '../src/utils/seededRandom.ts';
 
+// 휴대폰 화면 폭에 보이는 칸 수(375 ~ 390px ÷ 칸 48px 남짓) — 지도 크기를 '화면 몇 장'으로 재는 기준이다
+const SCREEN_VIEW_TILES = 8;
+
 const FOREST = '고요한 숲';
 const TRAITS = ['plain', 'elite', 'chest', 'event', 'quiet'];
 const SEEDS = 24;
@@ -84,7 +87,7 @@ test('숲길: 같은 노드 지도면 같은 길이다(씨앗에서 다시 만�
 
 test('숲길: 지도는 화면보다 넓고 높다 — 고요한 숲은 가로 1 ~ 2장 · 세로 1.5 ~ 4장이고, 레벨 구간이 오르면 가로도 넓어진다', async () => {
     const { getFieldRoadWidth } = await import('../src/systems/fieldRoad.ts');
-    const view = BALANCE.FIELD_ROAD_VIEW_TILES;
+    const view = SCREEN_VIEW_TILES;
     for (const layout of forestLayouts()) {
         const road = generateFieldRoad(layout);
         assert.equal(road.width, getFieldRoadWidth(layout.band));
@@ -121,7 +124,7 @@ const PHONE_VIEW_TILES = [375, 390, 430].map((px) => px / FIELD_ROAD_TILE_PX);
 const NODE_MARGIN_TILES = (FIELD_ROAD_NODE_HALF_PX + FIELD_ROAD_FOCUS_EDGE_PX) / FIELD_ROAD_TILE_PX;
 
 test('길 지도: 가로 초점은 갈 곳이 가장 많이 다 보이는 자리이고, 말은 언제나 화면 안에 남는다', () => {
-    const view = BALANCE.FIELD_ROAD_VIEW_TILES;
+    const view = SCREEN_VIEW_TILES;
     const road = { width: 18, nodeTiles: [8, 2, 9, 16] };
     // 갈 곳이 없으면(걷는 중 · 마당) 말이 가운데다
     assert.equal(getFieldRoadFocusX(road, 8, [], view), 8.5);
