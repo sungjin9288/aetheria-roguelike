@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { CloudFog } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, CloudFog } from 'lucide-react';
 import Chip from '../ui/Chip';
 import { SummitCard } from './NodeMapView';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { FIELD_BIOME_ART, getFieldBiome, type FieldBiome } from '../../systems/fieldBiome';
-import { fieldRoadEdgeKey, getFieldRoadRoute, getFieldRoadShadowMonster } from '../../systems/fieldRoad';
+import { fieldRoadEdgeKey, getFieldRoadFocusX, getFieldRoadRoute, getFieldRoadShadowMonster } from '../../systems/fieldRoad';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { getVisibleLocationName, isBlindMap } from '../../utils/challengeRules';
@@ -51,11 +51,12 @@ const prefersReducedMotion = (): boolean => (
 );
 
 /** 칸 중심의 자리(%) — 아래(입구)가 y = 0이므로 위에서부터 거꾸로 센다. */
-const tilePosition = (road: FieldRoadLayout, index: number): { left: string; top: string; topRatio: number } => {
+const tilePosition = (road: FieldRoadLayout, index: number): { left: string; top: string; topRatio: number; leftRatio: number } => {
     const x = index % road.width;
     const y = Math.floor(index / road.width);
     const topRatio = (road.height - 1 - y + 0.5) / road.height;
-    return { left: `${((x + 0.5) / road.width) * 100}%`, top: `${topRatio * 100}%`, topRatio };
+    const leftRatio = (x + 0.5) / road.width;
+    return { left: `${leftRatio * 100}%`, top: `${topRatio * 100}%`, topRatio, leftRatio };
 };
 
 const RoadNode = ({ node, road, shadowSrc, target, onTap }: {
@@ -92,7 +93,7 @@ const RoadNode = ({ node, road, shadowSrc, target, onTap }: {
     );
 };
 
-// 픽셀 버퍼(칸당 48픽셀 — 휴대폰에서 칸의 CSS 크기와 거의 같다)를 그대로 캔버스에 옮긴다. 화면 폭 · 화소 밀도에는 CSS(`image-rendering: pixelated`)가 맞춘다.
+// 픽셀 버퍼(칸당 48픽셀 — 휴대폰에서 칸의 CSS 크기와 같다)를 그대로 캔버스에 옮긴다. 화면 폭 · 화소 밀도에는 CSS(`image-rendering: pixelated`)가 맞춘다.
 // 배수를 올리면 캔버스 메모리만 는다(3배면 1152 × 3888 = 약 18MB).
 const ROAD_CANVAS_SCALE = 1;
 
@@ -203,18 +204,54 @@ const FieldRoadView = ({
         [walkedKey],
     );
 
-    // 말이 움직이면 화면 아래쪽에 오도록 굴린다(처음은 곧바로). 손으로 굴려 본 위쪽은 말이 움직일 때까지 그대로다.
+    // 말이 움직이면 화면 아래쪽에, 가로로는 말과 다음에 갈 곳이 함께 보이게 굴린다(처음은 곧바로). 손으로 굴려 본 곳은 말이 움직일 때까지 그대로다.
+    const nextKey = stepping === null && !summitOpen ? view.nodes.filter((node) => node.state === 'next').map((node) => node.id).join(',') : '';
+    const nextIds = useMemo(() => nextKey.split(',').filter(Boolean).map(Number), [nextKey]);
     const firstScrollRef = useRef(true);
+    const [offscreen, setOffscreen] = useState<{ left: boolean; right: boolean }>({ left: false, right: false });
+    // 갈 수 있는 노드가 화면 옆 밖에 있으면 그쪽 가장자리에 화살표를 세운다
+    const measureOffscreen = useMemo(() => () => {
+        const box = scrollRef.current;
+        if (!box || box.scrollWidth <= 0) return;
+        const tile = box.scrollWidth / road.width;
+        const centers = nextIds.map((id) => ((road.nodeTiles[id] % road.width) + 0.5) * tile);
+        const left = centers.some((x) => x < box.scrollLeft);
+        const right = centers.some((x) => x > box.scrollLeft + box.clientWidth);
+        setOffscreen((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+    }, [road, nextIds]);
     useEffect(() => {
         const box = scrollRef.current;
         if (!box) return;
         const ratio = summitOpen ? FOCUS_RATIO_SUMMIT : FOCUS_RATIO;
+        const tile = box.scrollWidth / road.width;
+        const focusX = getFieldRoadFocusX(road, heroTile, nextIds, tile > 0 ? box.clientWidth / tile : BALANCE.FIELD_ROAD_VIEW_TILES);
         const top = Math.max(0, heroPos.topRatio * box.scrollHeight - box.clientHeight * ratio);
+        const left = Math.max(0, focusX * tile - box.clientWidth / 2);
         const instant = firstScrollRef.current || prefersReducedMotion();
         firstScrollRef.current = false;
-        if (typeof box.scrollTo === 'function') box.scrollTo({ top, behavior: instant ? 'auto' : 'smooth' });
-        else box.scrollTop = top;
-    }, [heroPos.topRatio, summitOpen]);
+        if (typeof box.scrollTo === 'function') box.scrollTo({ top, left, behavior: instant ? 'auto' : 'smooth' });
+        else {
+            box.scrollTop = top;
+            box.scrollLeft = left;
+        }
+        measureOffscreen();
+    }, [heroPos.topRatio, heroTile, road, nextIds, summitOpen, measureOffscreen]);
+    useEffect(() => {
+        const box = scrollRef.current;
+        if (!box) return undefined;
+        box.addEventListener('scroll', measureOffscreen, { passive: true });
+        return () => box.removeEventListener('scroll', measureOffscreen);
+    }, [measureOffscreen]);
+    const revealSide = (side: 'left' | 'right') => {
+        const box = scrollRef.current;
+        if (!box) return;
+        const tile = box.scrollWidth / road.width;
+        const centers = nextIds.map((id) => ((road.nodeTiles[id] % road.width) + 0.5) * tile);
+        const edge = side === 'left' ? Math.min(...centers) - tile : Math.max(...centers) + tile - box.clientWidth;
+        const left = Math.max(0, edge);
+        if (typeof box.scrollTo === 'function') box.scrollTo({ left, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        else box.scrollLeft = left;
+    };
 
     const showTapHint = Boolean(onNodeTap) && field.visited.length <= 1 && !field.pending && !summitOpen && stepping === null;
     const encounterFlash = field.pending?.kind === 'encounter' || field.pending?.kind === 'mimic';
@@ -236,7 +273,7 @@ const FieldRoadView = ({
                 <img data-testid="field-map-backdrop" data-biome-art={biome} src={FIELD_BIOME_ART[biome]} alt="" decoding="async" />
             </div>
             <div ref={scrollRef} data-testid="field-road-scroll" className="ae-node-map-scroll">
-                <div role="group" aria-label={MSG.FIELD_NODE_MAP_ARIA} className="ae-road-track" style={{ aspectRatio: `${road.width} / ${road.height}` }}>
+                <div role="group" aria-label={MSG.FIELD_NODE_MAP_ARIA} className="ae-road-track" style={{ aspectRatio: `${road.width} / ${road.height}`, '--ae-road-cols': road.width } as CSSProperties}>
                     <RoadCanvas tilemap={tilemap} biome={biome} walkedKeys={walkedKeys} chests={chests} />
                     {view.nodes.map((node) => (
                         <RoadNode
@@ -264,6 +301,18 @@ const FieldRoadView = ({
                 </div>
             </div>
             <div className="ae-road-vignette" aria-hidden="true" data-testid="field-road-vignette" />
+            {(['left', 'right'] as const).map((side) => offscreen[side] && (
+                <button
+                    key={side}
+                    type="button"
+                    data-testid={`field-road-more-${side}`}
+                    aria-label={MSG.FIELD_ROAD_MORE_ARIA(side)}
+                    className={`ae-road-more is-${side}`}
+                    onClick={() => revealSide(side)}
+                >
+                    {side === 'left' ? <ChevronLeft size={20} aria-hidden="true" /> : <ChevronRight size={20} aria-hidden="true" />}
+                </button>
+            ))}
             <div className="ae-field-map-top">
                 <div className="flex min-w-0 flex-wrap items-center gap-1">
                     <Chip tone="ether" data-testid="field-map-chests">{MSG.FIELD_CHESTS_LEFT(view.chestsOpened, view.chestsMax)}</Chip>

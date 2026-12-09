@@ -10,6 +10,7 @@ import { generateFieldNodeMap } from '../src/systems/fieldNodeMapGen.ts';
 import {
     fieldRoadEdgeKey,
     generateFieldRoad,
+    getFieldRoadFocusX,
     getFieldRoadRoute,
     getFieldRoadShadowMonster,
     getFieldRoadWalkMs,
@@ -77,12 +78,74 @@ test('숲길: 같은 노드 지도면 같은 길이다(씨앗에서 다시 만�
     assert.deepEqual(JSON.parse(JSON.stringify(b)), JSON.parse(JSON.stringify(a)));
 });
 
-test('숲길: 고요한 숲은 휴대폰 화면 2 ~ 4장 높이다(칸 폭 = 화면 폭 ÷ 칸 수)', () => {
+test('숲길: 지도는 화면보다 넓고 높다 — 고요한 숲은 가로 1 ~ 2장 · 세로 1.5 ~ 4장이고, 레벨 구간이 오르면 가로도 넓어진다', async () => {
+    const { getFieldRoadWidth } = await import('../src/systems/fieldRoad.ts');
+    const view = BALANCE.FIELD_ROAD_VIEW_TILES;
     for (const layout of forestLayouts()) {
         const road = generateFieldRoad(layout);
-        const screens = road.height / road.width / (812 / 375);
-        assert.ok(screens >= 1.5 && screens <= 4, `화면 ${screens.toFixed(2)}장`);
+        assert.equal(road.width, getFieldRoadWidth(layout.band));
+        const wide = road.width / view;
+        const tall = road.height / view / (812 / 375);
+        assert.ok(wide > 1 && wide <= 2, `가로 ${wide.toFixed(2)}장`);
+        assert.ok(tall >= 1.5 && tall <= 4, `세로 ${tall.toFixed(2)}장`);
+        // 노드는 가장자리 한 칸(숲의 벽) 안쪽이고, 같은 층의 노드는 열 순서대로 왼쪽부터다
+        const byRow = new Map();
+        layout.nodes.forEach((node) => {
+            const { x } = xy(road, road.nodeTiles[node.id]);
+            assert.ok(x >= 1 && x <= road.width - 2, `${layout.seed} 노드 ${node.id} 가로 ${x}`);
+            byRow.set(node.row, [...(byRow.get(node.row) ?? []), { col: node.col, x }]);
+        });
+        byRow.forEach((nodes) => nodes.sort((p, q) => p.col - q.col).forEach((node, i) => i > 0 && assert.ok(node.x > nodes[i - 1].x)));
     }
+    const widths = BALANCE.FIELD_ROAD_WIDTH_BY_BAND;
+    widths.forEach((width, band) => {
+        assert.ok(width > view, `구간 ${band} 폭 ${width}`);
+        if (band > 0) assert.ok(width >= widths[band - 1]);
+    });
+    assert.ok(widths[widths.length - 1] > widths[0]);
+    // 가로로 넓어진 만큼 길이 옆으로 굽이친다 — 노드 자리가 지도 폭의 절반 넘게 퍼진다
+    const spread = forestLayouts().map((layout) => {
+        const road = generateFieldRoad(layout);
+        const xs = road.nodeTiles.map((tile) => xy(road, tile).x);
+        return (Math.max(...xs) - Math.min(...xs) + 1) / road.width;
+    });
+    assert.ok(spread.reduce((sum, v) => sum + v, 0) / spread.length > 0.5);
+});
+
+test('길 지도: 가로 초점은 말과 다음 갈 곳의 가운데이고, 말은 언제나 화면 안에 남는다', () => {
+    const view = BALANCE.FIELD_ROAD_VIEW_TILES;
+    const road = { width: 18, nodeTiles: [8, 2, 9, 16] };
+    // 갈 곳이 없으면(걷는 중 · 마당) 말이 가운데다
+    assert.equal(getFieldRoadFocusX(road, 8, [], view), 8.5);
+    // 담을 수 있으면 말 + 갈 곳의 가운데 — 둘 다 화면 반 폭 안이다
+    const near = getFieldRoadFocusX(road, 8, [1], view);
+    assert.equal(near, (2.5 + 8.5) / 2);
+    assert.ok(Math.abs(8.5 - near) <= view / 2 && Math.abs(2.5 - near) <= view / 2);
+    // 양쪽으로 벌어져 다 못 담으면 가운데이되 말은 가장자리 한 칸 안쪽에 남는다
+    const far = getFieldRoadFocusX({ width: 18, nodeTiles: [1, 16] }, 1, [1], view);
+    assert.ok(Math.abs(1.5 - far) <= view / 2 - 1);
+    assert.equal(far, 1.5 + (view / 2 - 1));
+    // 실제 지도 전부 — 말은 어느 노드에 서 있어도 화면 안이다. 초점만 말에 둘 때보다 화면 밖에 놓이는 갈 곳이 줄어든다
+    let heroOnly = 0;
+    let focused = 0;
+    const regions = BALANCE.FIELD_MAP_REGIONS.filter((loc) => typeof MAPS[loc]?.level === 'number');
+    regions.forEach((loc) => Array.from({ length: 6 }, (_, i) => {
+        const layout = generateFieldNodeMap(loc, deriveSeed(11, 'focus', loc, i), MAPS[loc].level, MAPS[loc].exits ?? []);
+        const full = generateFieldRoad(layout);
+        layout.nodes.forEach((node) => {
+            const heroX = xy(full, full.nodeTiles[node.id]).x + 0.5;
+            const focus = getFieldRoadFocusX(full, full.nodeTiles[node.id], node.next, view);
+            assert.ok(Math.abs(heroX - focus) <= view / 2 - 1 + 1e-9, `${loc} 노드 ${node.id}`);
+            node.next.forEach((to) => {
+                const x = xy(full, full.nodeTiles[to]).x + 0.5;
+                if (Math.abs(x - heroX) > view / 2) heroOnly += 1;
+                if (Math.abs(x - focus) > view / 2) focused += 1;
+            });
+        });
+        return null;
+    }));
+    assert.ok(heroOnly > 0, '넓은 지도에는 말만 가운데 두면 안 보이는 갈 곳이 있다');
+    assert.ok(focused < heroOnly / 2, `화면 밖 갈 곳 ${heroOnly} → ${focused}`);
 });
 
 test('숲길: 걷는 연출 시간 = 칸 수 × 한 칸 시간 × 전투 속도, 연결이 없으면 노드 지도 간격', () => {
@@ -157,7 +220,7 @@ test('길 지도 팔레트: 바이옴 8종이 같은 key를 모두 갖고, 바�
     });
 });
 
-test('길 지도 그림: 바이옴은 색만 바꾼다 — 숲은 기본과 같은 픽셀이고, 다른 바이옴은 그 팔레트의 색으로만 칠한다', async () => {
+test('길 지도 그림: 숲은 기본과 같은 픽셀이고, 다른 바이옴은 그 팔레트의 색으로만 칠한다 — 바닥의 배치 · 붓질은 바이옴과 무관하다', async () => {
     const { buildFieldRoadTilemap } = await import('../src/utils/fieldRoadScene.ts');
     const { paintFieldRoad } = await import('../src/utils/fieldRoadPaint.ts');
     const { FIELD_ROAD_PALETTES } = await import('../src/data/fieldRoadPalette.ts');
@@ -168,8 +231,12 @@ test('길 지도 그림: 바이옴은 색만 바꾼다 — 숲은 기본과 같�
     assert.deepEqual(paintFieldRoad(map, { chests, biome: 'forest' }).data, base.data);
     const colorIndex = (biome) => new Map(Object.entries(FIELD_ROAD_PALETTES[biome]).map(([key, rgb]) => [rgb.join(','), key]));
     const forestKeys = colorIndex('forest');
+    const { FIELD_ROAD_LILY_BIOMES } = await import('../src/utils/fieldRoadBiomeSprites.ts');
+    const bare = { ...map, props: [] };
+    const bareBase = paintFieldRoad(bare);
     FIELD_BIOMES.filter((biome) => biome !== 'forest').forEach((biome) => {
         const pixels = paintFieldRoad(map, { chests, biome });
+        const groundOnly = paintFieldRoad(bare, { biome });
         const allowed = colorIndex(biome);
         const target = FIELD_ROAD_PALETTES[biome];
         let changed = 0;
@@ -177,13 +244,45 @@ test('길 지도 그림: 바이옴은 색만 바꾼다 — 숲은 기본과 같�
             const rgb = `${pixels.data[i]},${pixels.data[i + 1]},${pixels.data[i + 2]}`;
             assert.ok(allowed.has(rgb), `${biome} 팔레트 밖의 색 ${rgb}`);
             assert.equal(pixels.data[i + 3], 255);
-            // 같은 자리는 숲에서 찍은 key의 이 바이옴 색이다(배치 · 붓질이 같다)
-            const key = forestKeys.get(`${base.data[i]},${base.data[i + 1]},${base.data[i + 2]}`);
-            if (i % 1028 === 0) assert.equal(rgb, target[key].join(','), `${biome} 픽셀 ${i / 4}`);
+            // 서 있는 것이 없는 바닥은 같은 자리가 숲에서 찍은 key의 이 바이옴 색이다(배치 · 붓질이 같다) — 연잎을 띄우지 않는 바이옴은 그 자리만 물이다
+            const key = forestKeys.get(`${bareBase.data[i]},${bareBase.data[i + 1]},${bareBase.data[i + 2]}`);
+            const ground = `${groundOnly.data[i]},${groundOnly.data[i + 1]},${groundOnly.data[i + 2]}`;
+            if (i % 1028 === 0 && ground !== target[key].join(',')) {
+                assert.ok(!FIELD_ROAD_LILY_BIOMES.includes(biome) && allowed.get(ground).startsWith('water'), `${biome} 픽셀 ${i / 4}`);
+            }
             if (rgb !== `${base.data[i]},${base.data[i + 1]},${base.data[i + 2]}`) changed += 1;
         }
         assert.ok(changed > pixels.data.length / 4 / 2, `${biome}은 지도의 절반 넘게 숲과 다른 색이다`);
     });
+});
+
+test('길 지도 그림: 바이옴마다 서 있는 조각이 다르다 — 숲은 그대로이고, 키 큰 자리는 키 큰 것으로 · 낮은 자리는 낮은 것으로만 바꾼다', async () => {
+    const { TALL_PROP_KINDS } = await import('../src/utils/fieldRoadScene.ts');
+    const { getFieldRoadPropSprite } = await import('../src/utils/fieldRoadSprites.ts');
+    const { getFieldRoadBiomePropSprite } = await import('../src/utils/fieldRoadBiomeSprites.ts');
+    const { FIELD_ROAD_PALETTE } = await import('../src/data/fieldRoadPalette.ts');
+    const { FIELD_BIOMES } = await import('../src/systems/fieldBiome.ts');
+    const kinds = ['oak', 'pine', 'bush', 'rock', 'stump', 'sign', 'gate'];
+    const tallFloor = Math.min(...TALL_PROP_KINDS.map((kind) => getFieldRoadPropSprite(kind, 0).h)) * 0.6;
+    const same = (a, b) => a.w === b.w && a.h === b.h && a.px.every((key, i) => key === b.px[i]);
+    for (const biome of FIELD_BIOMES) {
+        let swappedTall = 0;
+        for (const kind of kinds) {
+            for (const variant of [0, 1]) {
+                const sprite = getFieldRoadBiomePropSprite(biome, kind, variant);
+                const forest = getFieldRoadPropSprite(kind, variant);
+                assert.equal(sprite.px.length, sprite.w * sprite.h);
+                sprite.px.forEach((key) => assert.ok(key === null || key in FIELD_ROAD_PALETTE, `${biome} ${kind} 팔레트 밖의 key ${key}`));
+                assert.ok(sprite.px.some((key) => key !== null), `${biome} ${kind} 빈 조각`);
+                if (biome === 'forest') assert.equal(sprite, forest);
+                const tall = TALL_PROP_KINDS.includes(kind);
+                if (tall) assert.ok(sprite.h >= tallFloor, `${biome} ${kind} 키 큰 자리에 낮은 조각(${sprite.h})`);
+                else assert.ok(sprite.h <= Math.max(forest.h, 40), `${biome} ${kind} 낮은 자리에 키 큰 조각(${sprite.h})`);
+                if (tall && !same(sprite, forest)) swappedTall += 1;
+            }
+        }
+        if (biome !== 'forest') assert.ok(swappedTall >= 2, `${biome}의 키 큰 조각이 숲과 같다`);
+    }
 });
 
 test('숲길: 조우 그림자는 이 지역의 보스가 아닌 몬스터이고 노드마다 정해져 있다', () => {

@@ -40,23 +40,23 @@ export const spriteFromRows = (rows: readonly string[]): FieldRoadSprite => {
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 /** 4×4 순서 디더 문턱(0 ~ 1) — 명암 경계를 픽셀 그림답게 섞는다 */
 export const bayer = (x: number, y: number): number => BAYER[(y & 3) * 4 + (x & 3)];
-const grain = (x: number, y: number, salt: number): number => hash01(y * 8191 + x, salt);
+export const grain = (x: number, y: number, salt: number): number => hash01(y * 8191 + x, salt);
 
-const blank = (w: number, h: number): FieldRoadSprite => ({ w, h, px: new Array<Key | null>(w * h).fill(null) });
+export const blank = (w: number, h: number): FieldRoadSprite => ({ w, h, px: new Array<Key | null>(w * h).fill(null) });
 
-const setPx = (s: FieldRoadSprite, x: number, y: number, key: Key): void => {
+export const setPx = (s: FieldRoadSprite, x: number, y: number, key: Key): void => {
     if (x >= 0 && x < s.w && y >= 0 && y < s.h) s.px[y * s.w + x] = key;
 };
 
-const fillRect = (s: FieldRoadSprite, x: number, y: number, w: number, h: number, key: Key): void => {
+export const fillRect = (s: FieldRoadSprite, x: number, y: number, w: number, h: number, key: Key): void => {
     for (let py = y; py < y + h; py += 1) for (let px = x; px < x + w; px += 1) setPx(s, px, py, key);
 };
 
 /** 뭉치 하나 — 중심 · 반지름 · 밝기 치우침(뒤에 깔리는 뭉치는 어둡게) */
-type Clump = readonly [cx: number, cy: number, rx: number, ry: number, bias?: number];
-type Ramp = readonly [Key, Key, Key, Key, Key];
+export type Clump = readonly [cx: number, cy: number, rx: number, ry: number, bias?: number];
+export type Ramp = readonly [Key, Key, Key, Key, Key];
 
-interface ClumpStyle {
+export interface ClumpStyle {
     /** 픽셀 잡음의 세기(잎은 크게, 돌은 작게) */
     texture: number;
     /** 가장자리가 울퉁불퉁한 정도 */
@@ -64,7 +64,7 @@ interface ClumpStyle {
 }
 
 /** 뭉치를 차례로 겹쳐 칠한다 — 뭉치마다 왼쪽 위가 밝고, 오른쪽 아래 가장자리는 깊게 꺼져 뭉치 사이가 갈린다. */
-const shadeClumps = (s: FieldRoadSprite, clumps: readonly Clump[], ramp: Ramp, style: ClumpStyle): void => {
+export const shadeClumps = (s: FieldRoadSprite, clumps: readonly Clump[], ramp: Ramp, style: ClumpStyle): void => {
     clumps.forEach(([cx, cy, rx, ry, bias = 0], i) => {
         for (let y = Math.floor(cy - ry - 2); y <= cy + ry + 2; y += 1) {
             for (let x = Math.floor(cx - rx - 2); x <= cx + rx + 2; x += 1) {
@@ -83,7 +83,7 @@ const shadeClumps = (s: FieldRoadSprite, clumps: readonly Clump[], ramp: Ramp, s
 };
 
 /** 채운 픽셀에 맞닿은 빈 픽셀을 테두리로 칠한다. */
-const outline = (s: FieldRoadSprite): FieldRoadSprite => {
+export const outline = (s: FieldRoadSprite): FieldRoadSprite => {
     const filled = s.px.map((key) => key !== null);
     const at = (x: number, y: number) => x >= 0 && x < s.w && y >= 0 && y < s.h && filled[y * s.w + x];
     for (let y = 0; y < s.h; y += 1) {
@@ -94,14 +94,14 @@ const outline = (s: FieldRoadSprite): FieldRoadSprite => {
     return s;
 };
 
-const LEAF: Ramp = ['leafDeep', 'leafDark', 'leafMid', 'leafLight', 'leafGlint'];
-const PINE: Ramp = ['pineDeep', 'pineDark', 'pineMid', 'pineLight', 'pineGlint'];
-const ROCK: Ramp = ['rockDeep', 'rockDark', 'rockMid', 'rockLight', 'rockGlint'];
-const LEAF_STYLE: ClumpStyle = { texture: 0.3, lump: 0.26 };
-const ROCK_STYLE: ClumpStyle = { texture: 0.1, lump: 0.1 };
+export const LEAF: Ramp = ['leafDeep', 'leafDark', 'leafMid', 'leafLight', 'leafGlint'];
+export const PINE: Ramp = ['pineDeep', 'pineDark', 'pineMid', 'pineLight', 'pineGlint'];
+export const ROCK: Ramp = ['rockDeep', 'rockDark', 'rockMid', 'rockLight', 'rockGlint'];
+export const LEAF_STYLE: ClumpStyle = { texture: 0.3, lump: 0.26 };
+export const ROCK_STYLE: ClumpStyle = { texture: 0.1, lump: 0.1 };
 
 /** 줄기 — 왼쪽이 밝고 오른쪽이 어둡다. 결은 세로로 흐르고 밑동은 뿌리로 벌어진다. */
-const paintTrunk = (s: FieldRoadSprite, cx: number, top: number, bottom: number, halfWidth: number): void => {
+export const paintTrunk = (s: FieldRoadSprite, cx: number, top: number, bottom: number, halfWidth: number): void => {
     for (let y = top; y <= bottom; y += 1) {
         const w = halfWidth + Math.round(Math.max(0, y - (bottom - 5)) * 0.8);
         for (let x = cx - w; x <= cx + w; x += 1) {

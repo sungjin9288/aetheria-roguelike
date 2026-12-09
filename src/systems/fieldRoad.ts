@@ -33,10 +33,24 @@ export const isFieldRoadActive = (player: Pick<Player, 'settings' | 'trialRun'> 
     && Boolean(loc && (BALANCE.FIELD_MAP_REGIONS as readonly string[]).includes(loc))
 );
 
-const nodeColumnX = (col: number, wobble: number): number => {
-    const columns = BALANCE.FIELD_ROAD_COLUMN_X;
-    const base = columns[col] ?? columns[1];
-    return col === 1 && wobble < 0.5 ? base - 1 : base;
+/** 지도 가로 칸 수 — 레벨 구간이 오를수록 넓다. */
+export const getFieldRoadWidth = (band: number): number => {
+    const widths = BALANCE.FIELD_ROAD_WIDTH_BY_BAND;
+    return widths[Math.max(0, Math.min(widths.length - 1, band))];
+};
+
+/**
+ * 노드의 가로 자리 — 가장자리 한 칸씩(숲의 벽)을 뺀 폭을 세 구역(왼 · 가운데 · 오른쪽 열)으로 나누고 구역 안에서 흔든다.
+ * 열 순서는 지키므로 같은 층의 노드는 겹치지 않고, 층마다 자리가 달라 길이 옆으로 굽이친다.
+ */
+const nodeColumnX = (width: number, col: number, wobble: number): number => {
+    const inner = width - 2;
+    const zone = Math.floor(inner / 3);
+    // 나머지 칸은 가운데 구역이 받는다
+    const widths = [zone, inner - zone * 2, zone];
+    const safeCol = col >= 0 && col < widths.length ? col : 1;
+    const start = 1 + widths.slice(0, safeCol).reduce((sum, w) => sum + w, 0);
+    return start + Math.min(widths[safeCol] - 1, Math.floor(wobble * widths[safeCol]));
 };
 
 const pickDecoration = (roll: number): FieldRoadTileKind => (
@@ -63,7 +77,7 @@ export const generateFieldRoad = (layout: FieldNodeLayout): FieldRoadLayout => {
     const cached = roadCache.get(key);
     if (cached) return cached;
 
-    const width = BALANCE.FIELD_ROAD_WIDTH;
+    const width = getFieldRoadWidth(layout.band);
     const stride = BALANCE.FIELD_ROAD_ROW_STRIDE;
     const summitRow = layout.rows + 1;
     // 입구 아래 한 칸(들어오는 오솔길) · 꼭대기 마당 위 한 칸(마당의 공터)
@@ -72,7 +86,7 @@ export const generateFieldRoad = (layout: FieldNodeLayout): FieldRoadLayout => {
     const shape = createDomainRandom(layout.seed, layout.loc, 'road', 'shape');
     const path = new Set<number>();
 
-    const points: FieldRoadPoint[] = layout.nodes.map((node) => ({ x: nodeColumnX(node.col, shape()), y: rowY(node.row) }));
+    const points: FieldRoadPoint[] = layout.nodes.map((node) => ({ x: nodeColumnX(width, node.col, shape()), y: rowY(node.row) }));
     const edgeRoutes: Record<string, number[]> = {};
     layout.nodes.forEach((node) => {
         const from = points[node.id];
@@ -123,6 +137,21 @@ export const generateFieldRoad = (layout: FieldNodeLayout): FieldRoadLayout => {
 export const getFieldRoadRoute = (road: FieldRoadLayout, from: number, to: number): readonly number[] => (
     road.edgeRoutes[fieldRoadEdgeKey(from, to)] ?? []
 );
+
+/**
+ * 화면 가로 가운데에 둘 자리(칸 단위, 칸 중심 기준) — 말과 다음에 갈 수 있는 노드를 함께 담는 가운데다.
+ * 다 담기지 않을 만큼 벌어져 있으면 말이 화면 안(가장자리 한 칸 안쪽)에 남는 데까지만 옮긴다. 갈 곳이 없으면(걷는 중 · 마당) 말이 가운데다.
+ */
+export const getFieldRoadFocusX = (
+    road: Pick<FieldRoadLayout, 'width' | 'nodeTiles'>, heroTile: number, nextNodeIds: readonly number[], viewTiles: number,
+): number => {
+    const heroX = (heroTile % road.width) + 0.5;
+    const xs = nextNodeIds.map((id) => road.nodeTiles[id]).filter((tile) => tile !== undefined).map((tile) => (tile % road.width) + 0.5);
+    if (xs.length === 0) return heroX;
+    const center = (Math.min(heroX, ...xs) + Math.max(heroX, ...xs)) / 2;
+    const reach = Math.max(0, viewTiles / 2 - 1);
+    return Math.max(heroX - reach, Math.min(heroX + reach, center));
+};
 
 /** 한 걸음(노드 → 다음 노드)을 걷는 연출 시간 — 칸 수 × 한 칸 시간 × 전투 속도 배율. 연결이 없으면 노드 지도의 걸음 간격이다. */
 export const getFieldRoadWalkMs = (road: FieldRoadLayout, from: number, to: number, timeScale = 1): number => {

@@ -117,6 +117,43 @@ for (const size of SIZES) {
             expect(scene.colors, '그림에 여러 색이 칠해져 있다').toBeGreaterThan(6);
             expect(scene.transparent, '비친 픽셀 없음').toBe(0);
 
+            // 지도는 화면보다 넓어 옆으로 굴리고(문서는 넘치지 않는다), 말과 지금 갈 수 있는 곳은 화면 안이거나 그쪽 가장자리에 화살표가 선다
+            const wide = await page.getByTestId('field-road-scroll').evaluate((box) => {
+                const frame = box.getBoundingClientRect();
+                const inside = (node: Element) => {
+                    const rect = node.getBoundingClientRect();
+                    const center = rect.left + rect.width / 2;
+                    return center >= frame.left && center <= frame.right;
+                };
+                const next = Array.from(box.querySelectorAll('[data-node-state="next"]'));
+                return {
+                    scrollWidth: box.scrollWidth,
+                    clientWidth: box.clientWidth,
+                    touchAction: getComputedStyle(box.closest('[data-testid="field-map"]')!).touchAction,
+                    hero: inside(box.querySelector('[data-testid="field-road-hero"]')!),
+                    next: next.length,
+                    hidden: next.filter((node) => !inside(node)).length,
+                    arrows: document.querySelectorAll('[data-testid^="field-road-more-"]').length,
+                };
+            });
+            expect(wide.scrollWidth, '지도가 화면보다 넓다').toBeGreaterThan(wide.clientWidth + 48);
+            expect(wide.touchAction, '손가락으로 옆으로도 굴린다').toContain('pan-x');
+            expect(wide.hero, '말이 화면 안').toBe(true);
+            expect(wide.next).toBeGreaterThan(0);
+            expect(wide.hidden === 0 || wide.arrows > 0, `화면 밖 갈 곳 ${wide.hidden} · 화살표 ${wide.arrows}`).toBe(true);
+
+            // 옆으로 굴려 갈 곳을 화면 밖으로 밀면 화살표가 서고, 누르면 그곳이 다시 보인다
+            await page.getByTestId('field-road-scroll').evaluate((box) => box.scrollTo({ left: box.scrollWidth, behavior: 'auto' }));
+            const arrow = page.getByTestId('field-road-more-left');
+            if (await arrow.waitFor({ state: 'visible', timeout: 2_000 }).then(() => true).catch(() => false)) {
+                const box = await arrow.boundingBox();
+                expect(box!.width).toBeGreaterThanOrEqual(44);
+                expect(box!.height).toBeGreaterThanOrEqual(44);
+                await arrow.click();
+                await expect(arrow).toBeHidden({ timeout: 5_000 });
+            }
+            await page.getByTestId('field-road-scroll').evaluate((box, left) => box.scrollTo({ left, behavior: 'auto' }), 0);
+
             // 말은 입구 노드 위에 서 있다
             const hero = await page.getByTestId('field-road-hero').boundingBox();
             const entrance = await page.getByTestId('field-node-0').boundingBox();

@@ -1,7 +1,8 @@
 import { getFieldRoadPalette, type FieldRoadColorKey, type FieldRoadPalette } from '../data/fieldRoadPalette';
 import type { FieldBiome } from '../systems/fieldBiome';
 import { hash01, type FieldRoadTilemap } from './fieldRoadScene';
-import { CHEST_CLOSED, CHEST_OPEN, TALL_TUFTS, bayer, getFieldRoadPropSprite, type FieldRoadSprite } from './fieldRoadSprites';
+import { FIELD_ROAD_LILY_BIOMES, getFieldRoadBiomePropSprite } from './fieldRoadBiomeSprites';
+import { CHEST_CLOSED, CHEST_OPEN, TALL_TUFTS, bayer, type FieldRoadSprite } from './fieldRoadSprites';
 
 /**
  * 2026-12 숲길 지도의 화가 — 타일 지도(`utils/fieldRoadScene.ts`)를 픽셀 버퍼(RGBA)로 칠한다. 캔버스 없이 도는 순수 함수라 테스트가 픽셀을 본다.
@@ -385,12 +386,12 @@ const paintFireflies = (c: Canvas, tilemap: FieldRoadTilemap): void => tilemap.g
     c.put(x + 1, y, 'firefly');
 });
 
-const paintStanding = (c: Canvas, tilemap: FieldRoadTilemap, chestMarks: readonly FieldRoadChestMark[]): void => {
+const paintStanding = (c: Canvas, tilemap: FieldRoadTilemap, biome: FieldBiome, chestMarks: readonly FieldRoadChestMark[]): void => {
     const { width, height } = tilemap;
     const baseOf = (col: number, row: number, inset: number) => ({ cx: col * T + T / 2, baseY: row * T + T - 1 - inset });
     tilemap.props.forEach((prop) => {
         if (prop.kind === 'flowers' || prop.kind === 'gate') return;
-        const sprite = getFieldRoadPropSprite(prop.kind, prop.variant);
+        const sprite = getFieldRoadBiomePropSprite(biome, prop.kind, prop.variant);
         const { cx, baseY } = baseOf(prop.col, prop.row, PROP_BASE_INSET);
         paintShadow(c, cx + prop.dx * SCENE_PX_SCALE, baseY, Math.round(sprite.w * 0.4));
     });
@@ -414,7 +415,7 @@ const paintStanding = (c: Canvas, tilemap: FieldRoadTilemap, chestMarks: readonl
     tilemap.props.forEach((prop) => {
         // 이 줄보다 위의 상자는 먼저 그린다(아랫줄 나무가 덮는다) — 같은 줄의 상자는 그 줄의 것들 뒤에
         flushChests(prop.row - 1);
-        const sprite = getFieldRoadPropSprite(prop.kind, prop.variant);
+        const sprite = getFieldRoadBiomePropSprite(biome, prop.kind, prop.variant);
         const { cx, baseY } = baseOf(prop.col, prop.row, prop.kind === 'gate' ? 0 : PROP_BASE_INSET);
         stamp(c, sprite, cx + prop.dx * SCENE_PX_SCALE - Math.floor(sprite.w / 2), baseY - sprite.h + 1, prop.flip && prop.kind !== 'sign');
     });
@@ -434,19 +435,19 @@ const getGroundLayer = (tilemap: FieldRoadTilemap, biome: FieldBiome, palette: F
     paintGround(c, tilemap);
     paintGroundDetail(c);
     paintTallGrass(c);
-    paintLilies(c, tilemap);
+    if (FIELD_ROAD_LILY_BIOMES.includes(biome)) paintLilies(c, tilemap);
     const layer = { data: c.data, kind: c.kind };
     byBiome.set(biome, layer);
     return layer;
 };
 
-/** 타일 지도 → 픽셀 버퍼(칸당 48픽셀). 같은 입력이면 같은 그림이다. 바이옴은 색만 바꾼다(배치 · 붓질은 같다). */
+/** 타일 지도 → 픽셀 버퍼(칸당 48픽셀). 같은 입력이면 같은 그림이다. 바이옴은 색과 서 있는 조각을 바꾼다(배치 · 바닥 붓질은 같다). */
 export const paintFieldRoad = (tilemap: FieldRoadTilemap, options: FieldRoadPaintOptions = {}): FieldRoadPixels => {
     const biome = options.biome ?? 'forest';
     const palette = getFieldRoadPalette(biome);
     const c = createCanvas(tilemap.width * T, tilemap.height * T, palette, getGroundLayer(tilemap, biome, palette));
     options.walked?.forEach((route) => paintFootprints(c, tilemap, route));
-    paintStanding(c, tilemap, options.chests ?? []);
+    paintStanding(c, tilemap, biome, options.chests ?? []);
     paintFireflies(c, tilemap);
     return { width: c.width, height: c.height, data: c.data };
 };
