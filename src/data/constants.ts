@@ -766,9 +766,9 @@ export const BALANCE = {
     FIELD_NODE_FOG_ROWS: 2,                // 지금 층에서 이만큼 위까지 노드 종류가 보인다(위치 · 길 · 꼭대기 마당은 늘 보인다)
     // 2026-12 길 필드 시제품(docs/recon/FIELD_ADVENTURE_BENCHMARK_2026-12.md, 소유자 결정 "C안 숲 시제품") — 설정에서 켠 플레이어의
     //   이 지역 지도만 노드 그래프를 숲길로 그린다(`systems/fieldRoad.ts`). 표시만 — 걷는 규칙 · 판정은 노드 지도 그대로(조우 = `explore()` 한 번).
-    FIELD_ROAD_WIDTH: 8,                   // 가로 칸 수 — 375px 폭에서 칸 약 46px(누르는 크기 44px 이상)
-    FIELD_ROAD_ROW_STRIDE: 3,              // 노드 층 사이의 칸 수 — 고요한 숲(중간 7층)이 27칸 ≈ 휴대폰 화면 3장(벤치마크 첫 도로 2 ~ 6장), 가장 높은 지도(13층)는 45칸
-    FIELD_ROAD_COLUMN_X: [1, 4, 6],        // 노드 열(왼 · 가운데 · 오른쪽)의 칸 자리 — 가운데 열은 한 칸 왼쪽으로 흔들린다
+    FIELD_ROAD_WIDTH_BY_BAND: [12, 12, 14, 14, 16, 16, 18, 18], // 가로 칸 수(레벨 10구간마다) — 화면(8칸 남짓)보다 넓어 옆으로도 굴린다. 2026-12 소유자 결정 "세로로만 길지 않게, 가로로도 크게 — 모험하는 느낌"
+    FIELD_ROAD_VIEW_TILES: 8,              // 휴대폰 화면 폭에 보이는 칸 수(칸 48px — 누르는 크기 44px 이상). 화면 장 수 계산의 기준이다
+    FIELD_ROAD_ROW_STRIDE: 3,              // 노드 층 사이의 칸 수 — 고요한 숲(중간 7층)이 27칸, 가장 높은 지도(13층)는 45칸
     FIELD_ROAD_STEP_MS: 140,               // 한 칸 걷는 시간(전투 속도 배율을 곱한다)
     FIELD_ROAD_GRASS_RADIUS: 2,            // 그림자(조우) 둘레 이 거리 안의 길은 풀숲으로 그린다(표시만)
     FIELD_CHEST_BASE: 3,

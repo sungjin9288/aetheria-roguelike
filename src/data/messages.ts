@@ -2372,6 +2372,7 @@ export const MSG = {
     } as Record<'current' | 'visited' | 'next' | 'ahead' | 'closed', string>,
     FIELD_NODE_ARIA: (place: string, state: string) => `${place} · ${state}`,
     FIELD_NODE_MAP_ARIA: '지역 지도 — 아래 입구에서 위로 오릅니다',
+    FIELD_ROAD_MORE_ARIA: (side: 'left' | 'right') => (side === 'left' ? '왼쪽에 갈 수 있는 곳 보기' : '오른쪽에 갈 수 있는 곳 보기'),
     FIELD_NODE_TAP_HINT: '위로 이어진 곳을 누르면 그곳까지 오릅니다',
     FIELD_SUMMIT_TITLE: '꼭대기',
     FIELD_SUMMIT_DESC: '어디로 갈지 고릅니다.',
