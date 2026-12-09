@@ -103,11 +103,20 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
         return () => window.clearTimeout(timer);
     }, []);
 
-    // 닫기 타이머는 카드가 내려가면(탐험이 결과를 비운 경우 등) 함께 지운다 — 늦게 도착한 닫기가 다음 결과 카드를 지우지 않는다.
-    const closeTimerRef = useRef<number | null>(null);
-    useEffect(() => () => {
-        if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
-    }, []);
+    // 닫기 타이머는 '닫는 중' 상태가 소유한다 — 닫는 중이고 카드가 붙어 있는 동안에는 언제나 하나가 걸려 있다.
+    //   2026-12: 처리기가 타이머를 한 번만 걸고 내려갈 때 지우던 동안, 효과가 정리된 뒤 다시 돌면(개발 모드 다시 붙기 · 화면 갱신)
+    //   타이머만 사라지고 카드는 '닫는 중'으로 숨은 채 결과를 비우지 못해 지도 노드가 잠겼다 — 뒤로가기 말고는 풀 길이 없었다.
+    //   카드가 내려가면(탐험이 결과를 비운 경우 등) 함께 지운다 — 늦게 도착한 닫기가 다음 결과 카드를 지우지 않는다.
+    // `onClose`는 부모가 그릴 때마다 새 함수라 효과의 입력으로 두면 닫는 동안 부모가 다시 그릴 때마다 타이머가 처음부터 다시 걸린다 — 마지막 값을 ref로 읽는다.
+    const onCloseRef = useRef(onClose);
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    });
+    useEffect(() => {
+        if (!isClosing) return undefined;
+        const timer = window.setTimeout(() => onCloseRef.current?.(), POST_COMBAT_EXIT_MS * revealScale);
+        return () => window.clearTimeout(timer);
+    }, [isClosing, revealScale]);
     // 퇴장 중인 카드(AnimatePresence)는 마지막으로 그린 단추 · 처리기를 그대로 들고 있다 — 그 사이 한 번 더 누르면
     //   상태(isClosing)가 아니라 이 값이 막는다. 막지 않으면 '계속 탐험'을 두 번 눌러 탐험이 두 번 일어난다.
     const closingRef = useRef(false);
@@ -170,19 +179,10 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
     const recommendation = getPostCombatRecommendation(result, decisionContext);
     const decisionState = decisionStrip.cells[0]?.value || MSG.POST_COMBAT_STATE_FALLBACK;
 
-    const scheduleClose = () => {
-        if (closeTimerRef.current !== null) return;
-        closeTimerRef.current = window.setTimeout(() => {
-            closeTimerRef.current = null;
-            onClose?.();
-        }, POST_COMBAT_EXIT_MS * revealScale);
-    };
-
     const handleClose = () => {
         if (closingRef.current) return;
         closingRef.current = true;
         setIsClosing(true);
-        scheduleClose();
     };
 
     // 감사 UX-10: 탐험할 수 있으면 카드를 닫고 탐험을 바로 부른다(탐험 게이트는 액션이 그대로 소유한다).
@@ -196,7 +196,6 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
         closingRef.current = true;
         setIsClosing(true);
         onExplore();
-        scheduleClose();
     };
 
     const handlePrimaryAction = () => {

@@ -7,9 +7,12 @@ import { startE2ERun } from './testHelpers';
  * 세 폭에서 (1) 설정을 켜면 숲길로 그려지고 끄면 노드 지도로 돌아온다 (2) 배치(노드 단추 44px · 가로 넘침 없음 · 그림이 길 폭을 채운다)
  * (3) 노드를 눌러 걸으면 말이 그 노드에 서고 지나온 길 · 연 상자가 그림에 남는다.
  * 2026-12 확장: 노드 지도 지역 전부에서 켜지고 색은 지역의 바이옴 팔레트다 — (4) 숲이 아닌 지역도 길로 그려지고 그 지도의 색이 숲과 다르다.
+ * 2026-12 초점: (5) 걸음마다 갈 곳 단추가 칸 안에 온전히 보이거나 그쪽에 화살표가 서고, 말이 칸 안이다 — 375×667(지도 칸 약 190 ~ 244px)에서
+ * 다음 층이 언제나 위로 잘렸다 (6) 칸 높이가 바뀌면 초점을 다시 맞춘다 (7) 새 지도에서는 곧바로 선다(1,600px 남짓을 굴리는 동안 말이 화면 밖이었다).
  */
 
 const SIZES = [
+    { label: 'iPhone SE 375×667', width: 375, height: 667 },
     { label: 'iPhone mini 375×812', width: 375, height: 812 },
     { label: 'iPhone 14 390×844', width: 390, height: 844 },
     { label: 'iPhone Pro Max 430×932', width: 430, height: 932 },
@@ -60,6 +63,59 @@ const settleToMap = async (page: Page, timeout = 20_000) => {
         await page.waitForTimeout(150);
     }
     throw new Error('지도로 돌아오지 못했다');
+};
+
+/**
+ * 초점 판정 — 갈 곳 단추는 칸 안에 온전히 보이거나(위아래는 언제나, 옆은 그쪽에 화살표가 서면 된다) 말 그림의 중심이 칸 안이다.
+ * 굴림이 멈춘 뒤에 잰다(두 번 읽어 스크롤 자리가 같을 때). 기기 화소 반올림 1px은 잘린 것으로 세지 않는다.
+ */
+const readFocus = (page: Page) => page.getByTestId('field-road-scroll').evaluate(async (box) => {
+    const read = () => {
+        const frame = box.getBoundingClientRect();
+        const hero = box.querySelector('[data-testid="field-road-hero"]')!.getBoundingClientRect();
+        const next = Array.from(box.querySelectorAll('[data-node-state="next"]')).map((node) => {
+            const rect = node.getBoundingClientRect();
+            return {
+                id: node.getAttribute('data-node-id'),
+                top: rect.top - frame.top,
+                bottom: rect.bottom - frame.top,
+                left: rect.left - frame.left,
+                right: rect.right - frame.left,
+            };
+        });
+        return {
+            scroll: `${Math.round(box.scrollLeft)}:${Math.round(box.scrollTop)}`,
+            height: frame.height,
+            width: frame.width,
+            heroX: hero.left + hero.width / 2 - frame.left,
+            heroY: hero.top + hero.height / 2 - frame.top,
+            next,
+            arrowLeft: Boolean(document.querySelector('[data-testid="field-road-more-left"]')),
+            arrowRight: Boolean(document.querySelector('[data-testid="field-road-more-right"]')),
+        };
+    };
+    const first = read();
+    await new Promise((resolve) => { setTimeout(resolve, 120); });
+    const second = read();
+    return { ...second, settled: first.scroll === second.scroll };
+});
+
+const focusProblems = (focus: Awaited<ReturnType<typeof readFocus>>): string[] => {
+    const problems: string[] = [];
+    if (!focus.settled) problems.push('굴리는 중');
+    if (focus.heroX < 0 || focus.heroX > focus.width || focus.heroY < 0 || focus.heroY > focus.height) {
+        problems.push(`말 ${Math.round(focus.heroX)},${Math.round(focus.heroY)} / 칸 ${Math.round(focus.width)}×${Math.round(focus.height)}`);
+    }
+    focus.next.forEach((node) => {
+        if (node.top < -1 || node.bottom > focus.height + 1) problems.push(`갈 곳 ${node.id} 위아래 ${Math.round(node.top)}~${Math.round(node.bottom)}`);
+        if (node.left < -1 && !focus.arrowLeft) problems.push(`갈 곳 ${node.id} 왼쪽으로 잘림(화살표 없음)`);
+        if (node.right > focus.width + 1 && !focus.arrowRight) problems.push(`갈 곳 ${node.id} 오른쪽으로 잘림(화살표 없음)`);
+    });
+    return problems;
+};
+
+const expectFocused = async (page: Page, where: string) => {
+    await expect.poll(async () => focusProblems(await readFocus(page)).join(' · '), { timeout: 6_000, message: where }).toBe('');
 };
 
 /** 노드를 눌러 그 노드에 설 때까지 기다린다(조우는 끝낸다) */
@@ -223,6 +279,19 @@ for (const size of SIZES) {
             await expect(page.getByTestId('field-road-hero')).toBeVisible();
         });
 
+        test('걸음마다 갈 곳 단추가 칸 안에 온전히 보이거나 그쪽에 화살표가 서고, 말이 칸 안이다', async ({ page }) => {
+            await setRoad(page, true);
+            await seedWalk(page, 'road');
+            const map = page.getByTestId('field-map');
+            await expectFocused(page, '입구');
+            for (let step = 1; step <= 4; step += 1) {
+                const next = map.locator('[data-node-state="next"]:enabled').first();
+                if (!await next.count()) break;
+                await walkTo(page, (await next.getAttribute('data-node-id'))!);
+                await expectFocused(page, `${step}걸음 뒤`);
+            }
+        });
+
         test('설정을 끄면 같은 지도가 노드 지도로 돌아온다', async ({ page }) => {
             await setRoad(page, true);
             await setRoad(page, false);
@@ -231,3 +300,45 @@ for (const size of SIZES) {
         });
     });
 }
+
+test.describe('숲길 지도 초점 · 칸 크기 · 새 지도', () => {
+    test('화면 높이가 줄면 초점을 다시 맞춰 갈 곳 · 말이 칸 안에 남는다', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 812 });
+        await startE2ERun(page);
+        await setRoad(page, true);
+        await seedWalk(page, 'road');
+        const map = page.getByTestId('field-map');
+        await walkTo(page, (await map.locator('[data-node-state="next"]:enabled').first().getAttribute('data-node-id'))!);
+        await expectFocused(page, '375×812');
+        const tall = await readFocus(page);
+        // 같은 폭에서 높이만 줄인다(가로로 돌린 화면 · 아래 띠가 늘어난 칸) — 예전에는 스크롤이 그대로라 말 · 갈 곳이 칸 밖에 남았다
+        await page.setViewportSize({ width: 375, height: 667 });
+        await expect.poll(async () => (await readFocus(page)).height, { timeout: 4_000 }).toBeLessThan(tall.height);
+        await expectFocused(page, '375×667로 줄인 뒤');
+    });
+
+    test('새 지도로 바뀌면 굴리지 않고 곧바로 말 자리에 선다', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 667 });
+        await startE2ERun(page);
+        await setRoad(page, true);
+        await seedWalk(page, 'road');
+        await expectFocused(page, '숲 입구');
+        const before = await page.getByTestId('field-map').getAttribute('data-field-biome');
+        // 다른 지역의 꼭대기 마당 — 입구(지도 맨 아래)에서 꼭대기(맨 위)로 지도가 바뀐다
+        const ok = await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedNodeMapScenario?.('door'));
+        expect(ok).toBe(true);
+        const back = page.getByTestId('mobile-console-return-log');
+        if (await back.isVisible().catch(() => false)) await back.click();
+        const map = page.getByTestId('field-map');
+        await expect(map).toHaveAttribute('data-field-summit', 'open', { timeout: 8_000 });
+        await expect(map).toBeVisible();
+        expect(await map.getAttribute('data-field-biome'), '다른 지도').not.toBe(before);
+        // 부드럽게 굴리면 1초 남짓 말이 칸 밖이다 — 곧바로 서면 바뀐 직후부터 칸 안이다
+        const focus = await readFocus(page);
+        // 마당 카드가 열리면 지도 칸은 카드 위 띠다(`.ae-field-map[data-field-summit="open"] > .ae-node-map-scroll`의 최소 높이 88px)
+        expect(focus.height, '지도 칸이 보인다').toBeGreaterThanOrEqual(88);
+        expect(focus.settled, '굴리지 않는다').toBe(true);
+        expect(focus.heroY, `말 ${Math.round(focus.heroY)} / 칸 ${Math.round(focus.height)}`).toBeGreaterThanOrEqual(0);
+        expect(focus.heroY).toBeLessThanOrEqual(focus.height);
+    });
+});
