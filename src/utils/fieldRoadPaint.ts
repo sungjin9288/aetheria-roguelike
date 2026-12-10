@@ -19,7 +19,7 @@ const SCENE_PX_SCALE = T / 16;
 export interface FieldRoadPixels {
     width: number;
     height: number;
-    data: Uint8ClampedArray;
+    data: Uint8ClampedArray<ArrayBuffer>;
 }
 
 export interface FieldRoadChestMark {
@@ -72,7 +72,7 @@ interface Canvas extends FieldRoadPixels {
     kindAt: (x: number, y: number) => number;
 }
 
-const createCanvas = (width: number, height: number, palette: FieldRoadPalette, from?: { data: Uint8ClampedArray; kind: Uint8Array }): Canvas => {
+const createCanvas = (width: number, height: number, palette: FieldRoadPalette, from?: { data: Uint8ClampedArray<ArrayBuffer>; kind: Uint8Array }): Canvas => {
     const data = from ? from.data.slice() : new Uint8ClampedArray(width * height * 4);
     const kind = from ? from.kind.slice() : new Uint8Array(width * height);
     return {
@@ -424,10 +424,10 @@ const paintStanding = (c: Canvas, tilemap: FieldRoadTilemap, biome: FieldBiome, 
 
 // 바닥 층(바닥 · 풀잎 · 자갈 · 풀숲 · 연잎)은 발자국 · 상자와 무관하다 — 지도마다 한 번만 칠해 두고, 걸음마다 다시 칠할 때는 복사해서 그 위에 얹는다.
 // 바닥이 그림 시간의 대부분이라, 노드를 밟을 때마다 지도 전체를 다시 칠하면 휴대폰에서 걸음이 끊긴다.
-const groundLayers = new WeakMap<FieldRoadTilemap, Map<FieldBiome, { data: Uint8ClampedArray; kind: Uint8Array }>>();
+const groundLayers = new WeakMap<FieldRoadTilemap, Map<FieldBiome, { data: Uint8ClampedArray<ArrayBuffer>; kind: Uint8Array }>>();
 
-const getGroundLayer = (tilemap: FieldRoadTilemap, biome: FieldBiome, palette: FieldRoadPalette): { data: Uint8ClampedArray; kind: Uint8Array } => {
-    const byBiome = groundLayers.get(tilemap) ?? new Map<FieldBiome, { data: Uint8ClampedArray; kind: Uint8Array }>();
+const getGroundLayer = (tilemap: FieldRoadTilemap, biome: FieldBiome, palette: FieldRoadPalette): { data: Uint8ClampedArray<ArrayBuffer>; kind: Uint8Array } => {
+    const byBiome = groundLayers.get(tilemap) ?? new Map<FieldBiome, { data: Uint8ClampedArray<ArrayBuffer>; kind: Uint8Array }>();
     groundLayers.set(tilemap, byBiome);
     const cached = byBiome.get(biome);
     if (cached) return cached;
