@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { BALANCE } from '../data/constants';
 import { DB } from '../data/db';
 import { MSG } from '../data/messages';
@@ -240,8 +241,10 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     const nodeFrom = regionField?.pos ?? null;
     const stepping = nodeStep && nodeStep.kind === 'step' && !nodeCleared && canWalk && nodeFrom !== null ? nodeStep.nodeId : null;
     // 숲길(시제품)은 말이 오솔길을 다 걸은 뒤에 걸음을 보낸다 — 조우는 노드에 닿을 때 일어난다(판정 · 걸음 수는 같다).
+    //   움직임 줄이기면 말이 곧바로 서므로 노드 지도의 걸음 간격이다(말을 그리는 `FieldRoadView`와 같은 미디어 조건).
+    const reducedMotion = useReducedMotion() === true;
     const stepDelayMs = road && stepping !== null && nodeFrom !== null
-        ? getFieldRoadWalkMs(road, nodeFrom, stepping, timeScale)
+        ? getFieldRoadWalkMs(road, nodeFrom, stepping, timeScale, reducedMotion)
         : BALANCE.FIELD_WALK_REPEAT_MS * timeScale;
     useEffect(() => {
         if (!nodeStep || nodeStep.kind !== 'step' || nodeCleared || !canWalk || nodeFrom === null) return undefined;

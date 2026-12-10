@@ -32,14 +32,15 @@ test('Toss asset catalog includes every canonical player surface and excludes le
         nonEquipment: 77,
     });
     assert.equal(catalog.missing.length, 0);
-    assert.equal(catalog.files.length, 701);
-    assert.equal(catalog.filesSha256, '61fcc62aff340e42b5f9b194babd342c6d813fac2d0c12fd3b195562b4312121');
+    assert.equal(catalog.files.length, 709);
+    assert.equal(catalog.filesSha256, '3a8e276a5d324ba24a15b95ff46a1f88ea80f96a9cb51fef5ae1f70ce15dadaa');
     assert.equal(new Set(catalog.files).size, catalog.files.length);
     assert.ok(catalog.files.includes('public/assets/avatars/canonical/adventurer.png'));
     assert.ok(catalog.files.includes('public/assets/equipment-exact/signature-weapon-ragnarok.png'));
     assert.ok(catalog.files.includes('public/assets/equipment-family/items/armor-plate.png'));
     assert.ok(catalog.files.includes('public/assets/equipment-wearable-exact/signature-weapon-ragnarok.png'));
     assert.ok(catalog.files.includes('public/assets/items/potion.png'));
+    assert.ok(catalog.files.includes('public/assets/node-map/forest.webp'), '노드 지도 바이옴 배경');
     assert.ok(!catalog.files.includes('public/sw.js'));
     assert.ok(!catalog.files.includes('public/assets/locations/unknown-route.png'));
     assert.ok(!catalog.files.some((file) => file.startsWith('public/assets/regions/')));
