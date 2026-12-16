@@ -235,8 +235,13 @@ export const getFieldRoadFocusY = ({
     return Math.max(0, heroY - screenY);
 };
 
-/** 한 걸음(노드 → 다음 노드)을 걷는 연출 시간 — 칸 수 × 한 칸 시간 × 전투 속도 배율. 연결이 없으면 노드 지도의 걸음 간격이다. */
-export const getFieldRoadWalkMs = (road: FieldRoadLayout, from: number, to: number, timeScale = 1): number => {
+/**
+ * 한 걸음(노드 → 다음 노드)을 걷는 연출 시간 — 칸 수 × 한 칸 시간 × 전투 속도 배율. 연결이 없으면 노드 지도의 걸음 간격이다.
+ * 움직임 줄이기면 말이 걷지 않고 곧바로 서므로(`FieldRoadView`) 노드 지도의 걸음 간격이다 — 칸 수만큼 기다리던 동안 말은 이미
+ * 서 있는데 다음 걸음이 그 연출 시간(한 걸음 420ms 이상)을 기다렸다.
+ */
+export const getFieldRoadWalkMs = (road: FieldRoadLayout, from: number, to: number, timeScale = 1, reducedMotion = false): number => {
+    if (reducedMotion) return BALANCE.FIELD_WALK_REPEAT_MS * timeScale;
     const route = getFieldRoadRoute(road, from, to);
     const tiles = Math.max(0, route.length - 1);
     return (tiles > 0 ? tiles * BALANCE.FIELD_ROAD_STEP_MS : BALANCE.FIELD_WALK_REPEAT_MS) * timeScale;

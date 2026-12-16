@@ -20,6 +20,7 @@ import IntroScreen from '../src/components/IntroScreen.tsx';
 import { DB } from '../src/data/db.ts';
 import monsterArtManifest from '../src/data/monsterArtManifest.json' with { type: 'json' };
 import { RELICS } from '../src/data/relics.ts';
+import { FIELD_BIOME_ART } from '../src/systems/fieldBiome.ts';
 import { getAvatarEquipmentPreviewCandidates, getAvatarSpriteCandidates } from '../src/utils/avatarSpriteCandidates.ts';
 import { getEquipmentOverlayAssetSrc, getItemIconAssetSrc } from '../src/utils/itemVisuals.ts';
 import { getLocationVisual } from '../src/utils/locationVisuals.ts';
@@ -41,7 +42,7 @@ const listOutput = async (directory, root = directory) => {
     return files;
 };
 
-// 런타임 그림 경로를 만드는 곳 전부 — 아이템(접두어 · 강화 변형 포함) · 착용 겹 · 몬스터 · 지역 · 직업 초상 · 장비 미리보기 · 유물 · 첫 화면.
+// 런타임 그림 경로를 만드는 곳 전부 — 아이템(접두어 · 강화 변형 포함) · 착용 겹 · 몬스터 · 지역 · 직업 초상 · 장비 미리보기 · 유물 · 노드 지도 배경 · 첫 화면.
 const collectRuntimeArtPaths = () => {
     const paths = new Map();
     const add = (src, source) => {
@@ -85,6 +86,8 @@ const collectRuntimeArtPaths = () => {
         add(getRelicVisual(relic).src, `relic ${relic.name}`);
         add(getRelicVisual(relic, true).src, `relic ${relic.name} legendary`);
     }
+
+    for (const [biome, src] of Object.entries(FIELD_BIOME_ART)) add(src, `node-map backdrop ${biome}`);
 
     const intro = renderToStaticMarkup(createElement(IntroScreen, { onStart: () => {} }));
     for (const match of intro.matchAll(/src="(\/assets\/[^"]+)"/g)) add(match[1], 'intro');
@@ -132,7 +135,7 @@ test('런타임이 그리는 모든 그림 경로가 웹 빌드 목록 안에 �
 
     // 공허참 방지: 해석기마다 실제로 경로를 냈다.
     for (const kind of ['/assets/equipment-exact/', '/assets/equipment-wearable-exact/', '/assets/items/', '/assets/monsters/catalog/',
-        '/assets/locations/', '/assets/avatars/canonical/', '/assets/relics/', '/assets/intro/']) {
+        '/assets/locations/', '/assets/avatars/canonical/', '/assets/relics/', '/assets/node-map/', '/assets/intro/']) {
         assert.ok([...paths.keys()].some((src) => src.startsWith(kind)), `해석된 경로: ${kind}`);
     }
     assert.ok(paths.size > 500, `해석한 그림 ${paths.size}개`);

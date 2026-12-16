@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { BALANCE } from '../../src/data/constants';
 import { startE2ERun } from './testHelpers';
 
 /**
@@ -9,6 +10,7 @@ import { startE2ERun } from './testHelpers';
  * 2026-12 확장: 노드 지도 지역 전부에서 켜지고 색은 지역의 바이옴 팔레트다 — (4) 숲이 아닌 지역도 길로 그려지고 그 지도의 색이 숲과 다르다.
  * 2026-12 초점: (5) 걸음마다 갈 곳 단추가 칸 안에 온전히 보이거나 그쪽에 화살표가 서고, 말이 칸 안이다 — 375×667(지도 칸 약 190 ~ 244px)에서
  * 다음 층이 언제나 위로 잘렸다 (6) 칸 높이가 바뀌면 초점을 다시 맞춘다 (7) 새 지도에서는 곧바로 선다(1,600px 남짓을 굴리는 동안 말이 화면 밖이었다).
+ * 2026-12 움직임 줄이기: (8) 말이 걷지 않고 곧바로 서므로 걸음은 노드 지도 걸음 간격에 나간다 — 칸 수 × 한 칸 시간을 기다리던 동안 말은 이미 서 있었다.
  */
 
 const SIZES = [
@@ -342,3 +344,45 @@ test.describe('숲길 지도 초점 · 칸 크기 · 새 지도', () => {
         expect(focus.heroY).toBeLessThanOrEqual(focus.height);
     });
 });
+
+// 걸음 타이머는 게임 시계로만 잰다 — 페이지 시계를 멈춘 채 노드를 누르고, 노드 지도 걸음 간격만큼만 시간을 흘린다.
+// 움직임 줄이기를 끈 쪽은 그동안 말이 오솔길을 걷는 중이라 걸음이 아직 나가지 않는다(대조 — 이 시험이 공허하지 않다).
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    test.describe(`숲길 지도 · 움직임 줄이기 ${reducedMotion}`, () => {
+        test(reducedMotion === 'reduce'
+            ? '말이 곧바로 서므로 걸음이 노드 지도 걸음 간격에 나간다'
+            : '말이 오솔길을 다 걸은 뒤에 걸음이 나간다', async ({ page }) => {
+            await page.emulateMedia({ reducedMotion });
+            await page.clock.install();
+            await page.setViewportSize({ width: 390, height: 844 });
+            await startE2ERun(page);
+            await setRoad(page, true);
+            await seedWalk(page, 'road');
+            const map = page.getByTestId('field-map');
+            const next = map.locator('[data-node-state="next"]:enabled').first();
+            const nextId = (await next.getAttribute('data-node-id'))!;
+            const before = await map.getAttribute('data-field-pos');
+            const stepped = async () => {
+                const state = await readGame(page);
+                return state.gameState !== 'idle' || String(state.player?.fieldMap?.pos) !== before;
+            };
+
+            await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
+            await page.getByTestId(`field-node-${nextId}`).click();
+            // 누른 뒤의 렌더 · 효과(걸음 타이머 예약)는 페이지 시계와 무관하게 끝난다 — 실제 시간으로 잠깐 기다려도 타이머는 흐르지 않는다
+            await page.waitForTimeout(300);
+            expect(await stepped(), '시계를 흘리기 전에는 걷지 않는다').toBe(false);
+
+            await page.clock.runFor(BALANCE.FIELD_WALK_REPEAT_MS);
+            if (reducedMotion === 'reduce') {
+                await expect.poll(stepped, { timeout: 3_000, message: '노드 지도 걸음 간격 뒤에 걸음이 나간다' }).toBe(true);
+                return;
+            }
+            await page.waitForTimeout(300);
+            expect(await stepped(), '오솔길을 걷는 중에는 걸음이 나가지 않는다').toBe(false);
+            // 오솔길 한 구간은 적어도 층 간격만큼의 칸이다
+            await page.clock.runFor(BALANCE.FIELD_ROAD_ROW_STRIDE * BALANCE.FIELD_ROAD_STEP_MS * 4);
+            await expect.poll(stepped, { timeout: 3_000, message: '다 걸은 뒤에 걸음이 나간다' }).toBe(true);
+        });
+    });
+}

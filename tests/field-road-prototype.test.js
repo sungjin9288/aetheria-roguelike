@@ -248,6 +248,15 @@ test('숲길: 걷는 연출 시간 = 칸 수 × 한 칸 시간 × 전투 속도,
     assert.equal(fieldRoadEdgeKey(1, 4), '1-4');
 });
 
+test('숲길: 움직임 줄이기면 말이 곧바로 서므로 칸 수를 기다리지 않는다 — 노드 지도 걸음 간격 × 전투 속도', () => {
+    const layout = forestLayouts()[0];
+    const road = generateFieldRoad(layout);
+    const to = layout.nodes[layout.entrance].next[0];
+    assert.ok(getFieldRoadWalkMs(road, layout.entrance, to) > BALANCE.FIELD_WALK_REPEAT_MS, '걷는 연출이 노드 지도 간격보다 길다(비교가 공허하지 않다)');
+    assert.equal(getFieldRoadWalkMs(road, layout.entrance, to, 1, true), BALANCE.FIELD_WALK_REPEAT_MS);
+    assert.equal(getFieldRoadWalkMs(road, layout.entrance, to, 0.5, true), BALANCE.FIELD_WALK_REPEAT_MS * 0.5);
+});
+
 test('숲길: 설정에서 켠 플레이어의 노드 지도 지역 전부에서, 오늘의 시련은 아니다', () => {
     const on = { settings: { fieldRoadPrototype: true } };
     BALANCE.FIELD_MAP_REGIONS.forEach((loc) => {
