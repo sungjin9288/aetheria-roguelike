@@ -16,7 +16,6 @@ import {
     getFieldRoadFocusX,
     getFieldRoadFocusY,
     getFieldRoadRoute,
-    getFieldRoadShadowMonster,
     getFieldRoadWalkMs,
     isFieldRoadActive,
 } from '../src/systems/fieldRoad.ts';
@@ -385,17 +384,13 @@ test('길 지도 그림: 바이옴마다 서 있는 조각이 다르다 — 숲�
     }
 });
 
-test('숲길: 조우 그림자는 이 지역의 보스가 아닌 몬스터이고 노드마다 정해져 있다', () => {
-    const map = MAPS[FOREST];
-    const bosses = new Set(map.bossMonsters ?? []);
-    for (const layout of forestLayouts().slice(0, 20)) {
-        layout.nodes.forEach((node) => {
-            const name = getFieldRoadShadowMonster(layout, map, node.id);
-            assert.ok(name && map.monsters.includes(name) && !bosses.has(name));
-            assert.equal(getFieldRoadShadowMonster(layout, map, node.id), name);
-        });
-    }
-    assert.equal(getFieldRoadShadowMonster(forestLayouts()[0], { monsters: [] }, 1), null);
+test('길 지도: 조우 노드는 종을 그리지 않는다 — 결과는 닿았을 때 탐험이 정하므로 그림이 결과를 약속하지 않는다(원장 §202)', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const view = await readFile(new URL('../src/components/field/FieldRoadView.tsx', import.meta.url), 'utf8');
+    const road = await readFile(new URL('../src/systems/fieldRoad.ts', import.meta.url), 'utf8');
+    // 부재 불변식: 지도 씨앗으로 종을 고르던 함수 · 몬스터 그림 조회가 되돌아오지 않는다.
+    assert.doesNotMatch(road, /getFieldRoadShadowMonster/);
+    assert.doesNotMatch(view, /getFieldRoadShadowMonster|getMonsterVisual/);
 });
 
 // 숲길 지도(utils/fieldRoadScene.ts 배치 + utils/fieldRoadPaint.ts 그림) — 칸 격자를 픽셀 타일 지도로 옮긴다. 표시만 하므로

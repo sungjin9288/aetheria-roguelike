@@ -4,7 +4,6 @@ import { isFieldRoadEnabled } from '../utils/playerSettings';
 import { createDomainRandom } from '../utils/seededRandom';
 import type { FieldNodeLayout } from '../types/fieldNodeMap';
 import type { FieldRoadLayout, FieldRoadPoint, FieldRoadTile, FieldRoadTileKind } from '../types/fieldRoad';
-import type { GameMap } from '../types/map';
 import type { Player } from '../types/player';
 
 /**
@@ -246,20 +245,4 @@ export const getFieldRoadWalkMs = (road: FieldRoadLayout, from: number, to: numb
     const route = getFieldRoadRoute(road, from, to);
     const tiles = Math.max(0, route.length - 1);
     return (tiles > 0 ? tiles * BALANCE.FIELD_ROAD_STEP_MS : BALANCE.FIELD_WALK_REPEAT_MS) * timeScale;
-};
-
-/**
- * 조우 노드에 서 있는 그림자 — 이 지역 일반 몬스터 중 하나(표시만). 조우 결과는 노드가 정하지 않으므로(전투 · 사건 · 모닥불은 `explore()`가 정한다)
- * 화면은 실루엣으로만 그린다. 지역에 일반 몬스터가 없으면 null.
- */
-export const getFieldRoadShadowMonster = (
-    layout: Pick<FieldNodeLayout, 'loc' | 'seed'>,
-    mapData: Pick<GameMap, 'monsters' | 'bossMonsters'> | null | undefined,
-    nodeId: number,
-): string | null => {
-    const bosses = new Set(mapData?.bossMonsters ?? []);
-    const pool = (mapData?.monsters ?? []).filter((name) => !bosses.has(name));
-    if (pool.length === 0) return null;
-    const roll = createDomainRandom(layout.seed, layout.loc, 'road', 'shadow', nodeId)();
-    return pool[Math.floor(roll * pool.length)] ?? null;
 };

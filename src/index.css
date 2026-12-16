@@ -3870,13 +3870,9 @@
 
 .ae-road-node:disabled { cursor: default; }
 
-.ae-road-shadow {
-  width: 38px;
-  height: 38px;
-  object-fit: contain;
-  image-rendering: pixelated;
-  filter: brightness(0.16) saturate(0.6) drop-shadow(0 2px 0 rgb(var(--aether-void-rgb) / 0.5));
-  opacity: 0.94;
+.ae-road-trace {
+  color: rgb(var(--aether-ink-rgb) / 0.92);
+  filter: drop-shadow(0 1px 0 rgb(var(--aether-void-rgb) / 0.7));
   pointer-events: none;
 }
 
