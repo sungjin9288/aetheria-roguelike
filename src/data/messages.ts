@@ -2362,6 +2362,12 @@ export const MSG = {
         summit: '꼭대기',
         fog: '안개 속',
     } as Record<'entrance' | 'encounter' | 'chest' | 'path' | 'summit' | 'fog', string>,
+    // 2026-12 랜드마크(원장 §204) — 기척이 붙은 조우 노드의 이름. 결과를 약속하지 않는다(그 쪽으로 기운다).
+    FIELD_NODE_OMEN_NAME: {
+        elite: '정예의 기척',
+        campfire: '모닥불의 기척',
+        event: '사건의 기척',
+    } as Record<'elite' | 'campfire' | 'event', string>,
     FIELD_NODE_ROW_LABEL: (row: number, name: string) => `${row}층 ${name}`,
     FIELD_NODE_STATE_LABEL: {
         current: '지금 자리',

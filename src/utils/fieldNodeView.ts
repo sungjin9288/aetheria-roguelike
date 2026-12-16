@@ -1,6 +1,7 @@
 import { DB } from '../data/db';
 import { MSG } from '../data/messages';
 import { isFieldDoorOpen } from '../systems/fieldDoor';
+import { getAvailableFieldNodeOmens, getFieldNodeOmens } from '../systems/fieldNodeOmen';
 import { isAtFieldNodeSummit } from '../systems/fieldNodeState';
 import { canReachFieldNode, isFieldNodeKindVisible } from '../systems/fieldNodeWalk';
 import { getAreaBossName, getBossGaugeValue, isAreaBossChallengeable } from './bossGauge';
@@ -8,7 +9,7 @@ import { getVisibleLocationName } from './challengeRules';
 import { getMapAccess } from './mapAccess';
 import { isTrialPlayer } from './trialPlayer';
 import type { FieldMapState } from '../types/fieldMap';
-import type { FieldNodeColumn, FieldNodeKind, FieldNodeLayout } from '../types/fieldNodeMap';
+import type { FieldNodeColumn, FieldNodeKind, FieldNodeLayout, FieldNodeOmen } from '../types/fieldNodeMap';
 import type { Player } from '../types/player';
 
 /**
@@ -29,6 +30,8 @@ export interface FieldNodeViewNode {
     col: FieldNodeColumn;
     kind: FieldNodeVisibleKind;
     state: FieldNodeViewState;
+    /** 기척(원장 §204) — 종류가 보이는 조우 노드에만. 안개 속이면 null(종류처럼 새지 않는다) */
+    omen: FieldNodeOmen | null;
     /** 누르면 그 노드까지 걷는다(바로 위 층이면 한 걸음, 멀면 한 걸음씩) */
     tappable: boolean;
     label: string;
@@ -73,8 +76,10 @@ export interface FieldNodeViewModel {
 
 const getNodeKindName = (kind: FieldNodeVisibleKind): string => MSG.FIELD_NODE_KIND_NAME[kind];
 
-const getNodeLabel = (row: number, kind: FieldNodeVisibleKind, state: FieldNodeViewState, isEdgeRow: boolean): string => {
-    const name = getNodeKindName(kind);
+const getNodeLabel = (
+    row: number, kind: FieldNodeVisibleKind, state: FieldNodeViewState, isEdgeRow: boolean, omen: FieldNodeOmen | null,
+): string => {
+    const name = omen ? MSG.FIELD_NODE_OMEN_NAME[omen] : getNodeKindName(kind);
     const place = isEdgeRow ? name : MSG.FIELD_NODE_ROW_LABEL(row, name);
     return MSG.FIELD_NODE_ARIA(place, MSG.FIELD_NODE_STATE_LABEL[state]);
 };
@@ -116,18 +121,22 @@ export const getFieldNodeViewModel = (
     layout: FieldNodeLayout,
     options: { canWalk: boolean; seasonActive: boolean },
 ): FieldNodeViewModel => {
+    const mapData = DB.MAPS[field.loc];
+    const omens = mapData ? getFieldNodeOmens(layout, getAvailableFieldNodeOmens(player, mapData)) : new Map<number, FieldNodeOmen>();
     const nodes = layout.nodes.map((node) => {
         const state = getNodeState(layout, field, node.id);
         const kind: FieldNodeVisibleKind = isFieldNodeKindVisible(layout, field.pos, node.id, field.visited) ? node.kind : 'fog';
         const isEdgeRow = node.kind === 'entrance' || node.kind === 'summit';
+        const omen = kind === 'encounter' ? omens.get(node.id) ?? null : null;
         return {
             id: node.id,
             row: node.row,
             col: node.col,
             kind,
             state,
+            omen,
             tappable: options.canWalk && (state === 'next' || state === 'ahead'),
-            label: getNodeLabel(node.row, kind, state, isEdgeRow),
+            label: getNodeLabel(node.row, kind, state, isEdgeRow, omen),
         };
     });
     const visited = new Set(field.visited);

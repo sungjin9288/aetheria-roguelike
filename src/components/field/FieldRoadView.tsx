@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { ChevronLeft, ChevronRight, CloudFog, Footprints } from 'lucide-react';
 import Chip from '../ui/Chip';
 import { SummitCard } from './NodeMapView';
+import { OMEN_ICON } from './omenIcon';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { FIELD_BIOME_ART, getFieldBiome, type FieldBiome } from '../../systems/fieldBiome';
@@ -73,7 +74,10 @@ const RoadNode = ({ node, road, target, onTap }: {
     //   (원장 §202, 소유자 결정 "정체 모를 실루엣으로"). 노드 지도와 같은 '기척' 발자국이다.
     let mark: ReactNode = null;
     const showTrace = node.kind === 'encounter' && node.state !== 'visited' && node.state !== 'current';
-    if (showTrace) mark = <Footprints size={20} aria-hidden="true" className="ae-road-trace" />;
+    // 기척이 붙은 노드는 기운 쪽의 상징이다(원장 §204) — 노드 지도와 같은 표. 밟은 뒤에도 남겨 지나온 길을 읽게 한다.
+    const OmenIcon = node.omen ? OMEN_ICON[node.omen] : null;
+    if (OmenIcon) mark = <OmenIcon size={20} aria-hidden="true" className="ae-road-trace" />;
+    else if (showTrace) mark = <Footprints size={20} aria-hidden="true" className="ae-road-trace" />;
     // 상자 · 입구 푯말 · 마당의 돌문은 지도 그림에 있다 — 여기는 누르는 자리 · 기척 · 안개 표시뿐이다
     else if (node.kind === 'fog') mark = <CloudFog size={20} aria-hidden="true" />;
     return (
@@ -83,12 +87,13 @@ const RoadNode = ({ node, road, target, onTap }: {
             data-node-id={node.id}
             data-node-kind={node.kind}
             data-node-state={node.state}
+            data-node-omen={node.omen ?? undefined}
             data-node-target={target ? 'true' : undefined}
             aria-label={node.label}
             aria-current={node.state === 'current' ? 'location' : undefined}
             disabled={!clickable}
             onClick={clickable ? () => onTap?.(node.id) : undefined}
-            className={`ae-road-node is-${node.kind} is-${node.state}${target ? ' is-target' : ''}`}
+            className={`ae-road-node is-${node.kind} is-${node.state}${node.omen ? ` is-omen-${node.omen}` : ''}${target ? ' is-target' : ''}`}
             style={{ left: pos.left, top: pos.top }}
         >
             {mark}

@@ -30,6 +30,7 @@ import { BALANCE, CONSTANTS } from '../data/constants.js';
 import { MSG } from '../data/messages.js';
 import { getPrestigeUnlocks } from '../systems/prestigeUnlocks';
 import { getActiveFieldTraitEffects } from '../systems/fieldTrait';
+import { getActiveFieldNodeOmenEffects } from '../systems/fieldNodeOmen';
 import { getPrestigeEnemyLevelBonus } from '../systems/metaBonusRamp.js';
 import { getPrefixLevelBonus, rollEnemyLevel } from './enemyLevel.js';
 // Track J1: FIRST_VISIT_REWARDS 테이블은 data/firstVisitRewards.ts로 분리됨.
@@ -257,7 +258,9 @@ export const spawnEnemy = (mapData: GameMap, player: Player, playerRelics: Relic
     const prestigeElite = !storyMonster && !mStats.isBoss && !forceElite && !earlyElite
         && rng() < getPrestigeUnlocks(player.meta?.prestigeRank).eliteChanceBonus
             // 2026-11 지도 갈래: 정예 성격의 지도는 같은 추첨의 문턱을 올린다(초반 구간 제외 — 패에도 나오지 않는다).
-            + (earlyBand ? 0 : getActiveFieldTraitEffects(player).eliteChance);
+            + (earlyBand ? 0 : getActiveFieldTraitEffects(player).eliteChance)
+            // 2026-12 랜드마크(원장 §204): 정예 기척 노드의 탐험도 같은 추첨의 문턱만 올린다(초반 구간 제외 — 그 구간에는 붙지 않는다).
+            + (earlyBand ? 0 : getActiveFieldNodeOmenEffects(player).eliteChance);
     // 접두어 부여
     if (!storyMonster && (forceElite || earlyElite || prestigeElite || (rng() < BALANCE.PREFIX_CHANCE && CONSTANTS.MONSTER_PREFIXES))) {
         // 2026-10 Wave 115 (소유자 결정 "A 적용"): 고른 난이도(eliteOnly 도전)와 프레스티지 정예도 초반 구간에서는 초반 정예(×1.4)다.

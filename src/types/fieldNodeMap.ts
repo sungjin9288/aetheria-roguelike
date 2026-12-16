@@ -12,6 +12,12 @@ export type FieldNodeColumn = 0 | 1 | 2;
  */
 export type FieldNodeKind = 'entrance' | 'encounter' | 'chest' | 'path' | 'summit';
 
+/**
+ * 2026-12 랜드마크(원장 §204) — 조우 노드에 붙는 기척. 결과를 고정하지 않고 그 노드의 탐험 한 번의 문턱만 기울인다
+ * (`systems/fieldNodeOmen.ts`). 모양 · 종류와 다른 도메인 난수로 붙이고 노드 객체에는 싣지 않는다.
+ */
+export type FieldNodeOmen = 'elite' | 'campfire' | 'event';
+
 export interface FieldNode {
     id: number;
     /** 0 = 입구, 1 ~ rows = 중간 층, rows + 1 = 꼭대기 마당 */
