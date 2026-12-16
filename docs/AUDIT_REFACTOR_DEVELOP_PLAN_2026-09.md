@@ -11954,3 +11954,24 @@ CLAUDE.md의 사냥 지역 지도 · 휴대폰 지도 걷기 · 드라이버 v6 
 ### 200.7 남은 것
 - iPhone 수용과 사람 플레이테스트(작업 단위 5의 마지막). 칸 지도 세이브를 가진 기기에서 5.2 이전을 실제로 한 번 본다.
 - 바이옴 배경 그림(§11 '그림').
+
+## 201. 길 지도(시험)와 노드 지도 바이옴 배경 — #265 ~ #270 기록 (2026-12-16, 베이스 = `2fefe228`(#270), 브랜치 `docs/road-map-ledger`)
+
+§200 뒤 머지된 PR 여섯 개(#265 ~ #270)는 원장 · CLAUDE.md에 절이 없었다. 코드 · PR 본문에서 옮겨 적는다. 모두 표시만 바꿨다 — 걷는 규칙 · 조우 · 상자 판정 · 리듀서 · 세이브 봉투 · 게임 난수 소비는 노드 지도(§198 ~ §200) 그대로다.
+
+### 201.1 바꾼 것
+- **바이옴 배경(#265)**: 노드 지도 뒤에 바이옴 그림 8종(forest · water · ember · frost · sky · arcane · abyss · ruin, `public/assets/node-map/*.webp`, 768×1152)을 깔고 시차(`--ae-node-parallax`)를 붙였다. 고르기는 `FIELD_BIOME_ART`(`systems/fieldBiome.ts`), 길 잃은 여행은 `ruin`. 움직임 줄이기에서는 시차가 멈춘다. 무손실 원본 · 생성 스크립트는 `scripts/art_sources/node-map-biomes/` · `scripts/node_map_biomes.py`. §198.3의 "바이옴 세로 배경 그림"을 닫는다.
+- **길 지도 시제품(#266)**: 설정 '길 지도 (시험)'(`settings.fieldRoadPrototype`, 기본 끔)을 켜면 노드 지도를 걸어 다니는 픽셀 길로 그린다(`FieldRoadView`, `systems/fieldRoad.ts`, `utils/fieldRoad*.ts`). 근거 문서 `docs/recon/FIELD_ADVENTURE_BENCHMARK_2026-12.md`, 소유자 결정 "C안 숲 시제품". 같은 PR이 노드 지도 · 전투 · 필드 · 마을 무대 배경의 채도 · 밝기를 캐릭터 그림 색에 맞췄다.
+- **사냥 지역 전부(#267)**: 고요한 숲 한 곳에서 노드 지도를 오르는 사냥 지역 전부로 넓혔다. 그림은 같고 색만 바이옴 팔레트 8종(`data/fieldRoadPalette.ts`). 오늘의 시련에서는 꺼진다. 문구 "숲길 지도" → "길 지도".
+- **가로 폭 · 소품(#268)**: 소유자 결정 "세로로만 길지 않게, 가로로도 크게 — 모험하는 느낌". 가로 칸 수 `BALANCE.FIELD_ROAD_WIDTH_BY_BAND`(12 ~ 18, 레벨 10구간마다), 노드를 세 구역에 퍼뜨려 길이 굽이친다(열 순서 유지), 가로 스크롤(`touch-action: pan-x pan-y`), 화면 밖 갈 곳은 가장자리 44px 화살표, 바이옴 소품(`fieldRoadBiomeSprites.ts`).
+- **초점 · 결과 카드 타이머(#269)**: 가로 초점 `getFieldRoadFocusX`는 갈 곳 단추가 가장 많이 온전히 보이는 자리(세 폭 2만 6천여 노드에서 잘린 다음 노드 14.8 → 9.8%), 세로 초점 `getFieldRoadFocusY`는 짧은 칸(178 ~ 244px)에서 우선순위대로 정한다. 칸 크기가 바뀌면 다시 맞추고, 새 지도는 굴리지 않고 곧바로 선다. 결과 카드 닫기 타이머는 '닫는 중' 상태의 효과가 소유한다(숨은 카드가 결과를 비우지 못해 노드가 잠기던 경우). `BALANCE.FIELD_ROAD_VIEW_TILES` 삭제.
+- **앱 빌드의 배경 그림 · 움직임 줄이기(#270)**: 웹 · iOS · Android · 토스 빌드는 `public/`을 통째로 복사하지 않고 런타임 그림 목록(`scripts/tossAssetCatalog.mjs`)만 담는다. #265의 배경 8장이 목록에 없어 **개발 서버에서만 보이고 앱에서는 비어 있었다.** "런타임이 그리는 그림 경로는 빌드 목록 안" 계약(`tests/web-public-assets.test.js`)이 `FIELD_BIOME_ART`를 수집하지 않아 CI가 통과했다 — 수집에 더했다(결함 주입: 목록만 되돌리면 8장을 짚어 붉다). 움직임 줄이기에서 길 지도 걸음은 오솔길 칸 수 × 140ms를 기다리지 않고 노드 지도 걸음 간격에 나간다(`getFieldRoadWalkMs`의 `reducedMotion`). 캔버스는 임시 캔버스 없이 `putImageData`로 칠한다.
+
+### 201.2 검증 (각 PR의 기록)
+- CI 7개 검사가 #265 ~ #270 모두 초록이었다(`deploy-rules`는 main 머지에서 성공). #267 · #268 · #269 · #270은 증빙 `progression-diagnostic-v2` · `equipment-combat-power`의 소스 해시만 다시 썼다(리포트 본문 동일).
+- 단위 `field-road-prototype`(21건) · e2e `field-road.spec.ts`(움직임 줄이기 켬 · 끔의 걸음 시각 포함).
+
+### 201.3 남은 것
+- iPhone 실기기 확인: 설치본 서명이 2026-12-08에 만료돼 #266 ~ #270을 기기에서 보지 못했다. 다시 서명한 설치본으로 노드 지도 배경 · 길 지도(가로 스크롤 · 화살표 · 움직임 줄이기)를 본다.
+- 길 지도는 시험 설정이다. 기본값으로 켤지는 사람 플레이테스트 뒤 소유자가 정한다.
+- §196.3의 남은 결정(노드 자동 오르기의 1회차 시간 +2.1h · 처음 보는 선택 −0.28/h)은 그대로다.
