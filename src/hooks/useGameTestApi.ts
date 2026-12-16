@@ -2108,6 +2108,8 @@ export const useGameTestApi = (
                         ...(kind === 'door' ? { bossGauge: { ...(er.player.stats?.bossGauge || {}), [loc]: 1 } } : {}),
                     },
                     ...(kind === 'paid' ? { gold: 100_000 } : {}),
+                    // 미믹 시드는 처치 보상을 보는 시험이다 — 미믹은 초반 구간 밖(신성한 호수 Lv7, 공격력 ×2.5)이라 기본 생명으로는 진다.
+                    ...(kind === 'mimic' ? { maxHp: 5_000 } : {}),
                 };
                 const fullStats = calculateFullStats({ ...er.player, ...patch })!;
                 er.dispatch({ type: AT.SET_PENDING_RELICS, payload: null });
