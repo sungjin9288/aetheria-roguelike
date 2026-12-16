@@ -1,6 +1,7 @@
 import { BALANCE } from '../data/constants';
 import { DB } from '../data/db';
 import { getFieldBiome } from '../systems/fieldBiome';
+import { isFieldMimicRegion } from '../systems/fieldChest';
 import { createFieldMapState } from '../systems/fieldMapWalk';
 import { planNodeChestRoute } from '../systems/fieldNodeWalk';
 import { getFieldTraitOffer } from '../systems/fieldTrait';
@@ -36,6 +37,12 @@ export const pickFieldQaBiomeRegion = (): string | null => BALANCE.FIELD_MAP_REG
     const mapData = DB.MAPS[loc];
     return Boolean(mapData) && typeof mapData.level === 'number' && getAreaBossName(mapData) !== null
         && getFieldBiome(loc, mapData) !== 'forest';
+}) ?? null;
+
+/** 미믹이 나올 수 있는 첫 지도 지역 — 초반 구간 지역의 상자는 미믹이 아니다(`isFieldMimicRegion`) */
+export const pickFieldQaMimicRegion = (): string | null => BALANCE.FIELD_MAP_REGIONS.find((loc) => {
+    const mapData = DB.MAPS[loc];
+    return Boolean(mapData) && typeof mapData.level === 'number' && isFieldMimicRegion(loc);
 }) ?? null;
 
 /** 지금 지도의 패가 세 장이고 정예가 많은 지도가 든 첫 지역(글이 가장 긴 화면) */

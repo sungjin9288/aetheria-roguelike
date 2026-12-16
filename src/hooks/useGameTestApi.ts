@@ -22,7 +22,8 @@ import { createFieldMapState, isFieldMapRegion } from '../systems/fieldMapWalk';
 import { getFieldNodeLayout } from '../systems/fieldNodeState';
 import { isFieldDoorOpen } from '../systems/fieldDoor';
 import { getFieldBiome } from '../systems/fieldBiome';
-import { buildFieldQaBesideChestMap, buildFieldQaMimicMap, buildFieldQaSummitMap, pickFieldQaBiomeRegion, pickFieldQaTraitRegion } from './fieldQaSeeds';
+import { buildFieldQaBesideChestMap, buildFieldQaMimicMap, buildFieldQaSummitMap, pickFieldQaBiomeRegion,
+    pickFieldQaMimicRegion, pickFieldQaTraitRegion } from './fieldQaSeeds';
 import { createDailyTrialField } from '../systems/dailyTrial';
 import { getLevelExpRequirement } from '../systems/expCurve';
 import { DB } from '../data/db';
@@ -2060,9 +2061,10 @@ export const useGameTestApi = (
             seedFieldMapScenario: (kind: FieldMapSeedKind = 'walk') => {
                 const er = engineRef.current;
                 // 3단계: biome · door는 숲이 아닌 바이옴의 지역(구역 보스가 있는 첫 지역), 나머지는 첫 지도 지역(고요한 숲).
-                //   trait(지도 갈래)는 카드가 셋이고 정예가 많은 지도가 있는 지역이다.
+                //   trait(지도 갈래)는 카드가 셋이고 정예가 많은 지도가 있는 지역, mimic은 미믹이 나오는 첫 지역(초반 구간 밖)이다.
                 const loc = kind === 'biome' || kind === 'door' ? pickFieldQaBiomeRegion()
-                    : kind === 'trait' ? pickFieldQaTraitRegion(er.player) : BALANCE.FIELD_MAP_REGIONS[0];
+                    : kind === 'trait' ? pickFieldQaTraitRegion(er.player)
+                        : kind === 'mimic' ? pickFieldQaMimicRegion() : BALANCE.FIELD_MAP_REGIONS[0];
                 const mapData = loc ? DB.MAPS[loc] : null;
                 const job = DB.CLASSES[CONSTANTS.DEFAULT_JOB]?.next?.[0];
                 if (!loc || !mapData || !job || !isFieldMapRegion(loc, mapData)) return false;

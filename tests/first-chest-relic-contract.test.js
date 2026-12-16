@@ -9,7 +9,7 @@ import { AT } from '../src/reducers/actionTypes.ts';
 import { GS } from '../src/reducers/gameStates.ts';
 import { INITIAL_STATE, gameReducer } from '../src/reducers/gameReducer.ts';
 import { CombatEngine } from '../src/systems/CombatEngine.ts';
-import { getFieldChestReward, isFieldChestMimic } from '../src/systems/fieldChest.ts';
+import { getFieldChestReward, isFieldChestMimic, isFieldMimicRegion } from '../src/systems/fieldChest.ts';
 import { createFieldMapState } from '../src/systems/fieldMapWalk.ts';
 import { getFieldNodeLayout } from '../src/systems/fieldNodeState.ts';
 import { planNodeChestRoute } from '../src/systems/fieldNodeWalk.ts';
@@ -24,6 +24,8 @@ import { pickPermanentPlayerState } from '../src/utils/permanentProgress.ts';
 
 const LOC = BALANCE.FIELD_MAP_REGIONS[0];
 const MAP = DB.MAPS[LOC];
+// 초반 구간 지역의 상자는 미믹이 아니다(원장 §202) — '첫 상자는 미믹이 아니다'는 미믹이 나오는 첫 지도 지역에서 잡는다.
+const MIMIC_LOC = BALANCE.FIELD_MAP_REGIONS.find((loc) => isFieldMimicRegion(loc));
 const NOW = Date.UTC(2026, 10, 24, 3, 0, 0);
 const STARTED_AT = 1_790_000_000_000;
 const clone = (value) => structuredClone(value);
@@ -47,8 +49,9 @@ const withThrowingRandom = (run) => {
  * 상자는 1층에 없으므로 선 노드는 언제나 입구 위의 중간 노드다.
  */
 const besideChest = (player, seed, pick = () => true) => {
-    const fresh = { ...createFieldMapState(player, LOC), seed };
-    const layout = getFieldNodeLayout(fresh, MAP);
+    const loc = player.loc;
+    const fresh = { ...createFieldMapState(player, loc), seed };
+    const layout = getFieldNodeLayout(fresh, DB.MAPS[loc]);
     for (const chest of layout.nodes.filter((node) => node.kind === 'chest').filter(pick)) {
         const parent = layout.nodes.find((node) => node.next.includes(chest.id));
         if (!parent) continue;
@@ -65,7 +68,7 @@ const openChest = (player, seed = 11, pick) => {
 };
 const findMimic = () => {
     for (let seed = 1; seed < 20_000; seed += 1) {
-        const spot = besideChest(freshPlayer(), seed, (chest) => isFieldChestMimic(LOC, seed, chest.chestId));
+        const spot = besideChest(freshPlayer({ loc: MIMIC_LOC }), seed, (chest) => isFieldChestMimic(MIMIC_LOC, seed, chest.chestId));
         if (spot) return { seed, chestId: spot.chest.chestId };
     }
     throw new Error('미믹 상자를 찾지 못했다');
@@ -108,11 +111,11 @@ test('[상자] 처음 여는 상자는 보통 보상에 유물 제안 · 장부�
 test('[상자] 처음 여는 상자는 미믹이 아니고, 그 다음 미믹 상자는 그대로 미믹이다', () => {
     const { seed, chestId } = findMimic();
     const isIt = (chest) => chest.chestId === chestId;
-    const first = openChest(freshPlayer(), seed, isIt);
+    const first = openChest(freshPlayer({ loc: MIMIC_LOC }), seed, isIt);
     assert.equal(first.state.player.fieldMap.pending, null);
     assert.ok(first.state.player.fieldMap.openedChests.includes(chestId));
     assert.equal(first.state.pendingRelics.length, BALANCE.FIRST_CHEST_RELIC_CHOICES);
-    const later = openChest(freshPlayer({ stats: { firstChestRelic: true } }), seed, isIt);
+    const later = openChest(freshPlayer({ loc: MIMIC_LOC, stats: { firstChestRelic: true } }), seed, isIt);
     assert.equal(later.state.player.fieldMap.pending.kind, 'mimic');
     assert.equal(later.state.pendingRelics, null);
 });
