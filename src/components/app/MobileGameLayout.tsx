@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { motion as Motion } from 'framer-motion';
 import { GS } from '../../reducers/gameStates';
 import TerminalView from '../TerminalView';
@@ -12,6 +12,8 @@ import { useFieldMapControl } from '../field/fieldMapContext';
 import { isFieldStageMode, isTownStageMode } from '../../utils/fieldStage';
 import { getVisibleLocationVisual } from '../../utils/challengeRules';
 import { getEnemyIntent } from '../../utils/enemyIntent';
+import { deriveCharacterAppearance } from '../../utils/characterAppearance';
+import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { usePreloadPostCombatCard, useStageEnterClass } from './stageLayoutHooks';
 import type { FullStats, Item } from '../../types/index.js';
 import type { useGameEngine } from '../../hooks/useGameEngine';
@@ -75,6 +77,11 @@ const MobileGameLayout = ({
     const stageBackdrop = stageEnemy ? getVisibleLocationVisual(engine.player)?.src ?? null : null;
     // A4: 적의 다음 행동 · 예상 피해는 무대가 보인다(조작판의 판단 요약 세 칸을 대신한다). 처치 순간에는 없다.
     const stageIntent = stageEnemy && !combatStage?.enemyDefeated ? getEnemyIntent(engine.player, stageEnemy) : null;
+    // 2026-12 전투 무대 옆 시점(컨셉 D) — 무대 왼쪽의 주인공은 필드 · 길 지도와 같은 정식 초상화다.
+    const stageHeroSrc = useMemo(
+        () => (stageEnemy ? getAvatarSpriteCandidates(deriveCharacterAppearance(engine.player))[0] ?? null : null),
+        [stageEnemy, engine.player],
+    );
     // A2: 사냥 지역의 대기 화면은 기록 창 자리의 위쪽이 필드 무대(지역 · 주인공 · 방금의 발견)이고, 기록은 아래 띠다.
     const showFieldStage = !isPanelFocusState && !stageEnemy && isFieldStageMode(engine.player, engine.gameState);
     // 2026-11 지역 지도 걷기: 지도 지역의 대기 화면은 무대 대신 지도다(기록 띠는 아래에 그대로).
@@ -157,6 +164,7 @@ const MobileGameLayout = ({
                                     layout="stage"
                                     backdropSrc={stageBackdrop}
                                     intent={stageIntent}
+                                    hero={stageHeroSrc ? { src: stageHeroSrc, hit: damageFlash } : null}
                                 />
                             </div>
                         )}
