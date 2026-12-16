@@ -11,6 +11,7 @@ import { startE2ERun } from './testHelpers';
  * 2026-12 초점: (5) 걸음마다 갈 곳 단추가 칸 안에 온전히 보이거나 그쪽에 화살표가 서고, 말이 칸 안이다 — 375×667(지도 칸 약 190 ~ 244px)에서
  * 다음 층이 언제나 위로 잘렸다 (6) 칸 높이가 바뀌면 초점을 다시 맞춘다 (7) 새 지도에서는 곧바로 선다(1,600px 남짓을 굴리는 동안 말이 화면 밖이었다).
  * 2026-12 움직임 줄이기: (8) 말이 걷지 않고 곧바로 서므로 걸음은 노드 지도 걸음 간격에 나간다 — 칸 수 × 한 칸 시간을 기다리던 동안 말은 이미 서 있었다.
+ * 2026-12 걷는 모습: (8)에서 오솔길을 걷는 동안 주인공이 걷는 상태(들썩임 · 발먼지)이고 다 걸으면 선다. 움직임 줄이기면 걷는 상태가 없다.
  */
 
 const SIZES = [
@@ -372,6 +373,14 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
             await page.waitForTimeout(300);
             expect(await stepped(), '시계를 흘리기 전에는 걷지 않는다').toBe(false);
 
+            // 걷는 모습(2026-12): 오솔길을 걷는 동안 주인공이 걷는 상태(들썩임 · 발먼지)이고, 움직임 줄이기면 걷지 않고 곧바로 선다.
+            const hero = page.getByTestId('field-road-hero');
+            await expect(hero, reducedMotion === 'reduce' ? '움직임 줄이기: 걷는 모습 없음' : '오솔길을 걷는 중')
+                .toHaveAttribute('data-hero-walking', reducedMotion === 'reduce' ? 'false' : 'true');
+            if (reducedMotion !== 'reduce') {
+                expect(await hero.locator('.ae-road-hero-dust').count(), '걷는 동안 발먼지').toBe(1);
+            }
+
             await page.clock.runFor(BALANCE.FIELD_WALK_REPEAT_MS);
             if (reducedMotion === 'reduce') {
                 await expect.poll(stepped, { timeout: 3_000, message: '노드 지도 걸음 간격 뒤에 걸음이 나간다' }).toBe(true);
@@ -382,6 +391,9 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
             // 오솔길 한 구간은 적어도 층 간격만큼의 칸이다
             await page.clock.runFor(BALANCE.FIELD_ROAD_ROW_STRIDE * BALANCE.FIELD_ROAD_STEP_MS * 4);
             await expect.poll(stepped, { timeout: 3_000, message: '다 걸은 뒤에 걸음이 나간다' }).toBe(true);
+            // 다 걸으면 선다 — 닿은 노드가 조우면 지도가 전투로 바뀌어 주인공이 사라진다(그것도 걷지 않는 것이다)
+            await expect.poll(async () => ((await hero.count()) ? await hero.getAttribute('data-hero-walking') : 'false'),
+                { timeout: 3_000, message: '다 걸으면 선다' }).toBe('false');
         });
     });
 }

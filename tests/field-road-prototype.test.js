@@ -15,6 +15,7 @@ import {
     generateFieldRoad,
     getFieldRoadFocusX,
     getFieldRoadFocusY,
+    getFieldRoadHeroFacing,
     getFieldRoadRoute,
     getFieldRoadWalkMs,
     isFieldRoadActive,
@@ -521,4 +522,30 @@ test('숲길 그림: 발자국 · 상자는 그 칸만 바꾸고, 연 상자는 
     assert.deepEqual([...changedCells(closed)], [cell]);
     assert.deepEqual([...changedCells(open)], [cell]);
     assert.notDeepEqual(closed.data, open.data);
+});
+
+test('걷는 모습: 주인공은 가로로 움직인 쪽을 보고, 위아래로만 움직이면 보던 쪽 그대로다 — 실제 오솔길 전수', () => {
+    const road = { width: 10 };
+    assert.equal(getFieldRoadHeroFacing(road, 15, 14, 'right'), 'left');
+    assert.equal(getFieldRoadHeroFacing(road, 14, 15, 'left'), 'right');
+    assert.equal(getFieldRoadHeroFacing(road, 15, 25, 'left'), 'left', '위아래만 — 그대로');
+    assert.equal(getFieldRoadHeroFacing(road, 15, 5, 'right'), 'right');
+    assert.equal(getFieldRoadHeroFacing(road, 19, 20, 'right'), 'left', '줄 끝에서 다음 줄 첫 칸은 왼쪽으로 간 것이다(칸 번호가 아니라 열로 잰다)');
+    let horizontal = 0;
+    for (const layout of forestLayouts().slice(0, 12)) {
+        const built = generateFieldRoad(layout);
+        for (const route of Object.values(built.edgeRoutes)) {
+            let facing = 'right';
+            for (let i = 1; i < route.length; i += 1) {
+                const dx = (route[i] % built.width) - (route[i - 1] % built.width);
+                const next = getFieldRoadHeroFacing(built, route[i - 1], route[i], facing);
+                if (dx !== 0) {
+                    horizontal += 1;
+                    assert.equal(next, dx < 0 ? 'left' : 'right');
+                } else assert.equal(next, facing);
+                facing = next;
+            }
+        }
+    }
+    assert.ok(horizontal > 0, '오솔길에 가로 걸음이 있다(공허참 방지)');
 });

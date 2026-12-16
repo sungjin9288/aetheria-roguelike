@@ -6,7 +6,7 @@ import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { FIELD_BIOME_ART, getFieldBiome, type FieldBiome } from '../../systems/fieldBiome';
 import {
-    FIELD_ROAD_FOCUS_EDGE_PX, FIELD_ROAD_NODE_HALF_PX, FIELD_ROAD_OVERLAY_GAP_PX, fieldRoadEdgeKey, getFieldRoadFocusX, getFieldRoadFocusY, getFieldRoadRoute,
+    FIELD_ROAD_FOCUS_EDGE_PX, FIELD_ROAD_NODE_HALF_PX, FIELD_ROAD_OVERLAY_GAP_PX, fieldRoadEdgeKey, getFieldRoadFocusX, getFieldRoadFocusY, getFieldRoadHeroFacing, getFieldRoadRoute, type FieldRoadFacing,
 } from '../../systems/fieldRoad';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
@@ -131,14 +131,25 @@ const RoadCanvas = ({ tilemap, biome, walkedKeys, chests }: {
 };
 
 /** 말이 선 칸 — 다음 노드까지의 오솔길을 한 칸씩 걷는다(움직임 줄이기면 곧바로 도착한다). */
-const useHeroTile = (road: FieldRoadLayout, pos: number, stepping: number | null, stepMs: number): number => {
-    const [heroTile, setHeroTile] = useState(() => road.nodeTiles[pos]);
+interface HeroWalk {
+    tile: number;
+    /** 오솔길을 걷는 중이다(한 걸음의 칸들을 지나는 동안) — 움직임 줄이기 · 새 지도 · 곧바로 서는 걸음은 거짓 */
+    walking: boolean;
+    facing: FieldRoadFacing;
+}
+
+/**
+ * 주인공이 서 있는 칸 · 걷는 중인지 · 보는 쪽(2026-12 걷는 모습). 한 걸음은 오솔길 칸을 `stepMs`마다 하나씩 지나고, 칸마다 가로로
+ * 움직인 쪽을 본다(`getFieldRoadHeroFacing`). 표시만이다.
+ */
+const useHeroWalk = (road: FieldRoadLayout, pos: number, stepping: number | null, stepMs: number): HeroWalk => {
+    const [hero, setHero] = useState<HeroWalk>(() => ({ tile: road.nodeTiles[pos], walking: false, facing: 'left' }));
     // 새 지도는 바뀐 그 그림에서 곧바로 말 자리를 맞춘다 — 효과에서 맞추던 동안 한 그림은 지난 지도의 칸 번호로 서서, 초점이 그 자리에
     //   곧바로 섰다가 다음 그림에 제자리까지 부드럽게 굴렀다(그동안 말이 칸 밖이었다).
     const [tileRoad, setTileRoad] = useState(road);
     if (tileRoad !== road) {
         setTileRoad(road);
-        setHeroTile(road.nodeTiles[stepping ?? pos]);
+        setHero({ tile: road.nodeTiles[stepping ?? pos], walking: false, facing: hero.facing });
     }
     const heroNodeRef = useRef(pos);
     const heroRoadRef = useRef(road);
@@ -151,22 +162,32 @@ const useHeroTile = (road: FieldRoadLayout, pos: number, stepping: number | null
         heroRoadRef.current = road;
         const route = from === dest || !sameRoad ? [] : getFieldRoadRoute(road, from, dest);
         if (route.length < 2 || prefersReducedMotion()) {
-            setHeroTile(road.nodeTiles[dest]);
+            setHero((prev) => ({
+                tile: road.nodeTiles[dest],
+                walking: false,
+                facing: route.length >= 2 ? getFieldRoadHeroFacing(road, route[0], route[route.length - 1], prev.facing) : prev.facing,
+            }));
             return undefined;
         }
         let index = 1;
-        setHeroTile(route[index]);
+        const stepTo = (at: number) => setHero((prev) => ({
+            tile: route[at],
+            walking: at < route.length - 1,
+            facing: getFieldRoadHeroFacing(road, route[at - 1], route[at], prev.facing),
+        }));
+        stepTo(index);
         const timer = window.setInterval(() => {
             index += 1;
             if (index >= route.length) {
                 window.clearInterval(timer);
+                setHero((prev) => ({ ...prev, walking: false }));
                 return;
             }
-            setHeroTile(route[index]);
+            stepTo(index);
         }, stepMs);
         return () => window.clearInterval(timer);
     }, [road, pos, stepping, stepMs]);
-    return heroTile;
+    return hero;
 };
 
 const FieldRoadView = ({
@@ -187,7 +208,8 @@ const FieldRoadView = ({
     const locationName = getVisibleLocationName(player, player.loc) ?? '';
     const chapter = blind ? null : getChapterOf(player.loc);
     const stepMs = BALANCE.FIELD_ROAD_STEP_MS * getCombatTimeScale(player);
-    const heroTile = useHeroTile(road, field.pos, stepping, stepMs);
+    const hero = useHeroWalk(road, field.pos, stepping, stepMs);
+    const heroTile = hero.tile;
     const heroPos = tilePosition(road, heroTile);
     const summitOpen = view.summit.open;
 
@@ -324,19 +346,22 @@ const FieldRoadView = ({
                         />
                     ))}
                     {heroSrc && (
-                        <img
+                        <div
                             // 새 지도에서는 말을 새로 세운다 — 같은 그림을 두면 꼭대기 자리에서 입구까지 한 걸음 시간 동안 날아 내려온다
                             key={`${layout.loc}:${layout.seed}`}
                             data-testid="field-road-hero"
                             data-hero-tile={heroTile}
-                            src={heroSrc}
-                            alt=""
+                            data-hero-walking={hero.walking ? 'true' : 'false'}
+                            data-hero-facing={hero.facing}
                             aria-hidden="true"
-                            width={48}
-                            height={48}
-                            className="ae-road-hero"
-                            style={{ left: heroPos.left, top: heroPos.top, transitionDuration: `${stepMs}ms` }}
-                        />
+                            className={`ae-road-hero is-facing-${hero.facing}${hero.walking ? ' is-walking' : ''}`}
+                            style={{ left: heroPos.left, top: heroPos.top, transitionDuration: `${stepMs}ms`, '--ae-road-step-ms': `${stepMs}ms` } as CSSProperties}
+                        >
+                            <span className="ae-road-hero-shadow" />
+                            {/* 칸을 옮길 때마다 발먼지를 새로 일으킨다(같은 칸이면 그대로) */}
+                            {hero.walking && <span key={heroTile} className="ae-road-hero-dust" />}
+                            <img src={heroSrc} alt="" width={48} height={48} className="ae-road-hero-sprite" />
+                        </div>
                     )}
                 </div>
             </div>

@@ -134,6 +134,25 @@ export const generateFieldRoad = (layout: FieldNodeLayout): FieldRoadLayout => {
     return road;
 };
 
+/** 주인공이 보는 쪽(보는 사람 기준) — 정식 초상화 18장은 모두 왼쪽을 본다(생성 지시의 "facing right"는 캐릭터 기준이었다). */
+export type FieldRoadFacing = 'left' | 'right';
+
+/**
+ * 한 칸 걸음의 방향(2026-12 걷는 모습, 소유자 결정 "걷는 모습") — 가로로 움직이면 그쪽을 보고, 위아래로만 움직이면 보던 쪽 그대로다.
+ * 표시만이다(판정 · 난수 · 세이브와 무관).
+ */
+export const getFieldRoadHeroFacing = (
+    road: Pick<FieldRoadLayout, 'width'>,
+    fromTile: number,
+    toTile: number,
+    previous: FieldRoadFacing,
+): FieldRoadFacing => {
+    const dx = (toTile % road.width) - (fromTile % road.width);
+    if (dx < 0) return 'left';
+    if (dx > 0) return 'right';
+    return previous;
+};
+
 /** 노드 하나에서 이어진 다음 노드까지 걷는 칸(양 끝 포함). 이어지지 않았으면 빈 목록이다. */
 export const getFieldRoadRoute = (road: FieldRoadLayout, from: number, to: number): readonly number[] => (
     road.edgeRoutes[fieldRoadEdgeKey(from, to)] ?? []
