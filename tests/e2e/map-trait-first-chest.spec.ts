@@ -64,7 +64,7 @@ const chestAbove = async (page: Page) => {
 };
 
 /** 지도로 돌아와 노드를 누를 수 있다 */
-const expectFieldWalkable = (page: Page) => expect(page.locator('[data-field-shape="node"] [data-node-state="next"]').first())
+const expectFieldWalkable = (page: Page) => expect(page.locator('[data-field-shape] [data-node-state="next"]').first())
     .toBeEnabled({ timeout: 8_000 });
 
 for (const { width, height } of SIZES) {

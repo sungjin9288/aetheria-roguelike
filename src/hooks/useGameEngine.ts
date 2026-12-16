@@ -257,8 +257,8 @@ export const useGameEngine = () => {
                     settings: { ...(currentPlayer.settings || {}), keyboardShortcutsEnabled: val === true },
                 }),
             }),
-            // 2026-12 길 필드 시제품: 숲길 지도 켬/끔(기본 끔, 표시만).
-            setFieldRoadPrototype: (val: boolean) => dispatch({
+            // 길 지도 켬/끔(2026-12, 기본 켬 — 표시만). 저장 키는 시제품 이름 그대로다.
+            setFieldRoadEnabled: (val: boolean) => dispatch({
                 type: AT.SET_PLAYER,
                 payload: (currentPlayer: Player) => ({
                     settings: { ...(currentPlayer.settings || {}), fieldRoadPrototype: val === true },

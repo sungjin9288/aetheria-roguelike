@@ -1,8 +1,7 @@
 import { BALANCE } from '../data/constants';
 import { FIELD_ROAD_TILE_PX } from '../utils/fieldRoadPaint';
-import { isFieldRoadPrototypeEnabled } from '../utils/playerSettings';
+import { isFieldRoadEnabled } from '../utils/playerSettings';
 import { createDomainRandom } from '../utils/seededRandom';
-import { isTrialPlayer } from '../utils/trialPlayer';
 import type { FieldNodeLayout } from '../types/fieldNodeMap';
 import type { FieldRoadLayout, FieldRoadPoint, FieldRoadTile, FieldRoadTileKind } from '../types/fieldRoad';
 import type { GameMap } from '../types/map';
@@ -25,12 +24,14 @@ const tileIndex = (width: number, x: number, y: number): number => y * width + x
 export const fieldRoadEdgeKey = (from: number, to: number): string => `${from}-${to}`;
 
 /**
- * 이 플레이어 · 지역에 길 지도를 그린다 — 설정에서 켰고 노드 지도를 오르는 사냥 지역이며 오늘의 시련이 아니다.
+ * 이 플레이어 · 지역에 길 지도를 그린다 — 설정이 켜져 있고(기본 켬) 노드 지도를 오르는 사냥 지역이다.
  * 2026-12 확장: 고요한 숲 한 곳이던 시제품을 노드 지도 지역 전부로 넓혔다 — 그림은 같고 색만 지역의 바이옴 팔레트다(`data/fieldRoadPalette.ts`).
+ * 기본 켬(원장 §202)부터 오늘의 시련 지도도 길로 그린다 — 시련은 본편의 설정을 가져오므로, 끄지 않은 플레이어가 시련에서만
+ * 노드 지도를 보던 것을 없앴다. 표시만이라 판정 · 난수 · 세이브는 노드 지도 그대로다.
  */
-export const isFieldRoadActive = (player: Pick<Player, 'settings' | 'trialRun'> | null | undefined, loc: string | null | undefined): boolean => (
-    isFieldRoadPrototypeEnabled(player)
-    && !isTrialPlayer(player)
+export const isFieldRoadActive = (player: Pick<Player, 'settings'> | null | undefined, loc: string | null | undefined): boolean => (
+    Boolean(player)
+    && isFieldRoadEnabled(player)
     && Boolean(loc && (BALANCE.FIELD_MAP_REGIONS as readonly string[]).includes(loc))
 );
 

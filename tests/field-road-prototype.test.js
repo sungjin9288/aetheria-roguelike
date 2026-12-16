@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { BALANCE } from '../src/data/constants.ts';
+import { INITIAL_STATE } from '../src/reducers/gameReducer.ts';
 import { MAPS } from '../src/data/maps.ts';
 import { generateFieldNodeMap } from '../src/systems/fieldNodeMapGen.ts';
 import {
@@ -257,18 +258,20 @@ test('숲길: 움직임 줄이기면 말이 곧바로 서므로 칸 수를 기�
     assert.equal(getFieldRoadWalkMs(road, layout.entrance, to, 0.5, true), BALANCE.FIELD_WALK_REPEAT_MS * 0.5);
 });
 
-test('숲길: 설정에서 켠 플레이어의 노드 지도 지역 전부에서, 오늘의 시련은 아니다', () => {
+test('길 지도: 기본 켬이고(원장 §202) 노드 지도 지역 전부 · 오늘의 시련에서도 그린다 — 끈 플레이어(false)만 끔', () => {
     const on = { settings: { fieldRoadPrototype: true } };
-    BALANCE.FIELD_MAP_REGIONS.forEach((loc) => {
-        assert.ok(MAPS[loc], `${loc}는 실제 지역이다`);
+    for (const loc of BALANCE.FIELD_MAP_REGIONS) {
         assert.equal(isFieldRoadActive(on, loc), true, loc);
-    });
+        assert.equal(isFieldRoadActive({ settings: {} }, loc), true, `${loc}: 값이 없으면 켬`);
+    }
     assert.equal(isFieldRoadActive(on, '시작의 마을'), false, '안전지대는 지도가 없다');
     assert.equal(isFieldRoadActive(on, '혼돈의 심연'), false, '심연은 노드 지도 지역이 아니다');
-    assert.equal(isFieldRoadActive({ settings: {} }, FOREST), false, '기본은 끔');
-    assert.equal(isFieldRoadActive({ settings: { fieldRoadPrototype: false } }, FOREST), false);
-    assert.equal(isFieldRoadActive({ ...on, trialRun: { day: 'x' } }, FOREST), false);
-    assert.equal(isFieldRoadActive(null, FOREST), false);
+    assert.equal(isFieldRoadActive({}, FOREST), true, '설정이 없는 이전 세이브도 켬');
+    assert.equal(isFieldRoadActive({ settings: { fieldRoadPrototype: false } }, FOREST), false, '끈 플레이어는 끔');
+    assert.equal(isFieldRoadActive({ settings: {}, trialRun: { day: 'x' } }, FOREST), true, '시련도 본편 설정을 따른다');
+    assert.equal(isFieldRoadActive({ settings: { fieldRoadPrototype: false }, trialRun: { day: 'x' } }, FOREST), false);
+    assert.equal(isFieldRoadActive(null, FOREST), false, '플레이어가 없으면 그리지 않는다');
+    assert.equal(isFieldRoadActive(INITIAL_STATE.player, FOREST), true, '새 캐릭터는 켬');
 });
 
 test('숲길: 노드 지도 지역 전부에서 길이 노드 그래프를 끊김 없이 옮긴다(지역 × 씨앗)', () => {

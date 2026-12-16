@@ -22,8 +22,11 @@ export const isKeyboardShortcutsEnabled = (player: SettingsSource): boolean => (
  */
 export const isCombatSpeedFast = (player: SettingsSource): boolean => player?.settings?.combatSpeed === 'fast';
 
-/** 2026-12 길 필드 시제품(숲길 지도) — 기본 끔이고 플레이어가 켠 경우(`true`)만 켬이다. 표시만 바꾼다. */
-export const isFieldRoadPrototypeEnabled = (player: SettingsSource): boolean => player?.settings?.fieldRoadPrototype === true;
+/**
+ * 길 지도 — 2026-12 소유자 결정 "지금 켠다"로 **기본 켬**이다(진동 · 단축키와 같은 규칙: 값이 없으면 켬, 끈 경우 `false`만 끔).
+ * 저장 키는 시제품 때 이름(`fieldRoadPrototype`) 그대로다 — 키를 바꾸면 이미 끈 플레이어의 선택이 사라진다. 표시만 바꾼다.
+ */
+export const isFieldRoadEnabled = (player: SettingsSource): boolean => player?.settings?.fieldRoadPrototype !== false;
 
 /** 전투 연출 시간에 곱하는 배율 — 보통 1, 빠르게 `BALANCE.COMBAT_FAST_TIME_SCALE`. */
 export const getCombatTimeScale = (player: SettingsSource): number => (

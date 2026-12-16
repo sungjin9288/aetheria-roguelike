@@ -403,6 +403,8 @@ export interface AetheriaTestApi {
     armNextExploreSeed: (seed: number) => boolean;
     sendCommand: (command: string) => void;
     setSideTab: (tab: string) => void;
+    /** 길 지도 설정(기본 켬, 원장 §202) — 노드 지도 화면을 보는 스펙은 끈다. */
+    setFieldRoadEnabled: (on: boolean) => void;
     seedEnhanceScenario: (params: { gold: number; materialCount: number; weaponEnhance: number }) => void;
     seedItemInvestmentScenario: () => void;
     seedSeasonJourneyScenario: () => void;
@@ -1092,6 +1094,7 @@ export const useGameTestApi = (
             },
             sendCommand: (command: string) => engineRef.current.handleCommand(command),
             setSideTab: (tab: string) => engineRef.current.actions.setSideTab?.(tab),
+            setFieldRoadEnabled: (on: boolean) => engineRef.current.actions.setFieldRoadEnabled?.(on),
             // cycle 605: 4 defaults batch 제거 (gold/materialCount/weaponEnhance
             //   inner + outer {}) — 3 production caller (smoke-gameplay:275/279/
             //   283) 모두 완전 object 명시 (3 fields 모두 전달)이라 outer/inner

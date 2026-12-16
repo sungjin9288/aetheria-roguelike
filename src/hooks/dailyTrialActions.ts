@@ -32,7 +32,7 @@ const TRIAL_ACTION_ACCESS: Record<keyof GameActions, 'allow' | 'block'> = {
     setEquipmentDetailMode: 'allow',
     setHapticsEnabled: 'allow',
     setKeyboardShortcutsEnabled: 'allow',
-    setFieldRoadPrototype: 'allow',
+    setFieldRoadEnabled: 'allow',
     setCombatSpeed: 'allow',
     setAutoExploreHpStop: 'allow',
     dismissEvent: 'allow',

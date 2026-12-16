@@ -28,8 +28,8 @@ const measureDock = (page: Page) => page.evaluate(() => {
     const buttons = dock ? [...dock.querySelectorAll('button')] : [];
     return {
         buttons: buttons.length,
-        // 노드 지도(2026-12 전환부터 기본)의 도크에는 탐험 주 행동이 없다 — 이동 · 지도 · 정찰 · 가방 넷이다.
-        nodeMap: Boolean(document.querySelector('[data-field-shape="node"]')),
+        // 지도 지역(길 지도 · 노드 지도)의 도크에는 탐험 주 행동이 없다 — 이동 · 지도 · 정찰 · 가방 넷이다.
+        nodeMap: Boolean(document.querySelector('[data-field-shape]')),
         lowestBottom: Math.max(...buttons.map((button) => button.getBoundingClientRect().bottom)),
         shellOverflow: shell.scrollHeight - shell.clientHeight,
     };

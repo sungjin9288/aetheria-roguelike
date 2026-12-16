@@ -3,9 +3,9 @@ import { BALANCE } from '../../src/data/constants';
 import { startE2ERun } from './testHelpers';
 
 /**
- * E2E: 숲길 지도 시제품(2026-12 길 필드, 소유자 결정 "C안 숲 시제품"). 설정 '숲길 지도 (시험)'을 켠 플레이어의 고요한 숲은 노드 지도를
+ * E2E: 길 지도(2026-12 길 필드, 소유자 결정 "C안 숲 시제품" → "지금 켠다", 기본 켬 — 원장 §202). 설정 '길 지도'가 켜진(기본) 플레이어의 고요한 숲은 노드 지도를
  * 픽셀 숲길로 그린다 — 표시만 바뀌고 걷는 규칙은 노드 지도 그대로다(정본: tests/field-road-prototype.test.js · node-map.spec.ts).
- * 세 폭에서 (1) 설정을 켜면 숲길로 그려지고 끄면 노드 지도로 돌아온다 (2) 배치(노드 단추 44px · 가로 넘침 없음 · 그림이 길 폭을 채운다)
+ * 세 폭에서 (1) 새 캐릭터는 길로 그려지고 설정을 끄면 노드 지도로 돌아온다 (2) 배치(노드 단추 44px · 가로 넘침 없음 · 그림이 길 폭을 채운다)
  * (3) 노드를 눌러 걸으면 말이 그 노드에 서고 지나온 길 · 연 상자가 그림에 남는다.
  * 2026-12 확장: 노드 지도 지역 전부에서 켜지고 색은 지역의 바이옴 팔레트다 — (4) 숲이 아닌 지역도 길로 그려지고 그 지도의 색이 숲과 다르다.
  * 2026-12 초점: (5) 걸음마다 갈 곳 단추가 칸 안에 온전히 보이거나 그쪽에 화살표가 서고, 말이 칸 안이다 — 375×667(지도 칸 약 190 ~ 244px)에서
@@ -139,8 +139,7 @@ for (const size of SIZES) {
             await startE2ERun(page);
         });
 
-        test('설정을 켜면 고요한 숲이 숲길로 그려지고, 배치가 화면 안이다', async ({ page }) => {
-            await setRoad(page, true);
+        test('새 캐릭터는 설정을 건드리지 않아도 고요한 숲이 길로 그려지고, 배치가 화면 안이다', async ({ page }) => {
             await seedWalk(page, 'road');
             const map = page.getByTestId('field-map');
             await expect(page.getByTestId('field-map-tap-hint')).toBeVisible();
