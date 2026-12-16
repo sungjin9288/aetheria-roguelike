@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { Hourglass, Zap } from 'lucide-react';
+import { ChevronsDown, Flame, Heart, Hourglass, Leaf, Moon, Mountain, Shield, Snowflake, Sparkles, Sun, Sword, Wind, Zap, type LucideIcon } from 'lucide-react';
 import { MSG } from '../../data/messages.js';
-import { castTraySkill, type CombatSkillTrayEntry } from '../../utils/combatSkillTray';
+import { castTraySkill, type CombatSkillKind, type CombatSkillTrayEntry } from '../../utils/combatSkillTray';
 import type { GameActions } from '../../hooks/actionDeps';
 
 interface CombatSkillTrayProps {
@@ -9,6 +9,28 @@ interface CombatSkillTrayProps {
   actions?: Partial<Pick<GameActions, 'selectSkill' | 'combat'>>;
   isAiThinking?: boolean;
 }
+
+/**
+ * 칸의 종류 아이콘(2026-12 컨셉 D) — 원소 · 회복 · 방해 · 보조. 색은 `data-skill-kind`로 CSS(`w3:combat`)가 칠한다.
+ * `Record`라 종류가 늘면 여기서 컴파일이 멈춘다.
+ */
+const KIND_ICON: Readonly<Record<CombatSkillKind, LucideIcon>> = Object.freeze({
+  화염: Flame,
+  냉기: Snowflake,
+  대지: Mountain,
+  물리: Sword,
+  바람: Wind,
+  빛: Sun,
+  어둠: Moon,
+  에테르: Sparkles,
+  자연: Leaf,
+  heal: Heart,
+  hinder: ChevronsDown,
+  support: Shield,
+});
+
+const kindLabel = (kind: CombatSkillKind): string =>
+  (kind === 'heal' || kind === 'hinder' || kind === 'support') ? MSG.COMBAT_SKILL_KIND_NONELEMENT[kind] : kind;
 
 const chipTone = (entry: CombatSkillTrayEntry): string => {
   // 고른 칸은 에테르 테두리 · 옅은 에테르 바탕(정보 · 진행 색), 나머지는 우물 층. 회색 테두리 대신 톤 + 테두리 빛이다.
@@ -35,9 +57,14 @@ const ChipState = ({ entry }: { entry: CombatSkillTrayEntry }) => {
   );
 };
 
+const KindIcon = ({ kind }: { kind: CombatSkillKind }) => {
+  const Icon = KIND_ICON[kind];
+  return <Icon size={13} strokeWidth={2.2} aria-hidden="true" data-testid="combat-skill-chip-kind" className="ae-combat-skill-kind shrink-0" />;
+};
+
 /** 칸의 접근성 이름 — 기술 이름 · 준비 상태, 약점을 찌르면 그것도. */
 const chipLabel = (entry: CombatSkillTrayEntry): string =>
-  [entry.name, entry.detailLabel, entry.weak ? MSG.COMBAT_SKILL_CHIP_WEAK : null].filter(Boolean).join(' · ');
+  [entry.name, kindLabel(entry.kind), entry.detailLabel, entry.weak ? MSG.COMBAT_SKILL_CHIP_WEAK : null].filter(Boolean).join(' · ');
 
 /**
  * 고른 기술 칸이 줄 안에 보이게 가로로만 옮긴다 — `scrollIntoView`는 화면 전체를 세로로 움직일 수 있다.
@@ -105,6 +132,7 @@ const CombatSkillTray = ({ entries, actions, isAiThinking }: CombatSkillTrayProp
             data-skill-name={entry.name}
             data-skill-state={entry.state}
             data-skill-weak={entry.weak ? 'true' : undefined}
+            data-skill-kind={entry.kind}
             aria-current={entry.selected ? 'true' : undefined}
             aria-label={chipLabel(entry)}
             title={chipLabel(entry)}
@@ -112,7 +140,10 @@ const CombatSkillTray = ({ entries, actions, isAiThinking }: CombatSkillTrayProp
             onClick={() => castTraySkill(actions, entry)}
             className={`aether-combat-skill-chip ae-combat-skill-chip flex min-h-11 min-w-11 shrink-0 flex-col items-start justify-center gap-0.5 rounded-ae-sm px-2.5 py-1 text-left disabled:opacity-50 ${chipTone(entry)}`}
           >
-            <span className="aether-type-body whitespace-nowrap font-readable font-semibold leading-tight">{entry.name}</span>
+            <span className="inline-flex items-center gap-1">
+              <KindIcon kind={entry.kind} />
+              <span className="aether-type-body whitespace-nowrap font-readable font-semibold leading-tight">{entry.name}</span>
+            </span>
             <span className="inline-flex items-center gap-1.5">
               <ChipState entry={entry} />
               {entry.weak && (
