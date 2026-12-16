@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { CloudFog, DoorClosed, DoorOpen, Flag, Footprints, Gem, LogOut, Mountain, RotateCcw } from 'lucide-react';
 import ActionButton from '../ui/ActionButton';
+import { OMEN_ICON } from './omenIcon';
 import Chip from '../ui/Chip';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
@@ -64,7 +65,7 @@ const prefersReducedMotion = (): boolean => (
 );
 
 const NodeButton = ({ node, top, target, onTap }: { node: FieldNodeViewNode; top: number; target: boolean; onTap?: (id: number) => void }) => {
-    const Icon = KIND_ICON[node.kind];
+    const Icon = node.omen ? OMEN_ICON[node.omen] : KIND_ICON[node.kind];
     const clickable = Boolean(onTap) && node.tappable;
     return (
         <button
@@ -73,12 +74,13 @@ const NodeButton = ({ node, top, target, onTap }: { node: FieldNodeViewNode; top
             data-node-id={node.id}
             data-node-kind={node.kind}
             data-node-state={node.state}
+            data-node-omen={node.omen ?? undefined}
             data-node-target={target ? 'true' : undefined}
             aria-label={node.label}
             aria-current={node.state === 'current' ? 'location' : undefined}
             disabled={!clickable}
             onClick={clickable ? () => onTap?.(node.id) : undefined}
-            className={`ae-node is-${node.kind} is-${node.state}${target ? ' is-target' : ''}`}
+            className={`ae-node is-${node.kind} is-${node.state}${node.omen ? ` is-omen-${node.omen}` : ''}${target ? ' is-target' : ''}`}
             style={{ left: `${COLUMN_X_PCT[node.col]}%`, top }}
         >
             {Icon ? <Icon size={20} aria-hidden="true" /> : <span aria-hidden="true" className="ae-node-dot" />}

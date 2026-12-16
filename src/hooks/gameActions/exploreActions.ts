@@ -21,6 +21,7 @@ import { isAreaBossChallengeable, isBossGaugeFull, isBossGaugeCardSuppressed } f
 import { buildAreaBossChallengeCard } from '../../utils/bossChallengeCard';
 import { isFieldMapRegion } from '../../systems/fieldMapWalk';
 import { getActiveFieldTraitEffects } from '../../systems/fieldTrait';
+import { getActiveFieldNodeOmenEffects } from '../../systems/fieldNodeOmen';
 import { getProgressionEventMultiplier } from '../../data/progressionProfiles';
 import type { GameMap, Player } from '../../types';
 import type { GameActionDeps, GameActionDepsWithRng } from '../actionDeps';
@@ -89,7 +90,7 @@ const runExplorePostDecisionRoll = async (
 
     // AI 랜덤 이벤트 체크. 직전 선택 뒤 한 번의 일반 탐험이 없으면 optional roll을 소비하지 않는다.
     // 2026-11 H7(소유자 결정 "정찰 자리"): 지역 한정 조우는 이 자리가 아니라 정찰 자리에서 나온다(`pickScoutSlotEncounter`).
-    if (optionalDecisionAllowed && !isTrialPlayer(player) && rng() < effectiveEventChance * getActiveFieldTraitEffects(player).events) {
+    if (optionalDecisionAllowed && !isTrialPlayer(player) && rng() < effectiveEventChance * getActiveFieldTraitEffects(player).events * getActiveFieldNodeOmenEffects(player).events) {
         // 2026-09 Wave 19 K1: 준비 중은 `EVENT`가 아니라 `EVENT_PENDING`이다.
         //   예전에는 여기서 `SET_GAME_STATE EVENT` + `SET_AI_THINKING true`를 쏘고
         //   최대 9.5초를 기다렸다 — 그 창은 `{event, currentEvent: null}`이라
@@ -219,7 +220,9 @@ export const createExploreActions = (deps: GameActionDeps, shared: SharedHelpers
             // 2026-07 — 에테르 거울: campfire_rate 노드(레벨당 +2%p)를 동일 지점에 가산.
             const campfireChance = BALANCE.CAMPFIRE_CHANCE
                 + getPrestigeUnlocks(player.meta?.prestigeRank).campfireChanceBonus
-                + getMirrorEffects(player.meta).campfireChanceBonus;
+                + getMirrorEffects(player.meta).campfireChanceBonus
+                // 2026-12 랜드마크(원장 §204): 모닥불 기척 노드의 탐험은 같은 문턱을 올린다(던전 지역에만 붙는다 — 새 추첨 없음).
+                + getActiveFieldNodeOmenEffects(player).campfireChance;
             const optionalDecisionAllowed = canOfferOptionalExploreDecision(
                 player.stats,
                 player.activeExpedition,
@@ -293,7 +296,7 @@ export const createExploreActions = (deps: GameActionDeps, shared: SharedHelpers
             // 탐험 스카우팅 (2026-07 감사 (b)): "정보 없는 단일 버튼 탐험" 갭 대응 — 던전(비안전지대)
             //   탐험 시 낮은 확률로 사전 정찰 카드 2~3장을 제시한다. 체인 > 캠프파이어 > 보스 도전 선택 >
             //   스카우팅 > 나머지 롤(AI 이벤트/quiet/전투) 순 우선순위. 선택은 eventActions.ts가 같은 턴에 해소.
-            if (optionalDecisionAllowed && shouldTriggerScout(mapData, actionRng, getActiveFieldTraitEffects(player).events)) {
+            if (optionalDecisionAllowed && shouldTriggerScout(mapData, actionRng, getActiveFieldTraitEffects(player).events * getActiveFieldNodeOmenEffects(player).events)) {
                 commitExploreOutcome('narrative_event', null, mapData);
                 // 카드를 먼저 만든다 — 한정 조우로 바뀌어도 이 탐험의 난수 소비는 정찰과 같다(바뀌는 것은 결과뿐이다).
                 const scoutEvent = buildScoutEvent(player, mapData, actionRng);

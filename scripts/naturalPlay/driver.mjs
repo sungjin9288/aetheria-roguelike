@@ -57,6 +57,7 @@ import { getFieldChestReward } from '../../src/systems/fieldChest.ts';
 import { getFieldAutoRunsUsed, isFieldAutoWalkUnlocked } from '../../src/utils/fieldAuto.ts';
 import { isFieldDoorOpen } from '../../src/systems/fieldDoor.ts';
 import { FIELD_OTHER_TRAITS, getFieldTraitOffer, isFieldTraitChoiceOpen } from '../../src/systems/fieldTrait.ts';
+import { getFieldMapOmens } from '../../src/systems/fieldNodeOmen.ts';
 import { getFieldNodeLayout, isAtFieldNodeSummit, isFieldNodeAutoResumable, planFieldNodeAutoRunStep } from '../../src/systems/fieldNodeState.ts';
 import { planNodeAutoClimb, planNodeChestRoute } from '../../src/systems/fieldNodeWalk.ts';
 import { getMapAccess } from '../../src/utils/mapAccess.ts';
@@ -274,6 +275,8 @@ export const FIRST_CHEST_POLICIES = Object.freeze(['on', 'off']);
 export const NODE_PATH_POLICIES = Object.freeze(['chest', 'fight', 'random']);
 /** 꼭대기 마당의 다시 오르기 — `on`은 이 지역이 목표인 동안 출구 대신 같은 지역의 새 지도를 오른다. */
 export const RECLIMB_POLICIES = Object.freeze(['off', 'on']);
+/** 랜드마크 기척(2026-12, 원장 §204) — `ignore`(기본)는 기척을 보지 않는 손 경로, `seek`는 바로 갈 수 있는 기척 노드가 있으면 그리로 간다. */
+export const NODE_OMEN_POLICIES = Object.freeze(['ignore', 'seek']);
 
 /**
  * 조우가 가장 많은 길의 다음 노드 — from 다음 노드부터 꼭대기까지, 같으면 상자가 많은 길, 같으면 왼쪽(`planNodeChestRoute`의 거울).
@@ -356,6 +359,7 @@ export const runNaturalPlay = async (options) => {
         firstChest = 'on',
         nodePath = 'chest',
         reclimb = 'off',
+        nodeOmen = 'ignore',
         trialDay = null,
         onDispatch,
     } = options;
@@ -365,6 +369,8 @@ export const runNaturalPlay = async (options) => {
     if ('mapShape' in options) throw new Error('mapShape was removed in driver v6 — field maps are node maps only');
     if (!NODE_PATH_POLICIES.includes(nodePath)) throw new Error(`unknown nodePath ${nodePath}`);
     if (!RECLIMB_POLICIES.includes(reclimb)) throw new Error(`unknown reclimb ${reclimb}`);
+    if (!NODE_OMEN_POLICIES.includes(nodeOmen)) throw new Error(`unknown nodeOmen ${nodeOmen}`);
+    if (field === 'off' && nodeOmen !== 'ignore') throw new Error('nodeOmen needs field forest|all');
     if (field === 'off' && (nodePath !== 'chest' || reclimb !== 'off')) throw new Error('nodePath · reclimb need field forest|all');
     const choosesTrait = mapTrait !== 'plain';
     if (trialDay !== null && field !== 'all') throw new Error("trialDay needs field 'all'");
@@ -471,6 +477,7 @@ export const runNaturalPlay = async (options) => {
         ...(firstChest === 'off' ? { firstChest } : {}),
         ...(nodePath === 'chest' ? {} : { nodePath }),
         ...(reclimb === 'off' ? {} : { reclimb }),
+        ...(nodeOmen === 'ignore' ? {} : { nodeOmen }),
         stepSeconds,
         runs: [],
         deaths: [],
@@ -544,6 +551,8 @@ export const runNaturalPlay = async (options) => {
                     goldStart: Number(state.player?.stats?.total_gold) || 0,
                     // 오버월드 3단계 — 보스 문을 연 수 · 그 카드로 도전한 수
                     doorCards: 0, doorFights: 0,
+                    // 랜드마크(원장 §204) — 기척이 붙은 노드를 밟은 수(손 · 자동 모두)
+                    omens: { elite: 0, campfire: 0, event: 0 },
                     ...(countsFieldInputs ? {
                         inputs: { autoCombat: 0, manualCombat: 0 }, late: { autoCombat: 0, manualCombat: 0 },
                     } : {}),
@@ -1336,6 +1345,10 @@ export const runNaturalPlay = async (options) => {
                 if (plan.kind === 'step') { nodeId = plan.nodeId; walked = true; } else stopFieldWalk(plan.reason);
             }
         }
+        if (nodeId === null && nodeOmen === 'seek') {
+            const omens = getFieldMapOmens(state.player);
+            nodeId = (layout.nodes[current.pos]?.next ?? []).find((id) => omens.has(id)) ?? null;
+        }
         if (nodeId === null) {
             if (nodePath === 'fight') nodeId = planNodeFightStep(layout, current.pos, inTrial);
             else if (nodePath === 'random') {
@@ -1346,8 +1359,10 @@ export const runNaturalPlay = async (options) => {
         }
         if (nodeId === null) return 'break';
         const before = state.player;
+        const steppedOmen = getFieldMapOmens(before).get(nodeId) ?? null;
         dispatch({ type: AT.FIELD_STEP, payload: { nodeId, auto, now: clock.now } });
         if (state.player === before) return 'break';
+        if (steppedOmen && record.omens) record.omens[steppedOmen] += 1;
         if ((state.player.fieldClearedRegions || []).length > (before.fieldClearedRegions || []).length) record.clears += 1;
         if (state.player.fieldMap?.pos === layout.summit) record.summits += 1;
         record.steps += 1;

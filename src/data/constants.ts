@@ -764,6 +764,17 @@ export const BALANCE = {
     FIELD_NODE_KIND_ATTEMPTS: 12,          // 모양 하나에서 종류 배정을 다시 해 보는 횟수
     FIELD_NODE_REPAIR_STEPS: 400,          // 종류 배정의 국소 탐색 걸음 — 상자 경로를 고정한 뒤 나머지 노드를 한 자리씩 바꿔 경로 제약을 맞춘다
     FIELD_NODE_FOG_ROWS: 2,                // 지금 층에서 이만큼 위까지 노드 종류가 보인다(위치 · 길 · 꼭대기 마당은 늘 보인다)
+    // 2026-12 랜드마크 노드(원장 §204, 소유자 결정 "정예 · 모닥불 · 사건 기척", 노드 지도 규칙 §2 (나) 기척 편향) — 지도마다 조우 노드
+    //   몇 개에 기척 하나를 단다(`systems/fieldNodeOmen.ts`). 결과를 고정하지 않고 그 노드에서 하는 탐험 한 번의 이미 있는 문턱만 바꾼다
+    //   (새 추첨 없음). elite 정예 추첨 문턱에 더하는 값(초반 구간 · 강적의 길 제외) · campfire 모닥불 문턱에 더하는 값(던전 지역만) ·
+    //   events 사건 · 정찰 문턱 배율. 개수는 지도마다 MIN ~ MAX이고 한 층에 하나다(중간 층은 노드 2 ~ 3개라 피해 갈 길이 있다).
+    FIELD_NODE_OMENS_MIN: 1,
+    FIELD_NODE_OMENS_MAX: 2,
+    FIELD_NODE_OMEN_EFFECTS: {
+        elite: { eliteChance: 0.5, campfireChance: 0, events: 1 },
+        campfire: { eliteChance: 0, campfireChance: 0.4, events: 1 },
+        event: { eliteChance: 0, campfireChance: 0, events: 3 },
+    },
     // 2026-12 길 필드 시제품(docs/recon/FIELD_ADVENTURE_BENCHMARK_2026-12.md, 소유자 결정 "C안 숲 시제품") — 설정에서 켠 플레이어의
     //   이 지역 지도만 노드 그래프를 숲길로 그린다(`systems/fieldRoad.ts`). 표시만 — 걷는 규칙 · 판정은 노드 지도 그대로(조우 = `explore()` 한 번).
     FIELD_ROAD_WIDTH_BY_BAND: [12, 12, 14, 14, 16, 16, 18, 18], // 가로 칸 수(레벨 10구간마다) — 화면(8칸 남짓)보다 넓어 옆으로도 굴린다. 2026-12 소유자 결정 "세로로만 길지 않게, 가로로도 크게 — 모험하는 느낌"
