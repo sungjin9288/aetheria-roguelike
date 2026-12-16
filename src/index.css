@@ -3876,17 +3876,91 @@
   pointer-events: none;
 }
 
+/* 주인공 — 틀이 길을 따라 움직이고(left · top), 안의 그림이 보는 쪽 · 걸음 들썩임을 맡는다(2026-12 걷는 모습, 표시만).
+   정식 초상화 18장은 보는 사람 기준 왼쪽을 본다 — 오른쪽으로 걸으면 좌우를 뒤집는다. 들썩임은 한 칸에 한 번(--ae-road-step-ms). */
 .ae-road-hero {
   position: absolute;
   z-index: 2;
   width: 48px;
   height: 48px;
   margin: -38px 0 0 -24px;
-  image-rendering: pixelated;
   pointer-events: none;
-  filter: drop-shadow(0 2px 0 rgb(var(--aether-void-rgb) / 0.5));
   transition-property: left, top;
   transition-timing-function: linear;
+}
+
+.ae-road-hero-sprite {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 0 rgb(var(--aether-void-rgb) / 0.5));
+  transform-origin: 50% 90%;
+}
+
+.ae-road-hero.is-facing-right .ae-road-hero-sprite { transform: scaleX(-1); }
+
+.ae-road-hero-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 26px;
+  height: 7px;
+  margin-left: -13px;
+  border-radius: 9999px;
+  background: rgb(var(--aether-void-rgb) / 0.38);
+}
+
+.ae-road-hero-dust {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 10px;
+  height: 6px;
+  margin-left: -5px;
+  border-radius: 9999px;
+  background: rgb(var(--aether-ink-rgb) / 0.35);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ae-road-hero.is-walking .ae-road-hero-sprite {
+    animation: ae-road-hero-bob var(--ae-road-step-ms, 140ms) ease-in-out infinite;
+  }
+
+  .ae-road-hero.is-walking.is-facing-right .ae-road-hero-sprite {
+    animation-name: ae-road-hero-bob-flipped;
+  }
+
+  .ae-road-hero.is-walking .ae-road-hero-shadow {
+    animation: ae-road-hero-shadow var(--ae-road-step-ms, 140ms) ease-in-out infinite;
+  }
+
+  .ae-road-hero-dust {
+    animation: ae-road-hero-dust calc(var(--ae-road-step-ms, 140ms) * 2.5) ease-out forwards;
+  }
+}
+
+@keyframes ae-road-hero-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(-3deg); }
+}
+
+@keyframes ae-road-hero-bob-flipped {
+  0%, 100% { transform: scaleX(-1) translateY(0) rotate(0deg); }
+  50% { transform: scaleX(-1) translateY(-3px) rotate(-3deg); }
+}
+
+@keyframes ae-road-hero-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 1; }
+  50% { transform: scaleX(0.78); opacity: 0.7; }
+}
+
+@keyframes ae-road-hero-dust {
+  0% { transform: translate(0, 0) scale(0.6); opacity: 0.55; }
+  100% { transform: translate(0, -4px) scale(1.6); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
