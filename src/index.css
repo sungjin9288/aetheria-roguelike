@@ -2228,6 +2228,63 @@
 .ae-phase-banner-label {
   color: rgb(var(--ae-phase-accent));
 }
+/* 2026-12 컨셉 D: 행동마다 자기 색 — 공격은 금빛 주 행동 그대로, 기술은 기력(푸른 빛) · 아이템은 회복(초록) 쪽 유리, 도주는 낮은 위험(고스트).
+   단추 종류(primary · glass · ghost)는 바꾸지 않는다 — 금빛은 화면에 하나다. 꺼진 단추는 색을 내려놓는다. */
+.ae-combat-action[data-combat-action="skill"]:not(:disabled) {
+  background: linear-gradient(180deg, rgb(var(--aether-will-rgb) / 0.16) 0%, rgb(var(--aether-will-rgb) / 0.06) 100%), var(--aether-s3);
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-will-rgb) / 0.32);
+}
+
+.ae-combat-action[data-combat-action="item"]:not(:disabled) {
+  background: linear-gradient(180deg, rgb(var(--aether-good-rgb) / 0.14) 0%, rgb(var(--aether-good-rgb) / 0.05) 100%), var(--aether-s3);
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-good-rgb) / 0.28);
+}
+
+.ae-combat-action[data-combat-action="skill"]:not(:disabled) .aether-combat-action-icon {
+  color: var(--aether-will);
+  background: rgb(var(--aether-will-rgb) / 0.14);
+}
+
+.ae-combat-action[data-combat-action="item"]:not(:disabled) .aether-combat-action-icon {
+  color: var(--aether-good);
+  background: rgb(var(--aether-good-rgb) / 0.12);
+}
+
+.ae-combat-action[data-combat-action="escape"]:not(:disabled) .aether-combat-action-icon {
+  color: var(--aether-ink-2);
+}
+
+.ae-combat-action[data-combat-action="skill"]:hover:not(:disabled),
+.ae-combat-action[data-combat-action="item"]:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* '기술' 단추의 둘째 줄(고른 기술 이름) — 왼쪽 맞춤, 기력 색. */
+.ae-combat-action .ae-btn-text {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.ae-combat-action-sublabel {
+  color: var(--aether-will);
+  opacity: 1;
+}
+
+/* 기술 칸의 종류 아이콘 색 — 원소 · 회복 · 방해 · 보조. */
+.ae-combat-skill-kind { color: var(--aether-ink-2); }
+[data-skill-kind="화염"] .ae-combat-skill-kind { color: rgb(var(--aether-rarity-legendary-rgb)); }
+[data-skill-kind="냉기"] .ae-combat-skill-kind { color: rgb(var(--aether-ether-hi-rgb)); }
+[data-skill-kind="대지"] .ae-combat-skill-kind { color: rgb(var(--aether-gold-rgb)); }
+[data-skill-kind="바람"] .ae-combat-skill-kind { color: rgb(var(--aether-ether-rgb)); }
+[data-skill-kind="빛"] .ae-combat-skill-kind { color: rgb(var(--aether-gold-hi-rgb)); }
+[data-skill-kind="어둠"] .ae-combat-skill-kind { color: rgb(var(--aether-exp-rgb)); }
+[data-skill-kind="에테르"] .ae-combat-skill-kind { color: rgb(var(--aether-rarity-rare-rgb)); }
+[data-skill-kind="자연"] .ae-combat-skill-kind { color: rgb(var(--aether-good-rgb)); }
+[data-skill-kind="heal"] .ae-combat-skill-kind { color: rgb(var(--aether-life-rgb)); }
+[data-skill-kind="hinder"] .ae-combat-skill-kind { color: rgb(var(--aether-threat-rgb)); }
+[data-skill-kind="support"] .ae-combat-skill-kind { color: rgb(var(--aether-will-rgb)); }
+.ae-combat-skill-chip:disabled .ae-combat-skill-kind { color: var(--aether-ink-3); }
+
 /* === /w3:combat === */
 
 /* === w3:stage === */

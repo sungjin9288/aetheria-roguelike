@@ -260,12 +260,15 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
           const actionLabel = action.key === 'skill'
             ? skillReadiness.buttonLabel
             : action.mobileLabel || action.label;
+          // 2026-12 컨셉 D: '기술' 단추는 누르면 쓰는 기술(고른 기술)의 이름을 아래 줄에 보인다 — 칸과 단추가 같은 기술을 가리킨다.
+          const actionSublabel = action.key === 'skill' && selectedSkill?.name ? selectedSkill.name : undefined;
 
           return (
             <ActionButton
               key={action.key}
               variant={action.variant}
               data-testid={`combat-action-${action.key}`}
+              data-combat-action={action.key}
               aria-expanded={action.key === 'item' ? itemsOpen : undefined}
               aria-describedby={action.key === 'skill' && selectedSkill ? 'combat-skill-readiness' : undefined}
               title={action.key === 'skill' && !skillReadiness.canUse ? skillReadiness.buttonLabel : undefined}
@@ -278,6 +281,9 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
                 </span>
               )}
               label={<span className="ae-combat-action-label min-w-0 text-left font-readable">{actionLabel}</span>}
+              sublabel={actionSublabel ? (
+                <span data-testid="combat-action-skill-name" className="ae-combat-action-sublabel block min-w-0 text-left font-readable">{actionSublabel}</span>
+              ) : undefined}
             />
           );
         })}

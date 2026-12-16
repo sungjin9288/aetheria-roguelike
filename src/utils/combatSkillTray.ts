@@ -1,8 +1,35 @@
 import { getJobSkills } from './gameUtils';
 import { getCombatSkillReadiness, type CombatSkillReadinessState } from './combatSkillReadiness';
-import { hitsEnemyWeakness } from '../systems/skillPower';
+import { getSkillElement, hitsEnemyWeakness, isDamagingSkill } from '../systems/skillPower';
 import type { GameActions } from '../hooks/actionDeps';
-import type { FullStats, Monster, Player } from '../types/index.js';
+import type { ElementKey, FullStats, Monster, Player } from '../types/index.js';
+
+/**
+ * 기술 칸의 종류 표시(2026-12 컨셉 D) — 위력 기술은 피해를 줄 때의 원소(엔진 `getSkillElement`, 원소가 아니면 '물리'),
+ * 위력이 없는 기술은 회복(`hp_regen`) · 방해(`type: 'debuff'`) · 보조다. 표시만이다 — 판정은 엔진이 소유한다.
+ */
+export type CombatSkillKind = ElementKey | 'heal' | 'hinder' | 'support';
+
+/** `ElementKey`의 런타임 목록 — `Record`라 원소가 늘면 여기서 컴파일이 멈춘다. */
+const ELEMENT_KIND: Readonly<Record<ElementKey, true>> = Object.freeze({
+    냉기: true, 대지: true, 물리: true, 바람: true, 빛: true, 어둠: true, 에테르: true, 자연: true, 화염: true,
+});
+
+const isElementKey = (value: unknown): value is ElementKey => typeof value === 'string' && Object.hasOwn(ELEMENT_KIND, value);
+
+export const getCombatSkillKind = (
+    skill: { mult?: number; type?: string; effect?: string } | null | undefined,
+    stats: { elem?: string } | null | undefined,
+): CombatSkillKind => {
+    if (!isDamagingSkill(skill)) {
+        if (skill?.effect === 'hp_regen') return 'heal';
+        if (skill?.type === 'debuff') return 'hinder';
+        return 'support';
+    }
+    const element = getSkillElement(skill, stats);
+    if (isElementKey(element)) return element;
+    return isElementKey(stats?.elem) ? stats.elem : '물리';
+};
 
 /**
  * 전투 기술 칸(2026-10 감사 CL-03) — 가진 기술을 모두 펼쳐 보인다.
@@ -25,6 +52,8 @@ export interface CombatSkillTrayEntry {
     detailLabel: string;
     /** 지금 적의 약점을 찌르는 기술인가(`hitsEnemyWeakness` — 엔진 · 전투 예고와 같은 판정). */
     weak: boolean;
+    /** 칸의 종류 아이콘(`getCombatSkillKind`). */
+    kind: CombatSkillKind;
 }
 
 /** 칸의 약점 표시가 보는 상대 — 전투 화면의 적과 실효 능력치(무기 원소). */
@@ -63,6 +92,7 @@ export const getCombatSkillTray = (player: Player, target: CombatSkillTrayTarget
             cooldown,
             detailLabel: readiness.detailLabel,
             weak: hitsEnemyWeakness(skill, target.enemy, target.stats),
+            kind: getCombatSkillKind(skill, target.stats),
         }];
     });
 };

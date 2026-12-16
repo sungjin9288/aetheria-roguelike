@@ -1566,6 +1566,8 @@ export const MSG = {
     COMBAT_SKILL_CHIP_COOLDOWN: (turns: number) => `${turns}턴`,
     // 칸마다 약점 표시 — 누르면 곧바로 쓰므로 쓰기 전에 볼 곳이 칸이다(전투 예고의 '… 약점'과 같은 판정, 정보만).
     COMBAT_SKILL_CHIP_WEAK: '약점',
+    // 2026-12 컨셉 D: 기술 칸의 종류 아이콘 — 위력 기술은 원소 이름(데이터 낱말 그대로), 위력 없는 기술은 이 셋이다. 접근성 이름에 함께 읽힌다.
+    COMBAT_SKILL_KIND_NONELEMENT: { heal: '회복', hinder: '방해', support: '보조' } as const,
     // 2026-10 감사 VD-02 · GF-05: 전투 조작판의 내 생명 · 기력 막대 — 맞으면 이 칸이 번쩍인다.
     COMBAT_VITALS_ARIA: '내 생명 · 기력',
     COMBAT_VITALS_HP: '생명',
