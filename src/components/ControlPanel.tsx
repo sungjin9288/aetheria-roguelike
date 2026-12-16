@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { Sparkles } from 'lucide-react';
 import { DB } from '../data/db';
 import { getAdventureGuidance, getExpeditionPreparation, getMoveRecommendations, getQuestTracker } from '../utils/adventureGuide';
@@ -16,7 +17,7 @@ import QuestBoardPanel from './tabs/QuestBoardPanel';
 import CraftingPanel from './tabs/CraftingPanel';
 import { ACTION_KIND_TO_BUTTON } from './controlPanelConfig';
 import type { FullStats, Item, Player, Monster } from '../types/index.js';
-import { getTownActionPresentation } from '../utils/townActionPresentation';
+import { getTownActionPresentation, getTownFacilityPlacement } from '../utils/townActionPresentation';
 import { getExpeditionFocusRouteTargets } from '../utils/expeditionMissionFocus';
 import { getScoutAvailability } from '../utils/scoutEvents';
 import { getVisibleLocationName } from '../utils/challengeRules';
@@ -41,6 +42,8 @@ import { useFieldMapControl } from './field/fieldMapContext';
 import FieldAutoButton from './field/FieldAutoButton';
 import DailyTrialDock from './trial/DailyTrialDock';
 import { isTrialPlayer } from '../utils/trialPlayer';
+import { useTownFacilitySlot } from './town/townFacilitySlot';
+import TownFacilityBadges from './town/TownFacilityBadges';
 
 interface ControlPanelProps {
   gameState?: GameMode;
@@ -100,6 +103,8 @@ const ControlPanel = ({
   const autoExplore = useAutoExploreControl();
   // 2026-11 지역 지도 걷기: 지도 지역에서는 방향 패드가 탐험 단추를, 지도 자동 탐험이 연속 탐험(H1)을 대신한다.
   const fieldMap = useFieldMapControl();
+  // 2026-12 살아 있는 마을: 마을 무대가 시설 배지 자리를 열었으면 시설은 그 자리의 배지다(접히는 묶음은 그리지 않는다).
+  const townFacilitySlot = useTownFacilitySlot()?.slot ?? null;
   const walkingField = fieldMap?.active ? fieldMap : null;
   const mapData = DB.MAPS[player.loc as string];
   const currentLocation = player.loc || '';
@@ -268,6 +273,7 @@ const ControlPanel = ({
   const townFacilityButtons = townPresentation.facilityKeys
     .map((key) => buttonByKey.get(key))
     .filter((button): button is ControlButton => Boolean(button));
+  const townFacilityPlacement = getTownFacilityPlacement(isSafeZone, townFacilitySlot !== null, townFacilityButtons.length);
 
   const runTownPrimaryAction = () => {
     switch (townPresentation.primary.kind) {
@@ -376,6 +382,10 @@ const ControlPanel = ({
         </div>
       )}
       {!isSafeZone && !walkingField && <MapSignalStrip player={player} routes={moveRecommendations} />}
+      {townFacilityPlacement === 'stage' && townFacilitySlot && createPortal(
+        <TownFacilityBadges buttons={townFacilityButtons} recommendedKey={recommendedButton} />,
+        townFacilitySlot,
+      )}
       {isSafeZone ? (
         <TownActions
           lastExpedition={lastExpedition}
@@ -383,7 +393,7 @@ const ControlPanel = ({
           quickButtons={townQuickButtons.map((button) => renderActionButton(button, '', {}))}
           quickCount={townQuickButtons.length}
           facilityButtons={townFacilityButtons.map((button) => renderActionButton(button, '', {}))}
-          facilityCount={townFacilityButtons.length}
+          facilityCount={townFacilityPlacement === 'drawer' ? townFacilityButtons.length : 0}
           facilityIcons={townFacilityButtons.map(({ key, icon: Icon }) => <Icon key={key} size={14} />)}
         />
       ) : (

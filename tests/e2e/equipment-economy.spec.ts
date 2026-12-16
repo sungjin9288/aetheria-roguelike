@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { releaseEvidenceScreenshot } from './releaseEvidenceScreenshot';
+import { openTownFacilities } from './testHelpers';
 
 const DEVICE_QA_SNAPSHOT_KEY = 'aetheria.device-qa.item-investment.snapshot.v1';
 const SCREENSHOT_FILENAME = 'equipment-economy-390x844.png';
@@ -128,9 +129,7 @@ test.describe('Equipment economy at 390x844', () => {
             },
         });
 
-        const facilities = page.getByTestId('control-town-facilities');
-        await expect(facilities).toBeVisible();
-        if (await facilities.getAttribute('open') === null) await facilities.locator('summary').click();
+        await openTownFacilities(page);
         await page.getByTestId('control-market').click();
         await expect(page.getByTestId('shop-panel')).toBeVisible();
         await page.getByRole('button', { name: /더 보기/ }).click();
@@ -194,9 +193,7 @@ test.describe('Equipment economy at 390x844', () => {
         await page.goto('/?deviceQa=item-investment', { waitUntil: 'domcontentloaded' });
         await expect(page.getByTestId('persistent-status-bar')).toBeVisible({ timeout: 20_000 });
 
-        const facilities = page.getByTestId('control-town-facilities');
-        await expect(facilities).toBeVisible();
-        if (await facilities.getAttribute('open') === null) await facilities.locator('summary').click();
+        await openTownFacilities(page);
         await page.getByTestId('control-market').click();
         const row = page.getByTestId('shop-enhance-material');
         await expect(row).toBeVisible();

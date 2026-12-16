@@ -41,13 +41,22 @@ export const startE2ERun = async (
     }
 };
 
+/**
+ * 2026-12 살아 있는 마을(컨셉 E): 마을 무대가 보이면 시설은 무대 위의 배지 줄(`town-stage-facilities`)이고,
+ *   무대가 없거나 접혔으면(이야기 기록 · 데스크톱 · 낮은 칸) 조작판의 접히는 '마을 시설' 묶음이다 — 둘 중 하나가 언제나 보인다.
+ */
+export const townFacilityEntry = (page: Page) => page.locator(
+    '[data-testid="town-stage-facilities"]:not(:empty), [data-testid="control-town-facilities"]',
+).first();
+
 export const openTownFacilities = async (page: Page) => {
-    const facilities = page.getByTestId('control-town-facilities');
-    await expect(facilities).toBeVisible({ timeout: 8_000 });
-    if (await facilities.getAttribute('open') === null) {
-        await facilities.locator('summary').click();
+    const entry = townFacilityEntry(page);
+    await expect(entry).toBeVisible({ timeout: 8_000 });
+    if (await entry.getAttribute('data-testid') !== 'control-town-facilities') return;
+    if (await entry.getAttribute('open') === null) {
+        await entry.locator('summary').click();
     }
-    await expect(facilities).toHaveAttribute('open', '');
+    await expect(entry).toHaveAttribute('open', '');
 };
 
 /**

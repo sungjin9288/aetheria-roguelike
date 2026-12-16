@@ -241,3 +241,19 @@ export const getTownActionPresentation = ({
         },
     };
 };
+
+/** 마을 시설을 그리는 자리 — 마을 무대 위의 배지 줄, 조작판의 접히는 묶음, 또는 없음(안전지대 밖 · 시설 없음). */
+export type TownFacilityPlacement = 'stage' | 'drawer' | 'none';
+
+/**
+ * 2026-12 살아 있는 마을(컨셉 E): 마을 무대가 배지 자리를 열었으면(보이는 무대) 시설은 그 자리의 배지이고, 아니면 접히는 묶음이다.
+ *   시설의 입구는 언제나 한 곳이다 — 두 자리에 함께 그리지 않고, 시설이 있는데 둘 다 비우지도 않는다.
+ */
+export const getTownFacilityPlacement = (
+    isSafeZone: boolean,
+    stageSlotOpen: boolean,
+    facilityCount: number,
+): TownFacilityPlacement => {
+    if (!isSafeZone || facilityCount <= 0) return 'none';
+    return stageSlotOpen ? 'stage' : 'drawer';
+};
