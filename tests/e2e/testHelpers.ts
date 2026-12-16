@@ -252,6 +252,12 @@ export const climbFieldTo = async (page: Page, target: number, options: { maxSte
             await settleFieldInterruption(page);
             continue;
         }
+        // 이미 누른 목표로 걷는 중이면(목표 표시가 남아 있다) 다시 누르지 않고 다음 걸음을 기다린다 — 길 지도는 걸음마다 초점을
+        //   옮겨 단추가 움직이므로, 걷는 중에 다시 누르면 기다리는 사이 도착해 단추가 비활성이 되고 클릭이 시한까지 멈췄다(원장 §202).
+        if ((await page.locator('[data-node-target="true"]').count()) > 0) {
+            await waitForFieldMove(page, snapshot);
+            continue;
+        }
         const node = page.getByTestId(`field-node-${target}`);
         await expect(node, `노드 ${target}에 오를 수 있다`).toBeEnabled({ timeout: 5_000 });
         await node.click();
