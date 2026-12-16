@@ -12,7 +12,8 @@ import { AT } from '../src/reducers/actionTypes.ts';
 import { GS } from '../src/reducers/gameStates.ts';
 import { INITIAL_STATE, gameReducer } from '../src/reducers/gameReducer.ts';
 import { createFieldActions } from '../src/hooks/gameActions/fieldActions.ts';
-import { getFieldChestReward, isFieldChestMimic } from '../src/systems/fieldChest.ts';
+import { getFieldChestReward, isFieldChestMimic, isFieldMimicRegion } from '../src/systems/fieldChest.ts';
+import { deriveSeed } from '../src/utils/seededRandom.ts';
 import { getFieldTraitOffer, isFieldTraitChoiceOpen } from '../src/systems/fieldTrait.ts';
 import { createFieldMapState } from '../src/systems/fieldMapWalk.ts';
 import { getFieldNodeLayout } from '../src/systems/fieldNodeState.ts';
@@ -23,6 +24,9 @@ import { getMapAccess } from '../src/utils/mapAccess.ts';
 const NOW = Date.UTC(2026, 11, 1, 3, 0, 0);
 const LOC = BALANCE.FIELD_MAP_REGIONS[0];
 const MAP = DB.MAPS[LOC];
+// 초반 구간 지역의 상자는 미믹이 아니다(원장 §202) — 미믹 사례는 미믹이 나오는 첫 지도 지역에서 잡는다.
+const MIMIC_LOC = BALANCE.FIELD_MAP_REGIONS.find((loc) => isFieldMimicRegion(loc));
+const MIMIC_MAP = DB.MAPS[MIMIC_LOC];
 const DOOR_LOC = BALANCE.FIELD_MAP_REGIONS.find((loc) => getAreaBossName(DB.MAPS[loc]) && DB.MAPS[loc].level !== 'infinite');
 const clone = (value) => structuredClone(value);
 
@@ -60,10 +64,10 @@ const layoutOf = (state) => getFieldNodeLayout(state.player.fieldMap, DB.MAPS[st
 const parentOf = (layout, nodeId) => layout.nodes.find((node) => node.next.includes(nodeId));
 
 /** 지도 씨앗을 바꿔 조건에 맞는 상자 노드를 찾는다(해시라 결정론). */
-const findChestSeed = (wantMimic, loc = LOC, level = MAP.level, exits = MAP.exits ?? []) => {
+const findChestSeed = (wantMimic, loc = LOC, level = MAP.level, exits = MAP.exits ?? [], isMimic = isFieldChestMimic) => {
     for (let seed = 1; seed < 5000; seed += 1) {
         const layout = generateFieldNodeMap(loc, seed, level, exits);
-        const chest = layout.nodes.find((node) => node.kind === 'chest' && isFieldChestMimic(loc, seed, node.chestId) === wantMimic);
+        const chest = layout.nodes.find((node) => node.kind === 'chest' && isMimic(loc, seed, node.chestId) === wantMimic);
         if (chest) return { seed, chest };
     }
     throw new Error('조건에 맞는 상자가 없다');
@@ -136,8 +140,9 @@ test('상자 노드는 상자 전이다 — 보상은 상자 해시 그대로, �
     assert.equal(opened.player.gold - state.player.gold, reward.gold, '보상은 상자 해시(getFieldChestReward) 그대로다');
     assert.ok(opened.logs.some((log) => log.type === 'success'));
 
-    const mimic = findChestSeed(true);
-    const mimicState = { ...base, player: { ...base.player, fieldMap: { ...base.player.fieldMap, seed: mimic.seed } } };
+    const mimic = findChestSeed(true, MIMIC_LOC, MIMIC_MAP.level, MIMIC_MAP.exits ?? []);
+    const mimicBase = stateOf(basePlayer(MIMIC_LOC));
+    const mimicState = { ...mimicBase, player: { ...mimicBase.player, fieldMap: { ...mimicBase.player.fieldMap, seed: mimic.seed } } };
     const mimicLayout = layoutOf(mimicState);
     const from = standOn(mimicState, parentOf(mimicLayout, mimic.chest.id).id);
     const woke = step(from, mimic.chest.id);
@@ -147,8 +152,8 @@ test('상자 노드는 상자 전이다 — 보상은 상자 해시 그대로, �
 });
 
 test('첫 상자 유물(B4)은 상자 전이가 함께 남긴다 — 미믹이 될 상자도 보통 상자 + 유물 제안 · 장부, 다음 미믹은 깨어난다', () => {
-    const mimic = findChestSeed(true);
-    const fresh = basePlayer(LOC, { stats: { firstChestRelic: false, deaths: 0, relicCount: 0 } });
+    const mimic = findChestSeed(true, MIMIC_LOC, MIMIC_MAP.level, MIMIC_MAP.exits ?? []);
+    const fresh = basePlayer(MIMIC_LOC, { stats: { firstChestRelic: false, deaths: 0, relicCount: 0 } });
     const base = stateOf({ ...fresh, relics: [], fieldMap: { ...fresh.fieldMap, seed: mimic.seed } });
     const from = standOn(base, parentOf(layoutOf(base), mimic.chest.id).id);
     const opened = withThrowingRandom(() => step(from, mimic.chest.id));
@@ -180,7 +185,9 @@ test('오늘의 시련의 노드 지도에도 미믹이 없다 — 미믹이 될
     const main = stateOf(basePlayer(CONSTANTS.START_LOCATION, { job: '전사', level: 17 }), { uid: 'owner-uid' });
     const trial = gameReducer(main, { type: AT.BEGIN_DAILY_TRIAL, payload: { now: NOW, saved: null } });
     const { loc, plan } = trial.player.fieldMap;
-    const mimic = findChestSeed(true, loc, plan.level, plan.exits);
+    // 시련 지역은 초반 구간일 수 있다 — 지역 규칙과 무관하게 상자 해시만으로 미믹이 될 상자를 고른다.
+    const hashMimic = (at, seed, chestId) => deriveSeed(seed, at, chestId, 'mimic') / 4294967296 < BALANCE.FIELD_MIMIC_CHANCE;
+    const mimic = findChestSeed(true, loc, plan.level, plan.exits, hashMimic);
     const seeded = { ...trial, player: { ...trial.player, fieldMap: { ...trial.player.fieldMap, seed: mimic.seed } } };
     const layout = layoutOf(seeded);
     const chest = layout.nodes.find((node) => node.kind === 'chest' && node.chestId === mimic.chest.chestId);

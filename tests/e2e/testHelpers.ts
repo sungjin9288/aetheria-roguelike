@@ -99,12 +99,15 @@ export const readFieldSnapshot = (page: Page): Promise<FieldSnapshot> => page.ev
     };
 });
 
-/** 노드 지도의 지금 누를 수 있는 오를 노드(조우 · 유물 선택 · 덮개 중에는 노드가 보여도 비활성이다) */
-const nodeMapNext = (page: Page) => page.locator('[data-field-shape="node"] [data-node-state="next"]:enabled');
+/**
+ * 지도의 지금 누를 수 있는 오를 노드(조우 · 유물 선택 · 덮개 중에는 노드가 보여도 비활성이다) — 길 지도(기본, 원장 §202)와
+ * 노드 지도(설정에서 끔)가 같은 노드 단추(`field-node-N` · `data-node-state`)를 그린다.
+ */
+const nodeMapNext = (page: Page) => page.locator('[data-field-shape] [data-node-state="next"]:enabled');
 
 /** 지도에서 지금 누를 수 있는 것 — 오를 노드, 또는 꼭대기 마당의 단추 */
 const fieldMapActions = (page: Page) => page.locator(
-    '[data-field-shape="node"] [data-node-state="next"]:enabled, [data-testid="field-summit-card"] button:enabled',
+    '[data-field-shape] [data-node-state="next"]:enabled, [data-testid="field-summit-card"] button:enabled',
 );
 
 /** 지도로 돌아왔다 — 대기 상태 · 처리할 일 없음이고 노드나 마당 단추를 누를 수 있다(조우 · 연출 · 덮개 중에는 거짓). */
@@ -247,6 +250,12 @@ export const climbFieldTo = async (page: Page, target: number, options: { maxSte
         if (snapshot.pos === target) return;
         if (!(await isFieldMapReady(page))) {
             await settleFieldInterruption(page);
+            continue;
+        }
+        // 이미 누른 목표로 걷는 중이면(목표 표시가 남아 있다) 다시 누르지 않고 다음 걸음을 기다린다 — 길 지도는 걸음마다 초점을
+        //   옮겨 단추가 움직이므로, 걷는 중에 다시 누르면 기다리는 사이 도착해 단추가 비활성이 되고 클릭이 시한까지 멈췄다(원장 §202).
+        if ((await page.locator('[data-node-target="true"]').count()) > 0) {
+            await waitForFieldMove(page, snapshot);
             continue;
         }
         const node = page.getByTestId(`field-node-${target}`);

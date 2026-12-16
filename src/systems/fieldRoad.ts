@@ -1,11 +1,9 @@
 import { BALANCE } from '../data/constants';
 import { FIELD_ROAD_TILE_PX } from '../utils/fieldRoadPaint';
-import { isFieldRoadPrototypeEnabled } from '../utils/playerSettings';
+import { isFieldRoadEnabled } from '../utils/playerSettings';
 import { createDomainRandom } from '../utils/seededRandom';
-import { isTrialPlayer } from '../utils/trialPlayer';
 import type { FieldNodeLayout } from '../types/fieldNodeMap';
 import type { FieldRoadLayout, FieldRoadPoint, FieldRoadTile, FieldRoadTileKind } from '../types/fieldRoad';
-import type { GameMap } from '../types/map';
 import type { Player } from '../types/player';
 
 /**
@@ -25,12 +23,14 @@ const tileIndex = (width: number, x: number, y: number): number => y * width + x
 export const fieldRoadEdgeKey = (from: number, to: number): string => `${from}-${to}`;
 
 /**
- * 이 플레이어 · 지역에 길 지도를 그린다 — 설정에서 켰고 노드 지도를 오르는 사냥 지역이며 오늘의 시련이 아니다.
+ * 이 플레이어 · 지역에 길 지도를 그린다 — 설정이 켜져 있고(기본 켬) 노드 지도를 오르는 사냥 지역이다.
  * 2026-12 확장: 고요한 숲 한 곳이던 시제품을 노드 지도 지역 전부로 넓혔다 — 그림은 같고 색만 지역의 바이옴 팔레트다(`data/fieldRoadPalette.ts`).
+ * 기본 켬(원장 §202)부터 오늘의 시련 지도도 길로 그린다 — 시련은 본편의 설정을 가져오므로, 끄지 않은 플레이어가 시련에서만
+ * 노드 지도를 보던 것을 없앴다. 표시만이라 판정 · 난수 · 세이브는 노드 지도 그대로다.
  */
-export const isFieldRoadActive = (player: Pick<Player, 'settings' | 'trialRun'> | null | undefined, loc: string | null | undefined): boolean => (
-    isFieldRoadPrototypeEnabled(player)
-    && !isTrialPlayer(player)
+export const isFieldRoadActive = (player: Pick<Player, 'settings'> | null | undefined, loc: string | null | undefined): boolean => (
+    Boolean(player)
+    && isFieldRoadEnabled(player)
     && Boolean(loc && (BALANCE.FIELD_MAP_REGIONS as readonly string[]).includes(loc))
 );
 
@@ -245,20 +245,4 @@ export const getFieldRoadWalkMs = (road: FieldRoadLayout, from: number, to: numb
     const route = getFieldRoadRoute(road, from, to);
     const tiles = Math.max(0, route.length - 1);
     return (tiles > 0 ? tiles * BALANCE.FIELD_ROAD_STEP_MS : BALANCE.FIELD_WALK_REPEAT_MS) * timeScale;
-};
-
-/**
- * 조우 노드에 서 있는 그림자 — 이 지역 일반 몬스터 중 하나(표시만). 조우 결과는 노드가 정하지 않으므로(전투 · 사건 · 모닥불은 `explore()`가 정한다)
- * 화면은 실루엣으로만 그린다. 지역에 일반 몬스터가 없으면 null.
- */
-export const getFieldRoadShadowMonster = (
-    layout: Pick<FieldNodeLayout, 'loc' | 'seed'>,
-    mapData: Pick<GameMap, 'monsters' | 'bossMonsters'> | null | undefined,
-    nodeId: number,
-): string | null => {
-    const bosses = new Set(mapData?.bossMonsters ?? []);
-    const pool = (mapData?.monsters ?? []).filter((name) => !bosses.has(name));
-    if (pool.length === 0) return null;
-    const roll = createDomainRandom(layout.seed, layout.loc, 'road', 'shadow', nodeId)();
-    return pool[Math.floor(roll * pool.length)] ?? null;
 };

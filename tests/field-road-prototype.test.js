@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { BALANCE } from '../src/data/constants.ts';
+import { INITIAL_STATE } from '../src/reducers/gameReducer.ts';
 import { MAPS } from '../src/data/maps.ts';
 import { generateFieldNodeMap } from '../src/systems/fieldNodeMapGen.ts';
 import {
@@ -15,7 +16,6 @@ import {
     getFieldRoadFocusX,
     getFieldRoadFocusY,
     getFieldRoadRoute,
-    getFieldRoadShadowMonster,
     getFieldRoadWalkMs,
     isFieldRoadActive,
 } from '../src/systems/fieldRoad.ts';
@@ -257,18 +257,20 @@ test('숲길: 움직임 줄이기면 말이 곧바로 서므로 칸 수를 기�
     assert.equal(getFieldRoadWalkMs(road, layout.entrance, to, 0.5, true), BALANCE.FIELD_WALK_REPEAT_MS * 0.5);
 });
 
-test('숲길: 설정에서 켠 플레이어의 노드 지도 지역 전부에서, 오늘의 시련은 아니다', () => {
+test('길 지도: 기본 켬이고(원장 §202) 노드 지도 지역 전부 · 오늘의 시련에서도 그린다 — 끈 플레이어(false)만 끔', () => {
     const on = { settings: { fieldRoadPrototype: true } };
-    BALANCE.FIELD_MAP_REGIONS.forEach((loc) => {
-        assert.ok(MAPS[loc], `${loc}는 실제 지역이다`);
+    for (const loc of BALANCE.FIELD_MAP_REGIONS) {
         assert.equal(isFieldRoadActive(on, loc), true, loc);
-    });
+        assert.equal(isFieldRoadActive({ settings: {} }, loc), true, `${loc}: 값이 없으면 켬`);
+    }
     assert.equal(isFieldRoadActive(on, '시작의 마을'), false, '안전지대는 지도가 없다');
     assert.equal(isFieldRoadActive(on, '혼돈의 심연'), false, '심연은 노드 지도 지역이 아니다');
-    assert.equal(isFieldRoadActive({ settings: {} }, FOREST), false, '기본은 끔');
-    assert.equal(isFieldRoadActive({ settings: { fieldRoadPrototype: false } }, FOREST), false);
-    assert.equal(isFieldRoadActive({ ...on, trialRun: { day: 'x' } }, FOREST), false);
-    assert.equal(isFieldRoadActive(null, FOREST), false);
+    assert.equal(isFieldRoadActive({}, FOREST), true, '설정이 없는 이전 세이브도 켬');
+    assert.equal(isFieldRoadActive({ settings: { fieldRoadPrototype: false } }, FOREST), false, '끈 플레이어는 끔');
+    assert.equal(isFieldRoadActive({ settings: {}, trialRun: { day: 'x' } }, FOREST), true, '시련도 본편 설정을 따른다');
+    assert.equal(isFieldRoadActive({ settings: { fieldRoadPrototype: false }, trialRun: { day: 'x' } }, FOREST), false);
+    assert.equal(isFieldRoadActive(null, FOREST), false, '플레이어가 없으면 그리지 않는다');
+    assert.equal(isFieldRoadActive(INITIAL_STATE.player, FOREST), true, '새 캐릭터는 켬');
 });
 
 test('숲길: 노드 지도 지역 전부에서 길이 노드 그래프를 끊김 없이 옮긴다(지역 × 씨앗)', () => {
@@ -382,17 +384,13 @@ test('길 지도 그림: 바이옴마다 서 있는 조각이 다르다 — 숲�
     }
 });
 
-test('숲길: 조우 그림자는 이 지역의 보스가 아닌 몬스터이고 노드마다 정해져 있다', () => {
-    const map = MAPS[FOREST];
-    const bosses = new Set(map.bossMonsters ?? []);
-    for (const layout of forestLayouts().slice(0, 20)) {
-        layout.nodes.forEach((node) => {
-            const name = getFieldRoadShadowMonster(layout, map, node.id);
-            assert.ok(name && map.monsters.includes(name) && !bosses.has(name));
-            assert.equal(getFieldRoadShadowMonster(layout, map, node.id), name);
-        });
-    }
-    assert.equal(getFieldRoadShadowMonster(forestLayouts()[0], { monsters: [] }, 1), null);
+test('길 지도: 조우 노드는 종을 그리지 않는다 — 결과는 닿았을 때 탐험이 정하므로 그림이 결과를 약속하지 않는다(원장 §202)', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const view = await readFile(new URL('../src/components/field/FieldRoadView.tsx', import.meta.url), 'utf8');
+    const road = await readFile(new URL('../src/systems/fieldRoad.ts', import.meta.url), 'utf8');
+    // 부재 불변식: 지도 씨앗으로 종을 고르던 함수 · 몬스터 그림 조회가 되돌아오지 않는다.
+    assert.doesNotMatch(road, /getFieldRoadShadowMonster/);
+    assert.doesNotMatch(view, /getFieldRoadShadowMonster|getMonsterVisual/);
 });
 
 // 숲길 지도(utils/fieldRoadScene.ts 배치 + utils/fieldRoadPaint.ts 그림) — 칸 격자를 픽셀 타일 지도로 옮긴다. 표시만 하므로

@@ -72,8 +72,19 @@ const getRegionConsumables = (mapData: GameMap): string[] => {
 /** 그 지역 일반 적 한 마리의 기본 골드(`spawnEnemy`의 깊이 0 식) */
 export const getFieldRegionEnemyGold = (mapData: GameMap): number => BALANCE.MONSTER_GOLD_BASE + mapLevel(mapData) * 2;
 
+/**
+ * 미믹이 나올 수 있는 지역인가 — 초반 구간(지역 레벨 ≤ `EARLY_ELITE_LEVEL_CAP`)의 상자는 미믹이 아니다(2026-12 소유자 결정
+ * "초반 구간은 미믹 없음"). 1회차 Lv5 전 사망의 대부분이 고요한 숲 미믹이었다(원장 §202). 판정은 지역 데이터만 읽고 난수를 쓰지 않는다.
+ */
+export const isFieldMimicRegion = (loc: string): boolean => {
+    const mapData: GameMap | undefined = DB.MAPS[loc];
+    if (!mapData) return false;
+    return mapLevel(mapData) > BALANCE.EARLY_ELITE_LEVEL_CAP;
+};
+
 export const isFieldChestMimic = (loc: string, mapSeed: number, chestId: number): boolean => (
-    deriveSeed(mapSeed, loc, chestId, 'mimic') / 4294967296 < BALANCE.FIELD_MIMIC_CHANCE
+    isFieldMimicRegion(loc)
+    && deriveSeed(mapSeed, loc, chestId, 'mimic') / 4294967296 < BALANCE.FIELD_MIMIC_CHANCE
 );
 
 /**

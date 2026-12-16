@@ -470,7 +470,7 @@ interface PlayerSettings {
     combatSpeed?: 'normal' | 'fast' | string;
     /** 2026-11 H1: 연속 탐험의 생명 멈춤 문턱(0.3 · 0.5 · 0.7) — 없으면 기본 50%. 판정은 `utils/autoExplore.ts`. */
     autoExploreHpStop?: number;
-    /** 2026-12 길 필드 시제품: 노드 지도 지역의 지도를 걸어 다니는 길로 그린다(색은 바이옴 팔레트) — 없으면 끔. 판정은 노드 지도 그대로(`systems/fieldRoad.ts`). */
+    /** 길 지도(2026-12): 노드 지도 지역의 지도를 걸어 다니는 길로 그린다(색은 바이옴 팔레트) — 없으면 켬, `false`만 끔(원장 §202). 판정은 노드 지도 그대로(`systems/fieldRoad.ts`). 키 이름은 시제품 때 그대로다. */
     fieldRoadPrototype?: boolean;
 }
 

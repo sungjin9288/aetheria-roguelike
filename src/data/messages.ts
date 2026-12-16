@@ -2171,9 +2171,9 @@ export const MSG = {
     SYSTEM_TOGGLE_STATE: (enabled: boolean) => (enabled ? '켜짐' : '꺼짐'),
     SYSTEM_HAPTICS_CHANGED: (enabled: boolean) => (enabled ? '진동을 켰습니다.' : '진동을 껐습니다.'),
     SYSTEM_SHORTCUTS_CHANGED: (enabled: boolean) => (enabled ? '한 글자 단축키를 켰습니다.' : '한 글자 단축키를 껐습니다.'),
-    // 2026-12 길 필드 시제품(소유자 결정 "C안 숲 시제품") — 기본 끔. 지도의 규칙은 같고 그리는 모양만 숲길이다.
-    SYSTEM_FIELD_ROAD_TITLE: '길 지도 (시험)',
-    SYSTEM_FIELD_ROAD_DESC: '사냥 지역의 지도를 걸어 다니는 길로 그립니다. 오르는 규칙 · 조우 · 상자는 지금 지도와 같습니다.',
+    // 길 지도(2026-12, 소유자 결정 "지금 켠다" — 기본 켬). 지도의 규칙은 같고 그리는 모양만 길이다. 끄면 노드 지도다.
+    SYSTEM_FIELD_ROAD_TITLE: '길 지도',
+    SYSTEM_FIELD_ROAD_DESC: '사냥 지역의 지도를 걸어 다니는 길로 그립니다. 끄면 점과 선으로 이은 지도로 그립니다. 오르는 규칙 · 조우 · 상자는 같습니다.',
     SYSTEM_FIELD_ROAD_CHANGED: (enabled: boolean) => (enabled ? '길 지도를 켰습니다.' : '길 지도를 껐습니다.'),
     // 2026-11 디자인 고도화 A5: 전투 속도 — 연출 시간만 바뀐다(판정 · 확률은 같다).
     SYSTEM_COMBAT_SPEED_TITLE: '전투 속도',

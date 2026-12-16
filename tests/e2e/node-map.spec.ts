@@ -2,8 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { startE2ERun } from './testHelpers';
 
 /**
- * E2E: 노드 지도 화면(docs/design/overhaul-2026-12/NODE_MAP_RULES.md 작업 단위 4). 사냥 지역의 지도는 노드 지도뿐이다(작업 단위 5에서
- * 칸 지도를 지웠다). QA 시드는 `seedNodeMapScenario`(입구 · 꼭대기 마당 · 열린 보스 문)다. 세 폭에서 배치(노드 단추 44px 이상 · 가로 넘침 없음 · 글자 11px 이상),
+ * E2E: 노드 지도 화면(docs/design/overhaul-2026-12/NODE_MAP_RULES.md 작업 단위 4). 사냥 지역의 지도는 노드 지도이고(작업 단위 5에서
+ * 칸 지도를 지웠다) 기본 그림은 길 지도다(원장 §202) — 이 스펙은 설정을 끈 플레이어의 노드 지도 화면을 본다. QA 시드는 `seedNodeMapScenario`(입구 · 꼭대기 마당 · 열린 보스 문)다. 세 폭에서 배치(노드 단추 44px 이상 · 가로 넘침 없음 · 글자 11px 이상),
  * 노드를 눌러 오르기, 꼭대기 마당(다시 오르기 · 열린 보스 문)을 본다. 판정의 정본은 tests/node-map-view-contract.test.js ·
  * node-map-game-path-contract.test.js다.
  */
@@ -15,6 +15,8 @@ const SIZES = [
 ];
 
 const seed = async (page: Page, kind: 'walk' | 'summit' | 'door') => {
+    // 길 지도가 기본이다(원장 §202) — 이 스펙은 노드 지도 화면을 보므로 설정을 끈다(같은 지도 · 같은 규칙).
+    await page.evaluate(() => window.__AETHERIA_TEST_API__?.setFieldRoadEnabled?.(false));
     const ok = await page.evaluate((value) => window.__AETHERIA_TEST_API__?.seedNodeMapScenario?.(value), kind);
     expect(ok).toBe(true);
     await expect(page.getByTestId('field-map')).toHaveAttribute('data-field-shape', 'node', { timeout: 8_000 });

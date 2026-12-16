@@ -1,19 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, CloudFog } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CloudFog, Footprints } from 'lucide-react';
 import Chip from '../ui/Chip';
 import { SummitCard } from './NodeMapView';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { FIELD_BIOME_ART, getFieldBiome, type FieldBiome } from '../../systems/fieldBiome';
 import {
-    FIELD_ROAD_FOCUS_EDGE_PX, FIELD_ROAD_NODE_HALF_PX, FIELD_ROAD_OVERLAY_GAP_PX, fieldRoadEdgeKey, getFieldRoadFocusX, getFieldRoadFocusY, getFieldRoadRoute, getFieldRoadShadowMonster,
+    FIELD_ROAD_FOCUS_EDGE_PX, FIELD_ROAD_NODE_HALF_PX, FIELD_ROAD_OVERLAY_GAP_PX, fieldRoadEdgeKey, getFieldRoadFocusX, getFieldRoadFocusY, getFieldRoadRoute,
 } from '../../systems/fieldRoad';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { getVisibleLocationName, isBlindMap } from '../../utils/challengeRules';
 import { getChapterOf } from '../../utils/chapters';
 import { getFieldNodeViewModel, type FieldNodeViewNode } from '../../utils/fieldNodeView';
-import { getMonsterVisual } from '../../utils/monsterVisuals';
 import { paintFieldRoad, type FieldRoadChestMark } from '../../utils/fieldRoadPaint';
 import { buildFieldRoadTilemap, type FieldRoadTilemap } from '../../utils/fieldRoadScene';
 import { getCombatTimeScale } from '../../utils/playerSettings';
@@ -62,19 +61,20 @@ const tilePosition = (road: FieldRoadLayout, index: number): { left: string; top
     return { left: `${leftRatio * 100}%`, top: `${topRatio * 100}%`, topRatio, leftRatio };
 };
 
-const RoadNode = ({ node, road, shadowSrc, target, onTap }: {
+const RoadNode = ({ node, road, target, onTap }: {
     node: FieldNodeViewNode;
     road: FieldRoadLayout;
-    shadowSrc: string | null;
     target: boolean;
     onTap?: (id: number) => void;
 }) => {
     const clickable = Boolean(onTap) && node.tappable;
     const pos = tilePosition(road, road.nodeTiles[node.id]);
-    const showShadow = node.kind === 'encounter' && node.state !== 'visited' && node.state !== 'current' && shadowSrc;
+    // 조우 노드는 종을 그리지 않는다 — 결과(전투 · 사건 · 빈 결과)는 닿았을 때 탐험이 정하므로 종을 그리면 그림과 결과가 어긋난다
+    //   (원장 §202, 소유자 결정 "정체 모를 실루엣으로"). 노드 지도와 같은 '기척' 발자국이다.
     let mark: ReactNode = null;
-    if (showShadow) mark = <img src={shadowSrc} alt="" aria-hidden="true" className="ae-road-shadow" />;
-    // 상자 · 입구 푯말 · 마당의 돌문은 지도 그림에 있다 — 여기는 누르는 자리와 안개 표시뿐이다
+    const showTrace = node.kind === 'encounter' && node.state !== 'visited' && node.state !== 'current';
+    if (showTrace) mark = <Footprints size={20} aria-hidden="true" className="ae-road-trace" />;
+    // 상자 · 입구 푯말 · 마당의 돌문은 지도 그림에 있다 — 여기는 누르는 자리 · 기척 · 안개 표시뿐이다
     else if (node.kind === 'fog') mark = <CloudFog size={20} aria-hidden="true" />;
     return (
         <button
@@ -191,10 +191,6 @@ const FieldRoadView = ({
     const heroPos = tilePosition(road, heroTile);
     const summitOpen = view.summit.open;
 
-    const shadows = useMemo(() => new Map(layout.nodes.map((node) => {
-        const name = node.kind === 'encounter' ? getFieldRoadShadowMonster(layout, mapData, node.id) : null;
-        return [node.id, name ? getMonsterVisual(name)?.src ?? null : null] as const;
-    })), [layout, mapData]);
 
     const tilemap = useMemo(() => buildFieldRoadTilemap(road), [road]);
     // 상자 — 밟은(연) 상자는 열린 그림이다. 목록이 같으면 같은 객체를 써서 지도를 다시 칠하지 않는다
@@ -323,7 +319,6 @@ const FieldRoadView = ({
                             key={node.id}
                             node={node}
                             road={road}
-                            shadowSrc={shadows.get(node.id) ?? null}
                             target={node.id === target}
                             onTap={onNodeTap}
                         />

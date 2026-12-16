@@ -21,8 +21,9 @@ test.describe('Explore flow', () => {
         await expect(page.getByTestId('control-map-signal')).toBeVisible({ timeout: 5_000 });
 
         await page.getByTestId('control-expedition-start').click();
-        // 2026-12 노드 지도 전환: 첫 사냥 지역(고요한 숲)은 탐험 단추 대신 오르는 노드 지도다 — 노드를 눌러 조우하면 탐험 1회다.
-        await expect(page.getByTestId('field-map')).toHaveAttribute('data-field-shape', 'node', { timeout: 5_000 });
+        // 2026-12 노드 지도 전환: 첫 사냥 지역(고요한 숲)은 탐험 단추 대신 오르는 지도다 — 노드를 눌러 조우하면 탐험 1회다.
+        //   새 캐릭터는 길 지도로 그린다(기본 켬, 원장 §202).
+        await expect(page.getByTestId('field-map')).toHaveAttribute('data-field-shape', 'road', { timeout: 5_000 });
         await expect(explore).toHaveCount(0);
     });
 

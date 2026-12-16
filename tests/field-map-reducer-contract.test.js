@@ -15,6 +15,7 @@ import {
     getFieldRegionMaterials,
     grantFieldChestReward,
     isFieldChestMimic,
+    isFieldMimicRegion,
     pickFieldMimicGear,
     settleFieldMimicVictory,
 } from '../src/systems/fieldChest.ts';
@@ -37,7 +38,8 @@ import { createDomainRandom } from '../src/utils/seededRandom.ts';
 //   지도는 2026-12부터 노드 지도다(NODE_MAP_RULES) — 걸음은 `AT.FIELD_STEP { nodeId }`이고, 걸음 · 조우 · 꼭대기 마당의 리듀서
 //   경로는 node-map-game-path-contract가 잡는다. 이 파일은 세이브 봉투 · 범위 · 미믹 · 상자 보상 · 하루 자동 탐험을 잡는다.
 
-const LOC = BALANCE.FIELD_MAP_REGIONS[0];
+// 초반 구간 지역의 상자는 미믹이 아니다(원장 §202) — 미믹을 다루는 이 파일은 미믹이 나오는 첫 지도 지역에서 걷는다.
+const LOC = BALANCE.FIELD_MAP_REGIONS.find((loc) => isFieldMimicRegion(loc));
 const MAP = DB.MAPS[LOC];
 const NOW = Date.UTC(2026, 10, 13, 3, 0, 0);
 const DAY = 24 * 60 * 60 * 1000;
@@ -325,7 +327,8 @@ test('계약 10: 미믹 생명은 지역 레벨에 비례하고(6 + 1.2 × 레�
         const map = DB.MAPS[name];
         return map.type !== 'safe' && typeof levelOf(map) === 'number' && levelOf(map) > BALANCE.EARLY_ELITE_LEVEL_CAP + 25;
     });
-    const cases = [[LOC, BALANCE.FIELD_MIMIC_EARLY_ATK_MULT], [late, BALANCE.FIELD_MIMIC_ATK_MULT]];
+    // 초반 구간 지역은 새 미믹이 없지만(§202) 이전 세이브에 기다리던 미믹은 그 배율로 만든다 — 개체 규칙은 그대로다.
+    const cases = [[BALANCE.FIELD_MAP_REGIONS[0], BALANCE.FIELD_MIMIC_EARLY_ATK_MULT], [late, BALANCE.FIELD_MIMIC_ATK_MULT]];
     // 비례 · 상한: 레벨이 오르면 두꺼워지고 상한에서 멈춘다. 초반 구간도 정예보다 훨씬 두껍다(한 방에 끝나지 않는다).
     assert.equal(getFieldMimicHpMult(1), BALANCE.FIELD_MIMIC_HP_MULT_BASE + BALANCE.FIELD_MIMIC_HP_MULT_PER_LEVEL);
     assert.ok(getFieldMimicHpMult(20) > getFieldMimicHpMult(5));
