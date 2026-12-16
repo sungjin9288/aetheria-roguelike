@@ -4227,6 +4227,188 @@
   }
 }
 
+/* 2026-12 길 지도의 날씨 · 시간대 빛(원장 §209) — 표시만이다. 지도 씨앗이 고른 하늘(`systems/fieldRoadAtmosphere.ts`)을
+   섹션의 data-road-time · data-road-weather가 싣는다. 빛은 지도 그림 위 · 노드 아래(노드 · 말 · 칩은 그대로 읽힌다),
+   날씨는 굴리는 지도 위에 고정된 층이다(지도를 굴려도 비는 화면에서 내린다). */
+.ae-road-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ae-road-map[data-road-time='dawn'] .ae-road-light {
+  background:
+    linear-gradient(to top, rgb(var(--aether-gold-hi-rgb) / 0.22) 0%, rgb(var(--aether-gold-hi-rgb) / 0) 50%),
+    linear-gradient(to bottom, rgb(var(--aether-ether-rgb) / 0.16) 0%, rgb(var(--aether-ether-rgb) / 0) 60%);
+}
+
+.ae-road-map[data-road-time='dusk'] .ae-road-light {
+  background:
+    linear-gradient(to bottom, rgb(var(--aether-threat-rgb) / 0.2) 0%, rgb(var(--aether-gold-rgb) / 0.16) 55%, rgb(var(--aether-void-rgb) / 0.26) 100%);
+}
+
+.ae-road-map[data-road-time='night'] .ae-road-light {
+  background:
+    linear-gradient(to bottom, rgb(var(--aether-void-rgb) / 0.6) 0%, rgb(var(--aether-void-rgb) / 0.46) 100%),
+    linear-gradient(rgb(var(--aether-ether-rgb) / 0.08), rgb(var(--aether-ether-rgb) / 0.08));
+}
+
+/* 밤에는 말 둘레만 등불처럼 밝다 */
+.ae-road-map[data-road-time='night'] .ae-road-hero::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  width: 184px;
+  height: 184px;
+  margin: -92px 0 0 -92px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(var(--aether-gold-hi-rgb) / 0.46) 0%, rgb(var(--aether-gold-hi-rgb) / 0.2) 36%, rgb(var(--aether-gold-hi-rgb) / 0) 68%);
+  pointer-events: none;
+}
+
+.ae-road-weather {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.ae-road-weather::before {
+  content: '';
+  position: absolute;
+  inset: -64px;
+  background-repeat: repeat;
+}
+
+.ae-road-map[data-road-weather='rain'] .ae-road-weather::before {
+  background-image:
+    radial-gradient(ellipse 1px 9px at 12px 8px, rgb(var(--aether-ink-2-rgb) / 0.42) 0 60%, rgb(var(--aether-ink-2-rgb) / 0) 100%),
+    radial-gradient(ellipse 1px 7px at 40px 30px, rgb(var(--aether-ink-2-rgb) / 0.3) 0 60%, rgb(var(--aether-ink-2-rgb) / 0) 100%),
+    radial-gradient(ellipse 1px 11px at 25px 52px, rgb(var(--aether-ink-2-rgb) / 0.36) 0 60%, rgb(var(--aether-ink-2-rgb) / 0) 100%);
+  background-size: 53px 61px, 71px 47px, 37px 67px;
+  transform: skewX(-12deg);
+  animation: ae-road-fall 0.7s linear infinite;
+}
+
+.ae-road-map[data-road-weather='snow'] .ae-road-weather::before {
+  background-image:
+    radial-gradient(circle 2px at 10px 12px, rgb(var(--aether-ink-rgb) / 0.7) 0 50%, rgb(var(--aether-ink-rgb) / 0) 100%),
+    radial-gradient(circle 1.5px at 44px 34px, rgb(var(--aether-ink-rgb) / 0.55) 0 50%, rgb(var(--aether-ink-rgb) / 0) 100%),
+    radial-gradient(circle 2.5px at 28px 58px, rgb(var(--aether-ink-rgb) / 0.5) 0 50%, rgb(var(--aether-ink-rgb) / 0) 100%);
+  background-size: 59px 67px, 83px 53px, 47px 79px;
+  animation: ae-road-snow 9s linear infinite;
+}
+
+.ae-road-map[data-road-weather='ash'] .ae-road-weather::before {
+  background-image:
+    radial-gradient(circle 1.5px at 14px 20px, rgb(var(--aether-ink-3-rgb) / 0.6) 0 50%, rgb(var(--aether-ink-3-rgb) / 0) 100%),
+    radial-gradient(circle 2px at 40px 46px, rgb(var(--aether-ink-3-rgb) / 0.45) 0 50%, rgb(var(--aether-ink-3-rgb) / 0) 100%);
+  background-size: 67px 71px, 89px 59px;
+  animation: ae-road-ash 14s linear infinite;
+}
+
+.ae-road-map[data-road-weather='embers'] .ae-road-weather::before {
+  background-image:
+    radial-gradient(circle 2px at 12px 18px, rgb(var(--aether-gold-hi-rgb) / 0.95) 0 45%, rgb(var(--aether-gold-hi-rgb) / 0) 100%),
+    radial-gradient(circle 2.5px at 46px 40px, rgb(var(--aether-sig-fire-rgb) / 0.85) 0 45%, rgb(var(--aether-sig-fire-rgb) / 0) 100%),
+    radial-gradient(circle 1.5px at 30px 10px, rgb(var(--aether-threat-rgb) / 0.8) 0 45%, rgb(var(--aether-threat-rgb) / 0) 100%);
+  background-size: 61px 71px, 83px 59px, 47px 89px;
+  animation: ae-road-embers 7s linear infinite;
+}
+
+.ae-road-map[data-road-weather='leaves'] .ae-road-weather::before {
+  background-image:
+    radial-gradient(ellipse 4px 2px at 16px 20px, rgb(var(--aether-gold-hi-rgb) / 0.85) 0 55%, rgb(var(--aether-gold-hi-rgb) / 0) 100%),
+    radial-gradient(ellipse 4px 2px at 50px 56px, rgb(var(--aether-gold-rgb) / 0.8) 0 55%, rgb(var(--aether-gold-rgb) / 0) 100%),
+    radial-gradient(ellipse 3px 2px at 30px 80px, rgb(var(--aether-sig-rust-rgb) / 0.75) 0 55%, rgb(var(--aether-sig-rust-rgb) / 0) 100%);
+  background-size: 83px 79px, 109px 97px, 67px 113px;
+  animation: ae-road-leaves 16s linear infinite;
+}
+
+.ae-road-map[data-road-weather='motes'] .ae-road-weather::before {
+  background-image:
+    radial-gradient(circle 2px at 18px 22px, rgb(var(--aether-ether-hi-rgb) / 0.7) 0 40%, rgb(var(--aether-ether-hi-rgb) / 0) 100%),
+    radial-gradient(circle 1.5px at 52px 60px, rgb(var(--aether-sig-arcane-rgb) / 0.6) 0 40%, rgb(var(--aether-sig-arcane-rgb) / 0) 100%);
+  background-size: 89px 97px, 113px 79px;
+  animation: ae-road-motes 18s linear infinite, ae-road-twinkle 3.4s ease-in-out infinite;
+}
+
+.ae-road-map[data-road-weather='dust'] .ae-road-weather::before {
+  background-image:
+    radial-gradient(circle 2px at 10px 16px, rgb(var(--aether-gold-hi-rgb) / 0.6) 0 50%, rgb(var(--aether-gold-hi-rgb) / 0) 100%),
+    radial-gradient(circle 1.5px at 38px 44px, rgb(var(--aether-gold-rgb) / 0.6) 0 50%, rgb(var(--aether-gold-rgb) / 0) 100%),
+    linear-gradient(rgb(var(--aether-gold-rgb) / 0.06), rgb(var(--aether-gold-rgb) / 0.06));
+  background-size: 53px 41px, 71px 53px, 100% 100%;
+  animation: ae-road-dust 11s linear infinite;
+}
+
+.ae-road-map[data-road-weather='mist'] .ae-road-weather::before {
+  background-image:
+    radial-gradient(ellipse 60% 22% at 30% 40%, rgb(var(--aether-ink-2-rgb) / 0.3) 0%, rgb(var(--aether-ink-2-rgb) / 0) 100%),
+    radial-gradient(ellipse 55% 18% at 75% 70%, rgb(var(--aether-ink-2-rgb) / 0.26) 0%, rgb(var(--aether-ink-2-rgb) / 0) 100%);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  animation: ae-road-mist 24s ease-in-out infinite alternate;
+}
+
+@keyframes ae-road-fall {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 0 61px, 0 47px, 0 67px; }
+}
+
+/* 칸 크기의 배수만큼 움직여 이음매 없이 되돌아온다 */
+@keyframes ae-road-snow {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 59px 268px, -83px 212px, 47px 316px; }
+}
+
+@keyframes ae-road-ash {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 67px 284px, -89px 236px; }
+}
+
+@keyframes ae-road-embers {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 61px -284px, -83px -236px, 47px -356px; }
+}
+
+@keyframes ae-road-motes {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 89px -388px, -113px -316px; }
+}
+
+@keyframes ae-road-leaves {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 332px 79px, 327px 97px, 335px 113px; }
+}
+
+@keyframes ae-road-dust {
+  from { background-position: 0 0, 0 0, 0 0; }
+  to { background-position: 318px 41px, 355px 53px, 0 0; }
+}
+
+@keyframes ae-road-mist {
+  from { transform: translateX(-6%); }
+  to { transform: translateX(6%); }
+}
+
+@keyframes ae-road-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+/* 움직임 줄이기면 날씨는 멈춘 그림이다(비 · 눈은 흐리게 남는다) */
+@media (prefers-reduced-motion: reduce) {
+  .ae-road-weather::before {
+    animation: none !important;
+    opacity: 0.6;
+  }
+}
+
 /* === /w3:field === */
 
 /* === w3:town === */

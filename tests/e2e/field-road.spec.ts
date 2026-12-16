@@ -397,3 +397,72 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
         });
     });
 }
+
+/**
+ * 2026-12 날씨 · 시간대 빛(원장 §209). 하늘은 지도 씨앗이 고르므로(정본 tests/field-road-atmosphere.test.js) 여기서는 시나리오 지도의 하늘을
+ * 그대로 확인한 뒤, 같은 칸에 하늘을 바꿔 끼워 CSS가 시간대 · 날씨마다 실제로 그리는지와 노드가 여전히 맨 위에서 눌리는지 본다.
+ * 움직임 줄이기면 날씨는 멈춘 그림이다.
+ */
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    test(`숲길 지도 · 날씨 · 시간대 빛 · 움직임 줄이기 ${reducedMotion}`, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.emulateMedia({ reducedMotion });
+        await startE2ERun(page);
+        await seedWalk(page, 'road');
+        const map = page.getByTestId('field-map');
+        const time = await map.getAttribute('data-road-time');
+        const weather = await map.getAttribute('data-road-weather');
+        expect(['dawn', 'day', 'dusk', 'night']).toContain(time);
+        expect(await page.getByTestId('field-road-light').count(), '낮이 아니면 빛 층').toBe(time === 'day' ? 0 : 1);
+        expect(await page.getByTestId('field-road-weather').count(), '맑지 않으면 날씨 층').toBe(weather === 'clear' ? 0 : 1);
+
+        const skies: Array<[string, string]> = [['dawn', 'mist'], ['dusk', 'leaves'], ['night', 'rain'], ['night', 'snow'], ['dusk', 'embers'], ['night', 'motes'], ['day', 'dust'], ['day', 'ash']];
+        for (const [t, w] of skies) {
+            const probe = await page.evaluate(([nextTime, nextWeather]) => {
+                const section = document.querySelector('[data-testid="field-map"]') as HTMLElement;
+                section.dataset.roadTime = nextTime;
+                section.dataset.roadWeather = nextWeather;
+                const track = section.querySelector('.ae-road-track')!;
+                let light = track.querySelector('.ae-road-light') as HTMLElement | null;
+                if (!light) {
+                    light = document.createElement('div');
+                    light.className = 'ae-road-light';
+                    track.querySelector('canvas')!.after(light);
+                }
+                let sky = section.querySelector('.ae-road-weather') as HTMLElement | null;
+                if (!sky) {
+                    sky = document.createElement('div');
+                    sky.className = 'ae-road-weather';
+                    section.querySelector('.ae-road-vignette')!.before(sky);
+                }
+                const after = getComputedStyle(sky, '::before');
+                const hero = document.querySelector('.ae-road-hero');
+                const next = [...section.querySelectorAll<HTMLElement>('[data-node-state="next"]')]
+                    .map((node) => node.getBoundingClientRect())
+                    .find((rect) => rect.top >= 0 && rect.bottom <= window.innerHeight);
+                const top = next ? document.elementFromPoint(next.left + next.width / 2, next.top + next.height / 2) : null;
+                // 빛 층은 노드 아래에 칠해진다 — 누르기를 받게 해 두고 그 자리의 맨 위가 여전히 노드인지 본다(누르기를 받지 않는 층은 elementFromPoint가 건너뛴다)
+                light.style.pointerEvents = 'auto';
+                const topOverLight = next ? document.elementFromPoint(next.left + next.width / 2, next.top + next.height / 2) : null;
+                light.style.pointerEvents = '';
+                return {
+                    light: getComputedStyle(light).backgroundImage,
+                    weather: after.backgroundImage,
+                    animation: after.animationName,
+                    pointer: getComputedStyle(sky).pointerEvents,
+                    lantern: hero ? getComputedStyle(hero, '::before').backgroundImage : 'none',
+                    nextOnTop: top ? Boolean(top.closest('[data-node-state="next"]')) : null,
+                    nextAboveLight: topOverLight ? Boolean(topOverLight.closest('[data-node-state="next"]')) : null,
+                };
+            }, [t, w]);
+            if (t === 'day') expect(probe.light, `${t} — 낮은 빛을 칠하지 않는다`).toBe('none');
+            else expect(probe.light, `${t} 빛`).not.toBe('none');
+            expect(probe.weather, `${w} 날씨`).not.toBe('none');
+            expect(probe.pointer, '날씨는 누르기를 막지 않는다').toBe('none');
+            expect(probe.animation, `${w} — 움직임 줄이기면 멈춘다`).toEqual(reducedMotion === 'reduce' ? 'none' : expect.stringContaining('ae-road-'));
+            expect(probe.lantern === 'none', `${t} — 등불은 밤에만`).toBe(t !== 'night');
+            expect(probe.nextOnTop, `${t} · ${w} — 갈 곳 노드가 맨 위에서 눌린다`).toBe(true);
+            expect(probe.nextAboveLight, `${t} — 빛은 노드 아래에 칠한다(노드 · 말은 시간대와 무관하게 읽힌다)`).toBe(true);
+        }
+    });
+}
