@@ -21,7 +21,7 @@ test.describe('Town decision hierarchy', () => {
     test('첫 화면은 원정 준비와 실제 결과가 있는 마을 행동만 먼저 보인다', async ({ page }) => {
         const primary = page.getByTestId('control-town-primary');
         const quickActions = page.getByTestId('control-town-quick-actions').locator('button');
-        const facilities = page.getByTestId('control-town-facilities');
+        const facilities = page.getByTestId('town-stage-facilities');
 
         await expect(primary).toHaveAttribute('data-town-primary-kind', 'open_move');
         await expect(primary.getByRole('button')).toContainText('고요한 숲으로 첫 출발');
@@ -29,8 +29,9 @@ test.describe('Town decision hierarchy', () => {
         await expect(page.getByTestId('control-explore')).toHaveCount(0);
         await expect(page.getByTestId('control-move')).toBeVisible();
         await expect(page.getByTestId('mobile-console-open-archive')).toBeVisible();
-        await expect(facilities).not.toHaveAttribute('open', '');
-        await expect(page.getByTestId('control-market')).toBeHidden();
+        // 2026-12 살아 있는 마을(컨셉 E): 시설은 접히는 묶음이 아니라 마을 무대 위의 배지 줄이다 — 조작판에는 묶음이 없다.
+        await expect(facilities.getByTestId('control-market')).toBeVisible();
+        await expect(page.getByTestId('control-town-facilities')).toHaveCount(0);
 
         const primaryBounds = await primary.boundingBox();
         expect(primaryBounds).not.toBeNull();

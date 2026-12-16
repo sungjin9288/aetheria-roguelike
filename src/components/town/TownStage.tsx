@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollText } from 'lucide-react';
 import Chip from '../ui/Chip';
 import { DB } from '../../data/db';
@@ -10,11 +10,13 @@ import { getVisibleLocationName, getVisibleLocationVisual, getVisibleRegionTheme
 import { FIELD_MOTE_COUNT, isFirstJourneyIntro } from '../../utils/fieldStage';
 import { GS } from '../../reducers/gameStates';
 import type { Player } from '../../types/index.js';
+import { useTownFacilitySlot } from './townFacilitySlot';
 
 /**
  * 2026-11 마을 무대 — 안전지대의 대기 화면은 기록 창 자리의 위쪽이 무대다(필드 무대 A2와 같은 자리 · 같은 컨테이너 쿼리).
  * 마을 그림을 흐린 배경과 선명한 창 하나로 두 번 그리고, 주인공이 그 앞에 선다. 글은 지역 이름과 첫 여정 제목뿐이다
  * (소유자 2026-11-18 "글자의 나열을 최소로"). 표시만 한다 — 판정 · 난수 · 기록 줄은 바꾸지 않는다.
+ * 2026-12 살아 있는 마을(컨셉 E): 그림 아래쪽에 시설 배지 자리를 연다 — 배지는 조작판이 그린다(`townFacilitySlot`).
  */
 
 // 입자 자리(가로 %) · 지연 · 길이 — 고정 표라 렌더마다 같다(난수를 쓰지 않는다).
@@ -36,9 +38,28 @@ const TownStage = ({ player }: TownStageProps) => {
     const firstJourney = isFirstJourneyIntro(player, GS.IDLE);
     // 길 잃은 여행이면 지역 그림이 없다(visual null) — 전경 그림도 그리지 않는다.
     const panorama = visual ? getTownPanorama(player.loc) : null;
+    const setFacilitySlot = useTownFacilitySlot()?.setSlot ?? null;
+    // 무대가 접히면(칸이 185px 이하 — 필드 무대와 같은 규칙) 배지도 보이지 않는다. 그때는 자리를 내려놓아 조작판이 접히는 시설 묶음을 그린다.
+    //   묶음이 생기면 칸이 더 줄어들 뿐이라 왕복하지 않는다(묶음이 사라질 때만 칸이 다시 늘어난다).
+    const stageRef = useRef<HTMLElement | null>(null);
+    const [facilityElement, setFacilityElement] = useState<HTMLDivElement | null>(null);
+    useEffect(() => {
+        const stage = stageRef.current;
+        if (!setFacilitySlot || !stage || !facilityElement) return undefined;
+        const publish = () => setFacilitySlot(stage.getClientRects().length > 0 ? facilityElement : null);
+        publish();
+        if (typeof ResizeObserver === 'undefined') return () => setFacilitySlot(null);
+        const observer = new ResizeObserver(publish);
+        observer.observe(stage);
+        return () => {
+            observer.disconnect();
+            setFacilitySlot(null);
+        };
+    }, [setFacilitySlot, facilityElement]);
 
     return (
         <section
+            ref={stageRef}
             data-testid="town-stage"
             data-region-theme={theme?.key ?? undefined}
             aria-label={MSG.FIELD_STAGE_ARIA(locationName)}
@@ -98,6 +119,16 @@ const TownStage = ({ player }: TownStageProps) => {
                     <img src={heroSrc} alt="" width={96} height={96} className="ae-field-hero-art" />
                 </div>
             </div>
+
+            {setFacilitySlot && (
+                <div
+                    ref={setFacilityElement}
+                    role="group"
+                    aria-label={MSG.TOWN_FACILITIES_TITLE}
+                    data-testid="town-stage-facilities"
+                    className="ae-town-stage-facilities"
+                />
+            )}
 
             {firstJourney && (
                 <p data-testid="town-stage-story" className="ae-town-stage-story">

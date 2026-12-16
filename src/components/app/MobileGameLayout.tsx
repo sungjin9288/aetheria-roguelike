@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { motion as Motion } from 'framer-motion';
 import { GS } from '../../reducers/gameStates';
 import TerminalView from '../TerminalView';
@@ -8,6 +8,7 @@ import FieldStage from '../field/FieldStage';
 import NodeMapView from '../field/NodeMapView';
 import FieldRoadView from '../field/FieldRoadView';
 import TownStage from '../town/TownStage';
+import { TownFacilitySlotContext } from '../town/townFacilitySlot';
 import { useFieldMapControl } from '../field/fieldMapContext';
 import { isFieldStageMode, isTownStageMode } from '../../utils/fieldStage';
 import { getVisibleLocationVisual } from '../../utils/challengeRules';
@@ -113,7 +114,15 @@ const MobileGameLayout = ({
         if (engine.actions.openArchive(target)) setMobileConsoleMode('archive');
     };
 
+    // 2026-12 살아 있는 마을: 마을 무대가 연 시설 배지 자리 — 조작판이 그 자리에 시설을 그린다(무대가 없으면 null → 접히는 묶음).
+    const [townFacilitySlotElement, setTownFacilitySlotElement] = useState<HTMLElement | null>(null);
+    const townFacilitySlot = useMemo(
+        () => ({ slot: townFacilitySlotElement, setSlot: setTownFacilitySlotElement }),
+        [townFacilitySlotElement],
+    );
+
     return (
+        <TownFacilitySlotContext.Provider value={townFacilitySlot}>
         <Motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -243,6 +252,7 @@ const MobileGameLayout = ({
                 </div>
             ) : null}
         </Motion.div>
+        </TownFacilitySlotContext.Provider>
     );
 };
 

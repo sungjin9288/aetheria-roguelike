@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { exploreOnce, openTownFacilities, settleFieldInterruption, startE2ERun, waitForModeTransition } from './testHelpers';
+import { exploreOnce, openTownFacilities, settleFieldInterruption, startE2ERun, townFacilityEntry, waitForModeTransition } from './testHelpers';
 
 /**
  * E2E: 오늘의 시련(docs/PRE_PLAYTEST_FEATURES_2026-11.md §3). 안전지대의 입구 → 조건 시트 → 시작 → 노드 지도 오르기 · 전투 →
@@ -172,7 +172,7 @@ for (const size of SIZES) {
         await page.getByTestId('daily-trial-return').click();
 
         await expect(page.getByTestId('daily-trial-hud')).toHaveCount(0);
-        await expect(page.getByTestId('control-town-facilities')).toBeVisible({ timeout: 8_000 });
+        await expect(townFacilityEntry(page)).toBeVisible({ timeout: 8_000 });
         const after = (await readState(page)).player;
         expect(after.dailyTrialDays).toEqual([{ day: DAY, tries: 1, best: null }]);
         expect({ ...after, dailyTrialDays: [] }).toEqual({ ...before, dailyTrialDays: [] });
@@ -224,7 +224,7 @@ test('걷기 → 조우 → 전투 → 셋째 지도의 보스 문 → 완주 �
     await expect(page.getByTestId('daily-trial-result-best')).toBeVisible();
     await expect(page.getByTestId('post-combat-card')).toHaveCount(0);
     await page.getByTestId('daily-trial-return').click();
-    await expect(page.getByTestId('control-town-facilities')).toBeVisible({ timeout: 8_000 });
+    await expect(townFacilityEntry(page)).toBeVisible({ timeout: 8_000 });
 
     const after = (await readState(page)).player;
     expect(after.dailyTrialDays[0]).toMatchObject({ day: DAY, tries: 1, best: { cleared: true, maps: 3 } });
@@ -252,7 +252,7 @@ test('쓰러지면 시련만 끝난다 — 사망 화면 · 묘비 없이 여정
     await expect(page.getByTestId('daily-trial-result-maps')).toHaveText('2/3');
     await expect(page.getByTestId('run-summary-card')).toHaveCount(0);
     await page.getByTestId('daily-trial-return').click();
-    await expect(page.getByTestId('control-town-facilities')).toBeVisible({ timeout: 8_000 });
+    await expect(townFacilityEntry(page)).toBeVisible({ timeout: 8_000 });
     const after = (await readState(page)).player;
     expect({ ...after, dailyTrialDays: [] }).toEqual({ ...before, dailyTrialDays: [] });
 });

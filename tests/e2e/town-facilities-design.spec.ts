@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openTownFacilities, startE2ERun, waitForModeTransition } from './testHelpers';
+import { openTownFacilities, startE2ERun, townFacilityEntry, waitForModeTransition } from './testHelpers';
 
 /**
  * E2E: 마을 시설 에테르 유리(2026-10 wave 3) — 임무 게시판 · 제작소 · 교환소 · 거울.
@@ -142,7 +142,7 @@ test.describe('펼친 마을 시설 · 안전 영역', () => {
             // 2026-11 고도화 E2: 오늘의 임무 줄은 원정 준비 카드 머리 줄에 겹쳐 있어 높이를 쓰지 않는다 — 펼친 동안에도 남는다.
             await expect(page.getByTestId('control-town-daily')).toBeVisible();
 
-            const geometry = await page.getByTestId('control-town-facility-actions').evaluate((grid) => {
+            const geometry = await townFacilityEntry(page).evaluate((grid) => {
                 const shell = document.querySelector<HTMLElement>('[data-app-shell]')!;
                 return {
                     lastButtonBottom: Math.max(...[...grid.querySelectorAll('button')].map((button) => button.getBoundingClientRect().bottom)),
@@ -153,4 +153,67 @@ test.describe('펼친 마을 시설 · 안전 영역', () => {
             expect(geometry.shellOverflow).toBeLessThanOrEqual(0);
         });
     }
+});
+
+// 2026-12 살아 있는 마을(컨셉 E): 시설은 마을 무대 위의 배지 줄이다 — 조작판의 접히는 묶음은 무대가 없거나 접혔을 때만 나온다.
+test.describe('살아 있는 마을 · 시설 배지', () => {
+    for (const size of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { width: 430, height: 932 }]) {
+        test(`${size.width}x${size.height}: 배지가 무대 안에 한 줄이고 44px · 11px이며, 누르면 그 시설이 열린다`, async ({ page }) => {
+            await page.setViewportSize(size);
+            await startE2ERun(page);
+            await waitForModeTransition(page);
+            const stage = page.getByTestId('town-stage');
+            const strip = page.getByTestId('town-stage-facilities');
+            await expect(strip.locator('button').first()).toBeVisible({ timeout: 8_000 });
+            await expect(page.getByTestId('control-town-facilities')).toHaveCount(0);
+
+            const metrics = await strip.evaluate((node) => {
+                const stageBox = node.closest('[data-testid="town-stage"]')!.getBoundingClientRect();
+                const badges = [...node.querySelectorAll<HTMLElement>('button')].map((button) => {
+                    const box = button.getBoundingClientRect();
+                    const label = button.querySelector<HTMLElement>('.ae-town-badge-label')!;
+                    return {
+                        top: box.top, bottom: box.bottom, left: box.left, right: box.right, height: box.height, width: box.width,
+                        font: parseFloat(getComputedStyle(label).fontSize),
+                        clipped: label.scrollWidth > label.clientWidth + 1,
+                    };
+                });
+                return { stage: { top: stageBox.top, bottom: stageBox.bottom, left: stageBox.left, right: stageBox.right }, badges };
+            });
+            expect(metrics.badges.length).toBeGreaterThanOrEqual(5);
+            for (const badge of metrics.badges) {
+                expect(badge.height).toBeGreaterThanOrEqual(44);
+                expect(badge.width).toBeGreaterThanOrEqual(44);
+                expect(badge.font).toBeGreaterThanOrEqual(11);
+                expect(badge.clipped).toBe(false);
+                expect(badge.top).toBeGreaterThanOrEqual(metrics.stage.top);
+                expect(badge.bottom).toBeLessThanOrEqual(metrics.stage.bottom + 0.5);
+                expect(badge.left).toBeGreaterThanOrEqual(metrics.stage.left);
+                expect(badge.right).toBeLessThanOrEqual(metrics.stage.right + 0.5);
+            }
+            expect(new Set(metrics.badges.map((badge) => Math.round(badge.top))).size, '배지는 한 줄이다').toBe(1);
+
+            await stage.getByTestId('control-market').click();
+            await expect(page.getByTestId('shop-panel')).toBeVisible({ timeout: 8_000 });
+        });
+    }
+
+    test('무대가 접히면 접히는 묶음이 시설을 대신하고, 무대가 돌아오면 배지가 돌아온다', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 600 });
+        await startE2ERun(page);
+        await waitForModeTransition(page);
+        // 칸이 185px 이하라 무대 그림이 접힌다(필드 무대와 같은 규칙) — 시설은 조작판의 묶음으로 남는다.
+        const drawer = page.getByTestId('control-town-facilities');
+        await expect(drawer).toBeVisible({ timeout: 8_000 });
+        await expect(page.getByTestId('town-stage')).toBeHidden();
+        await openTownFacilities(page);
+        await expect(drawer.getByTestId('control-market')).toBeVisible();
+
+        // 펼친 묶음은 그 자체로 칸을 줄이므로(812에서도 칸 174px) 무대는 묶음을 닫은 뒤에 돌아온다 — 배지와 묶음이 오가며 깜박이지 않는다.
+        await page.setViewportSize({ width: 375, height: 812 });
+        await expect(drawer).toBeVisible();
+        await drawer.locator('summary').click();
+        await expect(page.getByTestId('town-stage-facilities').getByTestId('control-market')).toBeVisible({ timeout: 8_000 });
+        await expect(drawer).toHaveCount(0);
+    });
 });
