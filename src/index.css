@@ -3564,6 +3564,9 @@
 
 .ae-node.is-encounter { color: rgb(var(--aether-threat-rgb)); }
 .ae-node.is-chest { color: rgb(var(--aether-gold-rgb)); }
+/* 기척(원장 §204) — 정예는 위협색 그대로 · 모닥불은 금빛 · 사건은 에테르색 */
+.ae-node.is-omen-campfire { color: rgb(var(--aether-gold-rgb)); }
+.ae-node.is-omen-event { color: rgb(var(--aether-ether-hi-rgb)); }
 .ae-node.is-entrance { color: rgb(var(--aether-good-rgb)); }
 .ae-node.is-summit {
   width: 60px;
@@ -3833,6 +3836,17 @@
   border-radius: 999px;
   pointer-events: none;
   background: radial-gradient(circle, rgb(var(--aether-threat-rgb) / 0.3) 0%, rgb(var(--aether-threat-rgb) / 0.1) 50%, transparent 72%);
+}
+
+/* 기척(원장 §204) — 고이는 빛이 기운 쪽의 색이다 */
+.ae-road-node.is-omen-elite .ae-road-trace { color: rgb(var(--aether-threat-rgb)); }
+.ae-road-node.is-omen-campfire .ae-road-trace { color: rgb(var(--aether-gold-hi-rgb)); }
+.ae-road-node.is-omen-campfire::before {
+  background: radial-gradient(circle, rgb(var(--aether-gold-rgb) / 0.34) 0%, rgb(var(--aether-gold-rgb) / 0.1) 50%, transparent 72%);
+}
+.ae-road-node.is-omen-event .ae-road-trace { color: rgb(var(--aether-ether-hi-rgb)); }
+.ae-road-node.is-omen-event::before {
+  background: radial-gradient(circle, rgb(var(--aether-ether-rgb) / 0.34) 0%, rgb(var(--aether-ether-rgb) / 0.1) 50%, transparent 72%);
 }
 
 .ae-road-node.is-encounter.is-visited::before,
