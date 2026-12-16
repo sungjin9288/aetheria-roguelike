@@ -6,6 +6,7 @@ import { OMEN_ICON } from './omenIcon';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { FIELD_BIOME_ART, getFieldBiome, type FieldBiome } from '../../systems/fieldBiome';
+import { getFieldRoadAtmosphere } from '../../systems/fieldRoadAtmosphere';
 import {
     FIELD_ROAD_FOCUS_EDGE_PX, FIELD_ROAD_NODE_HALF_PX, FIELD_ROAD_OVERLAY_GAP_PX, fieldRoadEdgeKey, getFieldRoadFocusX, getFieldRoadFocusY, getFieldRoadHeroFacing, getFieldRoadRoute, type FieldRoadFacing,
 } from '../../systems/fieldRoad';
@@ -26,7 +27,7 @@ import type { Player } from '../../types/index.js';
 /**
  * 2026-12 길 필드 시제품(소유자 결정 "C안 숲 시제품", docs/recon/FIELD_ADVENTURE_BENCHMARK_2026-12.md) — 노드 지도를 숲길로 그린다.
  * 표시만 한다: 누를 수 있는 노드 · 걸음 · 마당의 고르기는 노드 지도와 같은 판정(`utils/fieldNodeView.ts`)과 같은 콜백이다.
- * 다른 것은 (1) 잔디 · 흙길 · 풀숲 · 연못 · 나무의 픽셀 타일 지도(`utils/fieldRoadScene.ts` 배치 + `utils/fieldRoadPaint.ts` 그림) (2) 조우 노드에 선 이 지역 몬스터의 그림자 (3) 다음 노드까지 오솔길을 한 칸씩 걷는 말이다.
+ * 다른 것은 (1) 잔디 · 흙길 · 풀숲 · 연못 · 나무의 픽셀 타일 지도(`utils/fieldRoadScene.ts` 배치 + `utils/fieldRoadPaint.ts` 그림) (2) 조우 노드의 '기척' 발자국(종은 그리지 않는다, 원장 §202) (3) 다음 노드까지 오솔길을 한 칸씩 걷는 말 (4) 지도 한 장의 날씨 · 시간대 빛(원장 §209)이다.
  */
 
 interface FieldRoadViewProps {
@@ -209,6 +210,8 @@ const FieldRoadView = ({
     const blind = isBlindMap(player);
     const mapData = DB.MAPS[layout.loc];
     const biome = getFieldBiome(layout.loc, mapData, blind);
+    // 지도 한 장의 하늘(날씨 · 시간대 빛, 원장 §209) — 지도 씨앗에서 고른다. 표시만이다.
+    const atmosphere = useMemo(() => getFieldRoadAtmosphere(layout, biome), [layout, biome]);
     const heroSrc = useMemo(() => getAvatarSpriteCandidates(deriveCharacterAppearance(player))[0], [player]);
     const locationName = getVisibleLocationName(player, player.loc) ?? '';
     const chapter = blind ? null : getChapterOf(player.loc);
@@ -331,6 +334,8 @@ const FieldRoadView = ({
             data-field-target={target ?? undefined}
             data-field-chests={`${view.chestsOpened}/${view.chestsMax}`}
             data-field-biome={biome}
+            data-road-time={atmosphere.time}
+            data-road-weather={atmosphere.weather}
             data-field-summit={summitOpen ? 'open' : undefined}
             aria-label={MSG.FIELD_STAGE_ARIA(locationName)}
             className={`ae-field-map ae-road-map relative h-full min-h-0 w-full overflow-hidden rounded-ae-lg${encounterFlash ? ' is-encounter' : ''}`}
@@ -341,6 +346,7 @@ const FieldRoadView = ({
             <div ref={scrollRef} data-testid="field-road-scroll" className="ae-node-map-scroll">
                 <div role="group" aria-label={MSG.FIELD_NODE_MAP_ARIA} className="ae-road-track" style={{ aspectRatio: `${road.width} / ${road.height}`, '--ae-road-cols': road.width } as CSSProperties}>
                     <RoadCanvas tilemap={tilemap} biome={biome} walkedKeys={walkedKeys} chests={chests} />
+                    {atmosphere.time !== 'day' && <div className="ae-road-light" aria-hidden="true" data-testid="field-road-light" />}
                     {view.nodes.map((node) => (
                         <RoadNode
                             key={node.id}
@@ -370,6 +376,7 @@ const FieldRoadView = ({
                     )}
                 </div>
             </div>
+            {atmosphere.weather !== 'clear' && <div className="ae-road-weather" aria-hidden="true" data-testid="field-road-weather" />}
             <div className="ae-road-vignette" aria-hidden="true" data-testid="field-road-vignette" />
             {(['left', 'right'] as const).map((side) => offscreen[side] && (
                 <button
