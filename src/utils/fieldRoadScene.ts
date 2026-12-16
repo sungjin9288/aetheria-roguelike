@@ -7,7 +7,8 @@ import type { FieldRoadLayout } from '../types/fieldRoad';
  */
 
 export type FieldRoadGround = 'grass' | 'path' | 'tall' | 'water';
-export type FieldRoadPropKind = 'oak' | 'pine' | 'bush' | 'rock' | 'flowers' | 'stump' | 'sign' | 'gate';
+/** `landmark` = 바이옴 조각(원장 §206) — 지도마다 길가의 키 큰 나무 자리 한두 곳에 그 지역다운 큰 조각을 세운다. */
+export type FieldRoadPropKind = 'oak' | 'pine' | 'bush' | 'rock' | 'flowers' | 'stump' | 'sign' | 'gate' | 'landmark';
 
 export interface FieldRoadProp {
     kind: FieldRoadPropKind;
@@ -35,7 +36,7 @@ export interface FieldRoadTilemap {
 }
 
 /** 위로 솟아 윗칸을 가리는 것 — 윗칸이 길이면 세우지 않는다(길 위의 상자 · 말이 가려진다) */
-export const TALL_PROP_KINDS: readonly FieldRoadPropKind[] = ['oak', 'pine'];
+export const TALL_PROP_KINDS: readonly FieldRoadPropKind[] = ['oak', 'pine', 'landmark'];
 
 // 길에 붙은 칸은 이 확률로 비워 둔다(길가 풀밭)
 const ROADSIDE_EMPTY_CHANCE = 0.28;
@@ -49,6 +50,10 @@ const POND_ROWS_PER_POND = 9;
 const POND_MIN_ROW_GAP = 5;
 const POND_WIDE_CHANCE = 0.5;
 const PROP_JITTER_PX = 2;
+// 바이옴 조각 — 지도 높이 이만큼마다 하나(최소 하나), 서로 이만큼(행) 떨어진다. 입구 · 꼭대기에서 이만큼 안쪽 줄에만 둔다.
+export const LANDMARK_ROWS_PER_PIECE = 14;
+const LANDMARK_MIN_ROW_GAP = 7;
+const LANDMARK_EDGE_ROWS = 3;
 
 /** 칸 번호 · 소금 → [0, 1) — 정수 해시(mulberry32 한 번) */
 export const hash01 = (index: number, salt: number): number => {
@@ -187,6 +192,22 @@ export const buildFieldRoadTilemap = (road: FieldRoadLayout): FieldRoadTilemap =
         else if (tile.kind === 'rock') place('rock', cell, true);
         else place('flowers', cell, true);
     });
+    // 바이옴 조각 — 길가(걷는 칸에 맞닿음)에 선 키 큰 나무 자리 가운데서 칸 해시가 작은 순으로, 서로 떨어지게 고른다.
+    //   키 큰 나무 자리라 윗칸은 길 · 물이 아니다(길 위의 상자 · 말을 가리지 않는 배치 규칙이 그대로 선다).
+    const landmarkLimit = Math.max(1, Math.floor(height / LANDMARK_ROWS_PER_PIECE));
+    const takenRows: number[] = [];
+    props
+        .map((prop, index) => ({ prop, index, cell: prop.row * width + prop.col }))
+        .filter(({ prop, cell }) => (prop.kind === 'oak' || prop.kind === 'pine')
+            && prop.col > 0 && prop.col < width - 1
+            && prop.row >= LANDMARK_EDGE_ROWS && prop.row < height - LANDMARK_EDGE_ROWS
+            && neighbors8(width, height, cell).some(isWalk))
+        .sort((a, b) => hash01(a.cell, 91) - hash01(b.cell, 91))
+        .forEach(({ prop, index }) => {
+            if (takenRows.length >= landmarkLimit || takenRows.some((row) => Math.abs(row - prop.row) < LANDMARK_MIN_ROW_GAP)) return;
+            takenRows.push(prop.row);
+            props[index] = { ...prop, kind: 'landmark', dx: 0 };
+        });
     props.sort((a, b) => a.row - b.row || a.col - b.col);
 
     const tilemap: FieldRoadTilemap = { width, height, ground, props, nodeCells, routeCells, plaza };

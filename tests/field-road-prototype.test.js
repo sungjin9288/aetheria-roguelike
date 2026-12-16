@@ -363,7 +363,8 @@ test('길 지도 그림: 바이옴마다 서 있는 조각이 다르다 — 숲�
     const { FIELD_ROAD_PALETTE } = await import('../src/data/fieldRoadPalette.ts');
     const { FIELD_BIOMES } = await import('../src/systems/fieldBiome.ts');
     const kinds = ['oak', 'pine', 'bush', 'rock', 'stump', 'sign', 'gate'];
-    const tallFloor = Math.min(...TALL_PROP_KINDS.map((kind) => getFieldRoadPropSprite(kind, 0).h)) * 0.6;
+    // 바이옴 조각(landmark)은 소품 그림이 아니라 따로 그린다(tests/field-road-landmarks.test.js)
+    const tallFloor = Math.min(...TALL_PROP_KINDS.filter((kind) => kind !== 'landmark').map((kind) => getFieldRoadPropSprite(kind, 0).h)) * 0.6;
     const same = (a, b) => a.w === b.w && a.h === b.h && a.px.every((key, i) => key === b.px[i]);
     for (const biome of FIELD_BIOMES) {
         let swappedTall = 0;

@@ -1,7 +1,8 @@
 import { getFieldRoadPalette, type FieldRoadColorKey, type FieldRoadPalette } from '../data/fieldRoadPalette';
 import type { FieldBiome } from '../systems/fieldBiome';
-import { hash01, type FieldRoadTilemap } from './fieldRoadScene';
+import { hash01, type FieldRoadProp, type FieldRoadTilemap } from './fieldRoadScene';
 import { FIELD_ROAD_LILY_BIOMES, getFieldRoadBiomePropSprite } from './fieldRoadBiomeSprites';
+import { getFieldRoadLandmarkSprite } from './fieldRoadLandmarks';
 import { CHEST_CLOSED, CHEST_OPEN, TALL_TUFTS, bayer, type FieldRoadSprite } from './fieldRoadSprites';
 
 /**
@@ -386,12 +387,17 @@ const paintFireflies = (c: Canvas, tilemap: FieldRoadTilemap): void => tilemap.g
     c.put(x + 1, y, 'firefly');
 });
 
+/** 서 있는 것의 그림 — 바이옴 조각(원장 §206)은 그 바이옴의 큰 조각, 나머지는 바이옴 소품이다. */
+const propSprite = (biome: FieldBiome, prop: FieldRoadProp): FieldRoadSprite => (
+    prop.kind === 'landmark' ? getFieldRoadLandmarkSprite(biome, prop.variant) : getFieldRoadBiomePropSprite(biome, prop.kind, prop.variant)
+);
+
 const paintStanding = (c: Canvas, tilemap: FieldRoadTilemap, biome: FieldBiome, chestMarks: readonly FieldRoadChestMark[]): void => {
     const { width, height } = tilemap;
     const baseOf = (col: number, row: number, inset: number) => ({ cx: col * T + T / 2, baseY: row * T + T - 1 - inset });
     tilemap.props.forEach((prop) => {
         if (prop.kind === 'flowers' || prop.kind === 'gate') return;
-        const sprite = getFieldRoadBiomePropSprite(biome, prop.kind, prop.variant);
+        const sprite = propSprite(biome, prop);
         const { cx, baseY } = baseOf(prop.col, prop.row, PROP_BASE_INSET);
         paintShadow(c, cx + prop.dx * SCENE_PX_SCALE, baseY, Math.round(sprite.w * 0.4));
     });
@@ -415,7 +421,7 @@ const paintStanding = (c: Canvas, tilemap: FieldRoadTilemap, biome: FieldBiome, 
     tilemap.props.forEach((prop) => {
         // 이 줄보다 위의 상자는 먼저 그린다(아랫줄 나무가 덮는다) — 같은 줄의 상자는 그 줄의 것들 뒤에
         flushChests(prop.row - 1);
-        const sprite = getFieldRoadBiomePropSprite(biome, prop.kind, prop.variant);
+        const sprite = propSprite(biome, prop);
         const { cx, baseY } = baseOf(prop.col, prop.row, prop.kind === 'gate' ? 0 : PROP_BASE_INSET);
         stamp(c, sprite, cx + prop.dx * SCENE_PX_SCALE - Math.floor(sprite.w / 2), baseY - sprite.h + 1, prop.flip && prop.kind !== 'sign');
     });
