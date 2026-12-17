@@ -97,6 +97,13 @@ export const getCombatSkillTray = (player: Player, target: CombatSkillTrayTarget
     });
 };
 
+/**
+ * 고른 기술 줄('준비한 기술 · …')을 화면에 그리는가 — 막혔을 때만(재사용 대기 · 기력 부족 · 기술 없음, 완성도 로드맵 R8 b · 원장 §207).
+ * 쓸 수 있을 때 그 줄은 '기술' 단추 둘째 줄(고른 기술 이름)과 칸의 기력을 되풀이할 뿐이라 화면에서 내린다. 막혔을 때는 이유를 말하는
+ * 유일한 줄이다. 줄 자체는 늘 문서에 남는다 — '기술' 단추의 설명(`aria-describedby`)이 그 줄을 읽는다.
+ */
+export const isSkillReadinessLineShown = (entry: Pick<CombatSkillTrayEntry, 'state'>): boolean => entry.state !== 'ready';
+
 type TrayActions = Partial<Pick<GameActions, 'selectSkill' | 'combat'>>;
 
 /**

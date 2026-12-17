@@ -134,6 +134,10 @@ test.describe('Combat focus mode', () => {
         const skillAction = page.getByTestId('combat-action-skill');
         await expect(readiness).toHaveAttribute('data-skill-state', 'energy');
         await expect(readiness).toContainText('강타 · 필요 기력 10 · 현재 2');
+        // 막혔을 때만 줄이 보인다(로드맵 R8 b) — 쓸 수 있으면 '기술' 단추 둘째 줄과 같은 이름이라 화면에서 내린다.
+        const readinessLine = page.getByTestId('combat-skill-readiness-line');
+        await expect(readinessLine).toHaveAttribute('data-line-shown', 'true');
+        expect(await readinessLine.evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThan(8);
         await expect(skillAction).toBeDisabled();
         await expect(skillAction).toContainText('기력 부족');
         await page.screenshot({ path: 'playtest-artifacts/mobile-combat-focus/skill-energy-blocked.png' });
@@ -144,6 +148,9 @@ test.describe('Combat focus mode', () => {
         expect(restored).toBe(true);
         await expect(readiness).toHaveAttribute('data-skill-state', 'ready');
         await expect(skillAction).toBeEnabled();
+        await expect(readinessLine).toHaveAttribute('data-line-shown', 'false');
+        expect(await readinessLine.evaluate((node) => node.getBoundingClientRect().height)).toBeLessThanOrEqual(1);
+        await expect(skillAction).toHaveAttribute('aria-describedby', 'combat-skill-readiness');
         await expect(skillAction).toContainText('기술');
     });
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ChevronsDown, Flame, Heart, Hourglass, Leaf, Moon, Mountain, Shield, Snowflake, Sparkles, Sun, Sword, Wind, Zap, type LucideIcon } from 'lucide-react';
 import { MSG } from '../../data/messages.js';
-import { castTraySkill, type CombatSkillKind, type CombatSkillTrayEntry } from '../../utils/combatSkillTray';
+import { castTraySkill, isSkillReadinessLineShown, type CombatSkillKind, type CombatSkillTrayEntry } from '../../utils/combatSkillTray';
 import type { GameActions } from '../../hooks/actionDeps';
 
 interface CombatSkillTrayProps {
@@ -102,13 +102,19 @@ const CombatSkillTray = ({ entries, actions, isAiThinking }: CombatSkillTrayProp
   }, [selectedName]);
 
   if (!selected) return null;
+  // 고른 기술 줄은 막혔을 때만 보인다 — 쓸 수 있으면 '기술' 단추 둘째 줄과 같은 이름이라 화면에서 내리고, 단추 설명으로만 남는다.
+  const lineShown = isSkillReadinessLineShown(selected);
   return (
     <section
       data-testid="combat-skill-tray"
       aria-label={MSG.COMBAT_SKILL_TRAY_ARIA}
       className="ae-well aether-combat-skill-tray rounded-ae-sm px-2.5 py-2"
     >
-      <div className="aether-type-meta flex min-w-0 flex-wrap items-baseline gap-x-1.5 font-readable">
+      <div
+        data-testid="combat-skill-readiness-line"
+        data-line-shown={lineShown ? 'true' : 'false'}
+        className={lineShown ? 'aether-type-meta mb-1.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5 font-readable' : 'sr-only'}
+      >
         <span className="ae-eyebrow shrink-0">{MSG.COMBAT_SKILL_READY_LABEL}</span>
         <span
           id="combat-skill-readiness"
@@ -122,7 +128,7 @@ const CombatSkillTray = ({ entries, actions, isAiThinking }: CombatSkillTrayProp
       <div
         ref={railRef}
         data-testid="combat-skill-rail"
-        className="custom-scrollbar relative mt-1.5 flex gap-1.5 overflow-x-auto overscroll-x-contain"
+        className="custom-scrollbar relative flex gap-1.5 overflow-x-auto overscroll-x-contain"
       >
         {entries.map((entry) => (
           <button

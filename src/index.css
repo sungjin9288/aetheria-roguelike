@@ -3698,6 +3698,15 @@
   pointer-events: none;
 }
 
+/* 지도 그림 위의 칩 줄 — 칩은 반투명 물빛이라 풀 · 물 위에서 글자가 묻혔다(콘솔 캡처 02, 2026-12-17). 줄 뒤에 불투명 띠를 깐다. */
+.ae-field-map-chips {
+  padding: 3px;
+  border-radius: var(--aether-r-md);
+  background: rgb(var(--aether-s2-rgb) / 0.86);
+  box-shadow: inset 0 0 0 1px var(--aether-rim), 0 2px 8px var(--aether-shadow);
+  backdrop-filter: blur(6px);
+}
+
 .ae-field-map-news {
   position: absolute;
   z-index: 2;

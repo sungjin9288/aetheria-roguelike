@@ -133,15 +133,7 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
 
     return (
         <div data-testid="stats-panel" className="space-y-3 pb-2">
-            <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-1">
-                <div className="min-w-0">
-                    <div className="ae-eyebrow flex items-center gap-1.5">
-                        <BarChart3 size={13} aria-hidden="true" /> 모험 기록
-                    </div>
-                    <h3 className="mt-0.5 text-[15px] font-readable font-bold text-ae-ink">현재 성장과 누적 기록</h3>
-                </div>
-                <SignalChip tone="resonance" className="shrink-0">레벨 <span className="font-fira tabular-nums">{player?.level || 1}</span></SignalChip>
-            </header>
+            {/* 2026-12-17: '모험 기록 · 현재 성장과 누적 기록 · 레벨' 머리말을 지웠다 — 기록 창 머리말('모험 기록 · 상태')과 상태 표시줄의 레벨을 되풀이했다. */}
 
             {/* H5(b): trait은 player/stats가 모두 없을 때 null이 될 수 있다 —
                 이전에는 trait! 단언으로 8곳을 무방비로 읽었다. 성향을 알 수 없으면

@@ -3,7 +3,9 @@
 // 규격은 저장소 검증기(scripts/tossReleaseEvidence.mjs의 review 단계)가 정한다.
 //
 // - 프로덕션 빌드(dist/)를 vite preview로 띄우고, 테스트 API 없이 화면의 단추로만 플레이한다.
-// - 난수는 시드로 고정한다(같은 시드와 같은 빌드 = 같은 장면).
+//   사냥 지역은 노드 지도라 탐험 단추가 없다 — 위쪽 노드를 눌러 오르고(조우 먼저, 상자는 다른 길이 없을 때만) 조우를 만난다.
+// - 같은 시드와 같은 빌드 = 같은 PNG(SHA)다: Math.random은 시드, 시계는 멈춘 가짜 시계(이 스크립트가 넘긴 만큼만 흐른다),
+//   미리보기 서버 밖 요청은 응답 없이 둔다(실제 Firebase에 쓰지 않는다).
 // - 결과는 --out 폴더에만 쓴다. 저장소에 커밋하지 않는다(docs/store/APPS_IN_TOSS_LISTING_DRAFT.md §4).
 // - 글꼴은 이 명령을 돌린 기기의 시스템 글꼴이다. 콘솔에 올릴 최종본은 소유자 Mac에서 만든다.
 //
@@ -89,7 +91,33 @@ const seededRandomInit = (initialSeed) => {
 };
 
 const visible = (page, testId) => page.getByTestId(testId).first().isVisible().catch(() => false);
-const settle = (page) => page.waitForTimeout(450);
+// 시계는 가짜다 — 시각 · 타이머 · 애니메이션 프레임이 이 스크립트가 넘긴 만큼만 흐른다. 실제 시간으로 흐르면 타이머가 도는 횟수가
+//   실행마다 달라지고, 기록 id 같은 곳이 그때마다 Math.random을 써서 뒤의 전투 · 전리품 난수가 밀렸다(같은 시드 · 다른 장면).
+const FIXED_START = new Date('2026-12-17T10:00:00+09:00');
+const TICK_MS = 50;
+const BOOT_DRAIN_MS = 20_000;
+const advance = (page, ms) => page.clock.runFor(ms);
+const settle = (page) => advance(page, 900);
+/** 가짜 시간을 조금씩 흘리며 보일 때까지 기다린다 */
+const waitVisible = async (page, locator, maxMs, label) => {
+    for (let waited = 0; waited <= maxMs; waited += TICK_MS) {
+        if (await locator.first().isVisible().catch(() => false)) return;
+        await advance(page, TICK_MS);
+    }
+    throw new Error(`${label}이(가) ${maxMs}ms(가짜 시간) 안에 보이지 않았다`);
+};
+
+/** 지도에서 지금 누를 수 있는 오를 노드 — 조우를 먼저, 상자(미믹 · 첫 상자 유물)는 다른 길이 없을 때만 고른다 */
+const pickNextNode = async (page) => {
+    const nodes = await page.locator('[data-field-shape] [data-node-state="next"]:enabled').evaluateAll((elements) => (
+        elements.map((element) => ({ id: element.getAttribute('data-node-id'), kind: element.getAttribute('data-node-kind') }))
+    ));
+    const rank = (kind) => (kind === 'encounter' ? 0 : kind === 'chest' ? 2 : 1);
+    return [...nodes].sort((a, b) => rank(a.kind) - rank(b.kind) || Number(a.id) - Number(b.id))[0] ?? null;
+};
+
+const SCENES = ['01-town', '02-field', '03-combat', '04-result', '05-event', '05-relic'];
+const hasPlayScenes = (shots) => shots.has('03-combat') && shots.has('04-result') && (shots.has('05-event') || shots.has('05-relic'));
 
 const playAndCapture = async (browser, baseUrl) => {
     const context = await browser.newContext({
@@ -98,54 +126,85 @@ const playAndCapture = async (browser, baseUrl) => {
         screen: CAPTURE_VIEWPORT,
         deviceScaleFactor: 2,
         locale: 'ko-KR',
+        timezoneId: 'Asia/Seoul',
+        reducedMotion: 'reduce',
     });
     await context.addInitScript(seededRandomInit, seed);
+    // 미리보기 서버 밖으로는 나가지 않는다 — 캡처가 실제 Firebase에 익명 사용자 · 세이브를 만들지 않고, 응답이 도착하는 때가
+    //   실행마다 달라 그 뒤의 난수(기록 id)가 밀리는 일도 없다. 게임은 오프라인 경로로 돈다.
+    const origin = new URL(baseUrl).origin;
+    let blocked = 0;
+    // 막은 요청은 실패로 돌려주지 않고 응답 없이 둔다 — 실패가 실제 시간의 어느 때 도착하느냐에 따라 재시도 지터가 난수를 쓴다.
+    //   응답이 없으면 SDK는 자기 시한(가짜 시계의 타이머)으로만 움직인다.
+    await context.route('**/*', (route) => {
+        if (new URL(route.request().url()).origin === origin) return route.continue();
+        blocked += 1;
+        return undefined;
+    });
     const page = await context.newPage();
+    // install만 하면 가짜 시간이 실제 시간에 맞춰 흐른다 — 멈춰 두고 이 스크립트가 넘긴 만큼만 흐르게 한다.
+    await page.clock.install({ time: FIXED_START.getTime() - 60_000 });
+    await page.clock.pauseAt(FIXED_START);
     const shots = new Map();
     const shoot = async (key) => {
         if (shots.has(key)) return;
         await settle(page);
-        shots.set(key, await page.screenshot({ type: 'png' }));
+        shots.set(key, await page.screenshot({ type: 'png', animations: 'disabled', caret: 'hide' }));
     };
 
-    await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-    await page.getByTestId('intro-start-button').waitFor({ state: 'visible', timeout: 30_000 });
+    await page.goto(baseUrl, { waitUntil: 'load' });
+    await waitVisible(page, page.getByTestId('intro-start-button'), 30_000, '시작 단추');
+    // 부트가 몇 틱 걸렸는지는 실제 적재 속도를 따른다 — 부트 타이머를 넉넉히 다 흘린 뒤 시각을 시작 시각으로 되돌린다.
+    //   여정 시작 시각(첫 상자 유물 후보의 씨앗)이 실행마다 같아야 한다.
+    await advance(page, BOOT_DRAIN_MS);
+    await page.clock.setSystemTime(FIXED_START);
     await page.getByTestId('intro-name-input').fill(heroName);
     await page.getByTestId('intro-start-button').click();
-    await page.getByTestId('persistent-status-bar').waitFor({ state: 'visible', timeout: 30_000 });
-    await page.getByTestId('control-expedition-start').waitFor({ state: 'visible', timeout: 15_000 });
+    await waitVisible(page, page.getByTestId('control-expedition-start'), 30_000, '첫 출발 단추');
     await shoot('01-town');
 
+    // 첫 출발 — 사냥 지역은 모두 노드 지도다(탐험 단추가 없다). 노드를 눌러 오르면 조우 노드가 탐험 1회다.
     await page.getByTestId('control-expedition-start').click();
-    await page.getByTestId('control-explore').waitFor({ state: 'visible', timeout: 15_000 });
+    await waitVisible(page, page.locator('[data-field-shape] [data-node-state="next"]:enabled'), 15_000, '오를 노드');
+    await shoot('02-field');
 
     let attacks = 0;
     for (let step = 0; step < MAX_STEPS; step += 1) {
-        if (shots.has('02-combat') && shots.has('03-result') && (shots.has('04-event') || shots.has('04-relic'))) break;
+        if (hasPlayScenes(shots)) break;
         if (await visible(page, 'run-summary-card')) break;
         if (await visible(page, 'relic-choice-panel')) {
-            await shoot('04-relic');
+            await shoot('05-relic');
             await page.getByTestId('relic-choice-0').click();
         } else if (await visible(page, 'event-panel')) {
             if (await visible(page, 'event-choice-0')) {
-                await shoot('04-event');
+                await shoot('05-event');
                 await page.getByTestId('event-choice-0').click();
             } else if (await visible(page, 'event-dismiss')) {
                 await page.getByTestId('event-dismiss').click();
             }
         } else if (await visible(page, 'post-combat-card')) {
-            await shoot('03-result');
-            await page.getByTestId('post-combat-close').click();
+            await shoot('04-result');
+            if (await visible(page, 'post-combat-close')) await page.getByTestId('post-combat-close').click();
+            else await page.getByTestId('post-combat-primary-action').click();
         } else if (await visible(page, 'combat-action-attack')) {
-            if (attacks >= 1) await shoot('02-combat');
+            if (attacks >= 1) await shoot('03-combat');
             await page.getByTestId('combat-action-attack').click();
             attacks += 1;
-        } else if (await visible(page, 'control-explore')) {
-            await page.getByTestId('control-explore').click();
+        } else if (await visible(page, 'field-trait-skip')) {
+            await page.getByTestId('field-trait-skip').click();
+        } else if (await visible(page, 'field-summit-reclimb')) {
+            // 꼭대기 마당 — 같은 지역을 다시 오른다(장면을 다 찍기 전에는 지역을 떠나지 않는다).
+            await page.getByTestId('field-summit-reclimb').click();
+        } else if (await visible(page, 'field-summit-exit')) {
+            await page.getByTestId('field-summit-exit').first().click();
+        } else {
+            const node = await pickNextNode(page);
+            if (node) await page.getByTestId(`field-node-${node.id}`).click();
         }
         await settle(page);
     }
     await context.close();
+    if (blocked > 0) console.error(`외부 요청 ${blocked}건을 막았다(응답 없이 두고 찍었다)`);
     return shots;
 };
 
@@ -178,7 +237,7 @@ const thumbnailHtml = (icon, portraits) => `<!doctype html><html><body style="ma
              radial-gradient(circle at 78% 30%, rgba(213,177,128,0.10), transparent 46%), #03070d">
   <div style="position:absolute;left:72px;top:0;bottom:0;width:600px;display:flex;flex-direction:column;justify-content:center;align-items:center">
     <img src="${dataUrl(icon)}" style="width:340px;height:340px;border-radius:68px;box-shadow:0 0 80px rgba(125,212,216,0.28)">
-    <div style="margin-top:36px;font-size:108px;font-weight:800;color:#f6e7c8;letter-spacing:0.02em">${escapeHtml(displayName)}</div>
+    <div style="margin-top:32px;font-size:96px;font-weight:800;line-height:1.08;color:#f6e7c8;letter-spacing:0.02em;text-align:center;word-break:keep-all">${escapeHtml(displayName)}</div>
     <div style="margin-top:16px;font-size:36px;font-weight:600;line-height:1.35;color:#dff7f5;opacity:0.86;text-align:center;word-break:keep-all">${escapeHtml(tagline)}</div>
   </div>
   <div style="position:absolute;right:64px;top:${Math.round((THUMBNAIL.height - Math.round(352 * PORTRAIT.height / PORTRAIT.width)) / 2)}px;display:flex;gap:24px">
@@ -200,8 +259,8 @@ const main = async () => {
     try {
         await waitForHttp(baseUrl, 30_000);
         const shots = await playAndCapture(browser, baseUrl);
-        const order = ['01-town', '02-combat', '03-result', '04-event', '04-relic'].filter((key) => shots.has(key));
-        if (order.length < 3) throw new Error(`실제 플레이 장면이 3개 미만이다(${order.join(', ')}) — --seed를 바꿔 다시 실행한다`);
+        const order = SCENES.filter((key) => shots.has(key));
+        if (!hasPlayScenes(shots)) throw new Error(`전투 · 결과 · 이벤트(또는 유물) 장면을 다 찍지 못했다(${order.join(', ')}) — --seed를 바꿔 다시 실행한다`);
 
         const assets = [];
         const write = async (file, png, kind, originalPlay) => {

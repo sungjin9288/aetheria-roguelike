@@ -134,7 +134,10 @@ const QuestCard = ({ entry, player, onClaim }: QuestCardProps) => {
             <h4 className={`mt-2 aether-type-strong ${entry.isComplete ? 'text-ae-good' : 'text-ae-ink'}`}>
                 {entry.quest.title}
             </h4>
-            <p className="mt-1 aether-type-meta leading-snug text-ae-ink-3">{entry.quest.desc}</p>
+            {/* 목표가 설명과 같은 임무(objective 없는 임무)는 같은 문장을 두 번 그렸다 — 설명 줄을 뺀다. */}
+            {entry.quest.desc && entry.quest.desc !== getQuestObjectiveText(entry.quest) && (
+                <p className="mt-1 aether-type-meta leading-snug text-ae-ink-3">{entry.quest.desc}</p>
+            )}
             <p className="mt-2 aether-type-body text-ae-ink-2">{MSG.QUEST_TAB_OBJECTIVE(getQuestObjectiveText(entry.quest))}</p>
             {/* Wave 28: 목표 지역에 아직 걸어 들어갈 수 없으면 실제 진입 레벨을 말한다. */}
             {gate && (
