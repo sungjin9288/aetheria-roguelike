@@ -56,7 +56,7 @@ test('sequential equipment choices commit against the latest inventory', () => {
         afterSecond.player.inv.map((item) => item.id).sort(),
         ['armor-a', 'starter-armor'],
     );
-    assert.equal(afterSecond.logs.filter((log) => log.text.endsWith('장착.')).length, 2);
+    assert.equal(afterSecond.logs.filter((log) => log.text.endsWith('장착했습니다.')).length, 2);
 });
 
 test('a replayed consumable action is an exact no-op after the item is consumed', () => {

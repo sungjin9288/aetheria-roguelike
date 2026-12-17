@@ -540,7 +540,7 @@ const buildWeaponSkill = ({ slot, weapon }: EquippedWeaponEntry): WeaponMagicSki
         fromWeapon: true,
         weaponName: weapon.name,
         slot,
-        desc: `${slotLabel} 무기 [${weapon.name}]의 공명으로 자동 생성된 무기 마법`,
+        desc: `${slotLabel} 무기 [${weapon.name}]의 공명으로 깃든 무기 마법`,
     };
 };
 

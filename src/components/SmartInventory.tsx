@@ -245,7 +245,7 @@ const SmartInventory = ({ player, actions, quickSlots, onAssignQuickSlot, filter
             <div className="ae-card ae-rows px-3 py-1">
                 {filtered.length === 0 && (
                     <div className="py-6 text-center text-[13px] font-readable text-ae-ink-3">
-                        해당 카테고리의 아이템이 없습니다
+                        이 분류에 아이템이 없습니다
                     </div>
                 )}
                 {filtered.map(({ item, count }, i) => {

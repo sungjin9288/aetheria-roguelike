@@ -286,7 +286,7 @@ import { syncQuestProgress } from '../src/utils/questProgress.js';
           escapes: 7, discoveries: 0,
       };
       const text = buildRunShareText(summary);
-      assert.match(text, /🏃 도주 7회.*위험 회피/, 'escape line preserved');
+      assert.match(text, /🏃 도주 7회.*무리하지 않은 여정/, 'escape line preserved');
   });
 
   test('_shared.ts dead write 제거 — stats.discoveries 누적 제거', async () => {

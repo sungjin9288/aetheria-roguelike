@@ -54,7 +54,7 @@ const BuildAdvicePanel = ({ player, stats }: BuildAdvicePanelProps) => {
                 <div className="space-y-3 border-t border-ae-ink/10 px-3 pb-3">
                     {/* 성장 성향 요약 */}
                     <div className={`mt-3 rounded-ae-md border px-3 py-2.5 ${trait.chipClass}`}>
-                        <div className="mb-0.5 text-[11px] opacity-75">현재 성장 성향</div>
+                        <div className="mb-0.5 text-[11px] opacity-75">지금 성장 성향</div>
                         <div className="font-bold text-sm">{trait.name} — {trait.title}</div>
                         <div className="mt-0.5 text-[12px] opacity-85">{trait.desc}</div>
                         <div className="mt-1 text-[12px] opacity-75">패시브: {trait.passiveLabel}</div>

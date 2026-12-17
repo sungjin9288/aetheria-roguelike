@@ -118,16 +118,16 @@ export const MSG = {
     SKILL_HP_COST: (skillName: string, cost: number) => `[${skillName}] 계약의 대가로 생명 ${withJosa(cost, '을/를')} 바쳤습니다.`,
     SKILL_NEXT_ATTACK_ARMED: (skillName: string, mult: number) => `[${skillName}] 다음 공격의 피해가 ${mult}배가 됩니다.`,
     NEXT_ATTACK_MULT_PROC: (mult: number) => `그림자 일격! 피해 ${mult}배`,
-    SKILL_BUFF_ACTIVE: (name: string, turns: number) => `${name} 강화 효과가 ${turns}턴 동안 적용됩니다.`,
+    SKILL_BUFF_ACTIVE: (name: string, turns: number) => `${name} 강화가 ${turns}턴 동안 이어집니다.`,
     // 2026-10 Wave 130: 지속 피해 라벨(`DOT_LABELS`)을 받는다 — 효과 키(bleed · burn)가 그대로 찍혔다.
     SKILL_STATUS_BONUS: (dotLabel: string, dmg: number) => `[${dotLabel}] 추가 피해 +${dmg}`,
     SKILL_NO_MP: '기력이 부족합니다.',
     SKILL_ON_COOLDOWN: (name: string, turns: number) => `${name} 재사용까지 ${turns}턴 남았습니다.`,
-    SKILL_NONE: '사용 가능한 기술이 없습니다.',
+    SKILL_NONE: '쓸 수 있는 기술이 없습니다.',
 
     // --- 탈출 (Escape) ---
-    ESCAPE_SUCCESS: '성공적으로 탈출했습니다!',
-    ESCAPE_FAIL: '탈출 실패!',
+    ESCAPE_SUCCESS: '도주에 성공했습니다!',
+    ESCAPE_FAIL: '도주 실패!',
     ESCAPE_FAIL_DMG: (name: string | undefined, dmg: number) => `${withJosa(name, '이/가')} 뒤쫓아 ${dmg} 피해를 입혔습니다.`,
 
     // --- 전투 결과 (Victory / Defeat) ---
@@ -143,7 +143,7 @@ export const MSG = {
     LOOT_SUMMARY_MORE: (count: number) => ` 외 ${count}`,
     // 2026-09 Wave 39: 후반 강화 재료 드롭 — 도감 소재 기록의 획득처는 몬스터별 전리품 표만 읽으므로(적 레벨 규칙은 표 밖) 이 규칙을 따로 알린다.
     CODEX_ENHANCE_MATERIAL_LATE_SOURCE: (level: number) => `레벨 ${level} 이상 지역의 적에게서도 드물게 얻습니다 · 보스는 더 자주`,
-    LOOT_PREFIX: (name: string) => `접두사 부여: [${name}]`,
+    LOOT_PREFIX: (name: string) => `[${name}] 접두어가 붙었습니다.`,
     PRESTIGE_RARE_DROP: (name: string) => `✦ [심연의 메아리] 보스가 희귀 장비를 떨어뜨렸습니다: ${name}`,
     SIGNATURE_DISCOVERED: (name: string) => `✦ 전설 각인 ─ ${name} 획득!`,
     // 2026-10 Wave 134: 전설 각인 획득 화면 · 전투 결과 카드의 머리말 — 영어 'Legendary'였다.
@@ -153,14 +153,14 @@ export const MSG = {
     SEASON_EVENT_GOLD_BONUS: (pct: number) => `골드 +${pct}%`,
     SEASON_EVENT_EXP_BONUS: (pct: number) => `경험 +${pct}%`,
     COMBAT_LOOT_CAPACITY_BLOCKED: (count: number) => `가방이 가득해 전리품 ${count}개를 챙기지 못했습니다.`,
-    SIGNATURE_SELL_BLOCKED: (name: string | undefined) => `[${name}]${josa(name, '은/는')} 전설 각인 아이템이라 판매할 수 없습니다.`,
-    SIGNATURE_SYNTH_BLOCKED: (name: string) => `[${name}]${josa(name, '은/는')} 전설 각인 아이템이라 합성 재료로 사용할 수 없습니다.`,
+    SIGNATURE_SELL_BLOCKED: (name: string | undefined) => `[${name}]${josa(name, '은/는')} 전설 각인이라 팔 수 없습니다.`,
+    SIGNATURE_SYNTH_BLOCKED: (name: string) => `[${name}]${josa(name, '은/는')} 전설 각인이라 합성 재료로 쓸 수 없습니다.`,
     SIGNATURE_BOSS_HINT: (bossName: string, count: number, topName: string, topPct: number | string) => (
         count > 1
-            ? `✦ [${bossName}] 전설 각인 ${count}종 드롭 가능 — 최고 [${topName}] ${topPct}%`
-            : `✦ [${bossName}] 전설 각인 [${topName}] 드롭 가능 — ${topPct}%`
+            ? `✦ [${bossName}] 전설 각인 ${count}종이 나올 수 있음 — 가장 높은 [${topName}] ${topPct}%`
+            : `✦ [${bossName}] 전설 각인 [${topName}] 출현 확률 ${topPct}%`
     ),
-    SIGNATURE_PITY_RESONANCE: (pct: number | string, pity: number | undefined) => `✦ 각인 공명 +${pct}% — 보스 ${pity}회 연속 무획득 보정 적용`,
+    SIGNATURE_PITY_RESONANCE: (pct: number | string, pity: number | undefined) => `✦ 각인 공명 +${pct}% — 보스에게서 ${pity}번 연속 빈손이라 확률이 오릅니다`,
     // fix/signature-set-two-hand: 양손 시그니처 무기가 세트 카운트에 2피스로 반영됐을 때
     // EquipmentPanel "세트 진행도" 카드에 표시하는 힌트 1줄.
     SIGNATURE_SET_TWO_HAND_HINT: '💡 양손 무기는 보조 칸을 함께 차지해 2피스로 계산됩니다.',
@@ -204,7 +204,7 @@ export const MSG = {
     // stunnedTurns 처리(MSG.COMBAT_ENEMY_STUNNED)와 짝.
     PLAYER_STATUS_SKIP: (effect: string) => {
         const label = effect === 'freeze' ? '빙결' : effect === 'stun' ? '기절' : effect;
-        return `[${label}] 행동 불가 — 턴을 잃었습니다.`;
+        return `[${label}] 움직일 수 없어 턴을 잃었습니다.`;
     },
 
     STATUS_DOT: (effect: string, dmg: number) => {
@@ -241,8 +241,8 @@ export const MSG = {
 
     // --- 합성 (Synthesis) ---
     SYNTHESIS_SUCCESS: (name: string) => `✨ 합성 성공! [${name}] 획득!`,
-    SYNTHESIS_FAIL: '합성 실패... 일부 재료가 소실되었습니다.',
-    SYNTHESIS_PROTECTED: '합성 보호 활성화 — 재료가 보존되었습니다.',
+    SYNTHESIS_FAIL: '합성 실패... 재료 일부를 잃었습니다.',
+    SYNTHESIS_PROTECTED: '합성 보호 덕분에 재료를 지켰습니다.',
     SYNTHESIS_PROTECT_ITEM_NAME,
     /** 합성 화면의 보호 비용 줄 — 보호권을 가지고 있을 때. */
     SYNTHESIS_PROTECT_TOKEN_COST: (owned: number) => `${SYNTHESIS_PROTECT_ITEM_NAME} 1개 · 보유 ${owned}개`,
@@ -255,11 +255,11 @@ export const MSG = {
 
     // --- 강화 (Enhancement) ---
     ENHANCE_SUCCESS: (name: string, lv: number) => `✨ [${name}] +${lv} 강화 성공!`,
-    ENHANCE_FAIL: (name: string, lv: number) => `💔 [${name}] +${lv} 강화 실패. 등급 유지.`,
-    ENHANCE_MAX_LEVEL: '이미 최고 강화 등급입니다 (+10).',
+    ENHANCE_FAIL: (name: string, lv: number) => `💔 [${name}] +${lv} 강화 실패. 강화 단계는 그대로입니다.`,
+    ENHANCE_MAX_LEVEL: '이미 최고 강화 단계입니다(+10).',
     ENHANCE_NO_GOLD: (cost: number) => `강화할 골드가 부족합니다. 필요 골드: ${cost}`,
     ENHANCE_NO_MATERIAL: (name: string, count: number) => `${withJosa(name, '이/가')} 부족합니다. (필요: ${count}개)`,
-    ENHANCE_NOT_EQUIP: '강화는 장비 아이템에만 가능합니다.',
+    ENHANCE_NOT_EQUIP: '장비만 강화할 수 있습니다.',
     // 2026-11 H6 강화 갈래(`data/enhanceBranches.ts` · `utils/enhanceBranch.ts`)
     ENHANCE_BRANCH_REQUIRED: '이번 강화는 갈래를 하나 골라야 합니다.',
     ENHANCE_BRANCH_NAMES: {
@@ -345,7 +345,7 @@ export const MSG = {
     ASCENSION_RULE_REROLL_SPENT: '다시 뽑기를 모두 썼습니다.',
     ASCENSION_RULE_REROLL_COUNT: (count: number, max: number) => `다시 뽑음 ${count}/${max}`,
     ASCENSION_RULE_CARD_OPTIONAL: '거절 가능',
-    ASCENSION_RULE_DETAIL: (twist: string, setName: string, titleName: string) => `${twist} 강제 · '${setName}' 각인 드롭 ×3 · 마왕을 쓰러뜨리면 칭호 [${titleName}] + 그 세트의 없는 각인 하나`,
+    ASCENSION_RULE_DETAIL: (twist: string, setName: string, titleName: string) => `${twist} 강제 · '${setName}' 각인 확률 ×3 · 마왕을 쓰러뜨리면 칭호 [${titleName}] + 그 세트의 없는 각인 하나`,
     COLLECTION_SUMMARY_TITLE: '수집 완주',
     COLLECTION_SET_ROW: (setName: string, owned: number, total: number) => `${setName} ${owned}/${total}`,
     COLLECTION_CONQUEST_ROW: (owned: number, total: number) => `회차 규칙 정복 ${owned}/${total}`,
@@ -353,7 +353,7 @@ export const MSG = {
     PRIMAL_SHARD_HINT: (count: number) => `원시의 파편 ${count}/3개. 마왕을 쓰러뜨리면 진실이 드러납니다.`,
 
     // --- 심연 마일스톤 (Abyss Milestone) ---
-    ABYSS_MILESTONE: (floor: number) => `🌀 심연 ${floor}층 마일스톤 달성!`,
+    ABYSS_MILESTONE: (floor: number) => `🌀 심연 ${floor}층 고비를 넘었습니다!`,
     ABYSS_BOSS_APPEAR: (name: string) => `💀 심연 보스 출현: ${name}`,
 
     // --- 다른 차원의 묘비 (2026-10 Wave 70) — 다른 플레이어의 공개 묘비가 탐험 이벤트로 나타난다 ---
@@ -371,20 +371,20 @@ export const MSG = {
     DIMENSION_GRAVE_SHADE_NAME: (name: string) => `${name}의 망령`,
     DIMENSION_GRAVE_SIGNATURE_ITEM: (item: string) => `전설 · ${item}`,
     DIMENSION_GRAVE_VICTORY: (name: string, item: string) => `${name}의 망령이 흩어졌습니다. 다른 차원의 유품 [${item}] 획득.`,
-    DIMENSION_GRAVE_PREVIEW_INVADE: (item: string) => `현재 지역 정예급 망령과 전투 · 이기면 [${item}]`,
+    DIMENSION_GRAVE_PREVIEW_INVADE: (item: string) => `이 지역 정예급 망령과 전투 · 이기면 [${item}]`,
     DIMENSION_GRAVE_PREVIEW_PRAY: (percent: number) => `최대 생명의 ${percent}% 회복 · 전투 없음`,
     DIMENSION_GRAVE_PREVIEW_LEAVE: '아무 일도 일어나지 않음',
 
     // --- 떠돌이 행상인 (2026-10 Wave 75) — 사냥 지역에서 드물게 만나는 상인. 물품은 만날 때마다 바뀌고 판매도 된다 ---
     MERCHANT_TITLE: '떠돌이 행상인',
     MERCHANT_DESC: (count: number, rare: boolean) => rare
-        ? `짐을 잔뜩 진 떠돌이 행상인이 길을 막아 섭니다. "오늘은 귀한 물건이 있다네." 보따리에 ${count}가지 물건이 보입니다.`
-        : `짐을 잔뜩 진 떠돌이 행상인이 길을 막아 섭니다. "필요한 게 있으면 사고, 짐이 무거우면 팔고 가게." 보따리에 ${count}가지 물건이 보입니다.`,
+        ? `짐을 잔뜩 진 떠돌이 행상인이 길을 막아섭니다. "오늘은 귀한 물건이 있다네." 보따리에 ${count}가지 물건이 보입니다.`
+        : `짐을 잔뜩 진 떠돌이 행상인이 길을 막아섭니다. "필요한 게 있으면 사고, 짐이 무거우면 팔고 가게." 보따리에 ${count}가지 물건이 보입니다.`,
     MERCHANT_CHOICE_BROWSE: '물건을 살펴본다 — 사고팔기',
     MERCHANT_CHOICE_PASS: '지나친다',
     MERCHANT_PREVIEW_BROWSE: (count: number, rare: number) => (rare > 0
-        ? `이번 만남에만 파는 물건 ${count}가지(희귀 ${rare}) · 가방 물건 판매 가능`
-        : `이번 만남에만 파는 물건 ${count}가지 · 가방 물건 판매 가능`),
+        ? `이번 만남에만 파는 물건 ${count}가지(희귀 ${rare}) · 가방 물건도 팔 수 있음`
+        : `이번 만남에만 파는 물건 ${count}가지 · 가방 물건도 팔 수 있음`),
     MERCHANT_PREVIEW_PASS: '행상인이 떠납니다',
     MERCHANT_LEAVE_LOG: '행상인이 짐을 꾸려 다음 길로 떠났습니다.',
     MERCHANT_SHOP_EYEBROW: '길 위의 거래',
@@ -396,7 +396,7 @@ export const MSG = {
     MERCHANT_BUY_BLOCKED: '불가',
 
     // --- 신규 직업 스킬 (Sprint 16) ---
-    SKILL_EXTRA_TURN: (name: string) => `[${name}] 시간이 흘러갑니다 — 추가 행동 획득!`,
+    SKILL_EXTRA_TURN: (name: string) => `[${name}] 시간이 멈춘 사이 한 번 더 행동합니다!`,
     SKILL_RESET_COOLDOWNS: (name: string) => `${name} 효과로 모든 기술을 바로 다시 사용할 수 있습니다.`,
 
     // cycle 116: 데드 키 제거 — REST_FULL/PARTIAL(REST_DONE_FULL이 active),
@@ -427,7 +427,7 @@ export const MSG = {
         elements: '다양한 속성',
         guard: '방어 기술',
         weaken: '적 약화',
-        escape: '확정 이탈',
+        escape: '확정 도주',
         tempo: '추가 행동',
         purify: '상태이상 정화',
         growth: '빠른 성장',
@@ -452,7 +452,7 @@ export const MSG = {
     // 2026-10 Wave 61: 몬스터 · 소재 기록 — 기록은 처치할 때 열리고, 전리품 · 획득처는 엔진과 같은 표를 읽는다(`utils/codexDropSources.ts`).
     //   소재는 어느 상점에서도 팔지 않으므로 상점을 획득처로 말하지 않고, 가격은 판매가(`getSellPrice`)로 보인다.
     CODEX_MONSTER_HEADER_HINT: '처치한 생물만 이름과 전투 정보가 기록됩니다',
-    CODEX_MONSTER_UNDISCOVERED_HINT: '이름 없는 칸을 나열하지 않고 처음 처치할 때 새 기록을 엽니다',
+    CODEX_MONSTER_UNDISCOVERED_HINT: '처음 처치하면 새 기록이 열립니다',
     CODEX_MONSTER_DROPS_LABEL: '고유 전리품',
     CODEX_MATERIAL_EMPTY_HINT: '몬스터 전리품 등으로 소재를 얻으면 이름과 획득처가 기록됩니다',
     CODEX_MATERIAL_SOURCES: (sources: string) => `획득처: ${sources}`,
@@ -465,20 +465,20 @@ export const MSG = {
     // --- 인벤토리/장비 액션 ---
     EQUIP_JOB_RESTRICT: (job: string | undefined, name: string | undefined) => `${withJosa(job, '은/는')} ${withJosa(name, '을/를')} 장착할 수 없습니다.`,
     EQUIP_TWO_HAND_SHIELD_BLOCK: '양손 무기 사용 중에는 방패를 장착할 수 없습니다.',
-    EQUIP_TWO_HAND_OFFHAND_RELEASE: '양손 무기로 전환되어 보조 손 장비가 해제되었습니다.',
-    EQUIP_TWO_HAND_TO_ONE_HAND: '양손 무기를 해제하고 한손 무기 체계로 전환했습니다.',
+    EQUIP_TWO_HAND_OFFHAND_RELEASE: '양손 무기를 들어 보조 손 장비를 뺐습니다.',
+    EQUIP_TWO_HAND_TO_ONE_HAND: '양손 무기를 내려놓고 한손 무기로 바꿨습니다.',
     EQUIP_OFFHAND_SET: '보조 손에 한손 무기를 장착했습니다.',
-    EQUIP_MAIN_SHIFT: '새 무기를 주손에 장착하고 기존 무기를 보조손으로 이동했습니다.',
+    EQUIP_MAIN_SHIFT: '새 무기를 주손에 들고, 쓰던 무기는 보조 손으로 옮겼습니다.',
     EQUIP_MAIN_REPLACE: '주손 무기를 교체했습니다.',
     EQUIP_OFFHAND_REPLACE: '보조 손 장비를 교체했습니다.',
-    EQUIP_DONE: (name: string) => `${name} 장착.`,
+    EQUIP_DONE: (name: string) => `${withJosa(name, '을/를')} 장착했습니다.`,
     CHALLENGE_NO_CONSUMABLE: '물약 없이: 회복과 보조 아이템을 사용할 수 없습니다.',
     CONSUMABLE_INVALID: '사용할 수 없는 소모품입니다.',
     CONSUMABLE_FULL_HP: '생명이 이미 가득합니다.',
     CONSUMABLE_FULL_MP: '기력이 이미 가득합니다.',
     CONSUMABLE_STATUS_ABSENT: '해제할 상태이상이 없습니다.',
     // Wave 62 C6: 강화 칸 하나를 쓰는 모든 경로가 같은 규칙(`systems/tempBuffMerge.ts` — 세기 = (공격 + 방어 + 반격) × 남은 턴)을 쓴다.
-    CONSUMABLE_BUFF_DOMINATED: '지금 걸린 강화가 같거나 더 강합니다(증가량 × 남은 턴). 물약은 쓰지 않았습니다.',
+    CONSUMABLE_BUFF_DOMINATED: '지금 걸린 강화가 같거나 더 강해 물약을 쓰지 않았습니다.',
     // 2026-10 Wave 61 (원장 §61.3): 소모품 효과 문구 — 판정(엘릭서 · 소모품 종류)은 `systems/consumableRules.ts`가
     //   엔진과 함께 소유한다. 엘릭서(접두어 사본 포함)는 val과 무관하게 실효 최대 생명까지 회복하므로 수치를 그리지 않는다.
     CONSUMABLE_HP_FULL_RESTORE: '생명 완전 회복',
@@ -508,7 +508,7 @@ export const MSG = {
     BAG_PANEL_TITLE: '가방 제작',
     BAG_PANEL_META: '재료를 모아 이번 여정의 가방을 한 단계씩 넓힙니다.',
     BAG_CAPACITY: (capacity: number, base: number, bonus: number) => `지금 가방 ${capacity}칸 · 기본 ${base}칸 + 제작 ${bonus}칸`,
-    BAG_RUN_SCOPE_NOTE: '제작한 가방은 이번 여정에만 유효합니다. 쓰러지거나 계승하면 기본 가방으로 돌아갑니다.',
+    BAG_RUN_SCOPE_NOTE: '만든 가방은 이번 여정에서만 씁니다. 쓰러지거나 계승하면 기본 가방으로 돌아갑니다.',
     BAG_SLOTS: (slots: number) => `+${slots}칸`,
     BAG_STATE_DONE: '제작 완료',
     BAG_STATE_LOCKED: '이전 가방을 먼저 만드세요',
@@ -541,7 +541,7 @@ export const MSG = {
     PREMIUM_INSUFFICIENT: (name: string) => `${withJosa(name, '이/가')} 부족합니다.`,
     ITEM_NOT_FOUND: '아이템을 찾을 수 없습니다.',
     SKILL_BRANCH_CHOSEN: (name: string, branchName: string) => `${name} 성장 선택: ${branchName}`,
-    SKILL_BRANCH_ALREADY_CHOSEN: (name: string) => `${name}의 첫 성장 선택은 끝났습니다. 안전한 지역에서 다시 선택할 수 있습니다.`,
+    SKILL_BRANCH_ALREADY_CHOSEN: (name: string) => `${name}의 첫 성장 선택은 끝났습니다. 안전지대에서 다시 고를 수 있습니다.`,
     BULK_SELL_DONE: (count: number, gold: number) => `재료 ${count}개 판매 · 골드 +${gold}`,
     // 2026-11 재미 분석 G4: 쓰지 않는 장비 한 번에 팔기(상점 판매 탭, 두 번 눌러 확인).
     EQUIP_BULK_SELL_DONE: (count: number, gold: number) => `쓰지 않는 장비 ${count}개 판매 · 골드 +${gold}`,
@@ -552,13 +552,13 @@ export const MSG = {
     EQUIP_BULK_SELL_CONFIRM: '정말 판매',
 
     // --- 이동/탐험 ---
-    MOVE_BLOCKED: '지금은 이동할 수 없는 상태입니다.',
-    MAP_NOT_FOUND: '존재하지 않는 지역입니다.',
-    MOVE_SEASON_ONLY: '⚡ 시즌 이벤트 기간에만 접근할 수 있는 지역입니다.',
+    MOVE_BLOCKED: '지금은 이동할 수 없습니다.',
+    MAP_NOT_FOUND: '없는 지역입니다.',
+    MOVE_SEASON_ONLY: '⚡ 시즌 이벤트 기간에만 들어갈 수 있는 지역입니다.',
     MOVE_NO_EXIT: '갈 수 없는 곳입니다.',
     MOVE_LEVEL_REQUIRED: (lv: number | string) => `레벨 ${lv} 이상에서 입장할 수 있습니다.`,
-    TOWN_BUFF_CLEAR: '마을에 돌아와 임시 강화 효과와 상태이상을 정리했습니다.',
-    EXPLORE_BLOCKED: '탐험할 수 없는 상태입니다.',
+    TOWN_BUFF_CLEAR: '마을에 돌아오자 강화 효과와 상태이상이 풀렸습니다.',
+    EXPLORE_BLOCKED: '지금은 탐험할 수 없습니다.',
     TOWN_PEACEFUL: '마을 주변은 평화롭습니다.',
     // 2026-09 Wave 16 H3: safe 지역의 explore 라벨 — ControlPanel이 하드코딩하던
     //   한국어 문자열을 MSG로 옮기고, 이야기 스텝 대기 케이스를 새로 구분한다.
@@ -606,19 +606,19 @@ export const MSG = {
     EXPLORE_NOTHING: '아무 일도 일어나지 않았습니다.',
     EXPLORE_QUIET: '주변이 조용합니다.',
     EXPLORE_RELIC_FOUND: '✨ [유물 발견] 전투 직전, 고대의 유물이 눈에 들어옵니다!',
-    REST_SAFE_ONLY: '휴식은 안전한 지역에서만 가능합니다.',
+    REST_SAFE_ONLY: '휴식은 안전지대에서만 할 수 있습니다.',
     // 2026-09 Wave 17 I1: 상점 진입 문구 — commandParser가 하드코딩하던 한국어를
     //   MSG로 옮긴다(CLAUDE.md §5). 전투 중 차단 문구는 새로 생긴 가드의 것이다.
-    SHOP_SAFE_ONLY: '상점은 안전 지역에서만 이용할 수 있습니다.',
+    SHOP_SAFE_ONLY: '상점은 안전지대에서만 이용할 수 있습니다.',
     SHOP_BLOCKED: '전투 중에는 상점을 이용할 수 없습니다.',
-    SHOP_ENTERED: '상점에 입장했습니다.',
+    SHOP_ENTERED: '상점에 들어왔습니다.',
     // 2026-10 Wave 62 C20: 상점 머리말 — 판매 등급과 가방에 더해, 가격 배율이 있는 상점(황금 왕국)은 물가를 말한다.
     SHOP_HEADER_META: (maxTier: number, bagCount: number, bagCapacity: number, pricePercent: number) => (
         `판매 등급 ${maxTier}${pricePercent !== 100 ? ` · 물가 ${pricePercent}%` : ''} · 가방 ${bagCount}/${bagCapacity}`
     ),
     REST_GOLD_INSUFFICIENT: (cost: number) => `휴식할 골드가 부족합니다. 필요 골드: ${cost}`,
     // cycle 116: REST_DONE 제거 — REST_DONE_FULL이 active.
-    SKILL_SWAP_SAFE_ONLY: '기술 교체는 안전한 지역에서만 가능합니다.',
+    SKILL_SWAP_SAFE_ONLY: '기술 교체는 안전지대에서만 할 수 있습니다.',
     SKILL_SWAP_GOLD_INSUFFICIENT: (cost: number) => `기술을 바꿀 골드가 부족합니다. 필요 골드: ${cost}`,
     SKILL_NO_BRANCH: '이 기술에는 고를 성장이 없습니다.',
     SKILL_INVALID_BRANCH: '고를 수 없는 성장입니다.',
@@ -638,22 +638,22 @@ export const MSG = {
     CLASS_JOURNEY_NEXT_REGION: '새로운 지역',
     CLASS_JOURNEY_NEXT_ENCOUNTER: '지역 사건의 선택',
     CLASS_JOURNEY_NEXT_REGION_BOSS: '새로운 지역의 보스',
-    JOB_CHANGE_INVALID: '전직 가능한 직업이 아닙니다.',
-    JOB_CHANGE_LEVEL: '전직 레벨이 부족합니다.',
-    QUEST_TOWN_ONLY: '임무 수락은 마을 게시판에서만 가능합니다.',
+    JOB_CHANGE_INVALID: '전직할 수 없는 직업입니다.',
+    JOB_CHANGE_LEVEL: '전직하기에는 레벨이 부족합니다.',
+    QUEST_TOWN_ONLY: '임무는 마을 게시판에서만 받을 수 있습니다.',
     QUEST_ALREADY_COMPLETED: '이미 완료해 보상을 받은 임무입니다.',
     QUEST_LEVEL_REQUIRED: (lv: number | undefined) => `레벨 ${lv} 이상부터 수락할 수 있는 임무입니다.`,
     QUEST_PREREQUISITE_REQUIRED: (title: string | undefined) => `‘${title}’ 임무를 먼저 완료해야 이어지는 이야기를 받을 수 있습니다.`,
     QUEST_ACCEPTED: (title: string | undefined) => `임무 수락: ${title}`,
-    QUEST_ABANDON_TOWN_ONLY: '임무 포기는 마을 게시판에서만 가능합니다.',
+    QUEST_ABANDON_TOWN_ONLY: '임무는 마을 게시판에서만 포기할 수 있습니다.',
     QUEST_ABANDON_REWARD_PENDING: '완료한 임무는 보상을 받은 뒤 목록에서 정리할 수 있습니다.',
-    QUEST_ABANDONED: (title: string | undefined) => `${title} 임무를 포기했습니다. 같은 임무는 다시 수락할 수 있습니다.`,
+    QUEST_ABANDONED: (title: string | undefined) => `${title} 임무를 포기했습니다. 같은 임무는 다시 받을 수 있습니다.`,
     EXPEDITION_FOCUS_TOWN_ONLY: '원정 임무 편성은 마을에서만 바꿀 수 있습니다.',
     EXPEDITION_FOCUS_LIMIT: '이번 원정에는 임무를 최대 3개까지 지정할 수 있습니다.',
     EXPEDITION_FOCUS_REQUIRED: '원정 임무를 최소 1개는 유지해야 합니다.',
     EXPEDITION_FOCUS_ADDED: (title: string | undefined) => `이번 원정 임무 추가: ${title}`,
     EXPEDITION_FOCUS_REMOVED: (title: string | undefined) => `이번 원정 임무 제외: ${title}`,
-    BOUNTY_TOWN_ONLY: '현상수배 수주는 마을 게시판에서만 가능합니다.',
+    BOUNTY_TOWN_ONLY: '현상수배는 마을 게시판에서만 받을 수 있습니다.',
     // Wave 32 이후 하루 1회 제한이 없다 — 진행 중인 현상수배가 없으면 바로 새로 발급된다(REQUEST_BOUNTY).
     BOUNTY_ABANDONED: '현상수배 임무를 포기했습니다. 게시판에서 바로 새 현상수배를 받을 수 있습니다.',
     BOUNTY_ABANDON_WARNING: '새 현상수배는 바로 받을 수 있지만 대상과 수량은 새로 정해집니다.',
@@ -701,7 +701,7 @@ export const MSG = {
     ASCEND_CANCEL: '계승을 미루고 현재 여정을 계속합니다.',
 
     // --- 이동/탐험 동적 메시지 ---
-    MOVE_EXITS: (exits: string) => `이동 가능한 지역: ${exits}`,
+    MOVE_EXITS: (exits: string) => `갈 수 있는 지역: ${exits}`,
     // 2026-10 Wave 62 (원장 §61.2 A10): 도전 규칙 '길 잃은 여행' — 위치 이름 자리표시와, 지역을 드러내지 않는 이동 로그.
     BLIND_MAP_LOCATION: '???',
     MOVE_EXITS_BLIND: (count: number) => `이동할 수 있는 길이 ${count}갈래 있습니다. 어디로 이어지는지는 알 수 없습니다.`,
@@ -804,8 +804,8 @@ export const MSG = {
     STATS_PERMANENT_NONE: '없음',
     // 2026-10 Wave 61: 새 칭호는 아직 없는 칭호일 때만 알린다(`title` null) — 계승 11단계부터는 10단계의 '에테르의 신'이 다시 온다.
     ASCEND_DONE: (rank: number, title: string | null) => (title
-        ? `에테르 계승 ${rank}단계에 도달했습니다. 새 칭호 ${withJosa(`'${title}'`, '과/와')} 영구 성장이 다음 여정에 적용됩니다.`
-        : `에테르 계승 ${rank}단계에 도달했습니다. 영구 성장이 다음 여정에 적용됩니다.`),
+        ? `에테르 계승 ${rank}단계에 도달했습니다. 새 칭호 ${withJosa(`'${title}'`, '과/와')} 영구 성장이 다음 여정으로 이어집니다.`
+        : `에테르 계승 ${rank}단계에 도달했습니다. 영구 성장이 다음 여정으로 이어집니다.`),
     ASCEND_NEW_TITLE_LABEL: '새 칭호',
     ASCEND_TITLE_OWNED_LABEL: '칭호 (이미 보유)',
     DAILY_PROTOCOL_DONE: (count: number, reward: string) => (
@@ -835,7 +835,7 @@ export const MSG = {
 
     // --- 복귀 브리핑 카드 (리텐션 훅) ---
     RETURN_BRIEFING_TITLE: '복귀를 환영합니다',
-    RETURN_BRIEFING_AWAY: (hours: number) => `마지막 접속 이후 ${hours}시간이 지났습니다.`,
+    RETURN_BRIEFING_AWAY: (hours: number) => `마지막으로 접속한 지 ${hours}시간이 지났습니다.`,
     RETURN_BRIEFING_LOCATION_LABEL: '현재 위치',
     RETURN_BRIEFING_STATUS_LABEL: '현재 상태',
     RETURN_BRIEFING_DAILY_LABEL: '오늘의 진행',
@@ -845,7 +845,7 @@ export const MSG = {
     RETURN_BRIEFING_CHAINS_LABEL: '진행 중인 이야기',
     RETURN_BRIEFING_CHAINS_VALUE: (count: number) => `${count}건`,
     RETURN_BRIEFING_OPEN_REWARDS: '임무 보상 확인',
-    RETURN_BRIEFING_CONTINUE: '현재 여정 이어가기',
+    RETURN_BRIEFING_CONTINUE: '여정 이어 가기',
     RETURN_BRIEFING_RESUME_LABEL: '멈춘 자리',
     RETURN_BRIEFING_RESUME_STORY: (title: string, progress: number, goal: number) => `${title} ${Math.min(progress, goal)}/${goal}`,
     RETURN_BRIEFING_RESUME_HUNT: (map: string, status: string) => `토벌 의뢰 · ${map} — ${status}`,
@@ -853,7 +853,7 @@ export const MSG = {
     RETURN_BRIEFING_RESUME_BAG: (name: string, owned: number, total: number) => `다음 가방 · ${name} 재료 ${owned}/${total}`,
 
     // --- 심연 데일리 다이브 (리텐션 훅) ---
-    ABYSS_DAILY_DIVE_START: (mult: number) => `🌀 오늘의 첫 다이브 — 보상 ${mult}배 적용!`,
+    ABYSS_DAILY_DIVE_START: (mult: number) => `🌀 오늘의 첫 다이브 — 보상이 ${mult}배입니다!`,
 
     // cycle 116: GM_OVERWHELM/CRISIS/UNDERDOG 제거 — 게임 마스터 톤 메시지가 0건 사용
     // (DifficultyManager가 자체 로그를 inline string으로 처리).
@@ -869,7 +869,7 @@ export const MSG = {
     COMBAT_DIGEST_DEFAULT_SUMMARY: '장비 효율 상승',
 
     // --- 전투 상태 ---
-    COMBAT_NOT_IN_BATTLE: '전투 상태가 아닙니다.',
+    COMBAT_NOT_IN_BATTLE: '전투 중이 아닙니다.',
     COMBAT_ITEM_NOT_FOUND: '가방에 없는 아이템입니다.',
     COMBAT_CONSUMABLE_ONLY: '전투 중에는 소모품만 사용할 수 있습니다.',
     DEMON_KING_SLAIN_ASCEND: '⚡ 마왕이 쓰러졌습니다. 계승의 문이 열렸습니다...',
@@ -889,7 +889,7 @@ export const MSG = {
     // --- 전투 승리 ---
     QUEST_CONDITION_MET: (count: number) => `임무 조건 달성: ${count}개`,
     // 2026-10 Wave 61: 연속 처치 단계는 공격력과 치명타 확률을 함께 올린다(BALANCE.KILL_STREAK_ATK_BONUS · KILL_STREAK_CRIT_BONUS).
-    KILL_STREAK_BONUS: (streak: number, atkPct: number, critPct: number) => `🔥 ${streak}연속 처치! 공격력 +${atkPct}% · 치명타 확률 +${critPct}%p 보너스 발동`,
+    KILL_STREAK_BONUS: (streak: number, atkPct: number, critPct: number) => `🔥 ${streak}연속 처치! 공격력 +${atkPct}% · 치명타 확률 +${critPct}%p`,
 
     // --- 심연 ---
     ABYSS_DESCEND: (floor: number) => `심연 ${floor}층을 돌파했습니다. 다음은 ${floor + 1}층입니다.`,
@@ -901,11 +901,11 @@ export const MSG = {
     // --- Firebase 동기화 ---
     SYNC_SERVER_LOADED: '서버 데이터와 동기화되었습니다.',
     SYNC_SAVE_RESTORED: '저장된 여정을 불러왔습니다.',
-    SYNC_AUTH_TIMEOUT: '인증 지연으로 오프라인 모드로 시작했습니다.',
+    SYNC_AUTH_TIMEOUT: '인증이 늦어져 오프라인 모드로 시작했습니다.',
     SYNC_NO_CONFIG: '클라우드 설정을 찾을 수 없어 오프라인 모드로 시작했습니다.',
-    SYNC_AUTH_FAIL: '클라우드 인증 실패로 오프라인 모드로 시작했습니다.',
-    SYNC_TIMEOUT: '클라우드 응답 지연으로 오프라인 모드로 시작했습니다.',
-    SYNC_CONNECT_FAIL: '클라우드 연결 실패로 오프라인 모드로 시작했습니다.',
+    SYNC_AUTH_FAIL: '클라우드 인증에 실패해 오프라인 모드로 시작했습니다.',
+    SYNC_TIMEOUT: '클라우드 응답이 늦어 오프라인 모드로 시작했습니다.',
+    SYNC_CONNECT_FAIL: '클라우드에 연결하지 못해 오프라인 모드로 시작했습니다.',
 
     // --- 탐험 선택지 ---
 
@@ -963,7 +963,7 @@ export const MSG = {
     PRODUCT_EVENTS_COPY: '활동 기록 복사',
     PRODUCT_EVENTS_COPIED: '활동 기록을 클립보드에 복사했습니다.',
     PRODUCT_EVENTS_CLEAR: '활동 기록 지우기',
-    PRODUCT_EVENTS_EXPORTED: '활동 기록 파일의 다운로드를 요청했습니다.',
+    PRODUCT_EVENTS_EXPORTED: '활동 기록 파일 내려받기를 시작했습니다.',
     PRODUCT_EVENTS_EXPORT_FAILED: '활동 기록을 내보내지 못했습니다.',
     PRODUCT_EVENTS_CLEARED: '활동 기록을 지웠습니다. 이후 활동부터 다시 보관합니다.',
     PRODUCT_EVENTS_CLEAR_FAILED: '활동 기록을 지우지 못했습니다.',
@@ -972,7 +972,7 @@ export const MSG = {
     // ShopPanel(getComparisonMeta) / combatActions(_helpers.getLootUpgradeHint)가
     // 각자 한국어 라벨을 하드코딩하고 있어 표기 드리프트가 가능했다. 단일 원천.
     EQUIP_DELTA_LABEL: { atk: '공격력', def: '방어력', crit: '치명타', mp: '기력' } as Record<string, string>,
-    EQUIP_DELTA_NONE: '현재 장비와 동일한 효율',
+    EQUIP_DELTA_NONE: '지금 장비와 같은 성능',
     EQUIP_DELTA_NONE_COMPACT: '변화 없음',
     EQUIP_DELTA_OFFHAND_RELEASED: '보조손 해제',
     // 2026-10 Wave 58: 쌍수 배율(공격력 ×DUAL_WIELD_ATK_BONUS · 방어력 ×DUAL_WIELD_DEF_MULT)을 비교 칩에 함께 적는다.
@@ -991,12 +991,12 @@ export const MSG = {
     ASCEND_LADDER_CARRY: (before: number, kept: number, percent: number, maxRanks: number) =>
         `정수 사다리 ${before}단계 중 ${kept}단계(${percent}%, 최대 ${maxRanks}단계)만 다음 여정으로 이어집니다. 나머지는 위 표의 내려놓는 몫이고, 계승 정수는 그대로입니다.`,
     // 2026-10 Wave 95: 유료 다시 뽑기의 대가가 이 계승에 들어갔다.
-    ASCEND_LADDER_REROLL_COST: (paid: number) => `회차 규칙을 대가를 치르고 ${paid}번 다시 뽑아 넘어가는 몫이 줄었습니다.`,
+    ASCEND_LADDER_REROLL_COST: (paid: number) => `대가를 치르고 회차 규칙을 ${paid}번 다시 뽑아서 넘어가는 몫이 줄었습니다.`,
     // 2026-10 Wave 98: 끝없는 거울이 열렸으면 계승한 뒤의 정수로 몇 단계를 살 수 있는지 알린다(표시만).
     ASCEND_MIRROR_ENDLESS_STEPS: (essence: number, steps: number, nextCost: number, atk: number, hp: number, mp: number) =>
         `계승 뒤 정수 ${essence.toLocaleString('ko-KR')}: 끝없는 거울을 ${steps.toLocaleString('ko-KR')}단계 더 새길 수 있습니다. 단계마다 공격력 +${atk} · 생명 +${hp} · 기력 +${mp} 중 하나, 다음 단계 비용 정수 ${nextCost.toLocaleString('ko-KR')}.`,
     ASCEND_MIRROR_ENDLESS_SHORT: (essence: number, shortfall: number) =>
-        `계승 뒤 정수 ${essence.toLocaleString('ko-KR')}: 끝없는 거울의 다음 단계까지 정수 ${shortfall.toLocaleString('ko-KR')} 더 필요합니다.`,
+        `계승 뒤 정수 ${essence.toLocaleString('ko-KR')}: 끝없는 거울 다음 단계까지 정수가 ${shortfall.toLocaleString('ko-KR')} 더 필요합니다.`,
     // 2026-10 Wave 99: 이번 회차(지금 계승 단계)에 새긴 끝없는 거울 — 사망 재시작을 넘어 회차 내내 센다.
     ASCEND_MIRROR_ENDLESS_CYCLE: (steps: number, atk: number, hp: number, mp: number) =>
         `이번 회차에 새긴 끝없는 거울 ${steps.toLocaleString('ko-KR')}단계: 영구 공격력 +${atk} · 생명 +${hp} · 기력 +${mp}`,
@@ -1021,7 +1021,7 @@ export const MSG = {
     // 2026-10 Wave 103 (소유자 결정 §107.6): 아직 도감에 없는 각인 · 장비 · 유물의 이름은 보이지 않는다.
     SIGNATURE_SET_UNKNOWN_CANDIDATE: '아직 발견하지 못한 전설 각인',
     BUILD_ADVICE_UNOWNED_RELICS: (count: number) => `이 성장에 어울리는 유물이 ${count}개 더 있습니다. 어떤 유물인지는 얻어야 알 수 있습니다.`,
-    BUILD_ADVICE_UNOWNED_RELICS_NONE: '현재 성장에 어울리는 유물을 모두 보유하고 있습니다.',
+    BUILD_ADVICE_UNOWNED_RELICS_NONE: '이 성장에 어울리는 유물을 모두 가지고 있습니다.',
     JOB_OUTFIT_UNKNOWN_ITEM: '???',
     JOB_OUTFIT_SEEN: '도감',
     // --- 2026-09 D1: 플레이어가 직접 부르는 정찰 ---
@@ -1326,17 +1326,17 @@ export const MSG = {
     RELIC_VOID_HEART_REVIVE: '[허공의 심장] 죽음을 거부했습니다. 다음 공격이 강화됩니다!',
     RELIC_REVIVE_TOKEN_USED: '[에테르 부활석] 저장된 에테르가 생명과 기력을 절반까지 되돌렸습니다.',
     RELIC_PHOENIX_REVIVE: (hp: number, atkPercent: number, duration: number) => (
-        `[불사조의 깃털] 재의 잿더미에서 부활! 생명 +${hp} · 공격력 +${atkPercent}% (${duration}턴)`
+        `[불사조의 깃털] 잿더미에서 부활! 생명 +${hp} · 공격력 +${atkPercent}% (${duration}턴)`
     ),
     ENTROPY_LABEL_GOD: '엔트로피의 신',
     ENTROPY_LABEL_BRAND: '엔트로피 낙인',
     ENTROPY_LABEL_ENGINE: '엔트로피 엔진',
     ENTROPY_TICK_PROC: (label: string, enemyName: string | undefined, dmg: number) => (
-        `[${label}] 시간 무게 — ${enemyName} 고정 피해 ${dmg}!`
+        `[${label}] 시간의 무게 — ${enemyName}에게 고정 피해 ${dmg}!`
     ),
 
     // 2026-09 Wave 6 X2: systems 이관 — CombatEngine.outcome.ts.
-    FIRST_BOSS_REWARD_HINT_FALLBACK: '초회 토벌 보너스를 확보했습니다.',
+    FIRST_BOSS_REWARD_HINT_FALLBACK: '첫 토벌 보상을 받았습니다.',
     KILL_STACK_SOURCE_RELIC: '[허공의 왕좌]',
     // 2026-10 Wave 131: 조합의 이름을 쓴다("[시너지 처형 분노]"는 화면에 없는 이름이었다 — 화면 용어는 '조합').
 
@@ -1358,12 +1358,12 @@ export const MSG = {
     DIFFICULTY_LABEL_CLOSE: '박빙',
     DIFFICULTY_LABEL_DISADVANTAGE: '열세',
     DIFFICULTY_LABEL_CRISIS: '위기',
-    DIFFICULTY_LABEL_BEGINNER_GRACE: '신입 보호',
+    DIFFICULTY_LABEL_BEGINNER_GRACE: '초심자 보호',
     // 2026-10 Wave 130: 기세 안내는 단계가 바뀔 때만 한 번 나온다(`applyDynamicDifficulty`) — 전투 시작마다 같은 문장이 반복됐다.
-    DIFFICULTY_GM_OVERWHELM: '⚔️ 당신의 기세가 압도적입니다 — 약간의 긴장과 함께 보상이 크게 늘어납니다.',
+    DIFFICULTY_GM_OVERWHELM: '⚔️ 당신의 기세가 압도적입니다 — 적이 조금 강해지는 대신 보상이 크게 늘어납니다.',
     // 2026-10 Wave 61: 하향 단계는 적만 약하게 하지 않는다 — 처치 골드 · 경험치도 낮춘다(DifficultyManager DIFF_TABLE의 goldMult · expMult < 1).
     DIFFICULTY_GM_CRISIS: '🛡️ 잠시 숨을 고를 시간입니다. 몬스터가 약해지는 대신 얻는 골드와 경험도 줄어듭니다.',
-    DIFFICULTY_GM_DISADVANTAGE: '🛡️ 어려운 상황이군요. 몬스터 강도를 낮추는 대신 얻는 골드와 경험도 조금 줄어듭니다.',
+    DIFFICULTY_GM_DISADVANTAGE: '🛡️ 어려운 상황이군요. 몬스터가 약해지는 대신 얻는 골드와 경험도 조금 줄어듭니다.',
 
     // 2026-09 Wave 6 X2: systems 이관 — combatActionTurn.ts / combatItemTurn.ts.
     LOCATION_UNKNOWN_FALLBACK: '알 수 없는 곳',
@@ -1375,12 +1375,12 @@ export const MSG = {
     FEEDBACK_RATE_LIMITED: (waitSeconds: number) => `잠시 후 다시 시도해주세요. (${waitSeconds}초)`,
 
     // 2026-09 Wave 6 X2: systems 이관 — TokenQuotaManager.ts (AI 이벤트 일일 한도 초과 안내).
-    AI_QUOTA_EXHAUSTED: '⚡ 에테르니아의 마력이 소진되었습니다. 내일 다시 시도해주세요.',
+    AI_QUOTA_EXHAUSTED: '⚡ 에테르니아의 마력이 소진되었습니다. 내일 다시 시도해 주세요.',
     // 2026-09 Wave 12 D3: 쿼터는 '디스패치' 미터다 — 프록시로 나간 요청은 응답이 깨졌거나
     //   최근 본 이야기와 겹쳐 버려져도 한 건을 쓴다. 채택되지 못한 호출이 있을 때만 이 문구로
     //   바꿔, 소진 안내가 "50번을 썼는데 이야기는 몇 번이었는지"를 함께 말하게 한다.
     AI_QUOTA_EXHAUSTED_LEDGER: (adopted: number, dispatched: number) =>
-        `⚡ 에테르니아의 마력이 소진되었습니다. 오늘 보낸 부름 ${dispatched}번 중 ${adopted}번이 이야기로 돌아왔습니다. 내일 다시 시도해주세요.`,
+        `⚡ 에테르니아의 마력이 소진되었습니다. 오늘 보낸 부름 ${dispatched}번 중 ${adopted}번이 이야기로 돌아왔습니다. 내일 다시 시도해 주세요.`,
 
     // 2026-09 Wave 6 X2: systems 이관 — consumableEffect.ts (아이템 이름 결손 시 표시용 폴백).
     CONSUMABLE_NAME_FALLBACK: '소모품',
@@ -1430,7 +1430,7 @@ export const MSG = {
 
     // Wave 19 K2
     /** `openArchive`가 허용 상태 화이트리스트 밖에서 거부할 때(예: 전투 중 복귀 브리핑 버튼). */
-    ARCHIVE_BLOCKED: '지금 상태에서는 아카이브를 열 수 없습니다.',
+    ARCHIVE_BLOCKED: '지금은 기록을 열 수 없습니다.',
 
     // Wave 19 K1 — AI 이벤트 "준비 중" 모드(GS.EVENT_PENDING)의 문구.
     /** 준비 중 패널 본문. 예전에는 ControlPanel JSX에 한국어로 박혀 있었다. */
@@ -1448,16 +1448,16 @@ export const MSG = {
     // ── 모드별 차단 안내 (`blockedStateMessages`) ────────────────────────────
     //   `event_pending`은 위 `AI_EVENT_PREPARING_BLOCKED`가 이미 소유한다.
     CMD_BLOCKED_EVENT: '이벤트 진행 중입니다. 1, 2, 3 중 하나를 선택하세요.',
-    CMD_BLOCKED_JOB_CHANGE: '전직 선택 중입니다. 화면에서 직업을 선택하거나 닫아 주세요.',
-    CMD_BLOCKED_QUEST_BOARD: '임무 게시판이 열려 있습니다. 수락 또는 닫기를 먼저 완료하세요.',
-    CMD_BLOCKED_SHOP: '상점 이용 중입니다. 다른 행동은 상점을 닫은 뒤 진행하세요.',
-    CMD_BLOCKED_CRAFTING: '제작 화면이 열려 있습니다. 제작을 완료하거나 닫아 주세요.',
-    CMD_BLOCKED_ASCENSION: '계승 여부를 먼저 결정해야 합니다.',
+    CMD_BLOCKED_JOB_CHANGE: '전직하는 중입니다. 화면에서 직업을 고르거나 닫아 주세요.',
+    CMD_BLOCKED_QUEST_BOARD: '임무 게시판이 열려 있습니다. 임무를 수락하거나 게시판을 닫으세요.',
+    CMD_BLOCKED_SHOP: '상점을 이용하는 중입니다. 다른 행동은 상점을 닫은 뒤 하세요.',
+    CMD_BLOCKED_CRAFTING: '제작 화면이 열려 있습니다. 제작을 마치거나 닫아 주세요.',
+    CMD_BLOCKED_ASCENSION: '계승할지 먼저 정해야 합니다.',
     CMD_BLOCKED_DEAD: '여정이 끝났습니다. 결과 화면에서 다시 시작하세요.',
     CMD_BLOCKED_TRIAL_RESULT: '오늘의 시련이 끝났습니다. 결과 화면에서 여정을 이어 가세요.',
 
     // ── 명령 응답 ────────────────────────────────────────────────────────────
-    CMD_SKILL_CYCLED: '기술 칸을 전환했습니다.',
+    CMD_SKILL_CYCLED: '다음 기술로 바꿨습니다.',
     /** `[상태]` 접두사는 `command-surface-contract`가 읽는다 — 바꾸지 말 것. */
     //   인자 대부분이 `| undefined`인 것은 기존 템플릿 리터럴의 동작을 그대로
     //   보존하기 위해서다(`Player`에서 전부 선택 필드다 — MSG의 기존 관례와 같다).
@@ -1483,7 +1483,7 @@ export const MSG = {
     //   문장을 오류 로그와 `currentEvent.choiceFeedback`에 싣는다 — 이벤트 화면은
     //   FOCUS_PANEL_STATES라 TerminalView(로그)가 마운트되지 않으므로, 플레이어는 누른
     //   선택지의 미리보기 줄에서 이 문장을 본다(eventPresentation.getEventChoicePreview).
-    EVENT_CHOICE_OFFER_INVALID: '이 제안은 더 이상 유효하지 않습니다. 다른 선택지를 고르거나 뒤로 나가세요.',
+    EVENT_CHOICE_OFFER_INVALID: '이 제안은 이제 받을 수 없습니다. 다른 선택지를 고르거나 뒤로 나가세요.',
     EVENT_CHOICE_INVENTORY_FULL: '가방이 가득 차 보상을 받을 수 없습니다. 가방을 정리한 뒤 다시 고르세요.',
     EVENT_CHOICE_RESOURCE_LABELS: { hp: '생명', mp: '기력', gold: '골드' },
     EVENT_CHOICE_RESOURCE_SHORT: (label: string, required: number, current: number) => (
@@ -1492,7 +1492,7 @@ export const MSG = {
     EVENT_CHOICE_COST_UNPAYABLE: (detail: string) => (
         detail ? `지금은 대가를 치를 수 없습니다 (${detail})` : '지금은 대가를 치를 수 없습니다.'
     ),
-    FALLBACK_HP_POTION_REQUIRED: '체력 회복 물약이 필요합니다.',
+    FALLBACK_HP_POTION_REQUIRED: '생명 회복 물약이 필요합니다.',
 
     // Wave 27 N2 — 유물 보유 상한에서의 교체 흐름(D3).
     //   상한에 닿은 뒤 들어온 유물(체인 완주 보상 · 심연 마일스톤 선택지)은 사라지지도,
@@ -1538,7 +1538,7 @@ export const MSG = {
     HUNT_CHAMPION_NAME: (champion: string, species: string) => `${champion} ${species}`,
     HUNT_CHAMPION_ENRAGED_NAME: (champion: string, species: string) => `격노한 ${champion} ${species}`,
     HUNT_CHAMPION_ENRAGE_LOG: (champion: string) => `「${champion}」 격노 — 공격이 거세집니다!`,
-    HUNT_CHAMPION_NEAR: (champion: string, map: string) => `⚠️ [토벌 의뢰] ${map} — 우두머리 「${champion}」 접근. 다음 조우를 대비하십시오`,
+    HUNT_CHAMPION_NEAR: (champion: string, map: string) => `⚠️ [토벌 의뢰] ${map} — 우두머리 「${champion}」 접근. 다음 조우에 대비하십시오`,
     HUNT_CHAMPION_APPEAR: (champion: string, map: string) => `⚔️ [토벌 의뢰] ${map} 우두머리 「${champion}」 출현!`,
     // Wave 86: 준비 안내 — 우두머리는 그 지역에서 기다린다(기척은 떠나도 남는다).
     HUNT_CHAMPION_PREPARE: (hpPct: number, mpPct: number) => `🛡️ 준비가 부족합니다 — 생명 ${hpPct}% · 기력 ${mpPct}%. 안전지대에서 쉬고 와도 우두머리는 이 지역에서 기다립니다`,
@@ -1636,17 +1636,17 @@ export const MSG = {
     //   한 번 미루면 이번 여정에서는 마왕을 다시 쓰러뜨려도 계승 화면이 뜨지 않는다. 조작판에서 다시 연다.
     // 2026-09 Wave 40: 계승 화면 — 다음 세계의 적 전투 레벨 가산과 영구 스탯 레벨 연동.
     ASCENSION_ENEMY_LEVEL_BONUS: (current: number, next: number) => `적 전투 레벨 +${current}% → +${next}%`,
-    ASCENSION_META_RAMP: (level: number) => `영구 능력치는 레벨에 비례해 적용되고 레벨 ${level}에 전부 적용됩니다. 매 여정은 약하게 시작합니다.`,
+    ASCENSION_META_RAMP: (level: number) => `영구 능력치는 레벨에 비례해 늘어 레벨 ${level}에 모두 적용됩니다. 여정마다 약하게 시작합니다.`,
     STATS_META_RAMP: (percent: number, level: number) => `지금 ${percent}% 적용 · 레벨 ${level}에 전부 적용`,
     // 2026-10 Wave 130: 사망 화면 · 진 엔딩의 레벨 표기 — "Lv.25"였다(화면 용어는 "레벨 N").
     LEVEL_LABEL: (level: number) => `레벨 ${level}`,
     ASCENSION_DEFERRED_NOTICE: '이번 여정에서는 마왕을 다시 쓰러뜨려도 계승을 묻지 않습니다. 준비되면 조작판의 [계승하기]를 누르세요.',
-    DEMON_KING_SLAIN_ASCEND_DEFERRED: '⚡ 마왕이 쓰러졌습니다. 계승은 조작판의 [계승하기]에서 언제든 선택할 수 있습니다.',
+    DEMON_KING_SLAIN_ASCEND_DEFERRED: '⚡ 마왕이 쓰러졌습니다. 계승하려면 언제든 조작판의 [계승하기]를 누르세요.',
     ASCENSION_REOPEN_LABEL: '계승하기',
 
     // ── Wave 28 P4 — 임무 목표 지역의 실제 진입 레벨 ──
     //   수락 규칙은 그대로다. 지금 레벨로 아직 걸어 들어갈 수 없는 목표 지역일 때만 보인다.
-    QUEST_OBJECTIVE_GATE_NOTICE: (map: string, level: number) => `목표 지역 ${map} · 레벨 ${level}부터 걸어서 진입`,
+    QUEST_OBJECTIVE_GATE_NOTICE: (map: string, level: number) => `목표 지역 ${map} · 레벨 ${level}부터 들어갈 수 있음`,
     // 2026-10 임무 문구 감사: 평생 누적 기록으로 진행도를 읽는 임무(`isLifetimeCounterQuest`) 표시.
     //   수락 순간 이미 채워져 있을 수 있다 — 수락 뒤부터 세는 임무처럼 읽히지 않게 목표 줄 앞에 붙인다.
     QUEST_LIFETIME_COUNTER_CHIP: '누적',
@@ -1679,12 +1679,12 @@ export const MSG = {
     ELITE_PREFIX_APPEAR: (prefix: string) => `⚠️ [${prefix}] 정예 개체가 나타났습니다!`,
     PREFIX_APPEAR: (prefix: string) => `[${prefix}] 개체가 나타났습니다.`,
     QUEST_EMPTY_TOWN_HINT: '마을 게시판에서 새 임무를 수락할 수 있습니다.',
-    QUEST_EMPTY_FIELD_HINT: '마을로 이동하면 임무 게시판을 이용할 수 있습니다.',
+    QUEST_EMPTY_FIELD_HINT: '마을에 가면 임무 게시판을 볼 수 있습니다.',
     ESSENCE_REWARD: (amount: number) => `계승 정수 +${amount}`,
     PRESTIGE_RANK_LABEL: (rank: number) => `계승 ${rank}단계`,
     TRUE_ENDING_STAT_PRESTIGE: '계승 단계',
-    QUICK_SLOT_EMPTY_LABEL: (slot: number) => `빠른 칸 ${slot} (가방에서 할당)`,
-    BAG_AUTOSELL_NOTICE: (count: number, capacity: number, sellable: number) => `가방 ${count}/${capacity} — 저가 재료 ${sellable}개 정리 가능`,
+    QUICK_SLOT_EMPTY_LABEL: (slot: number) => `빠른 칸 ${slot} (가방에서 넣기)`,
+    BAG_AUTOSELL_NOTICE: (count: number, capacity: number, sellable: number) => `가방 ${count}/${capacity} — 싼 재료 ${sellable}개를 팔 수 있음`,
     STATUS_AILMENT_ARIA: (count: number, labels: string) => `상태이상 ${count}개: ${labels}`,
     ENEMY_DEBUFF_LABEL: '적 약화',
     ENEMY_DEBUFF_ARIA: (labels: string) => `적 약화: ${labels}`,
@@ -1701,7 +1701,7 @@ export const MSG = {
     //   '모험 기록'(기록 콘솔) · '모험 도감' · 직업 '모험가'는 다른 개념의 이름이라 그대로다.
     RUN_SUMMARY_EYEBROW: '이번 여정 기록',
     RUN_SUMMARY_ENDED_AT: (loc: string) => `${loc}에서 여정 종료`,
-    RUN_SUMMARY_PARTIAL_TRACKING: '업데이트 이후의 이번 여정 기록만 집계했습니다.',
+    RUN_SUMMARY_PARTIAL_TRACKING: '이번 여정은 업데이트 뒤의 기록만 셌습니다.',
     RUN_SUMMARY_REFLECTION_ARIA: '여정 종료 원인과 다음 여정 요약',
     // 2026-10 감사 UX-14: 사망 화면 한 장이 다음 판을 '다음 시도'와 '다음 여정에 남는 것'으로 함께 불렀고, 돌아보기 칸은
     //   "연속 처치 운영 유효" · "보스권 도달" 같은 전보체 · 은어였다. 다음 판은 '다음 여정'이고 칸은 플레이어 말이다.
@@ -1747,7 +1747,7 @@ export const MSG = {
     STATS_DEATH_LORE_HEADING: '돌기둥의 증언',
     // 사망 화면: 이번 회차에 끝낸 여정의 최고 레벨과 이번 여정(`utils/cycleBestLevel.ts`).
     RUN_SUMMARY_BEST_LEVEL: (best: number, level: number) => `이번 회차 최고 레벨 ${best} · 이번 여정 레벨 ${level}`,
-    RUN_SUMMARY_BEST_LEVEL_NEW: (previous: number) => `이번 회차 최고 레벨 경신 · 이전 최고 레벨 ${previous}`,
+    RUN_SUMMARY_BEST_LEVEL_NEW: (previous: number) => `이번 회차 최고 레벨 경신 (이전 레벨 ${previous})`,
     // 사망 화면: 이번 여정에 모은 계승 정수 · 지금 가진 계승 정수 — 에테르 거울로 바로 새길 수 있다.
     RUN_SUMMARY_ESSENCE_TITLE: '계승 정수',
     RUN_SUMMARY_ESSENCE_GAINED: (amount: number) => `이번 여정에 모은 계승 정수 ${amount.toLocaleString('ko-KR')}`,
@@ -1759,7 +1759,7 @@ export const MSG = {
     // 다시 오르는 여정의 레벨업 기록 — 이번 회차 최고 레벨을 넘었을 때 한 번(소유자 결정 D22: 남은 레벨은 말하지 않는다).
     CYCLE_BEST_LEVEL_PASSED: (best: number) => `이번 회차 최고 레벨 ${withJosa(best, '을/를')} 넘었습니다.`,
     // 계승 화면 영구 능력치 정산 — 지금 값에서 내려놓는 몫을 빼고 계승 보상을 더한 값이 다음 여정으로 이어진다.
-    ASCEND_GROWTH_TITLE: '영구 능력치 정산',
+    ASCEND_GROWTH_TITLE: '영구 능력치 변화',
     ASCEND_GROWTH_HINT: '지금 값에서 내려놓는 몫을 빼고 계승 보상을 더한 값이 다음 여정으로 이어집니다.',
     ASCEND_GROWTH_COLUMNS: { stat: '능력치', before: '지금', dropped: '내려놓는 몫', reward: '계승 보상', after: '다음 여정' } as const,
     ASCEND_GROWTH_STAT_LABELS: { atk: '공격력', hp: '생명', mp: '기력', essence: '계승 정수' } as const,
@@ -1794,7 +1794,7 @@ export const MSG = {
     // --- w3:town ---
     /** 2026-10 에테르 유리(마을 시설): 상점 세트 맞춤 칩 · 구매 영수증 · 제작 방식 묶음 이름. */
     SHOP_SET_MATCH_CHIP: '세트',
-    SHOP_SET_MATCH_TITLE: (job: string) => `${job} 세트 매치 — 같은 직업 호환 장비를 모으면 세트 효과 발동`,
+    SHOP_SET_MATCH_TITLE: (job: string) => `${job} 세트 — 같은 직업 장비를 모으면 세트 효과가 켜집니다`,
     SHOP_PURCHASE_RECEIPT: (itemName: string) => `구매 완료 · ${itemName}`,
     CRAFTING_MODE_GROUP_ARIA: '제작 방식',
     // --- /w3:town ---
@@ -1818,7 +1818,7 @@ export const MSG = {
     // --- w3:moments ---
     // 순간 · 결과 카드(전투 결과 · 원정 정리 · 이야기 장)의 화면 문구 — 컴포넌트에 있던 글을 그대로 옮겼다(뜻 · 글자 불변).
     POST_COMBAT_EYEBROW: '전투 결과',
-    POST_COMBAT_TITLE: (enemy: string) => `${enemy} 전투 정리`,
+    POST_COMBAT_TITLE: (enemy: string) => `${enemy} 처치`,
     POST_COMBAT_ENEMY_FALLBACK: '적',
     POST_COMBAT_CLOSE_ARIA: '전투 결과 닫기',
     POST_COMBAT_STATE_LABEL: '상태',
@@ -1833,7 +1833,7 @@ export const MSG = {
     POST_COMBAT_CONTINUE: '계속 탐험',
     POST_COMBAT_LEVEL_UP: '레벨 상승',
     POST_COMBAT_CLASS_CHANGE_READY: '전직 가능',
-    POST_COMBAT_NOTE_FALLBACK: (enemy: string) => `${enemy} 전투를 정리했습니다.`,
+    POST_COMBAT_NOTE_FALLBACK: (enemy: string) => `${withJosa(enemy, '을/를')} 쓰러뜨렸습니다.`,
     POST_COMBAT_SIGNAL_BOSS: '보스 보상',
     POST_COMBAT_SIGNAL_BOSS_BONUS: (n: number) => `첫 토벌 골드 +${n}`,
     POST_COMBAT_SIGNAL_BOSS_LOOT: '보스 전리품',
@@ -1876,7 +1876,7 @@ export const MSG = {
     EXPEDITION_DEBRIEF_NEW_ITEMS: '새로 챙긴 것',
     EXPEDITION_DEBRIEF_NO_ITEMS: '새 아이템 없음',
     EXPEDITION_DEBRIEF_MORE_ITEMS: (n: number) => ` 외 ${n}종`,
-    EXPEDITION_DEBRIEF_USED_ITEMS: (n: number) => `사용·소모 ${n}개`,
+    EXPEDITION_DEBRIEF_USED_ITEMS: (n: number) => `쓴 아이템 ${n}개`,
     EXPEDITION_DEBRIEF_QUESTS: '달성한 임무',
     EXPEDITION_DEBRIEF_NO_QUESTS: '이번 원정에서 새로 달성한 임무 없음',
     EXPEDITION_DEBRIEF_NEXT: '이어서 할 일',
@@ -1901,16 +1901,16 @@ export const MSG = {
     // --- w3:archive-b ---
     // 설정 탭(SystemTab · tabs/system/*)
     SYSTEM_PLAYER_SETTINGS_DESC: '화면과 장비 설명을 편한 방식으로 맞춥니다.',
-    SYSTEM_READABILITY_DESC: '글자와 경계가 흐리게 느껴질 때 선명하게를 선택합니다.',
+    SYSTEM_READABILITY_DESC: '글자와 경계가 흐리게 보이면 [선명하게]를 고르세요.',
     SYSTEM_EQUIPMENT_DETAIL_DESC: '자동은 초반에는 핵심만, 성장한 뒤에는 세부 효과까지 보여 줍니다.',
     SYSTEM_READABILITY_CHANGED: (label: string) => `화면을 ${label} 표시로 바꿨습니다.`,
     SYSTEM_EQUIPMENT_DETAIL_CHANGED: (label: string) => `장비 정보를 ${label} 표시로 바꿨습니다.`,
     SYSTEM_TITLE_NONE: '선택 안 함',
-    SYSTEM_TITLE_NONE_HINT: '칭호를 선택하면 고유 효과가 적용됩니다.',
+    SYSTEM_TITLE_NONE_HINT: '칭호를 고르면 그 효과가 켜집니다.',
     SYSTEM_TITLE_PICKER: (count: number) => `칭호 바꾸기 · ${count}개 보유`,
     SYSTEM_TITLE_ACTIVE: '적용 중',
     SYSTEM_TITLE_APPLIED: (label: string) => `[${label}] 칭호를 적용했습니다.`,
-    SYSTEM_TITLE_CLEARED: '칭호 적용을 해제했습니다.',
+    SYSTEM_TITLE_CLEARED: '칭호를 해제했습니다.',
     SYSTEM_SECONDARY_TITLE: '기타',
     SYSTEM_SECONDARY_DESC: '순위, 의견, 저장과 기기 점검은 필요할 때 펼쳐 봅니다.',
     SYSTEM_LEADERBOARD_DESC: '계승 단계, 심연 최고 기록, 회차 최고 레벨 순서로 다른 모험가와 비교합니다.',
@@ -1927,7 +1927,7 @@ export const MSG = {
     SYSTEM_FEEDBACK_SEND: '보내기',
     SYSTEM_FEEDBACK_SENT: '의견을 보냈습니다.',
     SYSTEM_FEEDBACK_FAILED: '의견을 보내지 못했습니다.',
-    SYSTEM_SUPPORT_DESC: '플레이 기록을 보관하거나 문제 확인 정보를 준비합니다.',
+    SYSTEM_SUPPORT_DESC: '플레이 기록을 저장하거나 문제를 알릴 점검 정보를 만듭니다.',
     SYSTEM_PLAY_RECORD_EXPORTED: '플레이 기록을 저장했습니다.',
     SYSTEM_QA_COPY: '점검 정보 복사',
     SYSTEM_QA_EXPORT: '점검 파일 저장',
@@ -1953,7 +1953,7 @@ export const MSG = {
     QUEST_TAB_ACTIVE_COUNT: (count: number) => `진행 ${count}`,
     QUEST_TAB_CLAIMABLE_COUNT: (count: number) => `보상 대기 ${count}`,
     QUEST_TAB_BOARD_OPEN: '게시판 이용 가능',
-    QUEST_TAB_BOARD_TOWN_ONLY: '수락은 마을 전용',
+    QUEST_TAB_BOARD_TOWN_ONLY: '수락은 마을에서만',
     QUEST_TAB_INTRO: '새 임무와 현상수배는 마을 게시판에서 받을 수 있습니다. 여기서는 진행 상황과 받을 보상을 확인합니다.',
     QUEST_TAB_OPEN_BOARD: '임무 게시판 열기',
     QUEST_TAB_ACTIVE_TITLE: '진행 중인 임무',
@@ -2036,7 +2036,7 @@ export const MSG = {
     CODEX_EQUIP_KIND_ARIA: '장비 종류',
     CODEX_EQUIP_KIND_LABELS: { weapons: '무기', armors: '방어구', shields: '방패' },
     CODEX_EQUIP_NEXT_REWARD: '다음 장비 수집 보상',
-    CODEX_EQUIP_CLAIM_ABOVE: '상단에서 보상을 받을 수 있습니다',
+    CODEX_EQUIP_CLAIM_ABOVE: '위에서 보상을 받을 수 있습니다',
     CODEX_EQUIP_TIER: (tier: number, rarity: string) => `${tier}단계 · ${rarity}`,
     CODEX_EQUIP_UNDISCOVERED: '미발견 장비',
     CODEX_EQUIP_ALL_CLAIMED: '모든 장비 수집 보상을 받았습니다',
@@ -2045,12 +2045,12 @@ export const MSG = {
     CODEX_EQUIP_CARD_TWO_HAND: '양손',
     CODEX_EQUIP_CARD_PRICE: (price: number | string) => `골드 ${price}`,
     CODEX_MATERIAL_TITLE: '소재 기록',
-    CODEX_MATERIAL_DESC: '획득한 소재와 다시 구할 수 있는 몬스터를 확인합니다',
+    CODEX_MATERIAL_DESC: '얻은 소재와 그 소재를 주는 몬스터를 확인합니다',
     CODEX_MATERIAL_EMPTY_TITLE: '첫 소재를 찾아보세요',
     CODEX_MATERIAL_UNDISCOVERED: (count: number) => `미발견 소재 ${count}개`,
-    CODEX_MATERIAL_UNDISCOVERED_HINT: '실제로 획득한 소재만 상세 기록을 엽니다',
+    CODEX_MATERIAL_UNDISCOVERED_HINT: '직접 얻은 소재만 자세한 기록이 열립니다',
     CODEX_RECIPE_TITLE: '제작 기록',
-    CODEX_RECIPE_DESC: '직접 완성한 제작법과 다시 만들 준비를 확인합니다',
+    CODEX_RECIPE_DESC: '직접 만들어 본 제작법과 다시 만들 재료를 확인합니다',
     CODEX_RECIPE_EMPTY_TITLE: '첫 제작법을 기록하세요',
     CODEX_RECIPE_EMPTY_HINT: '마을 제작소에서 제작에 성공하면 제작법과 결과 장비가 함께 도감에 남습니다',
     CODEX_RECIPE_GROUP_READY: '지금 제작 가능',
@@ -2060,7 +2060,7 @@ export const MSG = {
     CODEX_RECIPE_INPUTS_TITLE: '필요 재료',
     CODEX_RECIPE_INPUT_ROW: (name: string, qty: number | undefined, owned: number) => `${name} · 필요 ${qty ?? 0}개 · 보유 ${owned}개`,
     CODEX_RECIPE_UNDISCOVERED: (count: number) => `미발견 제작법 ${count}개`,
-    CODEX_RECIPE_UNDISCOVERED_HINT: '아직 만들지 않은 제작법은 빈 카드 대신 남은 수로만 보여 줍니다',
+    CODEX_RECIPE_UNDISCOVERED_HINT: '아직 만들지 않은 제작법은 남은 수만 보여 줍니다',
     CODEX_MONSTER_TITLE: '몬스터 연구',
     CODEX_MONSTER_STEP_HP: '최대 생명 +5',
     CODEX_MONSTER_STEP_DEF: '방어력 +1',
@@ -2088,8 +2088,8 @@ export const MSG = {
     CODEX_LEGEND_PITY_TITLE: '각인 공명',
     CODEX_LEGEND_PITY_CAPPED: '상한 도달',
     CODEX_LEGEND_PITY_ACTIVE: (pity: number) => `보스 ${pity}회 누적`,
-    CODEX_LEGEND_PITY_LOADING: (pity: number, threshold: number, remaining: number) => `적재 ${pity}/${threshold} · 임계까지 ${remaining}회`,
-    CODEX_LEGEND_PITY_IDLE: (threshold: number) => `보스 ${threshold}회 연속 무획득 시 배율 상승`,
+    CODEX_LEGEND_PITY_LOADING: (pity: number, threshold: number, remaining: number) => `보스 ${pity}/${threshold} · 공명까지 ${remaining}회`,
+    CODEX_LEGEND_PITY_IDLE: (threshold: number) => `보스 ${threshold}번 연속 빈손이면 배율 상승`,
     CODEX_LEGEND_PITY_PCT: (pct: number) => `+${pct}%`,
     CODEX_LEGEND_SETS_TITLE: '전설 세트',
     CODEX_LEGEND_SET_STATUS: (equipped: number, discovered: number, total: number) => (
@@ -2139,7 +2139,7 @@ export const MSG = {
     // === 소유자 결정 2026-10-26 · 문구 · 데이터 정리 ===
     // D5: 기술 성장(분기)을 고를 수 있게 된 순간의 기록 한 줄 — 어느 기술인지와 어디서 고르는지만 말한다(튜토리얼 · 반복 안내 아님).
     SKILL_BRANCH_OPENED: (skillNames: readonly string[]) => (
-        `${skillNames.join(' · ')}의 성장을 고를 수 있습니다. 기록의 기술 탭에서 고릅니다.`
+        `${skillNames.join(' · ')}의 성장을 기록의 기술 탭에서 고를 수 있습니다.`
     ),
     // === 소유자 결정 2026-10-26 · 마을 · 진입점 · 데스크톱 ===
     // D2: 보유 유물 목록은 기록의 상태 탭이 그린다(설정 탭에서 옮김) — 펼친 채로 보인다.
@@ -2179,7 +2179,7 @@ export const MSG = {
     SYSTEM_FIELD_ROAD_CHANGED: (enabled: boolean) => (enabled ? '길 지도를 켰습니다.' : '길 지도를 껐습니다.'),
     // 2026-11 디자인 고도화 A5: 전투 속도 — 연출 시간만 바뀐다(판정 · 확률은 같다).
     SYSTEM_COMBAT_SPEED_TITLE: '전투 속도',
-    SYSTEM_COMBAT_SPEED_DESC: '빠르게는 피해 숫자 · 반격 · 처치 · 보상 공개 연출을 절반 시간에 보입니다. 전투 결과와 확률은 같습니다.',
+    SYSTEM_COMBAT_SPEED_DESC: '[빠르게]를 고르면 피해 숫자 · 반격 · 처치 · 보상 공개 연출이 두 배 빨라집니다. 전투 결과와 확률은 같습니다.',
     SYSTEM_COMBAT_SPEED_NORMAL: '보통 ×1',
     SYSTEM_COMBAT_SPEED_FAST: '빠르게 ×2',
     SYSTEM_COMBAT_SPEED_GROUP_ARIA: '전투 속도',
@@ -2229,7 +2229,7 @@ export const MSG = {
     CHAPTER_PICK_HEAD_PREFIX: '접두어',
     CHAPTER_PICK_HEAD_ENHANCE: '무료 강화',
     CHAPTER_PICK_SLOT_LABEL: { weapon: '무기', armor: '방어구' } as Record<'weapon' | 'armor', string>,
-    CHAPTER_PICK_RELIC_FULL: '유물 칸이 가득 차 있어 고르면 내려놓을 유물을 고릅니다.',
+    CHAPTER_PICK_RELIC_FULL: '유물 칸이 가득 차 있어, 고르면 내려놓을 유물도 함께 고릅니다.',
     CHAPTER_PICK_PREFIX_TITLE: (prefix: string) => `${prefix} 접두어`,
     CHAPTER_PICK_PREFIX_EFFECT: (slotLabel: string, itemName: string, prefix: string) => (
         `장착한 ${slotLabel} ${itemName}에 '${prefix}' 접두어를 붙입니다.`
@@ -2246,7 +2246,7 @@ export const MSG = {
     CHAPTER_PICK_LOG_RELIC: (chapter: number, relic: string) => `${chapter}장의 선물 — 유물 ${withJosa(relic, '을/를')} 얻었습니다.`,
     CHAPTER_PICK_LOG_RELIC_REPLACE: (chapter: number, relic: string) => `${chapter}장의 선물 — ${withJosa(relic, '과/와')} 바꿀 유물을 고르세요.`,
     CHAPTER_PICK_LOG_PREFIX: (chapter: number, itemName: string) => `${chapter}장의 선물 — 장비가 ${withJosa(itemName, '이/가')} 되었습니다.`,
-    CHAPTER_PICK_LOG_ENHANCE: (chapter: number, itemName: string, level: number) => `${chapter}장의 선물 — ${itemName} +${level} 강화.`,
+    CHAPTER_PICK_LOG_ENHANCE: (chapter: number, itemName: string, level: number) => `${chapter}장의 선물 — ${withJosa(itemName, '을/를')} ${withJosa(`+${level}`, '으로/로')} 강화했습니다.`,
     CHAPTER_PICK_LOG_SKIP: (chapter: number) => `${chapter}장의 선물을 받지 않고 지나갔습니다.`,
 
     // === 앱인토스 게임 체크리스트 · 종료 확인 ===
@@ -2426,7 +2426,7 @@ export const MSG = {
     DAILY_TRIAL_HUD: (map: number, maps: number, actions: number) => `시련 · 지도 ${map}/${maps} · 행동 ${actions}번`,
     DAILY_TRIAL_LEAVE: '시련 그만두기',
     DAILY_TRIAL_LEAVE_TITLE: '시련을 그만둘까요?',
-    DAILY_TRIAL_LEAVE_BODY: '이 판은 여기서 끝나고 최고 기록에 들지 않습니다. 여정은 들어올 때 그대로 이어집니다.',
+    DAILY_TRIAL_LEAVE_BODY: '이 판은 여기서 끝나고 최고 기록에 들지 않습니다. 여정은 시련에 들어오기 전 그대로 이어집니다.',
     DAILY_TRIAL_LEAVE_CONFIRM: '그만두기',
     DAILY_TRIAL_LEAVE_CANCEL: '계속 걷기',
     DAILY_TRIAL_LEAVE_CLOSE_ARIA: '시련 그만두기 확인 닫기',
@@ -2437,7 +2437,7 @@ export const MSG = {
     DAILY_TRIAL_RESULT_ACTIONS_VALUE: (actions: number) => `${actions}번`,
     DAILY_TRIAL_RESULT_NEW_BEST: '오늘의 최고 기록을 새로 썼습니다.',
     DAILY_TRIAL_RESULT_LEFT_NOTE: '그만둔 판은 최고 기록에 들지 않습니다.',
-    DAILY_TRIAL_RESULT_MAIN_NOTE: '여정은 들어올 때 그대로입니다.',
+    DAILY_TRIAL_RESULT_MAIN_NOTE: '여정은 시련에 들어오기 전 그대로입니다.',
     DAILY_TRIAL_RETURN: '여정 이어 가기',
     DAILY_TRIAL_RETURNED: (result: { outcome: 'cleared' | 'dead' | 'left'; cleared: boolean; maps: number; actions: number }) => (
         result.outcome === 'left'

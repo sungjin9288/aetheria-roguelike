@@ -23,10 +23,10 @@ export const normalizeAdventureRelicBonuses = (value: unknown, maxHp: number | u
 
 export const getAdventureRelicDescription = (relic: Relic): string | undefined => {
     if (relic.effect === 'kill_stack_atk' && Number.isFinite(relic.val?.perKill) && Number.isFinite(relic.val?.max)) {
-        return `적을 처치할 때마다 공격력 ${Math.round(relic.val.perKill * 100)}% 증가, 원정 동안 최대 ${Math.round(relic.val.max * 100)}% 누적. 안전 귀환 시 해제`;
+        return `적을 처치할 때마다 공격력 ${Math.round(relic.val.perKill * 100)}% 증가, 원정 동안 최대 ${Math.round(relic.val.max * 100)}%까지 쌓임. 안전하게 귀환하면 사라짐`;
     }
     if (relic.effect === 'devour_hp' && Number.isFinite(relic.val)) {
-        return `마지막으로 처치한 적 최대 생명의 ${Math.round(relic.val * 100)}%만큼 다음 전투 한 번의 기본 최대 생명과 현재 생명 증가. 누적되지 않으며 안전 귀환 시 해제`;
+        return `마지막으로 처치한 적 최대 생명의 ${Math.round(relic.val * 100)}%만큼 다음 전투 한 번의 기본 최대 생명과 현재 생명 증가. 쌓이지 않으며 안전하게 귀환하면 사라짐`;
     }
     return relic.desc;
 };

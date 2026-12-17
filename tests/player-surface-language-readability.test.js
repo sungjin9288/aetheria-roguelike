@@ -35,7 +35,7 @@ const NOOP_ACTIONS = new Proxy({}, { get: () => () => undefined });
  * 정규식이었다):
  *   1. QuestBoardPanel/questOperations/QuestTab/CraftingPanel은 하나의 플레이어向
  *      한국어 임무·제작 어휘(마을 임무 게시판/임무 선택/추천 임무/목적지/위험/보상/
- *      귀환 기준, 임무 안내/게시판에서 임무 수락/휴식으로 회복 우선/성장 방향 확인,
+ *      귀환 기준, 임무 안내/게시판에서 임무 수락/먼저 휴식해 회복/성장 방향 확인,
  *      오늘의 임무/발견 여정/주간 임무/임무 게시판 열기, 장비 제작소/제작/합성/가방/
  *      재료 확인/합성 시작)를 쓰고 MISSION GRID 같은 영문 잔재가 없다.
  *   2. StatsPanel/Codex/각 코덱스 카드는 상세 정보를 총 처치/사망/보스 처치/제작
@@ -82,8 +82,8 @@ test('questOperations.getQuestBoardRecommendations: 실제 반환값이 임무 �
     const lowHpPlayer = makePlayerFixture({ hp: 1, maxHp: 100 });
     const lowHpResult = getQuestBoardRecommendations(lowHpPlayer);
     assert.ok(
-        JSON.stringify(lowHpResult).includes('휴식으로 회복 우선'),
-        '생명이 낮으면 정비 단계가 "휴식으로 회복 우선"으로 바뀜',
+        JSON.stringify(lowHpResult).includes('먼저 휴식해 회복'),
+        '생명이 낮으면 정비 단계가 "먼저 휴식해 회복"으로 바뀜',
     );
 });
 

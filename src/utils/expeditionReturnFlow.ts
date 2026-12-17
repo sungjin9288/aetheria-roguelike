@@ -132,7 +132,7 @@ export const getExpeditionReturnAction = (
         return {
             kind: 'open_inventory',
             label: '가방 정리하기',
-            detail: `가방이 ${(player.inv || []).length}/${inventoryCap}칸입니다. 다음 전리품을 위한 자리를 만드세요.`,
+            detail: `가방이 ${(player.inv || []).length}/${inventoryCap}칸입니다. 다음 전리품이 들어갈 자리를 비우세요.`,
         };
     }
 

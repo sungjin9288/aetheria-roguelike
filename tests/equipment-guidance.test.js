@@ -132,7 +132,7 @@ test('rendered set panel distinguishes standalone gear from reachable duplicate 
         stats: { jobAffinity: outfit.getJobOutfitAffinity(p) },
     }));
     const shield = render(player('나이트', { offhand: item('차원 방패 이지스') }));
-    assert.match(shield, /현재 직업에서 이 세트 장비를 유지한 채/);
+    assert.match(shield, /지금 직업으로는 이 세트 장비를 낀 채/);
     assert.doesNotMatch(shield, /개 더 장착 시|필요:|2세트 대기/);
     assert.match(shield, /1개 더 맞추면 2단계/);
     const sword = render(player('전사', { weapon: item('성검 에테르니아') }));

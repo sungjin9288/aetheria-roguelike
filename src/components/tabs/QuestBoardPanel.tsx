@@ -316,7 +316,7 @@ const QuestBoardPanel = ({ player, actions, setGameState, onOpenArchiveConsole }
   const bountyButtonLabel = hasActiveBounty ? '현상수배 진행 중' : '현상수배 발급';
   const bountyHelperText = hasActiveBounty
     ? '진행 중인 현상수배를 완료해야 다음 수배를 받을 수 있습니다.'
-    : '현재 레벨 기준 토벌 의뢰를 즉시 발급합니다.';
+    : '지금 레벨에 맞는 토벌 의뢰를 바로 받습니다.';
   const lockedPreviewOperations: LockedPreviewOperation[] = lockedQuestEntries.map((quest) => ({
     quest,
     isLockedPreview: true,
@@ -422,7 +422,7 @@ const QuestBoardPanel = ({ player, actions, setGameState, onOpenArchiveConsole }
           {activeQuestEntries.length > 0 && (
             <SectionHead
               title="이번 원정 임무"
-              note="진행 중 임무는 유지되며 최대 3개를 추적"
+              note="진행 중인 임무는 그대로, 3개까지 추적"
               aside={(
                 <Chip tone={focusLimitReached ? 'ether' : 'neutral'} className="shrink-0 font-fira tabular-nums">
                   {focusedQuestIds.length}/{MAX_EXPEDITION_FOCUS_QUESTS}

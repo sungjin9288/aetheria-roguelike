@@ -181,7 +181,7 @@ const formatCampfirePreview = (outcome: EventOutcome | null): EventChoicePreview
 const scoutPreview: Record<string, EventChoicePreview> = {
     combat: { text: '전투 확정 · 처치 보상 증가', tone: 'reward' },
     anomaly: { text: '전투 없이 이변과 유물 발견', tone: 'story' },
-    unknown: { text: '원래 탐험 흐름 · 결과 미지', tone: 'unknown' },
+    unknown: { text: '평소대로 탐험 · 결과는 모름', tone: 'unknown' },
     elite: { text: '정예 전투 확정 · 승리 시 유물', tone: 'danger' },
 };
 
@@ -226,7 +226,7 @@ const getChainPreview = (outcome: EventOutcome | null): EventChoicePreview => {
     }
     if (rewardLabel) return { text: `${MSG.CHAIN_PREVIEW_PROGRESS} · ${rewardLabel}`, tone: 'reward' };
     if (outcome?.type === 'chain_advance') return { text: '이야기가 다음 단계로 이어짐', tone: 'story' };
-    if (outcome?.type === 'nothing') return { text: '이번 원정에서 미룸 · 귀환 후 다시 선택 가능', tone: 'unknown' };
+    if (outcome?.type === 'nothing') return { text: '이번 원정에서 미룸 · 귀환하면 다시 고를 수 있음', tone: 'unknown' };
     return { text: '결과는 선택 뒤에 드러남', tone: 'unknown' };
 };
 

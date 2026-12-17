@@ -68,7 +68,7 @@ const getRoutePlan = (
 
     if (badge === '개척') {
         return {
-            approach: '미답 권역 조사',
+            approach: '새 지역 탐험',
             returnLabel: '발견 후 귀환',
         };
     }
@@ -107,42 +107,42 @@ const getQuestProgressPercent = (entry: ExpeditionQuestEntry) => {
 
 const getQuestRouteLabel = (quest: ExpeditionQuestDefinition | undefined, targetMaps: string[]) => {
     if (targetMaps.length > 0) return targetMaps[0];
-    if (quest?.target === 'level') return '성장 루트';
+    if (quest?.target === 'level') return '레벨 올리기';
     if (quest?.type === 'craft') return '제작소';
     if (quest?.type === 'combat_count') return quest.target === 'bossKills' ? '보스 권역' : '모든 권역';
-    if (quest?.type === 'bounty_count') return '현상금';
+    if (quest?.type === 'bounty_count') return '현상수배';
     if (quest?.type === 'build_victory') return quest?.buildLabel || '빌드 전투';
-    if (quest?.type === 'discovery_count') return '미답 권역';
-    if (quest?.type === 'explore_count') return '탐험 흐름';
+    if (quest?.type === 'discovery_count') return '새 지역';
+    if (quest?.type === 'explore_count') return '어느 지역이든';
     if (quest?.type === 'gold_earned') return MSG.QUEST_ROUTE_GOLD;
     if (quest?.type === 'survive_low_hp') return '위험 교전';
-    return quest?.target || '현재 권역';
+    return quest?.target || '이 지역';
 };
 
 const getQuestNextStep = (entry: ExpeditionQuestEntry, targetMaps: string[]) => {
     const quest = entry.quest;
     const remaining = Math.max(0, (quest.goal || 0) - (entry?.progress || 0));
 
-    if (entry?.isComplete) return '마을에서 보상 회수';
+    if (entry?.isComplete) return '마을에서 보상 받기';
     if (quest.target === 'level') return `레벨 ${quest.goal}까지 성장`;
     if (quest.type === 'explore_count' && quest.location && targetMaps.length > 0) {
-        return `${targetMaps[0]}에서 탐험 ${remaining}회 진행`;
+        return `${targetMaps[0]} 탐험 ${remaining}번`;
     }
     if (targetMaps.length > 0) return `${targetMaps[0]}에서 ${quest.target} 추적`;
-    if (quest.type === 'craft') return `제작 ${remaining}회 진행`;
+    if (quest.type === 'craft') return `제작 ${remaining}번`;
     if (quest.type === 'combat_count') {
         // 2026-10 Wave 61: `kills`는 보스 처치도 센다(CombatEngine.handleVictory) — '일반 몬스터'라 부르지 않는다.
         return quest.target === 'bossKills'
             ? `보스 ${remaining}회 더 처치`
             : MSG.QUEST_NEXT_STEP_KILLS(remaining);
     }
-    if (quest.type === 'bounty_count') return `현상금 ${remaining}건 완료`;
+    if (quest.type === 'bounty_count') return `현상수배 ${remaining}건 더 완료`;
     if (quest.type === 'build_victory') return `${quest.buildLabel || '지정 빌드'} ${remaining}승`;
-    if (quest.type === 'discovery_count') return `발견 ${remaining}회 확보`;
-    if (quest.type === 'explore_count') return `탐험 ${remaining}회 진행`;
+    if (quest.type === 'discovery_count') return `${remaining}번 더 발견`;
+    if (quest.type === 'explore_count') return `탐험 ${remaining}번`;
     if (quest.type === 'gold_earned') return MSG.QUEST_NEXT_STEP_GOLD(remaining);
-    if (quest.type === 'survive_low_hp') return `낮은 생명 승리 ${remaining}회`;
-    return `${quest.target || '목표'} ${remaining}회 진행`;
+    if (quest.type === 'survive_low_hp') return `낮은 생명으로 ${remaining}번 승리`;
+    return `${quest.target || '목표'} ${remaining}번 더`;
 };
 
 const getQuestReturnLabel = (entry: ExpeditionQuestEntry, targetMaps: string[]) => {
@@ -152,7 +152,7 @@ const getQuestReturnLabel = (entry: ExpeditionQuestEntry, targetMaps: string[]) 
     if (targetMaps.length > 0) return '목표 지역';
     if (quest.type === 'craft') return '제작';
     if (quest.type === 'combat_count') return quest.target === 'bossKills' ? '보스 토벌' : '누적 토벌';
-    if (quest.type === 'bounty_count') return '현상금';
+    if (quest.type === 'bounty_count') return '현상수배';
     if (quest.type === 'build_victory') return '빌드';
     if (quest.type === 'discovery_count') return '발견';
     if (quest.type === 'gold_earned') return MSG.QUEST_RETURN_GOLD;
@@ -298,46 +298,46 @@ export const getMoveRecommendations = (player: Player, stats: FullStats | null |
             const bossCanAppear = canBossAppearInMap(exitName, targetMap, player);
             let score = 0;
             let badge = '전진';
-            let reason = '현재 전력으로 무난하게 전개할 수 있는 경로입니다.';
+            let reason = '지금 전력으로 무난히 갈 수 있는 길입니다.';
 
             if (isSafeTarget) {
                 badge = '정비';
                 score += 10;
                 if (hpRatio <= 0.5) {
                     score += 32;
-                    reason = '생명 회복과 보급을 먼저 하기 좋은 안전 경로입니다.';
+                    reason = '생명을 회복하고 보급하기 좋은 안전한 길입니다.';
                 } else if (inventoryCount >= inventoryCap - 2) {
                     score += 24;
-                    reason = '상점과 정리를 먼저 하기 좋은 여유 구간입니다.';
+                    reason = '상점에 들르고 가방을 정리하기 좋은 곳입니다.';
                 } else if (player?.job === '모험가' && playerLevel >= 5) {
                     score += 22;
-                    reason = '전직과 재정비를 함께 마무리하기 좋은 경로입니다.';
+                    reason = '전직하고 정비를 마치기 좋은 길입니다.';
                 } else {
-                    reason = '휴식, 상점, 게시판을 바로 열 수 있는 안전 경로입니다.';
+                    reason = '휴식, 상점, 게시판을 바로 쓸 수 있는 안전한 길입니다.';
                 }
             } else {
                 if (bossCanAppear) {
                     badge = '보스';
                     if (hpRatio >= 0.85 && mpRatio >= 0.65) {
                         score += 28;
-                        reason = '보스 브리핑을 활용해 밀어붙이기 좋은 타이밍입니다.';
+                        reason = '보스 브리핑을 보고 밀어붙이기 좋은 때입니다.';
                     } else {
                         score -= 16;
                         badge = '경계';
-                        reason = '보스 권역입니다. 회복과 빠른 칸 정비 후 진입이 안전합니다.';
+                        reason = '보스가 나오는 곳입니다. 회복하고 빠른 칸을 채운 뒤 들어가는 편이 안전합니다.';
                     }
                 } else if (!isVisited) {
                     badge = '개척';
                     score += 14;
-                    reason = '아직 밟지 않은 지역입니다. 새 전리품과 발견 흐름을 기대할 수 있습니다.';
+                    reason = '아직 가 보지 않은 지역입니다. 새 전리품과 발견을 기대할 수 있습니다.';
                 } else if (levelGap >= 4) {
                     badge = '도전';
                     score -= 8;
-                    reason = '현재 레벨보다 높은 전장입니다. 강한 교전이 예상됩니다.';
+                    reason = '지금 레벨보다 높은 지역입니다. 강한 적을 만날 수 있습니다.';
                 } else if (levelGap <= -5) {
                     badge = '사냥터';
                     score += 6;
-                    reason = '안정적으로 정리 가능한 구간입니다. 회복 부담이 낮습니다.';
+                    reason = '수월하게 사냥할 수 있는 곳입니다. 회복할 일이 적습니다.';
                 }
 
                 if (levelGap >= -2 && levelGap <= 2) {
@@ -353,13 +353,13 @@ export const getMoveRecommendations = (player: Player, stats: FullStats | null |
                 if (hpRatio <= 0.35) {
                     score -= 18;
                     badge = '경계';
-                    reason = '현재 생명이 낮아 더 깊이 들어가기엔 위험한 경로입니다.';
+                    reason = '생명이 낮아 더 깊이 들어가기엔 위험한 길입니다.';
                 }
             }
 
             if (isLocked) {
                 badge = '잠김';
-                reason = `레벨 ${targetLevel}부터 진입할 수 있습니다. 현재 지역의 임무와 탐험을 먼저 진행하세요.`;
+                reason = `레벨 ${targetLevel}부터 들어갈 수 있습니다. 지금 지역의 임무와 탐험을 먼저 하세요.`;
             }
 
             const routePlan = getRoutePlan(bossCanAppear, isSafeTarget, badge, hpRatio, inventoryCount, inventoryCap);
@@ -433,7 +433,7 @@ export const getExpeditionPreparation = (
     const additionalGoalCount = Math.max(0, (tracker?.focusQuests?.length || 0) - 1);
     const goalLabel = tracker?.nextStep
         ? `${tracker.nextStep}${additionalGoalCount > 0 ? ` · 외 ${additionalGoalCount}건` : ''}`
-        : '임무를 고르거나 자유 탐험';
+        : '임무를 고르거나 자유롭게 탐험';
 
     // 2026-10 Wave 136 (원장 §150): 원정 준비 칸이 그리는 것은 준비 칩 · 목적지 · 목표 · 주 단추다 — 아무도 읽지 않던
     //   임무 이름 · 진행 · 집중 임무 · 생명/기력 · 장비 · 귀환 문구 여섯 칸을 지웠다.
@@ -520,15 +520,15 @@ export const getAdventureGuidance = (player: Player, stats: FullStats | null | u
     // slice 22: 첫 교전 — 처치 이력이 없는 Lv2 이하에게 탐험 → 첫 교전을 안내한다.
     if ((player?.level || 1) <= 2 && !(Number(player?.stats?.kills) || 0)) {
         return {
-            ...strip('첫 교전', '탐험으로 적을 찾아보세요. 기본 공격 사이에 기력 10을 쓰는 강타를 섞으면 4-5턴이면 충분합니다.'),
+            ...strip('첫 교전', '탐험으로 적을 찾아보세요. 기본 공격 사이에 기력 10을 쓰는 강타를 섞으면 4 ~ 5턴에 쓰러뜨립니다.'),
             primaryAction: { kind: 'explore' },
         };
     }
     if (hpRatio <= 0.35) {
         return {
-            ...strip('후퇴 또는 회복 권장', '현재 생명이 낮습니다. 더 깊게 들어가기보다 이동과 회복을 먼저 고려하세요.'),
+            ...strip('후퇴 또는 회복 권장', '생명이 낮습니다. 더 깊이 들어가기보다 물러나서 회복하는 편이 낫습니다.'),
             primaryAction: { kind: 'open_move' },
         };
     }
-    return { ...strip('탐험 이어가기', '지금 흐름이면 탐험을 한 번 더 밀어도 됩니다.'), primaryAction: { kind: 'explore' } };
+    return { ...strip('탐험 이어가기', '지금이라면 한 번 더 탐험해도 됩니다.'), primaryAction: { kind: 'explore' } };
 };

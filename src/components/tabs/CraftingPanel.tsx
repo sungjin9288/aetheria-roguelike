@@ -220,11 +220,11 @@ const CraftingPanel = ({ player, actions, setGameState, onOpenArchiveConsole }: 
     const lockReason = validation?.reason === 'NO_GOLD' && synthesisPreview
       ? `골드 부족 · ${player.gold}/${synthesisPreview.goldCost}`
       : useProtect && !canUseProtection
-        ? `합성 보호 자산 부족 · ${protectionCost}`
+        ? `합성 보호 비용 부족 · ${protectionCost}`
         : MSG.SYNTHESIS_SELECT_REQUIRED(BALANCE.SYNTHESIS_INPUT_COUNT);
     const failureText = useProtect
-      ? `실패해도 장비 ${BALANCE.SYNTHESIS_INPUT_COUNT}개는 모두 돌아오며 골드와 보호 자산은 소모됩니다.`
-      : `실패하면 장비 ${BALANCE.SYNTHESIS_INPUT_COUNT}개 중 ${BALANCE.SYNTHESIS_FAIL_RETURN}개만 돌아오며 골드는 소모됩니다.`;
+      ? `실패해도 장비 ${BALANCE.SYNTHESIS_INPUT_COUNT}개는 모두 돌아오지만 골드와 보호 비용은 사라집니다.`
+      : `실패하면 장비 ${BALANCE.SYNTHESIS_INPUT_COUNT}개 중 ${BALANCE.SYNTHESIS_FAIL_RETURN}개만 돌아오고 골드는 사라집니다.`;
 
     return (
       <div className="custom-scrollbar flex-1 space-y-3 overflow-y-auto pr-1">
@@ -375,7 +375,7 @@ const CraftingPanel = ({ player, actions, setGameState, onOpenArchiveConsole }: 
         eyebrow="장비 제작소"
         title={mode === 'bag' ? MSG.BAG_PANEL_TITLE : mode === 'craft' ? '제작' : '장비 합성'}
         titleClassName="flex items-center gap-2 text-[1.05rem] leading-tight"
-        meta={mode === 'bag' ? MSG.BAG_PANEL_META : mode === 'craft' ? '제작 가능한 레시피와 재료 수량을 즉시 비교합니다.' : MSG.SYNTHESIS_PANEL_META}
+        meta={mode === 'bag' ? MSG.BAG_PANEL_META : mode === 'craft' ? '만들 수 있는 제작법과 재료 수를 바로 비교합니다.' : MSG.SYNTHESIS_PANEL_META}
         onBack={() => setGameState?.('idle')}
         backLabel={MSG.UI_BACK}
         backTestId="crafting-close"

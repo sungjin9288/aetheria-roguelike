@@ -6,7 +6,7 @@ test('expedition debrief keeps rewarded supply secondary and never disables the 
     const source = await readFile(new URL('../src/components/ExpeditionDebriefCard.tsx', import.meta.url), 'utf8');
     const hook = await readFile(new URL('../src/hooks/useReturnSupplyRewardedAd.ts', import.meta.url), 'utf8');
     assert.match(source, /data-testid="return-supply-reward-action"/);
-    assert.match(hook, /광고 시청 시 하급 체력 물약 1개/);
+    assert.match(hook, /광고를 보면 하급 체력 물약 1개/);
     assert.match(source, /data-testid="expedition-debrief-primary-action"[\s\S]*?onClick=\{onPrimaryAction\}/);
     assert.doesNotMatch(source, /expedition-debrief-primary-action[\s\S]{0,300}disabled=/);
     assert.match(source, /min-h-\[44px\]/);

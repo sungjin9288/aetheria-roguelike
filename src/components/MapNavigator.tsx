@@ -169,7 +169,7 @@ const WorldRouteList = ({
 
         {blindMap ? (
             <div className="border-t border-ae-ink/10 py-3 font-readable text-[12px] text-ae-ink-3">
-                현재 위치에서 이어진 경로만 확인할 수 있습니다.
+                지금 위치에서 이어진 길만 볼 수 있습니다.
             </div>
         ) : (
             <div className="space-y-4 border-t border-ae-ink/10 pb-3 pt-3">
@@ -328,7 +328,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
             ? `레벨 ${selectedRequiredLevel} 필요`
             : selectedIsDirectExit
                 ? (blindMap ? MSG.MAP_MOVE_TO_BLIND : MSG.MAP_MOVE_TO(selectedEntry?.name ?? ''))
-                : '연결 경로에서 선택';
+                : '이어진 길에서 선택';
 
     return (
         <div data-testid="map-navigator" className="space-y-3">

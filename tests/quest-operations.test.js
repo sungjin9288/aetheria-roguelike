@@ -299,7 +299,7 @@ test('active location exploration guidance names the destination and remaining a
     });
 
     assert.equal(tracker.routeLabel, '잊혀진 폐허');
-    assert.equal(tracker.nextStep, '잊혀진 폐허에서 탐험 6회 진행');
+    assert.equal(tracker.nextStep, '잊혀진 폐허 탐험 6번');
 });
 
 test('the next story chapter unlocks only after its prerequisite reward was claimed', () => {
@@ -550,7 +550,7 @@ test('quest board featured operations include a town prep run plan', () => {
 
     assert.deepEqual(planSteps.map((step) => step.label), ['수락', '정비', '목표']);
     assert.equal(planSteps[0].value, '게시판에서 임무 수락');
-    assert.equal(planSteps[1].value, '휴식으로 회복 우선');
+    assert.equal(planSteps[1].value, '먼저 휴식해 회복');
     assert.match(planSteps[2].value, /(진입|달성|추적|확장|가동)/);
     assert.equal(board.featured[0].brief.label, '임무 안내');
     assert.equal(board.featured[0].brief.riskLabel, '정비 필요');
@@ -660,7 +660,7 @@ test('claimable mission tracker exposes a real town-only reward action', async (
 
     assert.match(source, /tracker\.kind === 'claimable'/);
     assert.match(source, /disabled=\{!canClaimReward \|\| !onClaimReward\}/);
-    assert.match(source, /\{canClaimReward \? '보상 받기' : '마을에서 수령'\}/);
+    assert.match(source, /\{canClaimReward \? '보상 받기' : '마을에서 받기'\}/);
 });
 
 test('quest board renders mission brief rows for featured and active operations', async () => {

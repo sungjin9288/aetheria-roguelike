@@ -83,12 +83,12 @@ export const getJobOutfitNextHint = (
     job: string | undefined,
 ): string => {
     const { matchCount, twoHandCounted } = affinity;
-    if (matchCount === 0) return `같은 직업(${job}) 호환 장비 1개 장착 시 세트 효과 발동`;
+    if (matchCount === 0) return `같은 직업(${job}) 장비를 1개 장착하면 세트 효과 발동`;
     if (matchCount === 1) return MSG.OUTFIT_NEXT_STEP_HINT(MSG.OUTFIT_STAGE_PARTIAL2, formatOutfitBonus(PARTIAL_2_BONUS));
     if (matchCount === 2) return MSG.OUTFIT_NEXT_STEP_HINT(MSG.OUTFIT_STAGE_FULL, formatOutfitBonus(FULL_OUTFIT_BONUS));
     return twoHandCounted
-        ? '풀세트 발동 — 양손 무기 2피스와 방어구 매치 완료'
-        : '풀세트 발동 — 모든 칸 매치 완료';
+        ? '풀세트 발동 — 양손 무기 2칸과 방어구를 모두 맞춤'
+        : '풀세트 발동 — 모든 칸을 맞춤';
 };
 
 /**

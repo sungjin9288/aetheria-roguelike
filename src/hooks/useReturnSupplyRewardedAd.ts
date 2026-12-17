@@ -173,14 +173,14 @@ export const useReturnSupplyRewardedAd = ({
             ? receiptStatus
             : phase;
     const copy = status === 'pending'
-        ? { label: '보급 지급 대기', detail: '가방에 공간이 생기면 하급 체력 물약 1개를 지급합니다.' }
+        ? { label: '보급 받기 대기', detail: '가방에 빈 칸이 생기면 하급 체력 물약 1개를 드립니다.' }
         : status === 'delivered' || status === 'rewarded'
-            ? { label: '귀환 보급 지급 완료', detail: '하급 체력 물약 1개를 받았습니다.' }
+            ? { label: '귀환 보급 받음', detail: '하급 체력 물약 1개를 받았습니다.' }
             : status === 'ready'
-                ? { label: '귀환 보급 받기', detail: '광고 시청 시 하급 체력 물약 1개' }
+                ? { label: '귀환 보급 받기', detail: '광고를 보면 하급 체력 물약 1개' }
                 : status === 'failed' || status === 'dismissed'
                     ? { label: '광고를 불러오지 못했습니다', detail: '광고 없이도 다음 원정을 계속할 수 있습니다.' }
-                    : { label: '귀환 보급 준비 중', detail: '광고 시청 시 하급 체력 물약 1개' };
+                    : { label: '귀환 보급 준비 중', detail: '광고를 보면 하급 체력 물약 1개' };
 
     return {
         visible,
