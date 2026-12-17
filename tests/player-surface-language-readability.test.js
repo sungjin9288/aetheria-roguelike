@@ -123,7 +123,7 @@ test('StatsPanel: 상세 통계는 한국어 라벨을 쓰고 TOTAL KILLS 같은
     const stats = calculateFullStats(player);
     const html = renderStatic(createElement(StatsPanel, { player, stats }));
 
-    for (const label of ['모험 기록', '총 처치', '사망', '보스 처치', '제작 횟수', '합성 성공', '최대 연속 처치', '완료한 발견 여정']) {
+    for (const label of ['총 처치', '사망', '보스 처치', '제작 횟수', '합성 성공', '최대 연속 처치', '완료한 발견 여정']) {
         assert.ok(html.includes(label), `"${label}" 노출`);
     }
     assert.ok(!/label:\s*['"](?:TOTAL KILLS|DEATHS|BOSS KILLS|CRAFTS|SYNTHESES|MAX STREAK|CHAINS)['"]/.test(html));

@@ -258,7 +258,7 @@ const NodeMapView = ({ player, field, layout, canWalk, seasonActive, onNodeTap, 
                 </div>
             </div>
             <div className="ae-field-map-top">
-                <div className="flex min-w-0 flex-wrap items-center gap-1">
+                <div className="ae-field-map-chips flex min-w-0 flex-wrap items-center gap-1">
                     <Chip tone="ether" data-testid="field-map-chests">{MSG.FIELD_CHESTS_LEFT(view.chestsOpened, view.chestsMax)}</Chip>
                     {doorBoss && <Chip tone="threat" data-testid="field-door-chip">{MSG.FIELD_DOOR_CHIP(doorBoss)}</Chip>}
                     {chapter !== null && (
