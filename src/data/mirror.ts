@@ -69,7 +69,7 @@ export const MIRROR_NODES: MirrorNodeDef[] = [
     {
         id: 'relic_pity',
         name: '유물 감응',
-        desc: '유물이 나오지 않을수록 발견 보정이 더 빠르게 쌓입니다.',
+        desc: '유물이 나오지 않는 동안 다음 유물을 만날 확률이 더 빨리 오릅니다.',
         maxLevel: 4,
         costs: [120, 240, 480, 960], // 1,800
     },
@@ -125,7 +125,7 @@ export const MIRROR_ENDLESS_NODES: MirrorNodeDef[] = [
     {
         id: 'endless_hp',
         name: '끝없는 심장',
-        desc: `영구 생명을 조금 올립니다. 새 여정 · 전직부터 생명에 반영되고, 비용은 단계마다 오르다가 상한에서 멈추고, 최대 ${BALANCE.MIRROR_ENDLESS_MAX_LEVEL}단계까지 새깁니다.`,
+        desc: `영구 생명을 조금 올립니다. 새 여정 · 전직부터 생명에 더해집니다. 비용은 단계마다 오르다가 상한에서 멈추고, 최대 ${BALANCE.MIRROR_ENDLESS_MAX_LEVEL}단계까지 새깁니다.`,
         maxLevel: BALANCE.MIRROR_ENDLESS_MAX_LEVEL,
         costs: [],
         endless: { stat: 'hp' },
@@ -133,7 +133,7 @@ export const MIRROR_ENDLESS_NODES: MirrorNodeDef[] = [
     {
         id: 'endless_mp',
         name: '끝없는 샘',
-        desc: `영구 기력을 조금 올립니다. 새 여정 · 전직부터 기력에 반영되고, 비용은 단계마다 오르다가 상한에서 멈추고, 최대 ${BALANCE.MIRROR_ENDLESS_MAX_LEVEL}단계까지 새깁니다.`,
+        desc: `영구 기력을 조금 올립니다. 새 여정 · 전직부터 기력에 더해집니다. 비용은 단계마다 오르다가 상한에서 멈추고, 최대 ${BALANCE.MIRROR_ENDLESS_MAX_LEVEL}단계까지 새깁니다.`,
         maxLevel: BALANCE.MIRROR_ENDLESS_MAX_LEVEL,
         costs: [],
         endless: { stat: 'mp' },

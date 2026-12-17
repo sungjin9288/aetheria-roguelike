@@ -56,7 +56,7 @@ export const getCraftingInvestmentPreview = (player: Player, recipe: ItemRecipeD
     const hasGold = (player.gold || 0) >= goldCost;
     const missingInput = inputs.find((input) => !input.enough);
     const lockReason = !output
-        ? '제작 결과 정보를 찾을 수 없습니다.'
+        ? '만들 아이템을 찾을 수 없습니다.'
         : !hasGold
             ? `골드 부족 · ${player.gold || 0}/${goldCost}`
             : missingInput

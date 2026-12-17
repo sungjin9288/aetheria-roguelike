@@ -145,7 +145,7 @@ const PremiumShop = ({
                     <div>
                         <h3 className="text-[16px] font-display font-bold text-ae-ink">필요한 순간을 위해 고르세요</h3>
                         <p className="mt-1 font-readable text-[12px] leading-5 text-ae-ink-2">
-                            항목을 고르면 변화와 비용을 먼저 보여 드립니다. 하단 버튼을 누르기 전에는 크리스탈을 사용하지 않습니다.
+                            항목을 고르면 변화와 비용을 먼저 보여 드립니다. 아래 단추를 누르기 전에는 크리스탈이 나가지 않습니다.
                         </p>
                     </div>
 

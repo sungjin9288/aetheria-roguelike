@@ -230,7 +230,7 @@ const JobChangePanel = ({ player, actions, setGameState, onOpenArchiveConsole }:
           <div data-testid="job-change-complete" className="py-10 text-center font-readable">
             <Sparkles size={24} aria-hidden="true" className="mx-auto text-ae-gold-text" />
             <div className="aether-type-title mt-3 font-semibold text-ae-ink">최종 전직에 도달했습니다.</div>
-            <div className="aether-type-body mt-1 text-ae-ink-2">이제 기술 성장과 장비 조화로 자신만의 전투를 완성하세요.</div>
+            <div className="aether-type-body mt-1 text-ae-ink-2">이제 기술 성장과 장비 궁합으로 자신만의 전투를 완성하세요.</div>
           </div>
         )}
       </div>

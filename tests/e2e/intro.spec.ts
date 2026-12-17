@@ -100,7 +100,7 @@ test.describe('Intro flow', () => {
         await startE2ERun(page);
 
         const preparation = page.getByTestId('control-expedition-prep');
-        await expect(preparation).toContainText('고요한 숲에서 탐험 1회 진행');
+        await expect(preparation).toContainText('고요한 숲 탐험 1번');
 
         const primary = page.getByTestId('control-town-primary');
         await expect(primary).toHaveAttribute('data-town-primary-kind', 'open_move');
@@ -114,7 +114,7 @@ test.describe('Intro flow', () => {
         await exploreOnce(page);
         const completedMission = page.getByTestId('control-mission-tracker');
         await expect(completedMission).toContainText('보상 대기');
-        await expect(completedMission).toContainText('마을에서 보상 회수');
+        await expect(completedMission).toContainText('마을에서 보상 받기');
 
         const geometry = await page.evaluate(() => {
             const shell = document.querySelector<HTMLElement>('[data-app-shell]');

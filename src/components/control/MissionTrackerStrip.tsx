@@ -87,7 +87,7 @@ const MissionTrackerStrip = ({ tracker, canClaimReward, onClaimReward, compact =
             임무 완료
           </span>
           <span className="aether-type-body font-bold text-ae-ink">
-            {canClaimReward ? '보상 받기' : '마을에서 수령'}
+            {canClaimReward ? '보상 받기' : '마을에서 받기'}
           </span>
         </button>
       )}

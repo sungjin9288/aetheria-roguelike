@@ -41,7 +41,7 @@ export const buildRunShareText = (s: RunSummary | null | undefined) => {
     let buildLine = '';
     if (primaryBuild || difficultyLabel) {
         const parts: string[] = [];
-        if (primaryBuild) parts.push(`🎯 빌드: ${primaryBuild}`);
+        if (primaryBuild) parts.push(`🎯 성장 방향: ${primaryBuild}`);
         if (difficultyLabel) parts.push(`📊 ${difficultyLabel}`);
         buildLine = `\n${parts.join(' · ')}`;
     }
@@ -50,7 +50,7 @@ export const buildRunShareText = (s: RunSummary | null | undefined) => {
     // >0이면 보수적 운영 자랑 라인. cycle 74 stats.escapes 도입 + cycle 76/77
     // quest/title 통합 후 reflection 단계까지 한 줄 노출 완성.
     const escapeCount = s?.escapes ?? 0;
-    const escapeLine = escapeCount > 0 ? `\n🏃 도주 ${escapeCount}회 — 위험 회피 운영` : '';
+    const escapeLine = escapeCount > 0 ? `\n🏃 도주 ${escapeCount}회 — 무리하지 않은 여정` : '';
 
     // cycle 84: 맵 발견 수 — cycle 83에서 'discoveries' 시맨틱을 visitedMaps.length로
     // 통일한 후속. 0이면 silent, >0이면 탐험 폭 자랑 라인. escapeLine과 같은 패턴.
@@ -66,7 +66,7 @@ export const buildRunShareText = (s: RunSummary | null | undefined) => {
     return `⚔️ AETHERIA 여정 기록
 ─────────────────────
 ${titlePrefix}${job} ${MSG.LEVEL_LABEL(level)}
-📍 ${loc}에서 전사
+📍 ${loc}에서 쓰러짐
 
 🗡️ 처치: ${kills}마리 (보스 ${bossKills}회)
 💎 유물: ${relicsFound}개 수집

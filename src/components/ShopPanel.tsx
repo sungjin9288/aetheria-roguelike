@@ -552,7 +552,7 @@ const ShopPanel = ({ player, actions, shopItems, setGameState, stats, onOpenArch
                         </div>
                     ) : (
                         <div className="ae-sunk rounded-ae-md py-10 text-center font-readable text-[13px] text-ae-ink-2">
-                            현재 지역에서 판매 중인 아이템이 없습니다.
+                            이 지역에서 파는 아이템이 없습니다.
                         </div>
                     )
                 ) : (

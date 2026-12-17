@@ -2,7 +2,7 @@
   "hashAlgorithm": "sha256",
   "reportHash": "db4e560c4f618e7dd58f746b5705d45acebf267ef3c97e1cd43dca162b6aa25d",
   "authorityHashes": {
-    "catalog": "bebb63def30729876202ad58f344f39407a557e346bfaf856eddbaff1f81b66c",
+    "catalog": "edc46ea89d2753e97f7b2afbe1b7f4d2f6d2010038d67bfe98375db358379670",
     "resolver": "df171d5221128d47b8bf516fe4fad2cf916b5cfc8be0211720dd0197c2692b55",
     "statsCalculator": "625297d6a5a06c8192146803d6b4c3f69e176b8597af1a737bd1a64f59d66836",
     "combatEngine": "b5206d6d10713e171445dc86061ef465eef5e40616081679fe3fb4a2b1fc79ef",

@@ -185,25 +185,25 @@ const getQuestReason = (quest: Quest, lane: QuestLane, resonance: TraitQuestReso
     // Wave 128: 곁가지 이야기를 여는 임무의 이유는 그 이야기의 소문이다(데이터 `questStart.hook`).
     if (lane === 'story' && sideStoryHook) return sideStoryHook;
     if (lane === 'story') {
-        return `서사 진행을 당겨 ${quest.minLv || 1}레벨 구간의 다음 전개를 열어 주는 임무입니다.`;
+        return `${quest.minLv || 1}레벨에서 이어지는 다음 이야기를 여는 임무입니다.`;
     }
     if (lane === 'build' && resonance.summary) {
-        return `${resonance.summary}. 현재 장비 성장 방향을 보상으로 굳히기 좋습니다.`;
+        return `${resonance.summary}. 보상으로 지금의 장비 방향을 굳힐 수 있습니다.`;
     }
     if (lane === 'growth') {
-        if (quest?.target === 'level') return '전직이나 다음 권역 진입 전에 성장을 확실히 체감하게 해 줍니다.';
-        if (quest?.type === 'craft') return '제작을 열어 장비 성장과 보급을 함께 준비하게 해 줍니다.';
-        return '누적 성장 목표를 밀어 여정의 중간 목표를 또렷하게 만드는 임무입니다.';
+        if (quest?.target === 'level') return '전직하거나 다음 지역으로 가기 전에 레벨을 다지는 임무입니다.';
+        if (quest?.type === 'craft') return '제작으로 장비와 보급품을 함께 마련하는 임무입니다.';
+        return '여정의 중간 목표가 되어 줄 누적 성장 임무입니다.';
     }
     if (lane === 'boss') {
         return targetMaps[0]
-            ? `${targetMaps[0]} 권역의 보스 흐름과 직접 연결됩니다.`
-            : '현재 레벨대 보스 도전으로 여정의 긴장감을 끌어올립니다.';
+            ? `${targetMaps[0]}의 보스와 바로 이어지는 임무입니다.`
+            : '지금 레벨에 맞는 보스에 도전하는 임무입니다.';
     }
     if (targetMaps[0]) {
-        return `${targetMaps[0]} 권역 토벌과 바로 이어져 전개가 끊기지 않습니다.`;
+        return `${targetMaps[0]} 토벌로 바로 이어지는 임무입니다.`;
     }
-    return '당장 진행하기 좋은 기본 토벌 임무로 전리품과 전투 감각을 함께 챙길 수 있습니다.';
+    return '바로 할 수 있는 기본 토벌 임무입니다. 전리품도 함께 챙깁니다.';
 };
 
 const getOperationPlanObjective = (quest: Quest, targetMaps: string[]) => {
@@ -215,7 +215,7 @@ const getOperationPlanObjective = (quest: Quest, targetMaps: string[]) => {
             ? `보스 처치 ${quest.goal}회 달성`
             : `누적 처치 ${quest.goal}회 달성`;
     }
-    if (['explore_count', 'discovery_count'].includes(quest?.type ?? '')) return '탐험 루트 확장';
+    if (['explore_count', 'discovery_count'].includes(quest?.type ?? '')) return '새 길 탐험';
     if (quest?.type === 'gold_earned') return MSG.QUEST_OBJECTIVE_GOLD(Number(quest.goal) || 0);
     if (quest?.target) return `${quest.target} 추적`;
     return '임무 목표 추적';
@@ -224,7 +224,7 @@ const getOperationPlanObjective = (quest: Quest, targetMaps: string[]) => {
 const getOperationPrepStep = (player: Player, lane: QuestLane) => {
     const hp = player?.hp || 0;
     const maxHp = player?.maxHp || 0;
-    if (maxHp > 0 && hp / maxHp <= RUN_PLAN_LOW_HP_RATIO) return '휴식으로 회복 우선';
+    if (maxHp > 0 && hp / maxHp <= RUN_PLAN_LOW_HP_RATIO) return '먼저 휴식해 회복';
     return RUN_PLAN_PREP_BY_LANE[lane] || RUN_PLAN_PREP_BY_LANE.hunt;
 };
 
@@ -236,10 +236,10 @@ const getOperationPlanSteps = (quest: Quest, player: Player, lane: QuestLane, ta
 
 const getOperationRouteLabel = (quest: Quest, targetMaps: string[]) => {
     if (targetMaps[0]) return targetMaps[0];
-    if (quest?.target === 'level') return '성장 루트';
+    if (quest?.target === 'level') return '성장 경로';
     if (quest?.type === 'craft') return '제작과 보급 경로';
     if (quest?.type === 'combat_count') return quest.target === 'bossKills' ? '보스 권역' : '모든 권역';
-    if (['explore_count', 'discovery_count'].includes(quest?.type ?? '')) return '미답사 루트';
+    if (['explore_count', 'discovery_count'].includes(quest?.type ?? '')) return '가 보지 않은 길';
     if (quest?.type === 'gold_earned') return MSG.QUEST_ROUTE_GOLD;
     return '현재 권역';
 };
@@ -307,7 +307,7 @@ const getOperationRiskProfile = (quest: Quest, player: Player, lane: QuestLane, 
 };
 
 const getOperationPayoff = (quest: Quest, lane: QuestLane, resonance: TraitQuestResonance) => {
-    if (lane === 'story') return '서사 해금';
+    if (lane === 'story') return '다음 이야기';
     if (lane === 'build' && resonance?.label) return `${resonance.label} 보상 고정`;
     if (lane === 'growth') return quest?.target === 'level' ? '다음 레벨 준비' : '성장 자원';
     if (lane === 'boss') return '보스 전리품';
@@ -320,18 +320,18 @@ const getOperationExtractionRule = (quest: Quest, player: Player, lane: QuestLan
     const inventoryCap = getInventoryCapacity(player || {});
     const inventoryCount = player?.inv?.length || 0;
 
-    if (hpRatio <= OPERATION_BRIEF_LOW_HP_RATIO) return '수락 전 휴식으로 생명을 회복한 뒤 출발';
+    if (hpRatio <= OPERATION_BRIEF_LOW_HP_RATIO) return '먼저 휴식해 생명을 회복한 뒤 출발';
     if (inventoryCount >= inventoryCap - OPERATION_BRIEF_INVENTORY_BUFFER) return '가방 정리 후 출발';
-    if (lane === 'boss') return '보스 조우 전 생명이 75% 미만이면 귀환';
+    if (lane === 'boss') return '보스를 만나기 전 생명이 75% 아래면 귀환';
     if (quest?.target === 'level') return `레벨 ${quest.goal} 달성 후 마을 귀환`;
     if (quest?.type === 'combat_count') {
         const label = quest.target === 'bossKills' ? '보스 처치' : '누적 처치';
         return `${label} ${quest.goal}회 달성 후 마을 귀환`;
     }
     if (quest?.type === 'gold_earned') return MSG.QUEST_EXTRACTION_GOLD(Number(quest.goal) || 0);
-    if (targetMaps[0]) return `${targetMaps[0]} 목표 ${quest.goal || 1}회 후 귀환`;
-    if (lane === 'build') return '보상 장비를 확인하고 장비 조합 점검';
-    return '목표 달성 후 마을 회수';
+    if (targetMaps[0]) return `${targetMaps[0]}에서 목표 ${quest.goal || 1}번 채우고 귀환`;
+    if (lane === 'build') return '보상을 받고 장비 조합 점검';
+    return '목표 달성 후 마을 귀환';
 };
 
 const getOperationReturnTag = (extraction: string, lane: QuestLane) => {
@@ -521,14 +521,14 @@ export const getQuestBoardRecommendations = (player: Player, maps: Record<string
                 return {
                     ...quest,
                     lockLabel: `레벨 ${quest.minLv} 필요`,
-                    lockDetail: `현재 레벨 ${playerLevel}에서는 아직 수락할 수 없습니다. 레벨을 올리면 받을 수 있습니다.`,
+                    lockDetail: `지금 레벨 ${playerLevel}에서는 아직 받을 수 없습니다.`,
                 };
             }
 
             return {
                 ...quest,
                 lockLabel: '선행 이야기 필요',
-                lockDetail: `‘${unmetPrerequisite?.title}’ 완료 후 이어지는 이야기입니다.`,
+                lockDetail: `‘${unmetPrerequisite?.title}’ 다음에 이어지는 이야기입니다.`,
             };
         });
 

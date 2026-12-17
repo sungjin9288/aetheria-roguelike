@@ -83,7 +83,7 @@ export const getMirrorEffectLabel = (nodeId: string, level: number): string => {
         }
         case 'revive':
             return effects.reviveEnabled
-                ? `치명상 1회 방어 · 생명 ${formatPercent(effects.reviveHpRatio)}% 회복`
+                ? `쓰러질 때 1회 버팀 · 생명 ${formatPercent(effects.reviveHpRatio)}% 회복`
                 : '치명상 보호 없음';
         case 'scout_charges':
             return effects.freeScoutCharges > 0

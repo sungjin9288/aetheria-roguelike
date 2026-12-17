@@ -82,7 +82,7 @@ const ClassTree = ({ player }: ClassTreeProps) => {
             ) : (
                 <div data-testid="class-growth-complete" className="py-6 text-center font-readable">
                     <div className="text-sm font-semibold text-ae-ink">최종 전직에 도달했습니다.</div>
-                    <div className="aether-type-meta mt-1 text-ae-ink-3">기술 성장과 장비 조화로 전투 방식을 완성하세요.</div>
+                    <div className="aether-type-meta mt-1 text-ae-ink-3">기술 성장과 장비 궁합으로 전투 방식을 완성하세요.</div>
                 </div>
             )}
         </section>

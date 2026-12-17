@@ -65,8 +65,8 @@ test.describe('Item investment preview', () => {
         const statChangeText = await page.getByTestId('enhance-stat-change').innerText();
         const nextStat = statChangeText.match(/→\s*(\d+)/)?.[1];
         expect(nextStat).toBeTruthy();
-        await expect(page.getByTestId('enhance-failure-consequence')).toContainText('강화 단계는 유지');
-        await expect(page.getByTestId('enhance-failure-consequence')).toContainText('골드와 강화 재료는 소모');
+        await expect(page.getByTestId('enhance-failure-consequence')).toContainText('강화 단계는 그대로');
+        await expect(page.getByTestId('enhance-failure-consequence')).toContainText('골드와 강화 재료는 사라집니다');
         expect(await findUndersizedText(decision)).toEqual([]);
         await expect(page.getByTestId('damage-number')).toBeHidden({ timeout: 2_500 });
         await page.waitForTimeout(300);
@@ -199,7 +199,7 @@ test.describe('Item investment preview', () => {
         await expect(synthesisPreview).toContainText('성공률');
         await expect(synthesisPreview).toContainText('3단계 결과 후보');
         await expect(page.getByTestId('synthesis-protection-toggle')).toContainText('보호권 1개 · 보유 1개');
-        await expect(page.getByTestId('synthesis-failure-consequence')).toContainText('3개 중 1개만 돌아오며 골드는 소모');
+        await expect(page.getByTestId('synthesis-failure-consequence')).toContainText('3개 중 1개만 돌아오고 골드는 사라집니다');
 
         const firstCandidate = page.getByTestId('synthesis-output-candidate').first();
         await expect(firstCandidate).toBeVisible();

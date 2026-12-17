@@ -287,7 +287,7 @@ const buildProceduralOutcome = ({ desc, choice, choiceIndex, context }: Procedur
             mp: recoverHp ? 0 : mpRecovery,
             log: recoverHp
                 ? '위험을 피하며 호흡을 가다듬었습니다. 작은 상처가 아물었습니다.'
-                : '충돌을 피하고 전열을 정비했습니다. 정신력이 안정됩니다.'
+                : '충돌을 피하고 전열을 가다듬었습니다. 기력이 조금 돌아옵니다.'
         };
     }
 
@@ -301,7 +301,7 @@ const buildProceduralOutcome = ({ desc, choice, choiceIndex, context }: Procedur
             mp: Math.max(6, Math.floor(maxMp * 0.05)),
             ...(item ? { item } : {}),
             log: item
-                ? `신중한 대응이 통했습니다. 단서를 따라 [${item}]까지 확보했습니다.`
+                ? `신중한 대응이 통했습니다. 단서를 따라가 [${item}]까지 손에 넣었습니다.`
                 : '신중한 대응이 통했습니다. 큰 위험 없이 성과를 챙겼습니다.'
         };
     }
@@ -460,7 +460,7 @@ const normalizeOutcomes = (rawOutcomes: unknown, choices: string[], context: Eve
 
             normalized.set(choiceIndex, {
                 choiceIndex,
-                log: normalizeText(obj.log || obj.result || obj.text, '선택의 결과가 반영되었습니다.'),
+                log: normalizeText(obj.log || obj.result || obj.text, '선택한 대로 일이 흘러갔습니다.'),
                 gold: toInt(obj.gold, 0),
                 exp: toInt(obj.exp, 0),
                 hp: toInt(obj.hp, 0),

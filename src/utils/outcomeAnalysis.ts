@@ -42,25 +42,25 @@ export const getPostCombatAnalysis = (result: PostCombatResultLike) => {
 
     let grade = '완승';
     if (hpRatio <= 0.2) grade = '붕괴 직전';
-    else if (hpRatio <= 0.4) grade = '아슬아슬 승리';
+    else if (hpRatio <= 0.4) grade = '아슬아슬한 승리';
     else if (hpRatio <= 0.7) grade = '안정 승리';
 
     const notes = [];
-    if (enemyTier === 'BOSS') notes.push(`${enemyName} 보스전을 돌파했습니다.`);
-    else if (enemyTier === 'ELITE') notes.push(`${enemyName} 정예 교전을 정리했습니다.`);
-    else notes.push(`${enemyName} 전투를 정리했습니다.`);
+    if (enemyTier === 'BOSS') notes.push(`보스전에서 ${enemyName}에게 이겼습니다.`);
+    else if (enemyTier === 'ELITE') notes.push(`정예전에서 ${enemyName}에게 이겼습니다.`);
+    else notes.push(`${enemyName}에게 이겼습니다.`);
 
-    notes.push(`현재 성장 방향은 ${growthDirection}입니다.`);
+    notes.push(`성장 방향은 ${growthDirection}입니다.`);
 
     if (result.difficultyLabel) {
-        notes.push(`현재 여정의 체감 난이도는 ${result.difficultyLabel}입니다.`);
+        notes.push(`이번 여정의 체감 난이도는 ${result.difficultyLabel}입니다.`);
     }
 
-    if (result.leveledUp) notes.push('레벨이 올라 다음 구간을 준비할 여유가 생겼습니다.');
-    if (result.enemyWeakness) notes.push(`이 적은 ${result.enemyWeakness} 약점을 가졌습니다.`);
-    if (result.enemyResistance) notes.push(`${result.enemyResistance} 내성이 있어 속성 선택을 조정하는 편이 좋습니다.`);
+    if (result.leveledUp) notes.push('레벨이 올라 한결 여유가 생겼습니다.');
+    if (result.enemyWeakness) notes.push(`이 적은 ${result.enemyWeakness} 속성에 약합니다.`);
+    if (result.enemyResistance) notes.push(`이 적은 ${result.enemyResistance} 속성에 강합니다.`);
 
-    let rewardMood = '안정 정리';
+    let rewardMood = '무난한 승리';
     if (result.leveledUp && (result.items?.length || 0) > 0) rewardMood = '성장 도약';
     else if (enemyTier === 'BOSS') rewardMood = '보스 돌파';
     else if (enemyTier === 'ELITE') rewardMood = '강적 제압';
@@ -165,7 +165,7 @@ export const getPostCombatDecisionStrip = (result: PostCombatResultLike, context
     else if (result.leveledUp) state = '레벨 상승';
     else if (enemyTier === 'BOSS' || enemyTier === 'ELITE') state = '정비 권장';
 
-    let loot = '획득 없음';
+    let loot = '전리품 없음';
     if (signatureLootCount > 0) loot = `전설 ${signatureLootCount}개`;
     else if (hasUpgradeHint) loot = '장비 후보';
     else if (hasTraitHint) loot = '성향 공명';
@@ -203,7 +203,7 @@ export const getRunSummaryAnalysis = (summary: RunSummaryLike) => {
             ? '중후반까지 이어진 여정'
             : (summary.level || 0) >= 10
                 ? '성장 방향을 잡은 여정'
-                : '초반 안정화가 필요한 여정';
+                : '초반에 멈춘 여정';
 
     const notes: string[] = [];
     if (summary.primaryBuild) notes.push(`성장 방향: ${summary.primaryBuild}`);
@@ -212,17 +212,17 @@ export const getRunSummaryAnalysis = (summary: RunSummaryLike) => {
 
     const focus: string[] = [];
     if ((summary.relicsFound || 0) <= 1) focus.push('얻은 유물이 적었습니다. 탐험 중 새로운 이벤트를 더 찾아보세요.');
-    if ((summary.bossKills || 0) === 0 && (summary.level || 0) >= 12) focus.push('보스에 들어가기 전 방어 장비와 회복 수단을 더 준비하면 한 단계 더 올라갈 수 있습니다.');
-    if ((summary.kills || 0) < 30) focus.push('초반 교전 수가 적었습니다. 첫 두 지역을 더 살펴 성장 기회를 확보하세요.');
-    if ((summary.totalGold || 0) > 0 && (summary.totalGold || 0) < 1500) focus.push('모은 골드가 적었습니다. 상점 구매를 서두르지 말고 장비 교체 시점을 골라보세요.');
+    if ((summary.bossKills || 0) === 0 && (summary.level || 0) >= 12) focus.push('보스에 도전하기 전에 방어 장비와 회복 수단을 갖추면 한 단계 더 올라갈 수 있습니다.');
+    if ((summary.kills || 0) < 30) focus.push('초반 교전 수가 적었습니다. 첫 두 지역에서 더 싸우며 성장하세요.');
+    if ((summary.totalGold || 0) > 0 && (summary.totalGold || 0) < 1500) focus.push('모은 골드가 적었습니다. 서둘러 사지 말고 장비를 바꿀 때를 골라 보세요.');
     // cycle 87: cycle 78/84의 escapes/discoveries 시그널을 reflection focus로 연결.
     // 도주가 많은데 보스 진입이 적으면 성장 보강 권장, 탐험이 좁으면 지역 확장 권장,
     // 탐험이 넓으면 칭찬 라인. silence-over-noise — 조건 미충족 시 추가 안 됨.
     if ((summary.escapes || 0) >= 3 && (summary.bossKills || 0) <= 1) {
-        focus.push('도주가 많았고 보스 진입이 적었습니다. 장비와 성장을 보강한 뒤 보스에 도전하세요.');
+        focus.push('도주가 많았고 보스전은 적었습니다. 장비와 레벨을 갖춘 뒤 보스에 도전하세요.');
     }
     if ((summary.discoveries || 0) <= 1 && (summary.level || 0) >= 10) {
-        focus.push('발견한 지역이 적었습니다. 새로운 길을 탐험해 유물과 이벤트를 만날 기회를 넓히세요.');
+        focus.push('발견한 지역이 적었습니다. 새로운 길로 나서면 유물과 이벤트를 더 만납니다.');
     }
     if ((summary.discoveries || 0) >= 5) {
         focus.push('탐험 폭이 넓었습니다. 같은 호기심으로 다음 여정도 시작하세요.');
@@ -234,9 +234,9 @@ export const getRunSummaryAnalysis = (summary: RunSummaryLike) => {
         focus.push(MSG.RUN_SUMMARY_FOCUS_STRONG_STREAK);
     }
     if ((summary.maxKillStreak || 0) < 3 && (summary.level || 0) >= 10) {
-        focus.push('연속 처치가 자주 끊겼습니다. 장비를 보강하고 약한 적부터 정리해 흐름을 이어가세요.');
+        focus.push('연속 처치가 자주 끊겼습니다. 장비를 갖추고 약한 적부터 쓰러뜨려 흐름을 이어 가세요.');
     }
-    if (focus.length === 0) focus.push('이번 여정은 기반이 좋았습니다. 같은 성장 방향을 더 강하게 밀어도 됩니다.');
+    if (focus.length === 0) focus.push('이번 여정은 기반이 탄탄했습니다. 같은 성장 방향을 더 밀어붙여도 좋습니다.');
 
     return {
         headline,

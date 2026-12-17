@@ -332,10 +332,10 @@ export const getTraitItemResonance = (item: Item | null | undefined, traitProfil
             if (item?.type === 'buff' && (item?.effect === 'atk_up' || item?.effect === 'all_up')) { score += 3; reasons.push('화력 강화 소모품'); }
             break;
         case 'dual':
-            if (isWeapon(item) && !isTwoHandWeapon(item)) { score += 6; reasons.push('한손 연계 무기'); }
-            if (String(item?.name || '').includes('단검') || String(item?.name || '').includes('표창')) { score += 2; reasons.push('쌍수 급소 장비'); }
+            if (isWeapon(item) && !isTwoHandWeapon(item)) { score += 6; reasons.push('한손 무기'); }
+            if (String(item?.name || '').includes('단검') || String(item?.name || '').includes('표창')) { score += 2; reasons.push('쌍수용 단검류'); }
             if (hasAnyJob(item, ['도적', '어쌔신'])) { score += 2; reasons.push('연계 직업 장비'); }
-            if (item?.type === 'buff' && item?.effect === 'atk_up') { score += 2; reasons.push('순간 화력 보조'); }
+            if (item?.type === 'buff' && item?.effect === 'atk_up') { score += 2; reasons.push('순간 화력 소모품'); }
             break;
         case 'fortress':
             if (isShield(item)) { score += 6; reasons.push(isFocusOffhand(item) ? '보조 촉매' : '방패 장비'); }
@@ -345,39 +345,39 @@ export const getTraitItemResonance = (item: Item | null | undefined, traitProfil
             break;
         case 'arcane':
             if (isMagicWeapon(item)) { score += 6; reasons.push('비전 무기'); }
-            if (isFocusOffhand(item)) { score += 6; reasons.push('마도서/집중 촉매'); }
+            if (isFocusOffhand(item)) { score += 6; reasons.push('마도서 · 촉매'); }
             if (item?.type === 'mp') { score += 4; reasons.push('기력 회복'); }
             if (hasElement(item)) { score += 2; reasons.push('속성 공명'); }
             if (hasAnyJob(item, ['마법사', '아크메이지', '흑마법사', '성직자'])) { score += 2; reasons.push('비전 직업 장비'); }
             break;
         case 'explorer':
-            if (isConsumableType(item)) { score += 3; reasons.push('탐험 보급'); }
-            if (String(item?.name || '').includes('활') || String(item?.name || '').includes('궁')) { score += 4; reasons.push('원거리 개척 장비'); }
-            if (hasAnyJob(item, ['레인저', '모험가'])) { score += 2; reasons.push('개척 직업 장비'); }
+            if (isConsumableType(item)) { score += 3; reasons.push('탐험용 소모품'); }
+            if (String(item?.name || '').includes('활') || String(item?.name || '').includes('궁')) { score += 4; reasons.push('원거리 장비'); }
+            if (hasAnyJob(item, ['레인저', '모험가'])) { score += 2; reasons.push('탐험형 직업 장비'); }
             if (String(item?.name || '').includes('외투') || String(item?.name || '').includes('망토')) { score += 1; reasons.push('기동 장비'); }
             break;
         case 'risk':
             if (isWeapon(item) && (isTwoHandWeapon(item) || item?.elem === '화염' || item?.elem === '어둠')) { score += 5; reasons.push('고위험 화력 장비'); }
-            if (item?.type === 'buff' && (item?.effect === 'atk_up' || item?.effect === 'all_up')) { score += 4; reasons.push('폭발력 증폭'); }
+            if (item?.type === 'buff' && (item?.effect === 'atk_up' || item?.effect === 'all_up')) { score += 4; reasons.push('화력 강화 소모품'); }
             if (hasAnyJob(item, ['버서커', '흑마법사', '어쌔신'])) { score += 2; reasons.push('광전 직업 장비'); }
             break;
         case 'status':
-            if (hasElement(item)) { score += 5; reasons.push('속성/상태 장비'); }
-            if (isMagicWeapon(item)) { score += 3; reasons.push('주문 연계'); }
-            if (hasAnyJob(item, ['레인저', '마법사', '흑마법사', '어쌔신'])) { score += 2; reasons.push('상태 집행 직업 장비'); }
-            if (item?.type === 'cure' || (item?.type === 'buff' && item?.effect === 'all_up')) { score += 1; reasons.push('상태 관리 보조'); }
+            if (hasElement(item)) { score += 5; reasons.push('속성 장비'); }
+            if (isMagicWeapon(item)) { score += 3; reasons.push('마법 무기'); }
+            if (hasAnyJob(item, ['레인저', '마법사', '흑마법사', '어쌔신'])) { score += 2; reasons.push('상태이상 직업 장비'); }
+            if (item?.type === 'cure' || (item?.type === 'buff' && item?.effect === 'all_up')) { score += 1; reasons.push('상태이상 대비'); }
             break;
         case 'balanced':
         default:
-            if (isConsumableType(item)) { score += 2; reasons.push('범용 보급'); }
-            if (['weapon', 'armor', 'shield'].includes(item?.type as string)) { score += 1; reasons.push('범용 장비'); }
-            if (hasAnyJob(item, ['모험가'])) { score += 1; reasons.push('모험가 장비 장착 가능'); }
+            if (isConsumableType(item)) { score += 2; reasons.push('기본 소모품'); }
+            if (['weapon', 'armor', 'shield'].includes(item?.type as string)) { score += 1; reasons.push('기본 장비'); }
+            if (hasAnyJob(item, ['모험가'])) { score += 1; reasons.push('모험가가 쓸 수 있음'); }
             break;
     }
 
     if (player?.job && Array.isArray(item?.jobs) && item.jobs.includes(player.job)) {
         score += 1;
-        reasons.push('현재 직업 장착 가능');
+        reasons.push('지금 직업이 쓸 수 있음');
     }
 
     const label = score >= 6 ? '성향 공명' : score >= 3 ? '호응' : null;
@@ -433,7 +433,7 @@ export const getTraitQuestResonance = (quest: Quest | null | undefined, traitPro
 
     if (quest.buildTag && buildTags.has(quest.buildTag)) {
         score += 6;
-        reasons.push(`${labelTag(quest.buildTag)} 축과 일치`);
+        reasons.push(`${labelTag(quest.buildTag)} 성향과 맞음`);
     }
 
     if (quest.type === 'discovery_count' && buildTags.has('explorer')) {
@@ -443,17 +443,17 @@ export const getTraitQuestResonance = (quest: Quest | null | undefined, traitPro
 
     if (quest.type === 'build_victory' && buildTags.has(quest.target)) {
         score += 4;
-        reasons.push('현재 성향 승리와 직접 연결');
+        reasons.push('지금 성향으로 이기면 진행');
     }
 
     if (quest.type === 'survive_low_hp' && buildTags.has('risk')) {
         score += 3;
-        reasons.push('고위험 운영과 궁합');
+        reasons.push('위험한 운영과 잘 맞음');
     }
 
     if (quest.type === 'bounty_count' && buildTags.has('explorer')) {
         score += 2;
-        reasons.push('개척 · 추적과 호응');
+        reasons.push('탐험 · 추적과 잘 맞음');
     }
 
     return {

@@ -29,7 +29,7 @@ export const CLASSES: Record<string, ClassDef> = {
             { name: '출혈베기', mp: 25, mult: 1.8, effect: 'bleed', turn: 3, desc: '베인 상처에서 3턴간 지속 피해' },
             { name: '방패 전술', mp: 20, type: 'buff', effect: 'def_up', val: 1.4, turn: 2, desc: 'DEF 40% 상승 2턴' },
             { name: '전투 함성', mp: 15, type: 'debuff', effect: 'fear', val: 0.75, turn: 3, desc: '전투 함성으로 적 ATK 25% 감소 3턴' },
-            { name: '철벽 방어', mp: 35, type: 'buff', effect: 'def_up', val: 1.8, turn: 2, counterChance: 0.4, desc: 'DEF 80% 상승 2턴 + 반격 자세(피격 시 40% 반격)' },
+            { name: '철벽 방어', mp: 35, type: 'buff', effect: 'def_up', val: 1.8, turn: 2, counterChance: 0.4, desc: 'DEF 80% 상승 2턴 + 반격 자세(공격받으면 40% 확률로 반격)' },
             // 패시브
             { name: '강인한 체력', passive: true, effect: 'hp_up', val: 80, desc: '최대 HP +80 (패시브)' },
             { name: '근력 훈련', passive: true, effect: 'atk_up', val: 5, desc: 'ATK +5 (패시브)' },
@@ -60,7 +60,7 @@ export const CLASSES: Record<string, ClassDef> = {
             { name: '아이스볼트', mp: 25, type: '냉기', mult: 2.0, effect: 'freeze', desc: '냉기 속성 + 빙결 부여' },
             { name: '마법 방벽', mp: 30, type: 'buff', effect: 'def_up', val: 1.5, turn: 3, desc: '마법 방벽으로 DEF 50% 상승 3턴' },
             { name: '마나 가속', mp: 0, type: 'buff', effect: 'mp_regen', val: 20, turn: 3, desc: 'MP 20 즉시 회복 + 3턴간 턴마다 MP 7 회복' },
-            { name: '차원 분열', mp: 55, type: '어둠', mult: 3.8, effect: 'curse', desc: '공간을 찢어 저주와 대미지 부여' },
+            { name: '차원 분열', mp: 55, type: '어둠', mult: 3.8, effect: 'curse', desc: '공간을 찢는 피해 + 저주 부여' },
             // 패시브
             { name: '마력 집중', passive: true, effect: 'mp_up', val: 60, desc: '최대 MP +60 (패시브)' },
             { name: '예리한 주문', passive: true, effect: 'crit_up', val: 0.04, desc: '치명타 확률 +4% — 마법 집중 (패시브)' },
@@ -92,7 +92,7 @@ export const CLASSES: Record<string, ClassDef> = {
             { name: '독바르기', mp: 25, type: '자연', mult: 1.5, effect: 'poison', desc: '독 도포 + 자연 속성 피해' },
             { name: '연막탄', mp: 20, type: 'debuff', effect: 'blind', turn: 2, desc: '연막으로 적 명중률 2턴 하락 — 적 공격 35% 빗나감' },
             { name: '그림자 발걸음', mp: 18, type: 'buff', effect: 'stealth', evadeHits: 2, evadeChance: 0.3, desc: '은신 진입 — 다음 적 공격 회피, 그다음 적 공격 30% 회피' },
-            { name: '등 찌르기', mp: 30, mult: 2.5, stealthCrit: 0.6, desc: '은신 중 60% 치명타, 일반 시 강화 피해' },
+            { name: '등 찌르기', mp: 30, mult: 2.5, stealthCrit: 0.6, desc: '은신 중이면 60% 치명타, 아니면 강화 피해' },
             { name: '독 보강', mp: 22, type: '자연', mult: 1.6, effect: 'poison', dotDamageMult: 1.5, desc: '기존 독 강화(독 피해 +50%) + 추가 자연 피해' },
             // 패시브
             { name: '날카로운 감각', passive: true, effect: 'atk_up', val: 6, desc: 'ATK +6 (패시브)' },
@@ -124,7 +124,7 @@ export const CLASSES: Record<string, ClassDef> = {
             { name: '절대방어', mp: 50, type: 'buff', effect: 'def_up', val: 2.0, turn: 5, desc: 'DEF 100% 상승 5턴' },
             { name: '신성한 심판', mp: 80, type: '빛', mult: 5.0, effect: 'purify', desc: '궁극기 — 신성 피해 + 정화' },
             { name: '도발', mp: 30, type: 'debuff', effect: 'taunt', turn: 3, desc: '적 분노 유발, 집중 공격 3턴' },
-            { name: '반격 자세', mp: 35, type: 'buff', effect: 'counter', val: 1.4, turn: 3, desc: '피격 시 반격 확률 상승 3턴' },
+            { name: '반격 자세', mp: 35, type: 'buff', effect: 'counter', val: 1.4, turn: 3, desc: '3턴 동안 공격받으면 반격할 확률 상승' },
             { name: '성스러운 빛', mp: 40, type: '빛', mult: 3.0, effect: 'purify', desc: '빛으로 적 상태이상 제거 + 피해' },
             { name: '군주의 위엄', mp: 25, type: 'debuff', effect: 'fear', val: 0.65, turn: 4, desc: '위압으로 적 ATK 35% 감소 4턴' },
             // 패시브
@@ -152,7 +152,7 @@ export const CLASSES: Record<string, ClassDef> = {
             { name: '휠윈드', mp: 30, mult: 3.0, desc: '회전 연속 공격' },
             { name: '피의갈망', mp: 60, type: 'buff', effect: 'berserk', val: 2.5, turn: 3, desc: 'ATK 150% / DEF 감소 3턴' },
             { name: '대지 분쇄', mp: 80, type: '대지', mult: 5.5, effect: 'stun', desc: '궁극기 — 기절 + 대지 분쇄' },
-            { name: '출혈 광란', mp: 50, mult: 3.5, effect: 'bleed', desc: '광란 상태 강력한 출혈 유발' },
+            { name: '출혈 광란', mp: 50, mult: 3.5, effect: 'bleed', desc: '광란에 빠져 강력한 출혈 유발' },
             { name: '분노의 포효', mp: 25, type: 'buff', effect: 'atk_up', val: 2.0, turn: 2, defBonus: 0.7, desc: 'ATK 100% 상승 2턴 (DEF -30%)' },
             { name: '피의 강물', mp: 65, mult: 4.0, effect: 'bleed', desc: '광역 출혈 + 강대한 피해' },
             { name: '역경의 힘', mp: 20, type: 'buff', effect: 'hp_regen', val: 0.1, turn: 3, desc: 'HP 10% 회복 + 3턴간 지속 회복' },
@@ -178,13 +178,13 @@ export const CLASSES: Record<string, ClassDef> = {
         tier: 2, reqLv: 30, desc: '원소의 지배자 — 세계를 태우는 마법사', hpMod: 0.7, mpMod: 2.5, atkMod: 2.2,
         traits: { strengths: ['firepower', 'elements', 'control'], weaknesses: ['frail'] },
         skills: [
-            { name: '메테오', mp: 60, type: '화염', mult: 4.5, effect: 'burn', desc: '하늘에서 운석을 소환, 화상 부여' },
+            { name: '메테오', mp: 60, type: '화염', mult: 4.5, effect: 'burn', desc: '하늘에서 운석을 불러 화상 부여' },
             { name: '블리자드', mp: 60, type: '냉기', mult: 4.0, effect: 'freeze', desc: '얼음폭풍 + 빙결 부여' },
             { name: '천벌', mp: 100, type: '빛', mult: 6.0, effect: 'purify', desc: '궁극기 — 천상의 번개 강타' },
             { name: '마나 폭발', mp: 80, mult: 5.0, desc: '순수 마력을 폭발시켜 적을 강타' },
             { name: '원소 폭풍', mp: 70, type: '화염', mult: 4.8, effect: 'burn', secondEffect: 'freeze', desc: '화염+냉기 복합 원소 폭풍 — 화상 + 빙결' },
             { name: '고위 마력 증폭', mp: 45, type: 'buff', effect: 'atk_up', val: 2.0, turn: 3, desc: '마력 증폭으로 ATK 100% 상승 3턴' },
-            { name: '시간 왜곡', mp: 55, type: 'debuff', effect: 'stun', turn: 2, desc: '시간 왜곡으로 적 행동 중단 2턴' },
+            { name: '시간 왜곡', mp: 55, type: 'debuff', effect: 'stun', turn: 2, desc: '시간 왜곡으로 적을 2턴 동안 멈춤' },
             // 패시브
             { name: '대마도사의 심상', passive: true, effect: 'mp_up', val: 120, desc: '최대 MP +120 (패시브)' },
             { name: '원소 집중', passive: true, effect: 'crit_up', val: 0.06, desc: '치명타 확률 +6% — 원소 집중 (패시브)' },
@@ -210,7 +210,7 @@ export const CLASSES: Record<string, ClassDef> = {
         traits: { strengths: ['affliction', 'sustain', 'firepower'], weaknesses: ['frail'] },
         skills: [
             { name: '다크메터', mp: 50, type: '어둠', mult: 4.0, effect: 'curse', desc: '암흑 에너지로 저주 부여' },
-            { name: '생명흡수', mp: 40, mult: 3.0, effect: 'drain', drainRatio: 0.4, desc: '적의 생명력을 흡수 — 피해의 40% HP 회복' },
+            { name: '생명흡수', mp: 40, mult: 3.0, effect: 'drain', drainRatio: 0.4, desc: '적의 생명을 흡수 — 피해의 40%만큼 HP 회복' },
             { name: '영혼 파괴', mp: 100, type: '어둠', mult: 6.5, effect: 'curse', desc: '궁극기 — 영혼 분쇄 저주' },
             { name: '공포', mp: 35, type: 'debuff', effect: 'fear', val: 0.7, turn: 3, desc: '광기로 적 ATK 30% 감소 3턴' },
             { name: '어둠의 서약', mp: 55, type: 'buff', effect: 'atk_up', val: 1.8, turn: 4, hpCost: 0.15, desc: 'ATK 80% 상승 4턴 — 현재 생명 15%를 바치는 계약' },
@@ -227,7 +227,7 @@ export const CLASSES: Record<string, ClassDef> = {
             ],
             '생명흡수': [
                 // cycle 258: desc "흡수량 +30%" 정합 — Wave 43에서 기본 흡수가 0.4가 되어 0.4 × 1.3 = 0.52.
-                { choice: 'A', label: '강화 흡수', desc: '데미지 및 흡수량 +30%', override: { mult: 3.9, drainRatio: 0.52 } },
+                { choice: 'A', label: '강화 흡수', desc: '피해와 흡수량 +30%', override: { mult: 3.9, drainRatio: 0.52 } },
                 { choice: 'B', label: '저주 흡수', desc: '저주 부여 + 흡수', override: { mult: 3.0, secondEffect: 'curse' } },
             ],
         },
@@ -245,7 +245,7 @@ export const CLASSES: Record<string, ClassDef> = {
             { name: '치명 독', mp: 50, type: '자연', mult: 3.0, effect: 'poison', desc: '치명적인 독 도포 + 강화 피해' },
             { name: '이중 자상', mp: 35, mult: 1.0, hits: 2, crit: 0.7, desc: '두 번 연속 공격, 각 70% 치명타' },
             { name: '그림자 이동', mp: 20, type: 'buff', effect: 'stealth', nextAttackMult: 1.8, desc: '순간 은신(다음 적 공격 회피) + 다음 공격 피해 1.8배' },
-            { name: '처형 판결', mp: 80, mult: 6.0, crit: 0.9, desc: '고배율 + 90% 치명타 처형기' },
+            { name: '처형 판결', mp: 80, mult: 6.0, crit: 0.9, desc: '높은 위력 + 90% 치명타 처형기' },
             // 패시브
             { name: '암살자의 각인', passive: true, effect: 'atk_up', val: 10, desc: 'ATK +10 (패시브)' },
             { name: '그림자의 정밀함', passive: true, effect: 'crit_up', val: 0.07, desc: '치명타 확률 +7% — 그림자 특화 (패시브)' },
@@ -360,11 +360,11 @@ export const CLASSES: Record<string, ClassDef> = {
         skillBranches: {
             '신성 강타': [
                 { choice: 'A', label: '심판의 강타', desc: '데미지 +30%', override: { mult: 4.55 } },
-                { choice: 'B', label: '봉인의 강타', desc: '기절 2턴 (1→2턴)', override: { mult: 3.5, effect: 'stun', stunTurn: 2 } },
+                { choice: 'B', label: '봉인의 강타', desc: '기절이 1턴에서 2턴으로', override: { mult: 3.5, effect: 'stun', stunTurn: 2 } },
             ],
             // Wave 4 O1: 두 번째 분기 — 단일 대상 보호 강화 vs 보호 유지 + 상태이상 정화.
             '성스러운 방패': [
-                { choice: 'A', label: '불굴의 방패', desc: '방어력 150%에서 200% 상승으로 강화 5턴', override: { effect: 'def_up', val: 3.0 } },
+                { choice: 'A', label: '불굴의 방패', desc: '5턴 동안 방어력 상승이 150%에서 200%로', override: { effect: 'def_up', val: 3.0 } },
                 { choice: 'B', label: '정화의 방패', desc: '방어력 150% 상승 5턴 + 내 상태이상 정화', override: { effect: 'purify', defBonus: 2.5 } },
             ],
         },
@@ -378,7 +378,7 @@ export const CLASSES: Record<string, ClassDef> = {
             { name: '용의 포효', mp: 50, type: '화염', mult: 4.5, effect: 'burn', desc: '화상 + 강력한 화염 피해' },
             { name: '혈룡 광란', mp: 80, type: 'buff', effect: 'berserk', val: 3.0, turn: 4, desc: 'ATK 200% / DEF 감소 4턴' },
             { name: '용왕의 노여움', mp: 150, type: '화염', mult: 9.0, effect: 'burn', desc: '궁극기 — 용왕의 화염 강타' },
-            { name: '파멸의 쐐기', mp: 70, mult: 5.5, effect: 'bleed', desc: '강력한 출혈 + 대미지' },
+            { name: '파멸의 쐐기', mp: 70, mult: 5.5, effect: 'bleed', desc: '강력한 피해 + 출혈' },
             { name: '용린의 방패', mp: 60, type: 'buff', effect: 'def_up', val: 2.2, turn: 3, desc: '용린 갑옷 DEF 120% 상승 3턴' },
             { name: '불꽃 숨결', mp: 65, type: '화염', mult: 5.0, effect: 'burn', desc: '용의 숨결 — 광역 화염 피해' },
             { name: '용사의 계승', mp: 85, type: 'buff', effect: 'atk_up', val: 2.8, turn: 3, desc: 'ATK 180% 상승 — 용의 힘 해방' },
@@ -440,7 +440,7 @@ export const CLASSES: Record<string, ClassDef> = {
             { name: '허무의 각', mp: 150, type: '어둠', mult: 11.0, crit: 1.0, desc: '궁극기 — 100% 치명타 어둠 일격' },
             { name: '독의 예술', mp: 60, type: '자연', mult: 4.5, effect: 'poison', desc: '예술적인 독 운용 — 강력한 독' },
             { name: '심연의 계단', mp: 70, type: '어둠', mult: 6.0, crit: 0.8, desc: '80% 치명타 심연 공격' },
-            { name: '그림자 복제', mp: 85, type: 'buff', effect: 'atk_up', val: 2.5, turn: 3, desc: '그림자 분신 생성 ATK 150% 3턴' },
+            { name: '그림자 복제', mp: 85, type: 'buff', effect: 'atk_up', val: 2.5, turn: 3, desc: '그림자 분신을 만들어 ATK 150% 상승 3턴' },
             { name: '무한 연격', mp: 90, mult: 8.0, crit: 0.95, desc: '연속 치명타 공격' },
             // 패시브
             { name: '절대 어둠', passive: true, effect: 'atk_up', val: 22, desc: 'ATK +22 (패시브)' },
@@ -471,7 +471,7 @@ export const CLASSES: Record<string, ClassDef> = {
             // cycle 257: drainRatio 0.30 추가 — desc "30%" data-code 정합 (cycle 257 dispatch와 paired).
             { name: '혼의 흡수', mp: 30, mult: 1.8, effect: 'drain', drainRatio: 0.45, desc: '생명 흡수 — 피해의 45% HP 회복' },
             { name: '죽음의 낫', mp: 50, type: '어둠', mult: 2.5, effect: 'curse', desc: 'HP 낮을수록 피해 증가, 저주 부여' },
-            { name: '공허의 문', mp: 60, type: 'escape', effect: 'escape_100', desc: '100% 확률로 전투 이탈' },
+            { name: '공허의 문', mp: 60, type: 'escape', effect: 'escape_100', desc: '100% 확률로 도주' },
             // 패시브
             { name: '죽음의 직관', passive: true, effect: 'low_hp_atk', val: 1.3, desc: 'HP 30% 이하 시 ATK 30% 상승 (패시브)' },
             { name: '저주 강화', passive: true, effect: 'curse_amp', val: 1.5, desc: '저주 피해 50% 증가 (패시브)' },
@@ -485,7 +485,7 @@ export const CLASSES: Record<string, ClassDef> = {
             '죽음의 낫': [
                 { choice: 'A', label: '처형의 낫', desc: '피해 배율 3.5배 (순수 화력)', override: { mult: 3.5, effect: 'curse' } },
                 // cycle 257: drainRatio 0.35 추가 — desc "35%" data-code 정합.
-                { choice: 'B', label: '흡혈의 낫', desc: '피해의 50% HP 흡수', override: { mult: 2.5, effect: 'drain', drainRatio: 0.5 } },
+                { choice: 'B', label: '흡혈의 낫', desc: '피해의 50%만큼 HP 흡수', override: { mult: 2.5, effect: 'drain', drainRatio: 0.5 } },
             ],
         },
         next: ['시간술사']
@@ -495,11 +495,11 @@ export const CLASSES: Record<string, ClassDef> = {
         tier: 3, reqLv: 25, desc: '시간 조작 — 턴을 지배하는 차원의 술사', hpMod: 1.0, mpMod: 2.2, atkMod: 1.9,
         traits: { strengths: ['tempo', 'crit', 'escape'], weaknesses: ['no_sustain'] },
         skills: [
-            { name: '시간 가속', mp: 40, type: 'buff', effect: 'extraTurn', val: 1.2, turn: 1, desc: '이번 턴 후 추가 행동 획득, ATK 20% 상승' },
+            { name: '시간 가속', mp: 40, type: 'buff', effect: 'extraTurn', val: 1.2, turn: 1, desc: '이번 턴 뒤 한 번 더 행동, ATK 20% 상승' },
             { name: '시간 역행', mp: 50, type: 'buff', effect: 'resetCooldowns', desc: '모든 기술의 재사용 대기를 즉시 초기화' },
             { name: '시간 파열', mp: 70, type: '빛', mult: 3.5, desc: '시공간 파열 — 최강의 단일 피해' },
             { name: '시간 결빙', mp: 45, type: '냉기', mult: 2.0, effect: 'freeze', turn: 2, desc: '시간을 얼려 적을 2턴 빙결' },
-            { name: '순간 이동', mp: 35, type: 'escape', effect: 'escape_100', desc: '즉시 전투 이탈 — 100% 성공' },
+            { name: '순간 이동', mp: 35, type: 'escape', effect: 'escape_100', desc: '즉시 도주 — 100% 성공' },
             { name: '인과율 조작', mp: 55, mult: 2.8, crit: 0.5, effect: 'crit_cooldown', desc: '치명타 시 모든 기술의 재사용 대기 -1턴' },
             { name: '시간 붕괴', mp: 120, type: '어둠', mult: 6.0, crit: 0.7, desc: '궁극기 — 70% 치명타 시공 붕괴' },
             // 패시브
@@ -533,7 +533,7 @@ export const CLASSES: Record<string, ClassDef> = {
             { name: '천지의 화살', mp: 160, mult: 9.5, crit: 0.8, desc: '궁극기 — 80% 치명타 대형 화살' },
             { name: '독폭탄', mp: 50, type: '자연', mult: 4.0, effect: 'poison', desc: '강력한 독 폭탄 투척' },
             { name: '바람의 화살', mp: 45, mult: 4.2, crit: 0.6, desc: '바람 속성 60% 치명타 화살' },
-            { name: '수호 동물', mp: 55, type: 'buff', effect: 'def_up', val: 1.8, turn: 4, desc: '자연의 정령 소환 DEF 80% 상승 4턴' },
+            { name: '수호 동물', mp: 55, type: 'buff', effect: 'def_up', val: 1.8, turn: 4, desc: '자연의 정령을 불러 DEF 80% 상승 4턴' },
             { name: '대지의 화살', mp: 75, type: '대지', mult: 6.0, effect: 'stun', desc: '대지 속성 기절 + 강력한 피해' },
             // 패시브
             { name: '야생의 본능', passive: true, effect: 'atk_up', val: 18, desc: 'ATK +18 (패시브)' },

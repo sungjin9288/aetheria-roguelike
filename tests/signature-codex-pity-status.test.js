@@ -39,7 +39,7 @@ test('pity 미적재(0) 상태 — 공명 카드가 THRESHOLD 안내 문구와 +
     const html = renderCodexWithPity(0);
     assert.ok(html.includes('data-testid="legendary-codex-pity-status"'), 'pity 상태 카드가 렌더링됨');
     assert.ok(html.includes('공명'), '"공명" 라벨 포함');
-    assert.ok(html.includes(`보스 ${SIGNATURE_PITY.THRESHOLD}회 연속 무획득 시 배율 상승`), 'THRESHOLD 기반 안내 문구');
+    assert.ok(html.includes(`보스 ${SIGNATURE_PITY.THRESHOLD}번 연속 빈손이면 배율 상승`), 'THRESHOLD 기반 안내 문구');
     assert.ok(html.includes('+0%'), '미적재 상태에서는 +0% 표시');
     assert.equal(getSignaturePityMultiplier(0), 1.0, '전제: pity 0 배율은 1.0');
 });
@@ -51,7 +51,7 @@ test('pity가 THRESHOLD 미만으로 적재됐을 때 진행도(N/THRESHOLD)와 
 
     assert.equal(getSignaturePityMultiplier(pity), 1.0, '전제: THRESHOLD 미만은 배율 미적용');
     assert.ok(
-        html.includes(`적재 ${pity}/${SIGNATURE_PITY.THRESHOLD} · 임계까지 2회`),
+        html.includes(`보스 ${pity}/${SIGNATURE_PITY.THRESHOLD} · 공명까지 2회`),
         '실제 SIGNATURE_PITY.THRESHOLD 기반 진행도 문구가 렌더됨',
     );
     assert.ok(html.includes(`data-pity="${pity}"`), 'data-pity 속성이 실제 pity 값을 반영');
