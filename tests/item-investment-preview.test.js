@@ -43,8 +43,8 @@ test('강화 preview는 실행과 같은 비용·확률·다음 능력치를 보
     const baseAttack = getWeaponAttackValue(item, 'main');
     assert.equal(preview.currentStat, baseAttack + getItemEnhanceBonus(item, 5, 'weapon'));
     assert.equal(preview.nextStat, baseAttack + getItemEnhanceBonus(item, 6, 'weapon'));
-    assert.match(preview.failureText, /강화 단계는 유지/);
-    assert.match(preview.failureText, /골드와 강화 재료는 소모/);
+    assert.match(preview.failureText, /강화 단계는 그대로/);
+    assert.match(preview.failureText, /골드와 강화 재료는 사라집니다/);
 });
 
 test('보조 무기 강화 preview는 실제 절반 기여 규칙을 사용한다', () => {

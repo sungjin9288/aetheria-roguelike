@@ -158,7 +158,7 @@ test('missing HP recovery potion keeps the event open and dedupes the requiremen
     assert.deepEqual(rejected.player.inv, initial.player.inv);
     assert.equal(rejected.currentEvent?.fallbackTransactionId, id);
     assert.equal(rejected.gameState, GS.EVENT);
-    assert.match(rejected.logs.at(-1).text, /체력 회복 물약/);
+    assert.match(rejected.logs.at(-1).text, /생명 회복 물약/);
     assert.equal(resolve(rejected, id), rejected);
 });
 

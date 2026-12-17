@@ -100,7 +100,7 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
                         <div>
                             <h3 className="text-[16px] font-display font-bold text-ae-ink">새 여정에도 남는 성장</h3>
                             <p className="mt-1 font-readable text-[12px] leading-5 text-ae-ink-2">
-                                투자 전후 효과를 확인한 뒤 계승 정수를 사용합니다.
+                                투자 전후 효과를 보고 계승 정수를 씁니다.
                             </p>
                         </div>
                         <span data-testid="mirror-completion" className="shrink-0 font-fira text-[12px] tabular-nums text-ae-ether-hi">

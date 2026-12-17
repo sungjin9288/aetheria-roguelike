@@ -140,7 +140,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                 <div className="min-w-0">
                     <div className="text-[13px] font-readable font-bold text-ae-ink">장비 판단</div>
                     <div className="mt-0.5 text-[12px] font-readable text-ae-ink-3">
-                        {showDetails ? '보너스와 강화 조건까지 표시 중' : '착용 상태와 세트 조건만 표시 중'}
+                        {showDetails ? '보너스와 강화 조건까지 보입니다' : '착용 상태와 세트 조건만 보입니다'}
                     </div>
                 </div>
                 <ActionButton
@@ -378,14 +378,14 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                     </div>
                     {setProgress.nextItems.length > 0 ? (
                         <div className="mt-1 text-[12px] font-readable leading-relaxed text-ae-ink-2">
-                            아래 후보 중 1개를 추가 장착하면 — {setProgress.nextBonus?.desc}
+                            아래 후보 하나를 더 장착하면 — {setProgress.nextBonus?.desc}
                         </div>
                     ) : (
                         <div className="mt-1 text-[12px] font-readable leading-relaxed text-ae-ink-2">
                             {setProgress.additionStatus === 'previous-job'
-                                ? '이전 직업의 장비를 유지 중입니다. 현재 직업의 착용 조건에 맞춰 조합을 다시 살펴보세요.'
-                                : '현재 직업에서 이 세트 장비를 유지한 채 추가 장착으로 다음 단계를 완성할 수 없습니다.'}
-                            {' '}장비 자체 능력과 이미 발동한 효과는 그대로 적용됩니다.
+                                ? '이전 직업의 장비를 그대로 쓰고 있습니다. 지금 직업의 착용 조건에 맞춰 세트를 다시 살펴보세요.'
+                                : '지금 직업으로는 이 세트 장비를 낀 채 더 장착해 다음 단계를 채울 수 없습니다.'}
+                            {' '}장비 자체 능력과 이미 켜진 효과는 그대로입니다.
                         </div>
                     )}
                     {setProgress.nextItems.map((candidate) => (
@@ -394,7 +394,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                         </div>
                     ))}
                     {setProgress.nextItems.length > 0 && (
-                        <div className="mt-1 text-[12px] font-readable text-ae-ink-3">미보유 장비도 포함합니다. 같은 한손무기는 별도의 한 자루가 필요합니다.</div>
+                        <div className="mt-1 text-[12px] font-readable text-ae-ink-3">가지지 않은 장비도 보입니다. 같은 한손 무기는 별도의 한 자루가 필요합니다.</div>
                     )}
                     {setProgress.twoHandCounted && (
                         <div

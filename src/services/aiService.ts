@@ -192,7 +192,7 @@ export const AI_SERVICE = {
             rest:      `${location}에서 편안히 쉬며 생명을 회복했습니다.`,
             // Stage 1 확장 타입
             bossPhase2:    `${data.bossName || '보스'}의 진정한 힘이 드러나며 공간이 뒤틀립니다.`,
-            questComplete: `${data.questTitle || '새로운'} 임무를 마쳤습니다. 에테리아의 기록에 새로운 이야기가 새겨집니다.`,
+            questComplete: `${data.questTitle || '새로운'} 임무를 마쳤습니다. 에테리아의 기록에 이야기 한 줄이 새겨집니다.`,
             ruinRecap:     `${data.name || '모험가'}의 여정은 레벨 ${data.level || 1}에서 멈췄습니다. 남겨진 힘은 다음 도전으로 이어집니다.`,
         };
         return templates[type] || '운명의 수레바퀴가 돌기 시작합니다.';

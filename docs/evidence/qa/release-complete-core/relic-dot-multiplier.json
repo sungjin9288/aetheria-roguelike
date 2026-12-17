@@ -2,7 +2,7 @@
   "hashAlgorithm": "sha256",
   "reportHash": "43457a4cfe906798cd2e310ade189fdeeb4ffcb87f55856354e7483f84b2cc83",
   "sourceHashes": {
-    "src/data/relics.ts": "bebb63def30729876202ad58f344f39407a557e346bfaf856eddbaff1f81b66c",
+    "src/data/relics.ts": "edc46ea89d2753e97f7b2afbe1b7f4d2f6d2010038d67bfe98375db358379670",
     "src/systems/CombatEngine.actions.ts": "c17ebcda89dadf18d610a5d682408f9f9be21c26762f1cd40ffb4eb263fd3a90",
     "src/systems/relicDotMultiplierAudit.ts": "6eb7b8877edbd22b035ce13e3944029a39f099b3e32bb372900d46c1ad1985c2",
     "src/utils/dataMigration.ts": "331196c90b105f749c3cd999e274bdf9f34d5911f01b90f47c26b9bdeb96264d",

@@ -164,6 +164,6 @@ export const getEnhancePreview = (
         affordable: availability.affordable,
         missing: availability.missing,
         hint: availability.hint,
-        failureText: '실패하면 강화 단계는 유지되고 골드와 강화 재료는 소모됩니다.',
+        failureText: '실패해도 강화 단계는 그대로이고, 골드와 강화 재료는 사라집니다.',
     };
 };

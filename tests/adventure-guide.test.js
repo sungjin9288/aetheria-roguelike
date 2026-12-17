@@ -148,7 +148,7 @@ test('move recommendations favor level-fit unexplored routes when stable', () =>
     assert.equal(routes[0].name, '버려진 광산');
     assert.equal(routes[0].isRecommended, true);
     assert.equal(routes[0].badge, '개척');
-    assert.equal(routes[0].routePlan.approach, '미답 권역 조사');
+    assert.equal(routes[0].routePlan.approach, '새 지역 탐험');
     assert.equal(routes[0].routePlan.returnLabel, '발견 후 귀환');
 });
 

@@ -244,7 +244,7 @@ const TrueEndingScreen = ({ player, actions }: TrueEndingScreenProps) => {
                         >
                             <div className="min-w-0">
                                 <h2 id="true-ending-pending-quests-title" className="aether-type-meta break-words font-readable font-bold text-ae-gold-text">
-                                    먼저 회수할 임무 보상
+                                    먼저 받을 임무 보상
                                 </h2>
                                 <p data-testid="true-ending-pending-reward-guidance" className="aether-type-label mt-1 break-words font-readable leading-relaxed text-ae-ink-2">
                                     {MSG.TRUE_ENDING_PENDING_GUIDANCE}

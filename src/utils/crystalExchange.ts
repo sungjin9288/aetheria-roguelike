@@ -60,13 +60,13 @@ export const getCrystalSources = (): CrystalSource[] => {
         {
             id: 'weekly',
             name: '주간 임무',
-            detail: '처치·탐험·보스 목표를 달성하고 수령',
+            detail: '처치 · 탐험 · 보스 목표를 이루고 받기',
             rewardLabel: rewardRange(BALANCE.WEEKLY_MISSIONS),
         },
         {
             id: 'codex',
             name: '모험 도감',
-            detail: '장비·몬스터·제작 발견 마일스톤 달성',
+            detail: '장비 · 몬스터 · 제작법을 발견해 단계 달성',
             rewardLabel: rewardRange(codexMilestones),
         },
         {
@@ -103,7 +103,7 @@ export const getCrystalExchangeOffers = (player?: Player | null): CrystalExchang
         {
             id: PREMIUM_SHOP.synthProtect.id,
             name: PREMIUM_SHOP.synthProtect.name,
-            description: '다음 합성에서 보호를 선택하면 재료 손실을 막습니다.',
+            description: '다음 합성에서 보호를 고르면 재료를 잃지 않습니다.',
             cost: PREMIUM_SHOP.synthProtect.cost,
             currentLabel: `${synthProtects}개`,
             nextLabel: `${synthProtects + 1}개`,
@@ -111,7 +111,7 @@ export const getCrystalExchangeOffers = (player?: Player | null): CrystalExchang
         {
             id: PREMIUM_SHOP.revive.id,
             name: '에테르 부활석',
-            description: '치명상 시 자동으로 사용해 생명과 기력을 50% 회복합니다.',
+            description: '쓰러질 때 저절로 쓰여 생명과 기력을 50% 회복합니다.',
             cost: PREMIUM_SHOP.revive.cost,
             currentLabel: `${reviveTokens}개`,
             nextLabel: `${reviveTokens + 1}개`,
@@ -133,7 +133,7 @@ export const getCrystalExchangeOffers = (player?: Player | null): CrystalExchang
             description: TITLE_DESCRIPTIONS[title.id] || '여정의 발자취를 나타내는 장식 칭호',
             cost: title.cost,
             currentLabel: owned ? '보유 중' : '미보유',
-            nextLabel: '모험 기록에서 선택 가능',
+            nextLabel: '모험 기록에서 고를 수 있음',
             owned,
             canExchange: !owned && crystals >= title.cost,
             shortage: owned ? 0 : Math.max(0, title.cost - crystals),

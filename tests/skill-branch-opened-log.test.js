@@ -12,7 +12,7 @@ import { createCharacterActions } from '../src/hooks/gameActions/characterAction
 import { calculateFullStats } from '../src/utils/statsCalculator.ts';
 import { getOpenedSkillBranchSkills, getSkillBranchOpenedLog } from '../src/utils/skillBranchOpening.ts';
 
-const isBranchLine = (text) => /의 성장을 고를 수 있습니다/u.test(String(text));
+const isBranchLine = (text) => /의 성장을 기록의 기술 탭에서 고를 수 있습니다/u.test(String(text));
 
 const makeActions = (player) => {
     const logs = [];
@@ -46,7 +46,7 @@ test('판정: 직업을 얻을 때 그 직업의 분기 기술이 열리고, 이
 
 test('문구: 어느 기술의 성장을 고를 수 있는지와 어디서 고르는지만 말한다', () => {
     const line = MSG.SKILL_BRANCH_OPENED(['파워배시', '광폭화']);
-    assert.equal(line, '파워배시 · 광폭화의 성장을 고를 수 있습니다. 기록의 기술 탭에서 고릅니다.');
+    assert.equal(line, '파워배시 · 광폭화의 성장을 기록의 기술 탭에서 고를 수 있습니다.');
 });
 
 test('새 게임 시작은 모험가의 강타 성장을 한 줄로 알린다', () => {
