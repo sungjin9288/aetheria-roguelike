@@ -218,7 +218,6 @@ const CompactMissionRow = ({ entry, index, expanded, onToggle, onAccept, objecti
         className="min-h-[56px] min-w-0 rounded-ae-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ae-ether"
       >
         <div className="flex min-w-0 items-center gap-2">
-          <QuestTargetThumb quest={entry.quest} size="sm" />
           <Chip
             tone={entry.isLockedPreview ? 'neutral' : index === 0 ? 'gold' : 'ether'}
             className="shrink-0 font-bold"
@@ -251,15 +250,19 @@ const CompactMissionRow = ({ entry, index, expanded, onToggle, onAccept, objecti
         </div>
         <QuestObjectiveGateLine gate={objectiveGate} />
       </button>
-      <ActionButton
-        variant={primary ? 'primary' : 'glass'}
-        data-testid="quest-board-start-operation"
-        data-quest-action-state={entry.isLockedPreview ? 'locked' : 'ready'}
-        onClick={onAccept}
-        disabled={entry.isLockedPreview}
-        label={entry.isLockedPreview ? <>선행 필요<br />잠금</> : <>임무<br />수락</>}
-        className="aether-disabled-action aether-type-body min-h-[56px] px-2 font-readable font-bold"
-      />
+      {/* 목표 그림은 수락 칸 위에 둔다 — 제목 줄에 두면 제목이 두 줄로 꺾여 375px에서 셋째 추천이 첫 화면 밖으로 밀렸다. */}
+      <div className="flex min-w-0 flex-col items-center gap-1.5">
+        <QuestTargetThumb quest={entry.quest} size="sm" />
+        <ActionButton
+          variant={primary ? 'primary' : 'glass'}
+          data-testid="quest-board-start-operation"
+          data-quest-action-state={entry.isLockedPreview ? 'locked' : 'ready'}
+          onClick={onAccept}
+          disabled={entry.isLockedPreview}
+          label={entry.isLockedPreview ? <>선행 필요<br />잠금</> : <>임무<br />수락</>}
+          className="aether-disabled-action aether-type-body min-h-11 w-full flex-1 px-2 font-readable font-bold"
+        />
+      </div>
     </div>
   </QuestRowShell>
 );

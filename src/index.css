@@ -3665,11 +3665,12 @@
 }
 
 /* 2026-12 글 흔적 걷어내기 V4 — 사건 화면 위쪽의 큰 삽화(지역 그림 · 이야기 장면). 그림은 3:2 원본을 16:10 창으로 자르고
-   화면이 낮으면 높이를 28dvh로 묶는다 — 선택지는 그 아래에서 스크롤로 닿는다. 아래 끝은 본문 쪽 톤으로 녹인다. */
+   화면이 낮으면 높이를 24dvh로 묶는다 — 선택지는 그 아래에서 스크롤로 닿는다. 아래 끝은 본문 쪽 톤으로 녹인다.
+   28dvh이던 동안 390 × 844(Linux 글꼴)에서 둘째 선택지가 화면 아래로 2px 넘쳤다. */
 .ae-event-scene-art {
   position: relative;
   aspect-ratio: 16 / 10;
-  max-height: 28dvh;
+  max-height: 24dvh;
   overflow: hidden;
   border-radius: var(--aether-r-md);
   background: rgb(var(--aether-void-rgb));

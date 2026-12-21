@@ -93,7 +93,7 @@ test.describe('Event choice location continuity', () => {
     });
 
     // 2026-12 글 흔적 걷어내기 V4: 사건 화면 위쪽은 지역의 큰 그림이다(이야기 단계는 그 장면). 선택지는 그 아래에 있고,
-    //   390 × 844 · 430 × 932에서는 스크롤 없이 첫 선택지가 보인다. 375 × 667은 그림을 28dvh로 묶고 선택지는 스크롤로 닿는다.
+    //   390 × 844 · 430 × 932에서는 스크롤 없이 첫 선택지가 보인다. 그림은 24dvh로 묶고, 375 × 667에서는 선택지가 스크롤로 닿는다.
     for (const [width, height] of [[375, 667], [390, 844], [430, 932]] as const) {
         test(`사건 화면 위쪽에 지역 큰 그림을 그리고 선택지는 그 아래다 (${width}px)`, async ({ page }) => {
             await page.setViewportSize({ width, height });
@@ -126,7 +126,7 @@ test.describe('Event choice location continuity', () => {
             expect(artBox!.x + artBox!.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width + 0.5);
             expect(artBox!.width).toBeGreaterThan(panelBox!.width * 0.85);
             expect(artBox!.height).toBeGreaterThanOrEqual(120);
-            expect(artBox!.height).toBeLessThanOrEqual(height * 0.28 + 1);
+            expect(artBox!.height).toBeLessThanOrEqual(height * 0.24 + 1);
             expect(artBox!.y + artBox!.height).toBeLessThanOrEqual(situationBox!.y + 0.5);
             expect(situationBox!.y + situationBox!.height).toBeLessThanOrEqual(choiceBox!.y + 0.5);
             expect(choiceBox!.height).toBeGreaterThanOrEqual(72);
