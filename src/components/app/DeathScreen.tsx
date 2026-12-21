@@ -12,21 +12,29 @@ import { MOMENT_DUR_PANEL, MOMENT_EASE } from '../moments/momentMotion';
 
 const loadRunSummaryCard = () => import('../RunSummaryCard');
 const RunSummaryCard = lazy(loadRunSummaryCard);
+// 무대(2026-12 V6)는 그림 매니페스트를 읽는다 — 사망 화면은 첫 화면 청크에 있으므로 무대는 따로 받는다(boot-chunk 계약).
+const loadMomentStage = () => import('../moments/MomentStage');
+const MomentStage = lazy(loadMomentStage);
 const MirrorPanel = lazy(() => import('../MirrorPanel'));
 
 /** 전투가 시작되면 사망 기록 카드를 미리 받아 둔다 — 쓰러진 순간 카드가 늦게 뜨지 않게. */
 // eslint-disable-next-line react-refresh/only-export-components
 export const preloadDeathScreen = () => {
     void loadRunSummaryCard();
+    void loadMomentStage();
 };
 
 interface DeathBeatProps {
     killerName: string | null;
+    /** 2026-12 V6 무대 — 쓰러진 자리 · 직업 · 쓰러뜨린 적의 종. */
+    location?: string | null;
+    heroJob?: string | null;
+    killerSpecies?: string | null;
     onDone: () => void;
 }
 
 /** 쓰러진 순간 — 잠깐 멈춘 뒤 여정 기록으로 넘어간다. 화면 어디든 누르면 곧바로 넘어간다. */
-export const DeathBeat = ({ killerName, onDone }: DeathBeatProps) => {
+export const DeathBeat = ({ killerName, location, heroJob, killerSpecies, onDone }: DeathBeatProps) => {
     useEffect(() => {
         const timer = setTimeout(onDone, CONSTANTS.DEATH_BEAT_MS);
         return () => clearTimeout(timer);
@@ -42,6 +50,16 @@ export const DeathBeat = ({ killerName, onDone }: DeathBeatProps) => {
             transition={{ duration: MOMENT_DUR_PANEL, ease: MOMENT_EASE }}
             className="ae-moment-death-beat fixed inset-0 z-50 flex w-full flex-col items-center justify-center gap-3 px-6 text-center"
         >
+            <Suspense fallback={null}>
+                <MomentStage
+                    testId="death-beat-stage"
+                    location={location}
+                    heroJob={heroJob}
+                    foeName={killerSpecies ?? killerName}
+                    fallen="hero"
+                    className="ae-moment-stage-beat w-full max-w-[24rem]"
+                />
+            </Suspense>
             <Skull size={40} className="text-ae-threat" aria-hidden="true" />
             <span className="break-keep font-display text-[22px] font-extrabold leading-snug text-ae-ink">
                 {killerName ? MSG.DEATH_BEAT_KILLED_BY(killerName) : MSG.DEATH_BEAT_TITLE}
@@ -86,7 +104,17 @@ const DeathScreen = ({
         preloadDeathScreen();
     }, []);
 
-    if (showBeat) return <DeathBeat killerName={runSummary.killer?.name ?? null} onDone={finishBeat} />;
+    if (showBeat) {
+        return (
+            <DeathBeat
+                killerName={runSummary.killer?.name ?? null}
+                location={runSummary.loc}
+                heroJob={runSummary.job}
+                killerSpecies={runSummary.killer?.baseName ?? null}
+                onDone={finishBeat}
+            />
+        );
+    }
 
     return (
         <>

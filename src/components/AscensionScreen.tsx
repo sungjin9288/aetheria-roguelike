@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import MomentStage from './moments/MomentStage';
+import { ASCENSION_STAGE_FOE } from '../data/momentStage';
+import { getVisibleLocationName } from '../utils/challengeRules';
 import {
     ArrowRight,
     BookOpenCheck,
@@ -71,6 +74,15 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
             <div className="ae-scrim" aria-hidden="true" />
             <section className="ae-sheet ae-choice-sheet relative z-10 flex min-h-0 w-full max-w-[40rem] flex-col overflow-hidden rounded-none sm:max-h-[calc(100dvh-2rem)] sm:rounded-ae-xl lg:max-w-[44rem]">
                 <header className="ae-choice-sheet-head shrink-0 px-4 pb-3 pt-[max(var(--aether-safe-area-top),1rem)] sm:px-5 sm:pt-5">
+                    {/* 2026-12 V6: 마왕을 쓰러뜨린 자리 — 선 주인공과 쓰러진 마왕 */}
+                    <MomentStage
+                        testId="ascension-stage"
+                        location={getVisibleLocationName(player, player.loc)}
+                        heroJob={player.job}
+                        foeName={ASCENSION_STAGE_FOE}
+                        fallen="foe"
+                        className="ae-moment-stage-compact mb-3"
+                    />
                     <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                             <div className="ae-eyebrow">마왕을 쓰러뜨린 뒤</div>
