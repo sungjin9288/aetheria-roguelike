@@ -105,7 +105,15 @@ test('390x844 production reducer settles both gold_mult inventory orders identic
     await expect(page.getByTestId('damage-number')).toHaveCount(0);
     await expect(page.locator('[data-log-type="loading"]')).toHaveCount(0);
 
-    const terminal = page.getByTestId('terminal-panel');
+    // 2026-12 글 흔적 걷어내기 V3: 안전지대 대기 화면은 늘 마을 무대라 아래 칸은 한 줄 띠다 — 기록 줄은 '지난 소식' 시트에서 읽는다.
+    const sheetOpen = page.getByTestId('log-sheet-open');
+    if (await sheetOpen.isVisible().catch(() => false)) {
+        await sheetOpen.click();
+        await expect(page.getByTestId('log-sheet')).toBeVisible();
+    }
+    const terminal = (await page.getByTestId('log-sheet').count()) > 0
+        ? page.getByTestId('log-sheet')
+        : page.getByTestId('terminal-panel');
     const logReview = await terminal.evaluate((panel) => {
         const viewport = panel.querySelector<HTMLElement>('.custom-scrollbar');
         if (!viewport) throw new Error('COMBAT_LOG_VIEWPORT_MISSING');
