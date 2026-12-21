@@ -2440,6 +2440,72 @@
   .ae-stage-hero[data-hero-hit] .ae-stage-hero-sprite { animation: none; }
 }
 
+/* 2026-12 글 흔적 걷어내기 V5: 내 행동이 적에게 피해를 준 차례 — 주인공이 적 쪽으로 한 걸음 내딛었다 돌아온다(뒤집힌 그림이라 −X가 앞이다). */
+.ae-stage-hero[data-hero-attack] .ae-stage-hero-sprite {
+  animation: ae-stage-hero-attack calc(260ms * var(--ae-combat-time, 1)) cubic-bezier(.2, .8, .2, 1) 1;
+}
+
+@keyframes ae-stage-hero-attack {
+  0% { transform: scaleX(-1) translateX(0); }
+  45% { transform: scaleX(-1) translateX(-14px); }
+  100% { transform: scaleX(-1) translateX(0); }
+}
+
+/* V5 전투 표식 — 그 쪽 그림 위의 작은 알약(픽셀 아이콘 + 이름). 차례마다 새로 떠서 `COMBAT_MARK_HOLD_MS` 뒤 사라진다. */
+.ae-combat-marks {
+  position: absolute;
+  z-index: 6;
+  top: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.ae-combat-marks.is-hero { left: 50%; transform: translateX(-50%); align-items: center; }
+.ae-combat-marks.is-enemy { left: 0; align-items: flex-start; }
+
+.ae-combat-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px 1px 3px;
+  border-radius: 9999px;
+  background: rgb(var(--aether-s1-rgb) / 0.84);
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-ink-rgb) / 0.12), 0 4px 10px rgb(var(--aether-void-rgb) / 0.55);
+  white-space: nowrap;
+  animation: ae-combat-mark-in calc(220ms * var(--ae-combat-time, 1)) cubic-bezier(.2, .8, .2, 1) both;
+  animation-delay: calc(var(--ae-mark-i, 0) * 80ms * var(--ae-combat-time, 1));
+}
+
+.ae-combat-mark-icon {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  image-rendering: pixelated;
+}
+
+.ae-combat-mark-label {
+  font-family: var(--aether-readable-font);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: rgb(var(--aether-ink-rgb));
+}
+
+.ae-combat-mark[data-combat-mark="relic"] { box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.55), 0 0 12px rgb(var(--aether-gold-rgb) / 0.3); }
+.ae-combat-mark[data-combat-mark="relic"] .ae-combat-mark-label { color: rgb(var(--aether-gold-text-rgb)); }
+
+@keyframes ae-combat-mark-in {
+  0% { opacity: 0; transform: translateY(6px) scale(0.9); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ae-stage-hero[data-hero-attack] .ae-stage-hero-sprite,
+  .ae-combat-mark { animation: none; }
+}
+
 /* 무대가 낮으면(작은 기기 · 전체 기록을 펼친 동안) 그림을 정확히 절반으로 — 원본 화소의 정수 배율이 남는다. */
 @container ae-stage (max-height: 268px) {
   .ae-stage-portrait {
@@ -2495,27 +2561,8 @@
   .ae-combat-stage-arena.has-hero { justify-content: center; padding: 0; }
 }
 
-/* 기록 띠가 담을 높이가 모자라면 소식 줄을 접고 '지난 소식' 단추(와 빠른 칸)만 한 줄로 남긴다 — 단추 한 줄도 못 담으면 띠를 접는다.
- *   기준(무대 최소 116 + 간격 6 위에 쌓는다):
- *   - 소식 두 줄 = 줄 20.3 × 2 + 줄 사이 4 + 위아래 12 = 56.6 → 179px. 175로 셌던 동안 175 ~ 178px 칸에서 둘째 줄이 4px 잘렸다(통합 수용 9차).
- *   - 빠른 칸이 있으면 + 간격 6 + 빠른 칸 줄(위 여백 8 + 위 안쪽 8 + 선 1 + 칸 44 = 61) → 246px. 빠른 칸은 띠 안에 있는데 기준이 소식 줄만
- *     세던 동안 375 × 568 · 600 일반 전투와 375 × 740 보스전에서 빠른 칸이 칸 밖으로 6 ~ 38px 나가 조작판 밑에 깔렸다(통합 수용 9차, 원장 §184).
- *   - 한 줄(단추 44) → 166px. 그 아래는 띠를 접는다(전에는 175 아래에서 띠를 통째로 접어 '지난 소식' 입구까지 사라졌다).
- *   92px 띠를 전제로 한 213이던 동안 175 ~ 213px 칸(375×568 전투 195px)에서 소식이 세 줄 들어가는데도 띠를 접었다(어긋남 점검 결함 5). */
-@container ae-stage-column (max-height: 245.5px) {
-  .ae-combat-log-strip:has(.ae-chronicle-footer) .ae-log-ticker { flex-direction: row; align-items: center; justify-content: flex-end; gap: 0.5rem; }
-  .ae-combat-log-strip:has(.ae-chronicle-footer) .ae-log-ticker-line { display: none; }
-  .ae-combat-log-strip:has(.ae-chronicle-footer) .ae-log-ticker-row { flex: 0 0 auto; }
-  .ae-combat-log-strip:has(.ae-chronicle-footer) .ae-chronicle-footer { order: -1; margin: 0 auto 0 0; padding-top: 0; border-top: 0; }
-}
-
-@container ae-stage-column (max-height: 178.5px) {
-  .ae-combat-log-strip .ae-log-ticker { flex-direction: row; align-items: center; justify-content: flex-end; gap: 0.5rem; }
-  .ae-combat-log-strip .ae-log-ticker-line { display: none; }
-  .ae-combat-log-strip .ae-log-ticker-row { flex: 0 0 auto; }
-  .ae-combat-log-strip .ae-chronicle-footer { order: -1; margin: 0 auto 0 0; padding-top: 0; border-top: 0; }
-}
-
+/* 2026-12 글 흔적 걷어내기 V2: 띠는 빠른 칸 + '지난 소식' 단추 한 줄(44px)이다 — 무대 최소 116 + 간격 6 + 44 = 166px 아래에서는 띠를 접는다
+ *   (방금의 결과는 무대의 숫자 · 표식이 말한다). 소식 줄을 담던 동안의 179 · 246px 기준은 줄이 없어져 지웠다. */
 @container ae-stage-column (max-height: 165.5px) {
   .ae-combat-log-strip { display: none; }
 }
@@ -2626,17 +2673,17 @@
 
 .ae-field-stage-slot {
   container: ae-field-stage / size;
-  min-height: 88px;
+  min-height: 80px;
 }
 
 .ae-field-log-strip {
   min-height: 0;
 }
 
-/* 칸이 낮으면 무대(그림)를 접고 기록 띠가 칸을 채운다(띠가 칸을 채우는 규칙은 아래 '한 줄 소식' 묶음) — 2026-11 재미 분석 F4.
+/* 칸이 낮으면 무대(그림)를 접는다 — 2026-11 재미 분석 F4. 2026-12 V2: 띠가 단추 한 줄(44px)이 되어 기준을 185 → 130px로 내렸다(무대 최소 80 + 6 + 44 — 375×667 칸 137px에서 그림이 남는다).
  *   띠를 접던 동안 390×664(Safari 막대를 뺀 iPhone 높이)에서 임무 추적 카드가 생기면 칸이 133px로 줄어 탐험 결과 · 이야기 줄이
  *   어디에도 보이지 않았다(전체 기록의 입구는 표시 없는 초상화 단추뿐). 지역 이름은 상태 표시줄에도 있으니 그림을 먼저 내준다. */
-@container ae-field-column (max-height: 185px) {
+@container ae-field-column (max-height: 130px) {
   .ae-field-stage-slot { display: none; }
 }
 
@@ -2940,12 +2987,6 @@
   font-weight: 600;
   color: rgb(var(--aether-gold-text-rgb));
   text-shadow: 0 1px 4px rgb(var(--aether-void-rgb) / 0.85);
-}
-
-/* V3: 마을 이야기 카드가 보이는 높이(열 240px 이상 — 무대 칸이 130px를 넘는다)에서는 카드가 든 줄을 아래 띠에서 뺀다 —
- *   띠가 이야기 묶음만큼 자라 무대를 밀어내던 것(390×844에서 카드가 135px로 눌렸다)을 막는다. 더 낮으면 무대가 접히니 띠가 그대로 보인다. */
-@container ae-field-column (min-height: 240px) {
-  .ae-log-ticker-text.is-town-carded { display: none; }
 }
 
 /* 2026-12 글 흔적 걷어내기 V3: 마을 이야기 카드 — 이야기 · 사건 줄이 오면 그림 창 · 주인공 자리를 카드가 쓴다.
@@ -3651,32 +3692,59 @@
   align-self: center;
 }
 
-/* 낮은 화면: 무대 그림이 접히면(위 `ae-field-column` 185px 규칙) 소식 띠가 칸을 채운다.
- *   띠를 내용 높이로 묶은 뒤 그림이 접힌 자리가 비어 있었다(375×667 · 390×664 필드 무대에서 50 ~ 80px).
- *   지도 띠(is-map)는 칸을 지도에게 남긴다. */
-@container ae-field-column (max-height: 185px) {
-  .ae-field-log-strip:not(.is-map):has(.ae-log-ticker) { flex: 1 1 auto; }
-  .ae-field-log-strip:not(.is-map) .ae-log-ticker-row { flex: 1 1 auto; }
+/* V2: 빠른 칸(왼쪽)과 '지난 소식' 단추(오른쪽)가 한 줄이다. */
+.ae-field-log-strip .ae-log-ticker,
+.ae-combat-log-strip .ae-log-ticker { flex-direction: row; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+.ae-field-log-strip .ae-log-ticker-row,
+.ae-combat-log-strip .ae-log-ticker-row { flex: 0 0 auto; }
+.ae-field-log-strip .ae-chronicle-footer,
+.ae-combat-log-strip .ae-chronicle-footer { order: -1; margin: 0 auto 0 0; padding-top: 0; border-top: 0; }
+
+/* 새 소식 수 — 시트를 연 뒤 들어온 줄 수(9 넘으면 9+). */
+/* 띠 위 알림 — 내 행동의 거부 · 주의 한 줄(2.8초). 띠는 한 줄이라 무대 아래쪽에 겹쳐 뜬다. */
+.ae-log-notice {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--aether-r-md);
+  background: rgb(var(--aether-s2-rgb) / 0.94);
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.4), var(--aether-e2);
+  color: var(--aether-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  pointer-events: none;
+  animation: ae-log-notice-in 180ms ease-out both;
 }
 
-/* 줄은 가운데에 서되 넘치면 첫 줄부터 보인다 — `justify-content: center`는 넘친 위쪽(전투 차례의 '내 행동')을 스크롤로도 닿지 못하게 자른다. */
-.ae-log-ticker-line {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: rgb(var(--aether-s1-rgb) / 0.72);
-  box-shadow: inset 0 0 0 1px var(--aether-rim);
+.ae-log-notice[data-log-type="error"] { box-shadow: inset 0 0 0 1px rgb(var(--aether-threat-rgb) / 0.5), var(--aether-e2); }
+
+@keyframes ae-log-notice-in {
+  0% { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 
-.ae-log-ticker-line > .ae-log-ticker-text:first-child { margin-top: auto; }
-.ae-log-ticker-line > .ae-log-ticker-text:last-child { margin-bottom: auto; }
-
-.ae-log-ticker-text {
-  animation: ae-log-ticker-settle 4s ease-out forwards;
+@media (prefers-reduced-motion: reduce) {
+  .ae-log-notice { animation: none; }
 }
 
-@keyframes ae-log-ticker-settle {
-  0%, 60% { opacity: 1; }
-  100% { opacity: 0.62; }
+.ae-log-unread {
+  display: inline-flex;
+  min-width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: rgb(var(--aether-gold-rgb) / 0.9);
+  color: rgb(var(--aether-gold-ink-rgb));
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .ae-log-sheet {
@@ -3684,9 +3752,6 @@
   min-height: min(50dvh, 360px);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ae-log-ticker-text { animation: none; }
-}
 
 .ae-field-map {
   isolation: isolate;

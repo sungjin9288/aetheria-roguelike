@@ -1,4 +1,5 @@
 import type { Item, Monster, Player } from '../types/index.js';
+import type { CombatMark } from '../data/combatMarks';
 import { DB } from '../data/db.js';
 import { LOOT_TABLE } from '../data/loot.js';
 import { DROP_TABLES, type DropTableEntry } from '../data/dropTables.js';
@@ -14,7 +15,8 @@ import { getProgressionLootMultiplier } from '../data/progressionProfiles.js';
 import { getStrongestNumericRelicValue } from './CombatEngine.actions.js';
 import { getEnemyRewardLevel } from '../utils/enemyLevel.js';
 
-export type LootLog = { type: string; text: string };
+/** 엔진 기록 줄 — `mark`는 표시 전용 전투 표식(V5)이고 기록에는 남지 않는다(`appendCombatLogs`가 `type` · `text`만 옮긴다). */
+export type LootLog = { type: string; text: string; mark?: CombatMark };
 /**
  * `guaranteed`: 보장 보상(계승 3단계 "보스 희귀 장비 보장") — 가방 상한을 보지 않고 들어간다(보상 소실 금지, Wave 58).
  */

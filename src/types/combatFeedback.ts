@@ -10,6 +10,7 @@
  * `DATA_VERSION`과 무관하다. 게임 판정은 이 기록을 읽지 않는다.
  */
 import type { MonsterBase } from './monster.js';
+import type { CombatMark } from '../data/combatMarks.js';
 
 /** 전투 차례 해석기(`combatActionTurn` · `combatItemTurn`)가 결과와 함께 남기는 그 차례의 사실. */
 export interface CombatTurnSignals {
@@ -46,4 +47,9 @@ export interface CombatFeedback {
     enemyActed: boolean;
     /** 처치한 차례에만 있다. */
     defeatedEnemy: DefeatedEnemySnapshot | null;
+    /**
+     * 2026-12 V5 전투 표식 — 이 차례에 걸린 상태 · 유물 발동 · 회피 · 저항 · 충전 끊기 · 강화. 쪽마다 최대
+     * `COMBAT_MARK_MAX_PER_TARGET`이고 일어난 순서다. 피해 · 회복 숫자는 표식이 아니다(무대가 숫자를 띄운다).
+     */
+    marks: CombatMark[];
 }

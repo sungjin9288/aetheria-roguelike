@@ -174,50 +174,35 @@ test.describe('Combat focus mode', () => {
 });
 
 // 소유자 결정 D25(2026-10-26): 적의 행동은 '적 행동' 배지다(적 강타에 '치명타' 배지 없음).
-//   2026-11 화면 B안: 휴대폰 전투 무대 아래 기록은 한 줄 소식이라 이번 차례만 보이고(내 행동이 첫 줄), 지난 차례는 '지난 소식' 시트에 있다.
-//   지난 차례를 한 줄로 접는 요약은 기록 창(panel) 몫이다 — 단위 계약 `selectCombatLogSummary`가 지킨다.
-test('D25 전투 한 줄 소식은 이번 차례만 보이고 적 행동을 따로 표시한다', async ({ page }) => {
+//   2026-12 글 흔적 걷어내기 V2: 휴대폰 전투 무대 아래 띠에는 줄이 없다 — 차례의 결과는 무대의 숫자 · 표식이 말하고,
+//   기록은 '지난 소식' 시트에 그대로 있다(단추가 새 소식 수를 든다).
+test('D25 전투 무대 아래 띠는 줄 없이 지난 소식 단추와 새 소식 수다 — 시트는 적 행동을 따로 표시한다', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await startE2ERun(page);
     expect(await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedCombatFocusScenario?.(false))).toBe(true);
     await expect(page.getByTestId('combat-focus-panel')).toBeVisible({ timeout: 8_000 });
     await waitForModeTransition(page);
 
-    const ticker = page.getByTestId('log-ticker');
     const attack = page.getByTestId('combat-action-attack');
-    const lines = ticker.getByTestId('log-ticker-text');
-    const readTurn = () => lines.evaluateAll((nodes) => nodes.map((node) => ({
-        id: node.getAttribute('data-log-id'),
-        badge: node.getAttribute('data-log-badge'),
-    })));
-
+    const open = page.getByTestId('log-sheet-open');
     await attack.click();
-    await expect(ticker.locator('[data-log-badge="enemy"]').first()).toBeVisible({ timeout: 5_000 });
-    const firstTurn = await readTurn();
-    expect(firstTurn.length).toBeGreaterThan(0);
-    expect(firstTurn.length).toBeLessThanOrEqual(3);
-    expect(firstTurn[0].badge, '첫 줄은 내 행동').not.toBe('enemy');
+    await expect(page.getByTestId('log-sheet-unread')).toBeVisible({ timeout: 5_000 });
+    await expect(page.locator('[data-testid="combat-stage"] [data-log-id]')).toHaveCount(0);
+    await expect(open).toHaveAttribute('aria-label', /새 소식/u);
 
-    await expect(attack).toBeEnabled({ timeout: 5_000 });
-    await attack.click();
-    await expect.poll(async () => (await readTurn()).some((line) => firstTurn.some((prev) => prev.id === line.id)), {
-        message: '지난 차례 줄은 한 줄 소식에서 빠진다',
-        timeout: 5_000,
-    }).toBe(false);
-    const enemyRows = ticker.locator('[data-log-badge="enemy"]');
+    await open.click();
+    const sheet = page.getByTestId('log-sheet');
+    await expect(sheet).toBeVisible();
+    const enemyRows = sheet.locator('[data-log-badge="enemy"]');
+    await expect(enemyRows.first()).toBeVisible();
     for (const row of await enemyRows.all()) {
         await expect(row.getByTestId('log-type-badge')).toHaveText('적 행동');
     }
-    await expect(ticker.locator('[data-log-type="enemy-heavy"] [data-testid="log-type-badge"]', { hasText: '치명타' })).toHaveCount(0);
-    await expect(page.getByTestId('combat-log-previous-turn')).toHaveCount(0);
-
-    // 지난 차례는 시트에 그대로 있다.
-    await page.getByTestId('log-sheet-open').click();
-    const sheet = page.getByTestId('log-sheet');
-    await expect(sheet).toBeVisible();
-    for (const line of firstTurn) {
-        await expect(sheet.locator(`[data-log-id="${line.id}"]`)).toHaveCount(1);
-    }
+    await expect(sheet.locator('[data-log-type="enemy-heavy"] [data-testid="log-type-badge"]', { hasText: '치명타' })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    // 시트를 본 뒤에는 새 소식이 없다.
+    await expect(page.getByTestId('log-sheet-unread')).toHaveCount(0);
 });
 
 // 데스크톱 배치(1024px 이상)의 기록 창은 지난 차례를 한 줄로 접는다(D25).

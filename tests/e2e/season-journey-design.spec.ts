@@ -85,7 +85,9 @@ test.describe('시즌 여정 화면', () => {
         )).toBe('시즌 3단계 보상 · 골드 800');
 
         await page.getByTestId('mobile-console-return-log').click();
-        const rewardLog = page.getByTestId('terminal-panel').locator('[data-log-type="success"]', {
+        // 2026-12 V2: 띠에는 기록 줄이 없다 — 보상 줄은 '지난 소식' 시트에 있다.
+        await page.getByTestId('log-sheet-open').click();
+        const rewardLog = page.getByTestId('log-sheet').locator('[data-log-type="success"]', {
             hasText: '시즌 3단계 보상 · 골드 800',
         });
         await expect(rewardLog).toBeVisible();

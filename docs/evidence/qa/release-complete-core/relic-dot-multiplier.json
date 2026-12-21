@@ -3,10 +3,10 @@
   "reportHash": "43457a4cfe906798cd2e310ade189fdeeb4ffcb87f55856354e7483f84b2cc83",
   "sourceHashes": {
     "src/data/relics.ts": "edc46ea89d2753e97f7b2afbe1b7f4d2f6d2010038d67bfe98375db358379670",
-    "src/systems/CombatEngine.actions.ts": "c17ebcda89dadf18d610a5d682408f9f9be21c26762f1cd40ffb4eb263fd3a90",
+    "src/systems/CombatEngine.actions.ts": "d941a1c54cb8031b546b3707c41206e2d0a0f4fd6c3e7dfa3ad8acdeb2fe9eaa",
     "src/systems/relicDotMultiplierAudit.ts": "6eb7b8877edbd22b035ce13e3944029a39f099b3e32bb372900d46c1ad1985c2",
     "src/utils/dataMigration.ts": "331196c90b105f749c3cd999e274bdf9f34d5911f01b90f47c26b9bdeb96264d",
-    "src/reducers/handlers/combatHandlers.ts": "d37f2784bc53c8f250009186d826dc28967dd27c99392b233e62a6b2d8e30739",
+    "src/reducers/handlers/combatHandlers.ts": "b39cf06b65d63ce1ca35ba45589b2ca0f8e4b549edabb19f5954ff1b376f767c",
     "tests/relic-dot-multiplier-coherence.test.js": "7494a19ce16e0249d39b592b55f73d70995632f11965f998dc5214448a488533",
     "scripts/verify-relic-dot-multiplier.mjs": "55ddc162ca69d4e999b0d01f708543e3f3556bdb61f0488e14d65dc6a8a0d02e",
     "docs/superpowers/plans/2026-08-17-aetheria-relic-dot-multiplier-plan.md": "25530503725c3ebf739a9e4a70ff3c2fcf9affb8959d6a7429789a9818dd19e9"

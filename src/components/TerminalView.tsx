@@ -24,7 +24,6 @@ import {
     selectCombatLogSummary,
     selectLatestCombatTurn,
 } from '../utils/combatLogSummary';
-import { selectTickerLines } from '../utils/logTicker';
 
 // 2026-10 에테르 유리 — 기록은 연대기다: 줄마다 머리말(종류) 한 칸 + 본문, 줄 사이는 머리카락 선 하나.
 //   색은 토큰만 쓴다(감사 VD-06 · VD-09 · UX-13). 전설은 희귀도 색 한 곳(`ae-rarity-legendary`)을 읽고 위협 색을 쓰지 않는다.
@@ -68,7 +67,6 @@ const TERMINAL_HEADING_ID = 'terminal-log-heading';
 //   — 기록 창은 그 묶음의 첫 줄부터 보인다.
 const LOG_BATCH_WINDOW_MS = 50;
 // 2026-11 화면 B안: 한 줄 소식이 한 번에 보이는 최대 줄 수(전투 한 차례 · 임무 수령 묶음).
-const TICKER_MAX_LINES = 3;
 
 // slice 20: 로그 핵심 숫자 강조 — 데미지/HP/보상 수치(+21, 16, 73/89, 35%)를
 //   본문보다 한 단계 밝고 굵게 렌더. "라벨보다 숫자가 먼저 읽혀야 한다"는
@@ -91,6 +89,12 @@ const renderLogText = (text: string) => {
 // cycle 497: 자동 포커스 + 입력 표시 props 제거 — 1 callsite가 두 prop 모두 false
 //   로 명시 전달, default true 도달 불가. cascade로 '/' 단축키 / 입력 푸터 /
 //   푸터 표시 플래그 / autoFocus attr 모두 dead.
+/** '지난 소식' 단추가 숫자로 세는 새 소식의 상한 — 넘으면 '9+'다. */
+const LOG_UNREAD_MAX = 9;
+/** 띠 위 알림 — 내 행동에 대한 거부 · 주의 줄(error · warn)만 잠깐 보인다. 띠에는 줄이 없으므로(V2) 로그로만 남는 거부는 무반응이다. */
+const LOG_NOTICE_TYPES: ReadonlySet<string> = new Set(['error', 'warn']);
+const LOG_NOTICE_HOLD_MS = 2800;
+
 interface TerminalViewProps {
     logs: LogEntry[];
     gameState?: GameMode;
@@ -107,8 +111,6 @@ interface TerminalViewProps {
      *   전체 기록은 단추 뒤 시트에 있다. 기본 'panel'은 지금까지의 기록 창이다.
      */
     variant?: 'panel' | 'ticker';
-    /** 2026-12 V3: 마을 이야기 카드가 보이는 줄 id — 한 줄 소식은 이 줄에 표시를 달고, 카드가 보이는 높이에서는 CSS가 감춘다. */
-    cardedLogIds?: ReadonlySet<string> | null;
 }
 
 interface LogSheetProps {
@@ -156,7 +158,6 @@ const TerminalView = ({
     onQuickSlotUse,
     maxHp,
     hideScene = false,
-    cardedLogIds = null,
     variant = 'panel',
 }: TerminalViewProps) => {
     const isTicker = variant === 'ticker';
@@ -266,31 +267,31 @@ const TerminalView = ({
         setLiveHp({ tailId: liveTurnTailId, text: liveHpText });
     }
 
-    // 2026-11 화면 B안: 한 줄 소식은 마지막 묶음(짧은 간격 안에 들어온 줄)을 보인다 — 묶음 규칙은 기록 창의 첫 줄 맞춤과 같다.
-    const [tickerBatch, setTickerBatch] = useState<{ firstId: string | null; at: number }>(() => ({ firstId: lastLogId, at: -Infinity }));
-    const tickerLastSeenIdRef = useRef<string | null>(lastLogId);
+    // 2026-12 글 흔적 걷어내기 V2: 무대 아래 띠에는 줄이 없다 — '지난 소식' 단추가 시트를 마지막으로 연 뒤 들어온 줄 수를 든다.
+    //   방금의 결과는 무대가 말한다(V1 무대 알림 · V3 마을 이야기 카드 · V5 전투 표식 · 필드 무대의 발견 카드 · 피해 숫자).
+    //   본 자리의 줄이 기록에서 사라지면(복원 · 기록 상한) 지금을 본 자리로 다시 잡는다 — 복원 직후 수십 줄을 새 소식으로 세지 않는다.
+    const [seenLogId, setSeenLogId] = useState<string | null>(lastLogId);
+    const seenIndex = seenLogId === null ? -1 : logs.findIndex((log) => log.id === seenLogId);
+    if (isTicker && (showSheet || seenIndex < 0) && seenLogId !== lastLogId) {
+        setSeenLogId(lastLogId);
+    }
+    // 처음 그릴 때 이미 있던 줄은 알림이 아니다 — 그 뒤 새로 들어온 마지막 줄이 거부 · 주의일 때만.
+    const [mountLastLogId] = useState<string | null>(lastLogId);
+    const latestLog = logs.length > 0 ? logs[logs.length - 1] : null;
+    const noticeCandidate = isTicker && latestLog && latestLog.id !== mountLastLogId && LOG_NOTICE_TYPES.has(latestLog.type)
+        ? latestLog
+        : null;
+    const [expiredNoticeId, setExpiredNoticeId] = useState<string | null>(null);
+    const noticeCandidateId = noticeCandidate?.id ?? null;
     useEffect(() => {
-        if (!isTicker) return;
-        const previousLastId = tickerLastSeenIdRef.current;
-        tickerLastSeenIdRef.current = lastLogId;
-        if (lastLogId === previousLastId) return;
-        const previousIndex = previousLastId === null ? -1 : logs.findIndex((log) => log.id === previousLastId);
-        const firstNewId = previousIndex >= 0 ? logs[previousIndex + 1]?.id ?? lastLogId : lastLogId;
-        const now = performance.now();
-        setTickerBatch((batch) => (now - batch.at <= LOG_BATCH_WINDOW_MS
-            ? { firstId: batch.firstId, at: now }
-            : { firstId: firstNewId, at: now }));
-    }, [isTicker, logs, lastLogId]);
-    const tickerLines = useMemo(
-        () => (isTicker
-            ? selectTickerLines(logs, {
-                batchFirstId: tickerBatch.firstId,
-                combatTurn: isCombat ? liveTurn.entries : null,
-                maxLines: TICKER_MAX_LINES,
-            })
-            : []),
-        [isTicker, logs, tickerBatch.firstId, isCombat, liveTurn.entries],
-    );
+        if (!noticeCandidateId) return undefined;
+        const timer = setTimeout(() => setExpiredNoticeId(noticeCandidateId), LOG_NOTICE_HOLD_MS);
+        return () => clearTimeout(timer);
+    }, [noticeCandidateId]);
+    const notice = noticeCandidate && noticeCandidate.id !== expiredNoticeId && !showSheet ? noticeCandidate : null;
+    const unreadCount = isTicker && seenIndex >= 0
+        ? logs.slice(seenIndex + 1).filter((log) => log.type !== 'loading').length
+        : 0;
     const showQuickSlots = Boolean(player && quickSlots && hasAnyQuickSlot);
     const showExpandToggle = !showSheet && (isCombat || logs.length > compactMobileLogCount);
     const showNarrativePulse = !showSheet && Boolean(latestStory) && gameState !== GS.COMBAT && (logExpanded || logs.length > compactMobileLogCount);
@@ -496,7 +497,8 @@ const TerminalView = ({
         </div>
     );
 
-    // 2026-11 화면 B안: 한 줄 소식 — 방금의 기록(마지막 묶음의 최대 3줄, 몇 초 뒤 흐려진다)과 '지난 소식' 단추. 줄을 눌러도 시트가 열린다.
+    // 2026-12 글 흔적 걷어내기 V2: 띠에는 기록 줄이 없다 — 빠른 칸과 '지난 소식' 단추(새 소식 수) 한 줄이다.
+    //   내 행동에 대한 거부 · 주의 줄만 띠 위에 잠깐 뜬다(그 밖의 결과는 무대가 말한다).
     if (isTicker) {
         return (
             <div
@@ -507,45 +509,33 @@ const TerminalView = ({
                 className="ae-log-ticker relative flex min-w-0 flex-1 flex-col gap-1.5"
             >
                 <h2 id={TERMINAL_HEADING_ID} className="sr-only">{MSG.A11Y_LOG_HEADING}</h2>
-                <div className="ae-log-ticker-row flex min-h-11 min-w-0 items-center gap-2">
-                    <button
-                        type="button"
-                        data-testid="log-ticker"
-                        aria-label={MSG.LOG_SHEET_OPEN_ARIA}
-                        onClick={() => setSheetOpen(true)}
-                        className="ae-log-ticker-line flex min-h-11 min-w-0 flex-1 flex-col gap-1 rounded-ae-md px-3 py-1.5 text-left"
+                {notice && (
+                    <p
+                        key={notice.id}
+                        data-testid="log-notice"
+                        data-log-type={notice.type}
+                        role="status"
+                        className="ae-log-notice font-readable"
                     >
-                        {tickerLines.map((line) => {
-                            const badgeKind = getLogBadgeKind(line);
-                            const badge = badgeKind ? MOBILE_LOG_BADGES[badgeKind] : undefined;
-                            const style = LOG_STYLES[line.type] || DEFAULT_STYLE;
-                            return (
-                                <span
-                                    key={line.id}
-                                    data-testid="log-ticker-text"
-                                    data-log-id={line.id}
-                                    data-log-type={line.type || 'default'}
-                                    data-log-badge={badgeKind ?? undefined}
-                                    className={`ae-log-ticker-text flex min-w-0 items-baseline gap-2 font-readable text-[14px] leading-[1.45] ${style.text}${cardedLogIds?.has(line.id) ? ' is-town-carded' : ''}`}
-                                >
-                                    {badge && (
-                                        <span data-testid="log-type-badge" className={`aether-log-badge ae-log-badge shrink-0 ${badge.className}`}>
-                                            {badge.label}
-                                        </span>
-                                    )}
-                                    <span className="ae-log-ticker-body min-w-0 break-words">{renderLogText(line.text)}</span>
-                                </span>
-                            );
-                        })}
-                    </button>
+                        {notice.text}
+                    </p>
+                )}
+                <div className="ae-log-ticker-row flex min-h-11 min-w-0 items-center justify-end gap-2">
                     <button
                         type="button"
                         data-testid="log-sheet-open"
+                        data-unread={unreadCount > 0 ? unreadCount : undefined}
+                        aria-label={unreadCount > 0 ? MSG.LOG_SHEET_OPEN_UNREAD_ARIA(unreadCount) : undefined}
                         onClick={() => setSheetOpen(true)}
                         className="ae-log-ticker-open ae-btn ae-btn-glass inline-flex min-h-11 shrink-0 items-center gap-1.5 px-3"
                     >
                         <ScrollText size={16} aria-hidden="true" />
                         <span>{MSG.LOG_SHEET_OPEN_LABEL}</span>
+                        {unreadCount > 0 && (
+                            <span data-testid="log-sheet-unread" aria-hidden="true" className="ae-log-unread font-fira tabular-nums">
+                                {unreadCount > LOG_UNREAD_MAX ? MSG.LOG_SHEET_UNREAD_OVERFLOW(LOG_UNREAD_MAX) : unreadCount}
+                            </span>
+                        )}
                     </button>
                 </div>
                 {quickSlotFooter}

@@ -32,8 +32,10 @@ test('Toss asset catalog includes every canonical player surface and excludes le
         nonEquipment: 77,
     });
     assert.equal(catalog.missing.length, 0);
-    assert.equal(catalog.files.length, 709);
-    assert.equal(catalog.filesSha256, '3a8e276a5d324ba24a15b95ff46a1f88ea80f96a9cb51fef5ae1f70ce15dadaa');
+    // 2026-12 V5: 전투 표식 아이콘 16장(public/assets/combat-marks)이 더해졌다.
+    assert.equal(catalog.files.length, 725);
+    assert.equal(catalog.filesSha256, '0a608facb74b1fa6d528491f4d122b1db4584c0ae390d4af8c4da846d8624184');
+    assert.ok(catalog.files.includes('public/assets/combat-marks/relic.png'));
     assert.equal(new Set(catalog.files).size, catalog.files.length);
     assert.ok(catalog.files.includes('public/assets/avatars/canonical/adventurer.png'));
     assert.ok(catalog.files.includes('public/assets/equipment-exact/signature-weapon-ragnarok.png'));

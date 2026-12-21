@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { getCombatAnnouncement, getCombatBeatTiming, getCritPulseEndMs, isCounterStaggered } from '../utils/combatPresentation';
 import type { CombatFeedback, DefeatedEnemySnapshot } from '../types/index.js';
+import { COMBAT_MARK_HOLD_MS, HERO_ATTACK_STEP_MS, type CombatMark } from '../data/combatMarks';
+
+const NO_COMBAT_MARKS: readonly CombatMark[] = [];
 
 /**
  * 전투 차례 연출의 박자 — 게임 필 감사 GF-01 · 02 · 06 · 11.
@@ -29,6 +32,10 @@ export interface CombatFeedbackBeats {
     announcement: string;
     /** 낭독 영역이 같은 문장도 다시 읽도록 바꿔 끼우는 열쇠(새 차례의 영수증 키). */
     announcementKey: string | null;
+    /** 2026-12 V5: 이 차례의 전투 표식 — `COMBAT_MARK_HOLD_MS` 동안 무대 위에 뜬다. */
+    marks: readonly CombatMark[];
+    /** 2026-12 V5: 내 행동이 적에게 피해를 준 차례의 주인공 공격 동작(앞으로 한 걸음). 모션 감소면 없다. */
+    heroAttack: boolean;
 }
 
 interface BeatMarks {
@@ -38,6 +45,8 @@ interface BeatMarks {
     heavyOver: boolean;
     shakeOver: boolean;
     killOver: boolean;
+    marksOver: boolean;
+    attackOver: boolean;
 }
 
 const NO_MARKS: BeatMarks = {
@@ -47,6 +56,8 @@ const NO_MARKS: BeatMarks = {
     heavyOver: false,
     shakeOver: false,
     killOver: false,
+    marksOver: false,
+    attackOver: false,
 };
 
 interface Baseline {
@@ -74,6 +85,8 @@ export const useCombatFeedbackBeats = (
     const counterDelay = isCounterStaggered(fresh) ? timing.counterDelayMs : 0;
     const { pulseMs, shakeMs, killBeatMs } = timing;
     const critEndMs = getCritPulseEndMs(timing, counterDelay);
+    const markHoldMs = Math.round(COMBAT_MARK_HOLD_MS * timeScale);
+    const attackStepMs = Math.round(HERO_ATTACK_STEP_MS * timeScale);
 
     useEffect(() => {
         if (!freshKey) return undefined;
@@ -87,9 +100,11 @@ export const useCombatFeedbackBeats = (
             setTimeout(() => mark({ heavyOver: true }), counterDelay + pulseMs),
             setTimeout(() => mark({ shakeOver: true }), counterDelay + shakeMs),
             setTimeout(() => mark({ killOver: true }), killBeatMs),
+            setTimeout(() => mark({ marksOver: true }), markHoldMs),
+            setTimeout(() => mark({ attackOver: true }), attackStepMs),
         ];
         return () => timers.forEach(clearTimeout);
-    }, [freshKey, counterDelay, critEndMs, pulseMs, shakeMs, killBeatMs]);
+    }, [freshKey, counterDelay, critEndMs, pulseMs, shakeMs, killBeatMs, markHoldMs, attackStepMs]);
 
     const current = marks.key === freshKey ? marks : NO_MARKS;
     const heavyActive = Boolean(fresh?.enemyHeavy) && (counterDelay === 0 || current.heavyOn);
@@ -101,5 +116,7 @@ export const useCombatFeedbackBeats = (
         defeatedEnemy: fresh?.defeatedEnemy && !current.killOver ? fresh.defeatedEnemy : null,
         announcement: getCombatAnnouncement(fresh),
         announcementKey: freshKey,
+        marks: fresh?.marks?.length && !current.marksOver ? fresh.marks : NO_COMBAT_MARKS,
+        heroAttack: !reducedMotion && Boolean(fresh && fresh.enemyDamage > 0) && !current.attackOver,
     };
 };

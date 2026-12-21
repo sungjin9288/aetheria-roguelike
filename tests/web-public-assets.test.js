@@ -21,6 +21,7 @@ import { DB } from '../src/data/db.ts';
 import monsterArtManifest from '../src/data/monsterArtManifest.json' with { type: 'json' };
 import { RELICS } from '../src/data/relics.ts';
 import { FIELD_BIOME_ART } from '../src/systems/fieldBiome.ts';
+import { COMBAT_MARK_ICONS, getCombatMarkIconSrc } from '../src/data/combatMarks.ts';
 import { getAvatarEquipmentPreviewCandidates, getAvatarSpriteCandidates } from '../src/utils/avatarSpriteCandidates.ts';
 import { getEquipmentOverlayAssetSrc, getItemIconAssetSrc } from '../src/utils/itemVisuals.ts';
 import { getLocationVisual } from '../src/utils/locationVisuals.ts';
@@ -88,6 +89,7 @@ const collectRuntimeArtPaths = () => {
     }
 
     for (const [biome, src] of Object.entries(FIELD_BIOME_ART)) add(src, `node-map backdrop ${biome}`);
+    for (const id of COMBAT_MARK_ICONS) add(getCombatMarkIconSrc(id), `combat mark ${id}`);
 
     const intro = renderToStaticMarkup(createElement(IntroScreen, { onStart: () => {} }));
     for (const match of intro.matchAll(/src="(\/assets\/[^"]+)"/g)) add(match[1], 'intro');
@@ -135,7 +137,7 @@ test('런타임이 그리는 모든 그림 경로가 웹 빌드 목록 안에 �
 
     // 공허참 방지: 해석기마다 실제로 경로를 냈다.
     for (const kind of ['/assets/equipment-exact/', '/assets/equipment-wearable-exact/', '/assets/items/', '/assets/monsters/catalog/',
-        '/assets/locations/', '/assets/avatars/canonical/', '/assets/relics/', '/assets/node-map/', '/assets/intro/']) {
+        '/assets/locations/', '/assets/avatars/canonical/', '/assets/relics/', '/assets/node-map/', '/assets/intro/', '/assets/combat-marks/']) {
         assert.ok([...paths.keys()].some((src) => src.startsWith(kind)), `해석된 경로: ${kind}`);
     }
     assert.ok(paths.size > 500, `해석한 그림 ${paths.size}개`);

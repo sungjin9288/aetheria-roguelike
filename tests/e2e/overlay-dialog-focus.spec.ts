@@ -122,8 +122,9 @@ test.describe('오버레이 대화상자 포커스', () => {
         await page.getByTestId('combat-action-attack').click();
         await expect(live.locator('p').first()).toBeAttached({ timeout: 5_000 });
         await expect(live).toContainText('생명');
-        const summary = page.getByTestId('terminal-panel').locator('[data-log-type]');
-        expect(await summary.count()).toBeGreaterThan(0);
+        // 2026-12 V2: 띠에는 기록 줄이 없다 — 기록은 시트에 쌓이고 단추가 새 소식 수를 든다.
+        await expect(page.getByTestId('terminal-panel').locator('[data-log-type]')).toHaveCount(0);
+        await expect(page.getByTestId('log-sheet-unread')).toBeVisible();
 
         // 차례 뒤의 생명 변화(전투가 끝난 뒤 마을 · 휴식)는 생명 줄을 고쳐 쓰지 않는다 — 고쳐 쓰면 다시 읽힌다.
         const hpLine = live.locator('p').last();

@@ -47,7 +47,7 @@ const TownStage = ({ player, logs = [], dismissedStoryId = null, onDismissStory 
     const storyLastId = storyLines.length > 0 ? storyLines[storyLines.length - 1].id : null;
     const showStory = storyLastId !== null && storyLastId !== dismissedStoryId;
     const setFacilitySlot = useTownFacilitySlot()?.setSlot ?? null;
-    // 무대가 접히면(칸이 185px 이하 — 필드 무대와 같은 규칙) 배지도 보이지 않는다. 그때는 자리를 내려놓아 조작판이 접히는 시설 묶음을 그린다.
+    // 무대가 접히면(칸이 130px 이하 — 필드 무대와 같은 규칙) 배지도 보이지 않는다. 그때는 자리를 내려놓아 조작판이 접히는 시설 묶음을 그린다.
     //   묶음이 생기면 칸이 더 줄어들 뿐이라 왕복하지 않는다(묶음이 사라질 때만 칸이 다시 늘어난다).
     const stageRef = useRef<HTMLElement | null>(null);
     const [facilityElement, setFacilityElement] = useState<HTMLDivElement | null>(null);
