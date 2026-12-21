@@ -3764,6 +3764,37 @@
 .ae-combat-log-strip .ae-chronicle-footer { order: -1; margin: 0 auto 0 0; padding-top: 0; border-top: 0; }
 
 /* 새 소식 수 — 시트를 연 뒤 들어온 줄 수(9 넘으면 9+). */
+/* 띠 위 알림 — 내 행동의 거부 · 주의 한 줄(2.8초). 띠는 한 줄이라 무대 아래쪽에 겹쳐 뜬다. */
+.ae-log-notice {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 20;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--aether-r-md);
+  background: rgb(var(--aether-s2-rgb) / 0.94);
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.4), var(--aether-e2);
+  color: var(--aether-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  pointer-events: none;
+  animation: ae-log-notice-in 180ms ease-out both;
+}
+
+.ae-log-notice[data-log-type="error"] { box-shadow: inset 0 0 0 1px rgb(var(--aether-threat-rgb) / 0.5), var(--aether-e2); }
+
+@keyframes ae-log-notice-in {
+  0% { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ae-log-notice { animation: none; }
+}
+
 .ae-log-unread {
   display: inline-flex;
   min-width: 20px;

@@ -10,7 +10,9 @@ test('오늘의 임무 보상과 완성된 유물이 모바일 기록에 함께 
     ));
     expect(seeded).toBe(true);
 
-    const terminal = page.getByTestId('terminal-panel');
+    // 2026-12 글 흔적 걷어내기 V2: 휴대폰 띠에는 기록 줄이 없다 — 보상 줄은 '지난 소식' 시트에서 읽는다.
+    await page.getByTestId('log-sheet-open').click();
+    const terminal = page.getByTestId('log-sheet');
     const rewardRows = terminal.locator('[data-log-type="success"]');
     await expect(rewardRows.filter({ hasText: '오늘의 임무 완료 · 유물 파편 +1' })).toBeVisible();
 
