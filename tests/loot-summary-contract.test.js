@@ -40,7 +40,8 @@ test('summarizeLoot: 앞의 두 묶음만 이름으로 보이고, 나머지는 �
 const SWORD = '강철 롱소드';
 const PREFIXED_SWORD = `날카로운 ${SWORD}`;
 
-const chipsOf = (html) => [...html.matchAll(/data-testid="post-combat-loot-chip" data-rarity="([a-z]+)"[^>]*>([^<]*)</g)]
+// 2026-12 V1: 칸 머리에 아이템 그림(img)이 먼저 올 수 있다 — 이름은 그 뒤 글자다.
+const chipsOf = (html) => [...html.matchAll(/data-testid="post-combat-loot-chip" data-rarity="([a-z]+)"[^>]*>(?:<img[^>]*>)?([^<]*)</g)]
     .map(([, rarity, label]) => ({ rarity, label }));
 
 test('전투 결과 카드: 같은 전리품 두 개가 "이름 x2" 칸 하나로 보인다', () => {
@@ -62,10 +63,14 @@ test('getLootRarity: 카탈로그 등급을 읽고, 접두어 장비는 바탕 �
 });
 
 test('getLootChips: 앞의 네 묶음만 칸이고, 나머지는 아이템 개수로 센다', () => {
-    assert.deepEqual(getLootChips([SHELL, SHELL, SWORD]), {
-        chips: [{ label: `${SHELL} x2`, rarity: 'common' }, { label: SWORD, rarity: 'uncommon' }],
-        restCount: 0,
-    });
+    const known = getLootChips([SHELL, SHELL, SWORD]);
+    assert.deepEqual(known.chips.map(({ label, rarity }) => ({ label, rarity })), [
+        { label: `${SHELL} x2`, rarity: 'common' },
+        { label: SWORD, rarity: 'uncommon' },
+    ]);
+    assert.equal(known.restCount, 0);
+    // 2026-12 V1: 카탈로그 아이템의 칸은 그림을 든다.
+    assert.deepEqual(known.chips.map((chip) => chip.item?.name), [SHELL, SWORD]);
     const many = getLootChips(['가', '나', '다', '라', '마', '마', '바']);
     assert.deepEqual(many.chips.map((chip) => chip.label), ['가', '나', '다', '라']);
     assert.equal(many.restCount, 3);

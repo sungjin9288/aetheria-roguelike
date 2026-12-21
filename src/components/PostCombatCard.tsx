@@ -21,6 +21,7 @@ import {
 } from '../utils/postCombatReveal';
 import type { PostCombatResult } from '../types';
 import ActionButton from './ui/ActionButton';
+import { getItemIconAssetSrc } from '../utils/itemVisuals';
 import Chip from './ui/Chip';
 import MomentCloseButton from './moments/MomentCloseButton';
 import { MOMENT_EASE } from './moments/momentMotion';
@@ -425,9 +426,12 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
                                                     key={chip.label}
                                                     data-testid="post-combat-loot-chip"
                                                     data-rarity={chip.rarity}
-                                                    className={`ae-loot-chip font-readable text-[12px] ${lootRevealClass('aether-reveal-pop')}`}
+                                                    className={`ae-loot-chip gap-1.5 font-readable text-[12px] ${lootRevealClass('aether-reveal-pop')}`}
                                                     style={lootRevealStyle(lootRevealOffset + index)}
                                                 >
+                                                    {chip.item && (
+                                                        <img src={getItemIconAssetSrc(chip.item)} alt="" aria-hidden="true" className="pixelated h-[18px] w-[18px] shrink-0 object-contain" />
+                                                    )}
                                                     {chip.label}
                                                 </li>
                                             ))}
