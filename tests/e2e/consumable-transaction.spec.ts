@@ -22,7 +22,10 @@ test('390x844 assignment keeps an effectless potion, then consumes it on a valid
     expect(quickSlotBounds!.height).toBeGreaterThanOrEqual(40);
 
     await quickSlot.click();
-    await expect(page.getByText('생명이 이미 가득합니다.', { exact: true })).toBeVisible();
+    // 2026-12 V2: 띠에는 기록 줄이 없다 — 거부는 띠 위 알림으로 잠깐 뜬다(로그로만 남는 거부는 무반응이다).
+    await expect(page.getByTestId('log-notice')).toHaveText('생명이 이미 가득합니다.');
+    await expect(page.getByTestId('log-notice')).toBeInViewport();
+    await expect(page.getByTestId('log-notice')).toHaveCount(0, { timeout: 5_000 });
     await expect(quickSlot).toBeVisible();
 
     await openTownFacilities(page);
