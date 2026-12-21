@@ -3624,6 +3624,46 @@
   backdrop-filter: none;
 }
 
+/* 2026-12 글 흔적 걷어내기 V7 — 기록 탭의 그림. 임무 카드의 목표(몬스터 초상 · 지역 그림)와 유해 카드의 지역 띠. */
+.ae-quest-thumb {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--aether-r-sm);
+  background: radial-gradient(circle at 50% 65%, rgb(var(--aether-ether-rgb) / 0.14), var(--aether-sunk) 72%);
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.26);
+}
+
+.ae-quest-thumb.is-md { width: 44px; height: 44px; }
+.ae-quest-thumb.is-sm { width: 36px; height: 36px; }
+
+.ae-quest-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.ae-quest-thumb.is-monster img { transform: scale(1.12); transform-origin: 50% 70%; }
+
+.ae-grave-strip {
+  display: block;
+  height: 72px;
+  overflow: hidden;
+  border-radius: var(--aether-r-md) var(--aether-r-md) 0 0;
+}
+
+.ae-grave-strip img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 55%;
+  opacity: 0.85;
+}
+
 /* 2026-12 글 흔적 걷어내기 V4 — 사건 화면 위쪽의 큰 삽화(지역 그림 · 이야기 장면). 그림은 3:2 원본을 16:10 창으로 자르고
    화면이 낮으면 높이를 28dvh로 묶는다 — 선택지는 그 아래에서 스크롤로 닿는다. 아래 끝은 본문 쪽 톤으로 녹인다. */
 .ae-event-scene-art {

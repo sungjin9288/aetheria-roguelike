@@ -13,6 +13,7 @@ import { getVisibleLocationName } from '../utils/challengeRules';
 import { MSG } from '../data/messages';
 import ActionButton from './ui/ActionButton';
 import Chip from './ui/Chip';
+import { getRegionSceneArt } from '../utils/sceneArt';
 
 /**
  * GravePanel이 실제로 호출하는 액션만 좁혀 받는다 (이곳 유해 회수).
@@ -27,6 +28,16 @@ interface GravePanelProps {
     actions?: GravePanelActions;
     onOpenMap?: () => void;
 }
+
+const GraveRegionStrip = ({ location }: { location: string | undefined }) => {
+    const scene = getRegionSceneArt(location);
+    if (!scene) return null;
+    return (
+        <figure data-testid="grave-region-art" data-scene-key={scene.key} aria-hidden="true" className="ae-grave-strip -mx-3.5 -mt-3.5 mb-3">
+            <img src={scene.src} alt="" loading="lazy" decoding="async" />
+        </figure>
+    );
+};
 
 const GravePanel = ({
     player,
@@ -90,6 +101,8 @@ const GravePanel = ({
                                     data-current-location={group.atCurrentLocation ? 'true' : 'false'}
                                     className={`ae-card p-3.5 ${group.atCurrentLocation ? 'ae-grave-here' : 'is-quiet'}`}
                                 >
+                                    {/* 2026-12 V7: 유해가 있는 지역의 큰 그림(V4) 띠 — 가린 이름이면 없다. */}
+                                    <GraveRegionStrip location={getVisibleLocationName(player, group.loc)} />
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
                                             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-readable text-ae-ink-3">

@@ -14,6 +14,7 @@ import { getQuestObjectiveGateNotice, type QuestObjectiveGate } from '../../util
 import { isLifetimeCounterQuest } from '../../utils/cumulativeQuestProgress';
 import { MSG } from '../../data/messages';
 import type { GameActions } from '../../hooks/actionDeps';
+import QuestTargetThumb from './QuestTargetThumb';
 import type { Player, Quest, QuestReward } from '../../types/index.js';
 import type { GameMode } from '../../reducers/gameStates';
 
@@ -217,6 +218,7 @@ const CompactMissionRow = ({ entry, index, expanded, onToggle, onAccept, objecti
         className="min-h-[56px] min-w-0 rounded-ae-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ae-ether"
       >
         <div className="flex min-w-0 items-center gap-2">
+          <QuestTargetThumb quest={entry.quest} size="sm" />
           <Chip
             tone={entry.isLockedPreview ? 'neutral' : index === 0 ? 'gold' : 'ether'}
             className="shrink-0 font-bold"
