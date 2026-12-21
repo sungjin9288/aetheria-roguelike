@@ -1,4 +1,5 @@
 import { MSG } from '../data/messages';
+import type { Item } from '../types/index.js';
 import { findItemByName, getItemRarity } from './gameUtils';
 import { EQUIPMENT_TYPES, resolveEquipmentBaseNameFromName } from './equipmentBaseIdentity';
 
@@ -53,6 +54,11 @@ const LOOT_RARITIES: ReadonlySet<string> = new Set<LootRarity>(['common', 'uncom
 export interface LootChip {
     label: string;
     rarity: LootRarity;
+    /**
+     * 칸 머리의 그림을 그릴 카탈로그 아이템(접두어 장비는 바탕 장비) — 카탈로그에 없는 이름은 없다(2026-12 V1).
+     *   그림 경로는 결과 카드(지연 청크)가 정한다 — 여기서 그림 유틸을 부르면 그림 매니페스트가 첫 화면 청크에 들어간다(boot-chunk 계약).
+     */
+    item?: Item;
 }
 
 /** 접두어가 붙은 장비 이름 → 바탕 장비(접두어는 등급을 바꾸지 않는다 — `applyItemPrefix`가 바탕을 펼친다). */
@@ -79,7 +85,10 @@ export const getLootRarity = (name: string): LootRarity => {
 export const getLootChips = (names: ReadonlyArray<string | null | undefined>, limit = 4): { chips: LootChip[]; restCount: number } => {
     const stacks = stackLootNames(names);
     return {
-        chips: stacks.slice(0, limit).map(({ name, count }) => ({ label: MSG.LOOT_STACK(name, count), rarity: getLootRarity(name) })),
+        chips: stacks.slice(0, limit).map(({ name, count }) => {
+            const item = findLootItem(name);
+            return { label: MSG.LOOT_STACK(name, count), rarity: getLootRarity(name), ...(item ? { item } : {}) };
+        }),
         restCount: stacks.slice(limit).reduce((sum, stack) => sum + stack.count, 0),
     };
 };

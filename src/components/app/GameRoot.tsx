@@ -571,6 +571,8 @@ const GameRoot = ({
                 relics={engine.player?.relics}
                 presentationEpoch={engine.presentationEpoch}
                 belowLevelUp={levelUpBanner != null}
+                player={engine.player}
+                suppressStageItems={engine.postCombatResult != null || engine.gameState === GS.SHOP || engine.gameState === GS.COMBAT}
             />
             {/* 2026-11 A1: 싸우는 동안 내 피해 · 회복 숫자는 조작판의 내 생명 막대 옆에서 뜬다(CombatVitalsStrip) — 화면 가운데에는 적 무대가 있다. */}
             {damageAmount && engine.gameState !== GS.COMBAT && <DamageNumber amount={damageAmount} />}
