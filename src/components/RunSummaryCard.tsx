@@ -29,7 +29,7 @@ import { MSG } from '../data/messages';
 import { useOverlayDialog } from '../hooks/useOverlayDialog';
 import ActionButton from './ui/ActionButton';
 import Chip from './ui/Chip';
-import MomentRegionArt from './moments/MomentRegionArt';
+import MomentStage from './moments/MomentStage';
 import LeaderboardRankLine from './LeaderboardRankLine';
 import { MOMENT_DUR_PANEL, MOMENT_EASE } from './moments/momentMotion';
 
@@ -97,9 +97,17 @@ const RunSummaryCard = ({ runSummary: s, storyBeat, onRestart, essence = null, o
                 className="ae-sheet relative z-10 flex max-h-[calc(100svh-1rem)] w-full max-w-[34rem] flex-col overflow-hidden lg:max-w-[38rem]"
             >
                 <div className="custom-scrollbar relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-4 pt-4 sm:px-5 sm:pt-5">
-                    {/* 감사 VD-09: 쓰러진 자리의 지역 그림 + 사망 머리말 — 이 화면의 장식 패널 하나 */}
+                    {/* 2026-12 V6: 쓰러진 자리의 큰 그림 위에 쓰러진 주인공과 쓰러뜨린 적 */}
+                    <MomentStage
+                        testId="run-summary-stage"
+                        location={s.loc}
+                        heroJob={s.job}
+                        foeName={killer ? (killer.baseName ?? killer.name) : null}
+                        fallen="hero"
+                        className="mb-3"
+                    />
+                    {/* 감사 VD-09: 사망 머리말 — 이 화면의 장식 패널 하나 */}
                     <header className="ae-ornate flex items-start gap-3 px-4 pb-4 pt-4">
-                        <MomentRegionArt location={s.loc} className="h-16 w-16" />
                         <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center justify-between gap-1.5">
                                 {/* 감사 A11Y-04: 머리말은 ink-2(이전 slate-500은 대비 부족) */}

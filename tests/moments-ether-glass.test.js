@@ -173,13 +173,14 @@ test('[렌더] 글자 · 바탕 색은 토큰이다 — slate · 하드코딩 he
 
 test('[렌더] 원정 정리는 지나온 지역 그림을 그리고, 사망 기록 · 귀환 브리핑의 머리말은 대비 있는 잉크다', () => {
     const debriefHtml = CARDS.ExpeditionDebriefCard();
-    assert.match(tagOf(debriefHtml, 'moment-region-art'), /data-location-visual="[^"]+"/u, '지역 그림');
+    // 2026-12 V6: 지역 그림은 무대(큰 그림 + 주인공)다.
+    assert.match(tagOf(debriefHtml, 'expedition-debrief-stage'), /data-scene-key="[^"]+"/u, '지역 그림');
     assert.ok(debriefHtml.includes(MSG.EXPEDITION_DEBRIEF_HOURS(1, 5)), '1시간 5분');
     assert.ok(debriefHtml.includes(MSG.EXPEDITION_DEBRIEF_USED_ITEMS(2)));
     assert.match(debriefHtml, /role="meter"/u, '가장 위험했던 순간은 생명 게이지');
 
     const blind = renderStatic(createElement(RunSummaryCard, { runSummary: { ...runSummary, loc: '???' }, onRestart: () => {} }));
-    assert.ok(!blind.includes('moment-region-art'), '가려진 위치(길 잃은 여행)는 그림을 그리지 않는다');
+    assert.ok(!blind.includes('run-summary-stage'), '가려진 위치(길 잃은 여행)는 그림을 그리지 않는다');
 
     const run = CARDS.RunSummaryCard();
     const eyebrowAt = run.indexOf(`>${MSG.RUN_SUMMARY_EYEBROW}<`) + 1;

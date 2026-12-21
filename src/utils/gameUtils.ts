@@ -453,16 +453,19 @@ export const makeEmitTitles = (dispatch: Dispatch<GameAction>, addLog: (type: st
 export interface RunSummaryKiller {
     name: string;
     hpPercent: number | null;
+    /** 종 — 사망 화면 무대의 초상을 찾는다(표시 이름 "…의 망령"으로 찾으면 묘비 주인 이름의 그림이 나온다). 2026-12 V6. */
+    baseName?: string;
 }
 
 const getRunSummaryKiller = (enemy: Monster | null | undefined): RunSummaryKiller | null => {
     const name = typeof enemy?.name === 'string' ? enemy.name : '';
     if (!enemy || !name) return null;
+    const species = typeof enemy.baseName === 'string' && enemy.baseName ? { baseName: enemy.baseName } : {};
     const maxHp = Number(enemy.maxHp);
     const hp = Math.max(0, Number(enemy.hp) || 0);
-    if (!Number.isFinite(maxHp) || maxHp <= 0) return { name, hpPercent: null };
+    if (!Number.isFinite(maxHp) || maxHp <= 0) return { name, hpPercent: null, ...species };
     const percent = Math.min(100, Math.ceil((hp / maxHp) * 100));
-    return { name, hpPercent: hp > 0 ? Math.max(1, percent) : 0 };
+    return { name, hpPercent: hp > 0 ? Math.max(1, percent) : 0, ...species };
 };
 
 /**

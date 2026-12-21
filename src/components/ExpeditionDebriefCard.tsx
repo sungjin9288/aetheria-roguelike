@@ -22,7 +22,7 @@ import type { ChapterRecap } from '../utils/chapterRecap.js';
 import ActionButton from './ui/ActionButton';
 import Gauge from './ui/Gauge';
 import MomentCloseButton from './moments/MomentCloseButton';
-import MomentRegionArt from './moments/MomentRegionArt';
+import MomentStage from './moments/MomentStage';
 import { MOMENT_DUR_PANEL, MOMENT_EASE } from './moments/momentMotion';
 import { usePlatformBackHandler } from '../platform/platformBackRegistry';
 import type { ReturnSupplyRewardViewModel } from '../hooks/useReturnSupplyRewardedAd';
@@ -113,9 +113,15 @@ const ExpeditionDebriefCard = ({
                             className="-mr-1"
                         />
                     </div>
-                    {/* 감사 VD-09: 화면의 장식 패널 하나 — 다녀온 지역 그림(보이는 이름일 때만)과 귀환 제목 */}
-                    <div className="ae-ornate mt-1 flex items-center gap-3 px-4 py-3.5">
-                        <MomentRegionArt location={summary.destination} className="h-16 w-16" />
+                    {/* 2026-12 V6: 다녀온 지역의 큰 그림(보이는 이름일 때만) 위에 선 주인공 */}
+                    <MomentStage
+                        testId="expedition-debrief-stage"
+                        location={summary.destination}
+                        heroJob={journeyJob}
+                        className="mt-1"
+                    />
+                    {/* 감사 VD-09: 화면의 장식 패널 하나 — 귀환 제목 */}
+                    <div className="ae-ornate mt-2 flex items-center gap-3 px-4 py-3.5">
                         <div className="min-w-0 flex-1">
                             <h2 className="font-display text-[22px] font-extrabold leading-tight text-ae-ink">{MSG.EXPEDITION_DEBRIEF_TITLE}</h2>
                             <div className="mt-1.5 flex min-w-0 items-start gap-1.5 font-readable text-[13px] text-ae-ink-2">

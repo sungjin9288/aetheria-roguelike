@@ -5580,16 +5580,6 @@
   box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.42), 0 0 18px rgb(var(--aether-gold-rgb) / 0.16);
 }
 
-/* 지역 그림 틀(원정 정리 · 사망 화면) — 지나온 곳만 그린다 */
-.ae-moment-region {
-  background: radial-gradient(circle at 50% 60%, rgb(var(--aether-ether-rgb) / 0.12), var(--aether-sunk) 72%);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.32), inset 0 1px 2px rgb(var(--aether-void-rgb) / 0.6);
-}
-
-.ae-moment-region > img {
-  image-rendering: pixelated;
-}
-
 /* 생명 하강 막대 — 가장 위험했던 순간 */
 .ae-moment-life-fill {
   background: linear-gradient(90deg, var(--aether-life-lo), var(--aether-life));
@@ -5788,6 +5778,88 @@
   }
 }
 /* === /w3:moments === */
+
+/* 2026-12 글 흔적 걷어내기 V6 — 순간 화면의 무대(사망 · 계승 · 원정 정리). 지역 큰 그림(V4) 위에 주인공(왼쪽, 오른쪽을 본다)과
+   상대(오른쪽)가 같은 땅에 선다. 쓰러진 쪽은 옆으로 눕고 빛을 잃는다. 장식이라 움직임 줄이기면 등장 움직임이 없다. */
+.ae-moment-stage {
+  position: relative;
+  display: block;
+  margin-inline: 0;
+  aspect-ratio: 16 / 9;
+  max-height: 30dvh;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--aether-r-md);
+  background: rgb(var(--aether-void-rgb));
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.28), var(--aether-e2);
+}
+
+.ae-moment-stage-compact { max-height: 22dvh; }
+
+.ae-moment-stage-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 55%;
+}
+
+.ae-moment-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, rgb(var(--aether-void-rgb) / 0.55));
+  pointer-events: none;
+}
+
+.ae-moment-stage[data-fallen="hero"]::after {
+  background: linear-gradient(180deg, rgb(var(--aether-threat-rgb) / 0.08), rgb(var(--aether-void-rgb) / 0.7));
+}
+
+.ae-moment-stage-figure {
+  position: absolute;
+  bottom: 6%;
+  z-index: 1;
+  height: 62%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  filter: drop-shadow(0 6px 10px rgb(var(--aether-void-rgb) / 0.7));
+  animation: ae-moment-stage-in 360ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.ae-moment-stage-figure img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.ae-moment-stage-figure.is-hero { left: 10%; }
+/* 정식 초상화는 보는 사람 기준 왼쪽을 본다 — 상대(오른쪽)를 보게 뒤집는다(전투 무대와 같은 규칙). */
+.ae-moment-stage-figure.is-hero img { transform: scaleX(-1); }
+.ae-moment-stage-figure.is-foe { right: 8%; height: 70%; animation-delay: 80ms; }
+
+.ae-moment-stage-figure[data-figure-fallen] {
+  bottom: 2%;
+  height: 48%;
+  filter: grayscale(0.85) brightness(0.6) drop-shadow(0 4px 6px rgb(var(--aether-void-rgb) / 0.7));
+}
+
+.ae-moment-stage-figure.is-hero[data-figure-fallen] img { transform: scaleX(-1) rotate(-84deg); transform-origin: 50% 80%; }
+.ae-moment-stage-figure.is-foe[data-figure-fallen] img { transform: rotate(84deg); transform-origin: 50% 80%; }
+
+@keyframes ae-moment-stage-in {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ae-moment-stage-figure { animation: none; }
+}
+
 
 /* === w3:archive-a === */
 /* 기록 탭 A(기록 셸 · 장비 · 가방 · 기술 · 상태 · 지도 · 묘비) — 에테르 유리.
