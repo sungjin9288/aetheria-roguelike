@@ -2942,6 +2942,81 @@
   text-shadow: 0 1px 4px rgb(var(--aether-void-rgb) / 0.85);
 }
 
+/* V3: 마을 이야기 카드가 보이는 높이(열 240px 이상 — 무대 칸이 130px를 넘는다)에서는 카드가 든 줄을 아래 띠에서 뺀다 —
+ *   띠가 이야기 묶음만큼 자라 무대를 밀어내던 것(390×844에서 카드가 135px로 눌렸다)을 막는다. 더 낮으면 무대가 접히니 띠가 그대로 보인다. */
+@container ae-field-column (min-height: 240px) {
+  .ae-log-ticker-text.is-town-carded { display: none; }
+}
+
+/* 2026-12 글 흔적 걷어내기 V3: 마을 이야기 카드 — 이야기 · 사건 줄이 오면 그림 창 · 주인공 자리를 카드가 쓴다.
+ *   무대는 비켜서지 않아 지역 이름 · 시설 배지(입구)는 그대로 보인다. 본문이 칸보다 길면 카드 안에서 스크롤한다(잘라 숨기지 않는다). */
+.ae-town-stage[data-town-story="open"] .ae-town-stage-scene { display: none; }
+
+.ae-town-story-card {
+  grid-area: scene;
+  position: relative;
+  z-index: 3;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.5rem 0.625rem 0.625rem;
+  border-radius: var(--aether-r-md);
+  background: linear-gradient(180deg, rgb(var(--aether-s3-rgb) / 0.94) 0%, rgb(var(--aether-s2-rgb) / 0.96) 100%);
+  box-shadow: inset 0 1px 0 rgb(var(--aether-gold-rgb) / 0.45), inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.18), 0 10px 24px rgb(var(--aether-void-rgb) / 0.55);
+  animation: ae-field-discovery-in 260ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.ae-town-story-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 0 auto;
+}
+
+.ae-town-story-card-art {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: var(--aether-r-sm);
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.ae-town-story-card-close {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  margin: -0.375rem -0.375rem -0.375rem 0;
+  border-radius: 9999px;
+  color: rgb(var(--aether-ink-2-rgb));
+}
+
+.ae-town-story-card-close:hover { color: rgb(var(--aether-ink-rgb)); }
+.ae-town-story-card-close:focus-visible { outline: 2px solid rgb(var(--aether-ether-hi-rgb)); outline-offset: -2px; }
+
+.ae-town-story-card-body {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.ae-town-story-card-line {
+  font-family: var(--aether-readable-font);
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgb(var(--aether-ink-rgb));
+}
+
+.ae-town-story-card-line[data-story-line-type="event"] { color: rgb(var(--aether-gold-text-rgb)); font-weight: 600; }
+
 @container ae-field-stage (min-height: 300px) {
   .ae-town-stage-hero { width: 152px; height: 152px; margin-left: -72px; }
   .ae-town-stage-hero .ae-field-hero-art { width: 144px; height: 144px; }
@@ -2960,6 +3035,14 @@
 
   .ae-town-stage-story { justify-content: flex-start; align-self: start; }
   .ae-town-stage-scene { padding-left: 0; }
+  /* 이야기 카드가 열리면 한 열이다 — 카드가 이름 줄 · 그림 자리를 쓰고, 시설 배지 줄은 그 아래 그대로다. */
+  .ae-town-stage[data-town-story="open"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas: "scene" "facilities" "story";
+    align-content: stretch;
+  }
+  .ae-town-stage[data-town-story="open"] .ae-town-stage-title { display: none; }
   .ae-town-stage-hero { width: 72px; height: 72px; margin-left: -28px; }
   .ae-town-stage-hero .ae-field-hero-art { width: 64px; height: 64px; }
 }
@@ -2974,7 +3057,9 @@
 @container ae-field-stage (max-height: 130px) {
   .ae-town-stage { padding: 0.5rem 0.75rem; grid-template-areas: "facilities"; }
   .ae-town-stage-title,
-  .ae-town-stage-story { display: none; }
+  .ae-town-stage-story,
+  .ae-town-story-card { display: none; }
+  .ae-town-stage[data-town-story="open"] { grid-template-rows: auto; grid-template-areas: "facilities"; }
 }
 
 /* 지역별 미세 입자(장식) — 색 · 방향은 지역 색 테마가 고른다. 모션 감소 설정이면 그리지 않는다. */

@@ -567,6 +567,9 @@ export const MSG = {
     // ── 2026-10 통합 감사(town-nav): 마을 시설 · 원정 조작판 · 닫기/뒤로 · 상점 전환 · 접근 가능한 이름 ──
     //   마을 시설은 행동 종류만 그린다(Wave 136) — 이유 · 상태 문구를 붙이지 않는다. 에테르 거울은 공개된 시설이다(CL-02).
     TOWN_FACILITIES_TITLE: '마을 시설',
+    // 2026-12 글 흔적 걷어내기 V3: 마을 무대 위 이야기 카드
+    TOWN_STORY_CARD_TITLE: '이야기',
+    TOWN_STORY_CARD_CLOSE_ARIA: '이야기 닫기',
     TOWN_FACILITY_LABELS: {
         rest: '휴식',
         quests: '임무',

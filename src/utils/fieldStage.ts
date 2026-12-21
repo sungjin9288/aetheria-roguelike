@@ -30,18 +30,32 @@ export const isFieldStageMode = (player: Player | null | undefined, gameState: G
 /**
  * 2026-11 마을 무대 — 안전지대의 대기 화면도 기록 창 자리의 위쪽이 무대(마을 그림 · 주인공)이고, 기록은 아래 띠다.
  * 표시 판정이다 — 마을 규칙 · 시설 동작은 바꾸지 않는다.
+ * 2026-12 글 흔적 걷어내기 V3: 이야기 · 사건 줄이 와도 무대는 비켜서지 않는다 — 그 묶음은 무대 위 이야기 카드(`selectTownStoryLines`)가 보인다.
+ *   비켜서던 동안(마지막 줄이 이야기면 기록 창이 열 전체를 썼다) 임무를 받을 때마다 마을이 글 화면으로 바뀌었다.
  */
 export const isTownStageMode = (
     player: Player | null | undefined,
     gameState: GameMode | null | undefined,
-    logs: readonly LogEntry[] = [],
 ): boolean => {
     if (!player?.loc || gameState !== GS.IDLE) return false;
-    if (DB.MAPS[player.loc]?.type !== 'safe') return false;
-    // 마지막 줄이 이야기 · 사건이면 무대가 비켜서고 기록 창이 열 전체를 쓴다 — 임무 수령의 단서 + 장의 본문은 260px 안팎이라
-    //   무대와 나눈 띠(약 170px)에서는 둘 중 하나가 잘렸다(e2e event-choice-visual). 다음 행동의 줄이 오면 무대가 돌아온다.
-    const latestType = logs.length > 0 ? logs[logs.length - 1]?.type : undefined;
-    return !(latestType && READ_FIRST_LOG_TYPES.has(latestType));
+    return DB.MAPS[player.loc]?.type === 'safe';
+};
+
+/** 마을 이야기 카드가 한 번에 보이는 최대 줄 수 — 임무 수령의 단서 + 장 본문 + 체인 단서가 한 묶음이다. */
+export const TOWN_STORY_CARD_MAX_LINES = 4;
+
+/**
+ * 마을 이야기 카드의 줄 — 기록 끝에 이어진 이야기 · 사건 줄 묶음(최대 `TOWN_STORY_CARD_MAX_LINES`, 오래된 것부터).
+ * 마지막 줄이 이야기 · 사건이 아니면(다음 행동의 줄이 왔으면) 없다 — 타이머 없이 다음 행동이 카드를 닫는다.
+ */
+export const selectTownStoryLines = (logs: readonly LogEntry[]): LogEntry[] => {
+    const lines: LogEntry[] = [];
+    for (let i = logs.length - 1; i >= 0 && lines.length < TOWN_STORY_CARD_MAX_LINES; i -= 1) {
+        const log = logs[i];
+        if (!log?.type || !READ_FIRST_LOG_TYPES.has(log.type)) break;
+        lines.unshift(log);
+    }
+    return lines;
 };
 
 /** 한 묶음이 기록 창에 다 들어가지 않을 때 처음부터 읽혀야 하는 기록 종류 — 기록 창의 묶음 맞춤과 마을 무대의 비켜서기가 같이 읽는다. */

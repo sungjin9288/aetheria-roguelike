@@ -107,6 +107,8 @@ interface TerminalViewProps {
      *   전체 기록은 단추 뒤 시트에 있다. 기본 'panel'은 지금까지의 기록 창이다.
      */
     variant?: 'panel' | 'ticker';
+    /** 2026-12 V3: 마을 이야기 카드가 보이는 줄 id — 한 줄 소식은 이 줄에 표시를 달고, 카드가 보이는 높이에서는 CSS가 감춘다. */
+    cardedLogIds?: ReadonlySet<string> | null;
 }
 
 interface LogSheetProps {
@@ -154,6 +156,7 @@ const TerminalView = ({
     onQuickSlotUse,
     maxHp,
     hideScene = false,
+    cardedLogIds = null,
     variant = 'panel',
 }: TerminalViewProps) => {
     const isTicker = variant === 'ticker';
@@ -523,7 +526,7 @@ const TerminalView = ({
                                     data-log-id={line.id}
                                     data-log-type={line.type || 'default'}
                                     data-log-badge={badgeKind ?? undefined}
-                                    className={`ae-log-ticker-text flex min-w-0 items-baseline gap-2 font-readable text-[14px] leading-[1.45] ${style.text}`}
+                                    className={`ae-log-ticker-text flex min-w-0 items-baseline gap-2 font-readable text-[14px] leading-[1.45] ${style.text}${cardedLogIds?.has(line.id) ? ' is-town-carded' : ''}`}
                                 >
                                     {badge && (
                                         <span data-testid="log-type-badge" className={`aether-log-badge ae-log-badge shrink-0 ${badge.className}`}>
