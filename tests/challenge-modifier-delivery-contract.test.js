@@ -386,8 +386,8 @@ test('A10: 길 잃은 여행 — 터미널 · 이벤트 화면의 지역 그림�
             gameState: GS.EVENT, player, enemy: null, actions: new Proxy({}, { get: () => () => {} }), setGameState: () => {},
             shopItems: [], grave: null, isAiThinking: false, currentEvent: event, stats: null, onOpenArchiveConsole: () => {},
         }));
-        assert.doesNotMatch(eventPanel(blind), /data-location-visual/, `${loc}: 이벤트 그림`);
-        assert.match(eventPanel(plain), /data-location-visual/, `${loc}: 대조군 이벤트 그림`);
+        assert.doesNotMatch(eventPanel(blind), /data-scene-key/, `${loc}: 이벤트 그림`);
+        assert.match(eventPanel(plain), /data-scene-key/, `${loc}: 대조군 이벤트 그림`);
     }
 });
 

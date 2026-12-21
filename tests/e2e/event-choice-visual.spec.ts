@@ -75,64 +75,56 @@ test.describe('Event choice location continuity', () => {
         }
     });
 
-    test('선택지를 밀지 않고 현재 지역 일러스트를 남는 공간에 보여 준다', async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 844 });
-        await startE2ERun(page);
+    // 2026-12 글 흔적 걷어내기 V4: 사건 화면 위쪽은 지역의 큰 그림이다(이야기 단계는 그 장면). 선택지는 그 아래에 있고,
+    //   390 × 844 · 430 × 932에서는 스크롤 없이 첫 선택지가 보인다. 375 × 667은 그림을 28dvh로 묶고 선택지는 스크롤로 닿는다.
+    for (const [width, height] of [[375, 667], [390, 844], [430, 932]] as const) {
+        test(`사건 화면 위쪽에 지역 큰 그림을 그리고 선택지는 그 아래다 (${width}px)`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await startE2ERun(page);
 
-        await page.getByTestId('control-expedition-start').click();
-        // 2026-11 A2: 필드에서는 지역 그림을 기록 창 머리가 아니라 위쪽 필드 무대의 배경이 그린다(그림은 화면에 하나).
-        await expect(page.getByTestId('terminal-location-visual')).toHaveCount(0);
-        // 2026-11 지역 지도 걷기: 지도 지역(고요한 숲)의 위쪽 무대는 걷는 지도다 — 지역 그림은 이벤트 카드가 그린다.
-        await expect(page.getByTestId('field-map')).toBeVisible();
+            await page.getByTestId('control-expedition-start').click();
+            // 2026-11 A2: 필드에서는 지역 그림을 기록 창 머리가 아니라 위쪽 필드 무대의 배경이 그린다(그림은 화면에 하나).
+            await expect(page.getByTestId('terminal-location-visual')).toHaveCount(0);
+            await expect(page.getByTestId('field-map')).toBeVisible();
 
-        await page.evaluate(() => window.__AETHERIA_TEST_API__?.injectEvent?.());
-        const panel = page.getByTestId('event-panel');
-        const visual = page.getByTestId('event-location-visual');
-        const firstChoice = page.getByTestId('event-choice-0');
+            await page.evaluate(() => window.__AETHERIA_TEST_API__?.injectEvent?.());
+            const panel = page.getByTestId('event-panel');
+            const art = page.getByTestId('event-scene-art');
+            const situation = page.getByTestId('event-situation');
+            const firstChoice = page.getByTestId('event-choice-0');
 
-        await expect(panel).toBeVisible({ timeout: 8_000 });
-        await expect(visual).toHaveAttribute('data-location-visual', 'quiet-forest');
-        await expect.poll(() => visual.locator('img').evaluate((image) => (
-            image instanceof HTMLImageElement
-            && image.complete
-            && image.naturalWidth === 96
-            && image.naturalHeight === 96
-        ))).toBe(true);
+            await expect(panel).toBeVisible({ timeout: 8_000 });
+            await expect(art).toHaveAttribute('data-scene-kind', 'region');
+            await expect(art).toHaveAttribute('data-scene-key', 'quiet-forest');
+            await expect.poll(() => art.locator('img').evaluate((image) => (
+                image instanceof HTMLImageElement && image.complete
+                && image.naturalWidth === 640 && image.naturalHeight === 427
+            ))).toBe(true);
 
-        const [panelBounds, visualBounds, choiceBounds] = await Promise.all([
-            panel.boundingBox(),
-            visual.boundingBox(),
-            firstChoice.boundingBox(),
-        ]);
-        expect(panelBounds).not.toBeNull();
-        expect(visualBounds).not.toBeNull();
-        expect(choiceBounds).not.toBeNull();
-        expect(choiceBounds!.height).toBeGreaterThanOrEqual(72);
-        expect(choiceBounds!.y + choiceBounds!.height).toBeLessThanOrEqual(844);
-        expect(visualBounds!.x).toBeGreaterThanOrEqual(panelBounds!.x);
-        expect(visualBounds!.x + visualBounds!.width).toBeLessThanOrEqual(panelBounds!.x + panelBounds!.width);
-        expect(visualBounds!.y).toBeGreaterThanOrEqual(choiceBounds!.y + choiceBounds!.height);
-        await expect.poll(async () => {
-            const [settledPanel, settledVisual] = await Promise.all([
-                panel.boundingBox(),
-                visual.boundingBox(),
+            const [panelBox, artBox, situationBox, choiceBox] = await Promise.all([
+                panel.boundingBox(), art.boundingBox(), situation.boundingBox(), firstChoice.boundingBox(),
             ]);
-            if (!settledPanel || !settledVisual) return false;
-            return settledVisual.y + settledVisual.height <= settledPanel.y + settledPanel.height + 0.5;
-        }).toBe(true);
+            // 그림은 패널 폭 안에서 본문 · 선택지 위다.
+            expect(artBox!.x).toBeGreaterThanOrEqual(panelBox!.x - 0.5);
+            expect(artBox!.x + artBox!.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width + 0.5);
+            expect(artBox!.width).toBeGreaterThan(panelBox!.width * 0.85);
+            expect(artBox!.height).toBeGreaterThanOrEqual(120);
+            expect(artBox!.height).toBeLessThanOrEqual(height * 0.28 + 1);
+            expect(artBox!.y + artBox!.height).toBeLessThanOrEqual(situationBox!.y + 0.5);
+            expect(situationBox!.y + situationBox!.height).toBeLessThanOrEqual(choiceBox!.y + 0.5);
+            expect(choiceBox!.height).toBeGreaterThanOrEqual(72);
+            if (height >= 844) await expect(firstChoice).toBeInViewport({ ratio: 1 });
+            else {
+                await firstChoice.scrollIntoViewIfNeeded();
+                // 패널 아래 둥근 끝이 1px 남짓 덮는다.
+                await expect(firstChoice).toBeInViewport({ ratio: 0.95 });
+            }
 
-        await page.evaluate(() => document.fonts.ready);
-        await expect.poll(() => panel.evaluate((viewport) => ({
-            hasVerticalOverflow: viewport.scrollHeight > viewport.clientHeight + 1,
-            overflowX: getComputedStyle(viewport).overflowX,
-        }))).toEqual({
-            hasVerticalOverflow: false,
-            overflowX: 'hidden',
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+            expect(await panel.evaluate((root) => getComputedStyle(root).overflowX)).toBe('hidden');
+            await page.evaluate(() => window.scrollTo(0, 0));
+            await panel.evaluate((root) => root.scrollTo(0, 0));
+            await page.screenshot({ path: `output/playwright/visual-first/event-scene-${width}.png` });
         });
-
-        await page.screenshot({
-            path: 'playtest-artifacts/mobile-event-choice/event-location-390x844.png',
-            fullPage: false,
-        });
-    });
+    }
 });

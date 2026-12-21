@@ -7,6 +7,7 @@ import { useCombatFeedbackBeats } from '../../hooks/useCombatFeedbackBeats';
 import { useLevelUpCelebration } from '../../hooks/useLevelUpCelebration';
 import { usePresentationHaptic } from '../../hooks/useHapticFeedback';
 import { getCombatTimeScale, isCombatSpeedFast, isHapticsEnabled } from '../../utils/playerSettings';
+import { getVisibleLocationName } from '../../utils/challengeRules';
 import { getCombatBeatTiming, getCombatStageView, getPresentedVisualEffect } from '../../utils/combatPresentation';
 import { checkTitles, getTitleLabel } from '../../utils/gameUtils';
 import { getVisibleExpeditionSummary, getVisibleRegionTheme } from '../../utils/challengeRules';
@@ -634,6 +635,7 @@ const GameRoot = ({
                 <Suspense fallback={null}>
                     <MilestoneStoryCard
                         story={standaloneStoryBeat}
+                        location={getVisibleLocationName(engine.player, engine.player.loc)}
                         onClose={() => acknowledgeStoryBeat(standaloneStoryBeat)}
                     />
                 </Suspense>
