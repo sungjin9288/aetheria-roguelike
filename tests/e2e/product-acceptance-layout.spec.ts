@@ -334,7 +334,7 @@ for (const viewport of VIEWPORTS) {
             await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedCombatFocusScenario?.(false));
             await expect(page.getByTestId('combat-log-toggle')).toHaveCount(0);
             await expectTouchTarget(page.getByTestId('log-sheet-open'));
-            await expectTouchTarget(page.getByTestId('log-ticker'));
+            await expect(page.getByTestId('log-ticker')).toHaveCount(0);
         } finally {
             await context.close();
         }

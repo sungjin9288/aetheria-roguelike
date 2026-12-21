@@ -1,4 +1,5 @@
 // cycle 321: unused DB import 제거 — messages.ts 어디에서도 DB 참조 0건.
+import type { CombatMarkId } from './combatMarks';
 
 import type { StatusId } from '../types/index.js';
 import type { FieldMapTrait } from '../types/fieldMap';
@@ -99,6 +100,12 @@ export const MSG = {
     COMBAT_CRIT: '치명타!',
     // 게임 필 감사 GF-02: 처치 순간 쓰러진 적 위에 찍는 도장.
     COMBAT_DEFEATED_STAMP: '처치',
+    // 2026-12 글 흔적 걷어내기 V5: 전투 표식 이름(무대 위 아이콘 옆) — 상태이상은 STATUS_LABELS와 같은 이름이다.
+    COMBAT_MARK_LABELS: {
+        ...STATUS_LABELS,
+        taunt: '도발', relic: '유물 발동', evade: '회피', resist: '저항',
+        'charge-break': '충전 끊김', heal: '회복', 'power-up': '강화', guard: '방어 자세',
+    } satisfies Record<CombatMarkId, string>,
     // 게임 필 감사 GF-11: 화면 낭독기가 읽는 이번 차례 요약(눈에 보이지 않는 알림 영역) — 조각을 ' · '로 잇는다.
     COMBAT_FEEDBACK_ENEMY_DAMAGE: (dmg: number, crit: boolean) => `${crit ? '치명타 · ' : ''}적에게 ${dmg} 피해`,
     COMBAT_FEEDBACK_KILL: (name: string) => `${name} 처치`,
@@ -106,6 +113,8 @@ export const MSG = {
     COMBAT_FEEDBACK_PLAYER_HEAL: (amount: number) => `생명 ${amount} 회복`,
     COMBAT_FEEDBACK_DEFEAT: '쓰러졌습니다',
     COMBAT_FEEDBACK_SEPARATOR: ' · ',
+    // V5: 차례 요약에 전투 표식을 함께 읽는다 — '적에게 기절, 출혈' · '나에게 회피'.
+    COMBAT_FEEDBACK_MARKS: (target: 'hero' | 'enemy', labels: string[]) => `${target === 'enemy' ? '적에게' : '나에게'} ${labels.join(', ')}`,
 
     // --- 스킬 (Skill) ---
     // slice 19: tags 추가 — 치명타/약점/저항을 본문에 통합 (COMBAT_ATTACK_DETAIL 동일 패턴)
@@ -928,8 +937,10 @@ export const MSG = {
     // 2026-11 화면 B안: 기록 창 대신 한 줄 소식 + 지난 소식 시트(단추 · 시트 제목이 같은 이름)
     LOG_SHEET_TITLE: '지난 소식',
     LOG_SHEET_OPEN_LABEL: '지난 소식',
-    LOG_SHEET_OPEN_ARIA: '지난 소식 전체 보기',
     LOG_SHEET_CLOSE_ARIA: '지난 소식 닫기',
+    // 2026-12 V2: 무대 아래 띠는 단추 하나 — 시트를 연 뒤 들어온 새 소식 수를 든다.
+    LOG_SHEET_OPEN_UNREAD_ARIA: (count: number) => `지난 소식 열기, 새 소식 ${count}개`,
+    LOG_SHEET_UNREAD_OVERFLOW: (max: number) => `${max}+`,
     A11Y_COMBAT_LIVE_LABEL: '이번 차례',
     A11Y_COMBAT_HP: (hp: number, maxHp: number) => `생명 ${hp}/${maxHp}`,
     COMBAT_LOG_SUMMARY_LABEL: '최근 전투',

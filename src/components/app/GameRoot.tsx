@@ -247,7 +247,7 @@ const GameRoot = ({
     const combatTimeScale = getCombatTimeScale(engine.player);
     const beats = useCombatFeedbackBeats(engine.combatFeedback, engine.presentationEpoch, combatTimeScale);
     const pulseMs = getCombatBeatTiming(false, combatTimeScale).pulseMs; // 비네트 길이는 모션 감소와 무관하다
-    const combatStage = getCombatStageView(engine.gameState === GS.COMBAT ? engine.enemy : null, beats.defeatedEnemy);
+    const combatStage = getCombatStageView(engine.gameState === GS.COMBAT ? engine.enemy : null, beats.defeatedEnemy, beats.marks, beats.heroAttack);
     const visualEffect = getPresentedVisualEffect(engine.visualEffect, beats.shake);
 
     // slice 33: 보스 페이즈 전환 배너 — enemy.phase2Triggered/phase3Triggered

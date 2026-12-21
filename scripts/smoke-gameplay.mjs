@@ -662,7 +662,18 @@ async function verifyTerminalStatus(page) {
     `Status command exposed mechanical English metric labels: ${statusLog}`
   );
   await scrollToTop(page);
+  // 2026-12 V2: 휴대폰 띠에는 기록 줄이 없다 — 배지는 '지난 소식' 시트에서 읽는다.
+  const sheetOpen = page.locator('[data-testid="log-sheet-open"]');
+  const readFromSheet = isMobile && await sheetOpen.isVisible().catch(() => false);
+  if (readFromSheet) {
+    await sheetOpen.click();
+    await page.locator('[data-testid="log-sheet"] [data-testid="log-type-badge"]').first().waitFor({ state: 'visible' });
+  }
   const badgeLabels = await page.locator('[data-testid="log-type-badge"]').allTextContents();
+  if (readFromSheet) {
+    await page.keyboard.press('Escape');
+    await page.locator('[data-testid="log-sheet"]').waitFor({ state: 'detached' });
+  }
   ensure(badgeLabels.length > 0, 'Field log should expose at least one readable type badge');
   ensure(
     badgeLabels.every((label) => !['COMBAT', 'CRIT', 'AI', 'SYS', 'GAIN', 'EVENT', 'WARN', 'ERROR', 'LEGEND'].includes(label.trim())),

@@ -29,7 +29,8 @@ for (const [width, height] of [[390, 844], [430, 932]] as const) {
         // 시설 입구는 카드 아래 그대로다.
         await expect(page.getByTestId('town-stage-facilities').getByTestId('control-market')).toBeInViewport({ ratio: 1 });
         // 카드가 든 이야기 줄은 아래 띠에 다시 보이지 않는다.
-        await expect(page.locator('[data-testid="log-ticker-text"][data-log-type="story"]')).toBeHidden();
+        // 2026-12 V2: 띠에는 기록 줄이 없다.
+        await expect(page.getByTestId('terminal-panel').locator('[data-log-type]')).toHaveCount(0);
 
         const metrics = await card.evaluate((node) => ({
             minFont: Math.min(...[...node.querySelectorAll('h3, p')].map((el) => parseFloat(getComputedStyle(el).fontSize))),

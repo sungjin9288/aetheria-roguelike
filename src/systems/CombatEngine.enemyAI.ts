@@ -1,4 +1,5 @@
 import { BALANCE } from '../data/constants.js';
+import { MARK } from '../data/combatMarks';
 import { MSG } from '../data/messages.js';
 import { CLASSES } from '../data/classes.js';
 import type { FullStats, Monster, Player, Relic, RelicDotScope, RelicSynergy, StatusId } from '../types/index.js';
@@ -99,7 +100,7 @@ const applyIncomingDamageMods = (
         if (attackElement && elementResistMult < 1) {
             const before = out;
             out = Math.max(1, Math.floor(out * elementResistMult));
-            logs.push({ type: 'success', text: MSG.EQUIP_ELEMENT_RESIST_PROC(attackElement, Math.round((1 - elementResistMult) * 100), before, out) });
+            logs.push({ type: 'success', mark: MARK.heroResist, text: MSG.EQUIP_ELEMENT_RESIST_PROC(attackElement, Math.round((1 - elementResistMult) * 100), before, out) });
         }
     }
 
@@ -143,7 +144,7 @@ const applyBossStatus = (
     if (present && (!stackable || status === 'freeze')) return player;
     // 2026-11 B5 '빙하의 숨'(`rulePierce`): 저항 판정 난수는 그대로 쓰고 결과만 버린다(규칙 유무와 난수 소비가 같다).
     if (resistChance > 0 && random() < resistChance && !rulePierce) {
-        logs.push({ type: 'success', text: MSG.ANCIENT_SEAL_RESIST });
+        logs.push({ type: 'success', mark: MARK.heroResist, text: MSG.ANCIENT_SEAL_RESIST });
         return player;
     }
     const statusTurns = { ...(player.statusTurns || {}), [status]: BALANCE.PLAYER_STATUS_DURATION_TURNS };
@@ -282,7 +283,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
             if (!evasionSealed) {
                 return {
                     updatedPlayer, updatedEnemy, damage: 0, isDead: false,
-                    logs: [...logs, { type: 'success', text: MSG.ARMOR_EVADE_PROC(enemy.name) }]
+                    logs: [...logs, { type: 'success', mark: MARK.heroEvade, text: MSG.ARMOR_EVADE_PROC(enemy.name) }]
                 };
             }
             logs.push(evadeSealedLog());
@@ -367,7 +368,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
                 isDead: false,
                 logs: [
                     ...logs,
-                    ...(stunBreak && charge ? [{ type: 'success', text: MSG.BOSS_CHARGE_BROKEN(updatedEnemy.name, charge.name) }] : []),
+                    ...(stunBreak && charge ? [{ type: 'success', mark: MARK.chargeBreak, text: MSG.BOSS_CHARGE_BROKEN(updatedEnemy.name, charge.name) }] : []),
                     { type: ENEMY_ACTION_LOG_TYPE, text: MSG.COMBAT_ENEMY_STUNNED(enemy.name) },
                 ]
             };
@@ -386,8 +387,8 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
                 isDead: false,
                 logs: [
                     ...logs,
-                    { type: 'success', text: MSG.BOSS_CHARGE_BROKEN(updatedEnemy.name, charge.name) },
-                    ...(breakStun > 0 ? [{ type: 'event', text: MSG.BEHAVIOR_COMBO_BREAK_STUN(getBehaviorComboLabel(stats.activeSynergies, 'break_strike'), updatedEnemy.name) }] : []),
+                    { type: 'success', mark: MARK.chargeBreak, text: MSG.BOSS_CHARGE_BROKEN(updatedEnemy.name, charge.name) },
+                    ...(breakStun > 0 ? [{ type: 'event', mark: MARK.heroRelic, text: MSG.BEHAVIOR_COMBO_BREAK_STUN(getBehaviorComboLabel(stats.activeSynergies, 'break_strike'), updatedEnemy.name) }] : []),
                 ],
             };
         }
@@ -437,7 +438,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
                 const before = guardEnemy.hp ?? 0;
                 const healed = Math.min(maxHp, before + Math.max(1, Math.floor(maxHp * healRatio)));
                 guardEnemy = { ...guardEnemy, hp: healed };
-                guardLogs.push({ type: ENEMY_ACTION_LOG_TYPE, text: MSG.ENEMY_GUARD_HEAL(guardEnemy.name, healed - before) });
+                guardLogs.push({ type: ENEMY_ACTION_LOG_TYPE, mark: MARK.enemyHeal, text: MSG.ENEMY_GUARD_HEAL(guardEnemy.name, healed - before) });
             }
             return {
                 updatedPlayer,
@@ -456,7 +457,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
         if (cloakPending && !evasionSealed) {
             return {
                 updatedPlayer, updatedEnemy, damage: 0, isDead: false,
-                logs: [...logs, { type: 'success', text: MSG.CLOAK_EVADE_PROC(enemy.name) }]
+                logs: [...logs, { type: 'success', mark: MARK.heroEvade, text: MSG.CLOAK_EVADE_PROC(enemy.name) }]
             };
         }
 
@@ -475,7 +476,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
             if (evaded && !evasionSealed) {
                 return {
                     updatedPlayer, updatedEnemy, damage: 0, isDead: false,
-                    logs: [...logs, { type: 'success', text: MSG.STEALTH_EVADE_PROC(enemy.name) }]
+                    logs: [...logs, { type: 'success', mark: MARK.heroEvade, text: MSG.STEALTH_EVADE_PROC(enemy.name) }]
                 };
             }
             if (evaded) {
@@ -487,7 +488,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
                     if (!evasionSealed) {
                         return {
                             updatedPlayer, updatedEnemy, damage: 0, isDead: false,
-                            logs: [...logs, { type: 'success', text: MSG.ARMOR_EVADE_PROC(enemy.name) }]
+                            logs: [...logs, { type: 'success', mark: MARK.heroEvade, text: MSG.ARMOR_EVADE_PROC(enemy.name) }]
                         };
                     }
                     logs.push(evadeSealedLog());
@@ -501,7 +502,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
             } else {
                 return {
                     updatedPlayer, updatedEnemy, damage: 0, isDead: false,
-                    logs: [...logs, { type: 'success', text: MSG.STEALTH_EVADE_PROC(enemy.name) }]
+                    logs: [...logs, { type: 'success', mark: MARK.heroEvade, text: MSG.STEALTH_EVADE_PROC(enemy.name) }]
                 };
             }
         }
@@ -511,7 +512,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
         if (blindActive && random() < BALANCE.BLIND_ENEMY_MISS_CHANCE) {
             return {
                 updatedPlayer, updatedEnemy, damage: 0, isDead: false,
-                logs: [...logs, { type: 'success', text: MSG.ENEMY_BLIND_MISS(enemy.name) }]
+                logs: [...logs, { type: 'success', mark: MARK.heroEvade, text: MSG.ENEMY_BLIND_MISS(enemy.name) }]
             };
         }
 
@@ -524,7 +525,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
         const critBlockRelic = relics.find((relic) => relic.effect === 'crit_block');
         if (heavy && critBlockRelic && random() < critBlockRelic.val) {
             mult = 1;
-            logs.push({ type: 'event', text: MSG.CRIT_BLOCK_PROC });
+            logs.push({ type: 'event', mark: MARK.heroResist, text: MSG.CRIT_BLOCK_PROC });
         }
         const heavyResolved = heavy && mult > 1;
 
@@ -538,11 +539,11 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
         const enemyHpAfterReflect = reflectDmg > 0 ? Math.max(0, (updatedEnemy.hp ?? 0) - reflectDmg) : (updatedEnemy.hp ?? 0);
         if (reflectDmg > 0) {
             updatedEnemy = { ...updatedEnemy, hp: enemyHpAfterReflect };
-            logs.push({ type: 'event', text: MSG.REFLECT_DAMAGE_PROC(reflectDmg) });
+            logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.REFLECT_DAMAGE_PROC(reflectDmg) });
             // 스턴 확률
             if (absoluteReflectSyn && random() < (absoluteReflectSyn.bonus.stunOnReflect || 0)) {
                 updatedEnemy = { ...updatedEnemy, stunnedTurns: Math.max(updatedEnemy.stunnedTurns ?? 0, 1) };
-                logs.push({ type: 'event', text: MSG.ABSOLUTE_REFLECT_STUN_PROC });
+                logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.ABSOLUTE_REFLECT_STUN_PROC });
             }
         }
 
@@ -577,7 +578,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
                 const before = enemyDmg;
                 enemyDmg = Math.max(1, Math.floor(enemyDmg * (1 - reduce)));
                 const pct = Math.round(reduce * 100);
-                logs.push({ type: 'success', text: MSG.TITAN_CRIT_REDUCE_PROC(pct, before, enemyDmg) });
+                logs.push({ type: 'success', mark: MARK.heroResist, text: MSG.TITAN_CRIT_REDUCE_PROC(pct, before, enemyDmg) });
             }
         }
 
@@ -595,7 +596,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
             const mirrorDmg = Math.floor(enemyDmg * mirrorRatio);
             if (mirrorDmg > 0) {
                 updatedEnemy = { ...updatedEnemy, hp: Math.max(0, (updatedEnemy.hp ?? 0) - mirrorDmg) };
-                logs.push({ type: 'event', text: MSG.MIRROR_REFLECT_PROC(mirrorDmg) });
+                logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.MIRROR_REFLECT_PROC(mirrorDmg) });
             }
         }
 
@@ -633,7 +634,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
                         text: MSG.ENEMY_HEAVY_STATUS_ON_HIT(updatedEnemy.name, (statusLabels as Record<string, string>)[enemyStatusOnHit] || enemyStatusOnHit),
                     });
                 } else {
-                    logs.push({ type: 'success', text: MSG.ANCIENT_SEAL_RESIST });
+                    logs.push({ type: 'success', mark: MARK.heroResist, text: MSG.ANCIENT_SEAL_RESIST });
                 }
             }
         }

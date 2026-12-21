@@ -61,8 +61,10 @@ export const buildTossAssetCatalog = async ({ repoRoot }) => {
         'bone', 'core', 'relic', 'herb', 'pouch', 'key',
     ].map((assetKey) => `public/assets/items/${assetKey}.png`);
 
-    // 노드 지도 바이옴 배경(src/systems/fieldBiome.ts FIELD_BIOME_ART) — 매니페스트가 없는 그림이라 폴더째 담는다.
+    // 노드 지도 바이옴 배경(src/systems/fieldBiome.ts FIELD_BIOME_ART) · 전투 표식 아이콘(src/data/combatMarks.ts, 2026-12 V5)
+    //   — 매니페스트가 없는 그림이라 폴더째 담는다.
     const staticDirectories = [
+        'public/assets/combat-marks',
         'public/assets/locations',
         'public/assets/node-map',
         'public/assets/relics',

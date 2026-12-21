@@ -1,4 +1,5 @@
 import { BALANCE } from '../data/constants.js';
+import { MARK } from '../data/combatMarks';
 import { MSG } from '../data/messages.js';
 import { CLASSES } from '../data/classes.js';
 import { getMonsterFamily } from '../data/monsters.js';
@@ -153,7 +154,7 @@ export const actionMethods = {
             return {
                 updatedPlayer: { ...player },
                 updatedEnemy: enemy,
-                logs: [{ type: 'warning', text: MSG.COMBAT_BLIND_MISS }],
+                logs: [{ type: 'warning', mark: MARK.enemyEvade, text: MSG.COMBAT_BLIND_MISS }],
                 isCrit: false,
                 isVictory: false,
             };
@@ -320,7 +321,7 @@ export const actionMethods = {
             const steal = Math.floor(finalDamage * totalLifeSteal);
             if (steal > 0) {
                 updatedPlayer = { ...updatedPlayer, hp: healWithinMax(updatedPlayer.hp ?? player.hp, steal, stats.maxHp || updatedPlayer.maxHp || player.maxHp) };
-                logs.push({ type: 'heal', text: MSG.RELIC_LIFESTEAL_PROC(Boolean(hellReaperSyn), steal) });
+                logs.push({ type: 'heal', mark: MARK.heroRelic, text: MSG.RELIC_LIFESTEAL_PROC(Boolean(hellReaperSyn), steal) });
             }
         }
 
@@ -330,14 +331,14 @@ export const actionMethods = {
         });
         // slice 19: 치명타/약점/저항/연격 별도 로그 제거 — 본문 태그로 통합 완료.
         //   희귀 유물 proc 로그(처형/연속 베기/허공/예언/메아리)는 흥분 모먼트라 보존.
-        if (executeTriggered) logs.push({ type: 'event', text: MSG.RELIC_EXECUTE_PROC });
-        if (comboTriggered) logs.push({ type: 'event', text: MSG.RELIC_COMBO_PROC });
-        if (voidHeartTriggered) logs.push({ type: 'event', text: MSG.RELIC_VOID_HEART_PROC });
-        if (executeAtkTriggered) logs.push({ type: 'critical', text: MSG.RELIC_EXECUTE_ATK_PROC });
-        if (echoTriggered) logs.push({ type: 'event', text: MSG.RELIC_ECHO_ATK_PROC });
+        if (executeTriggered) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_EXECUTE_PROC });
+        if (comboTriggered) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_COMBO_PROC });
+        if (voidHeartTriggered) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_VOID_HEART_PROC });
+        if (executeAtkTriggered) logs.push({ type: 'critical', mark: MARK.heroRelic, text: MSG.RELIC_EXECUTE_ATK_PROC });
+        if (echoTriggered) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_ECHO_ATK_PROC });
         if (strikeMult > 1) logs.push({ type: 'event', text: MSG.NEXT_ATTACK_MULT_PROC(strikeMult) });
-        if (pursuitCrit) logs.push({ type: 'event', text: MSG.BEHAVIOR_COMBO_PURSUIT_PROC(getBehaviorComboLabel(activeSynergies, 'void_pursuit'), enemy.name) });
-        if (crossRhythm) logs.push({ type: 'event', text: MSG.BEHAVIOR_COMBO_CROSS_RHYTHM_PROC(getBehaviorComboLabel(activeSynergies, 'cross_rhythm'), Math.round(crossRhythm.guard * 100)) });
+        if (pursuitCrit) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.BEHAVIOR_COMBO_PURSUIT_PROC(getBehaviorComboLabel(activeSynergies, 'void_pursuit'), enemy.name) });
+        if (crossRhythm) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.BEHAVIOR_COMBO_CROSS_RHYTHM_PROC(getBehaviorComboLabel(activeSynergies, 'cross_rhythm'), Math.round(crossRhythm.guard * 100)) });
         if (finisher) logs.push({ type: 'critical', text: finisher.kill
             ? MSG.BEHAVIOR_COMBO_FINISHER_KILL(getBehaviorComboLabel(activeSynergies, 'finisher'), enemy.name)
             : MSG.BEHAVIOR_COMBO_FINISHER_BOSS(getBehaviorComboLabel(activeSynergies, 'finisher'), finisher.mult) });
@@ -347,7 +348,7 @@ export const actionMethods = {
         const freezeRelic = relics.find((r) => r.effect === 'on_hit_freeze');
         if (freezeRelic && newEnemyHp > 0 && random() < (freezeRelic.val || 0)) {
             postHitEnemy = this.applyStatusEffectToEnemy(postHitEnemy, 'freeze');
-            logs.push({ type: 'event', text: MSG.RELIC_FREEZE_ON_HIT(enemy.name) });
+            logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_FREEZE_ON_HIT(enemy.name) });
         }
 
         // cycle 159: entropy_tick / entropy_brand — 매 N턴 적 maxHp 비율 고정 피해.
@@ -402,7 +403,7 @@ export const actionMethods = {
                 success: true,
                 updatedPlayer: { ...player },
                 updatedEnemy: enemy,
-                logs: [{ type: 'warning', text: MSG.SKILL_BLIND_MISS }],
+                logs: [{ type: 'warning', mark: MARK.enemyEvade, text: MSG.SKILL_BLIND_MISS }],
                 isCrit: false,
                 isVictory: false,
             };
@@ -616,7 +617,7 @@ export const actionMethods = {
         if (skill.ignoreGuard && enemy.guarding) skillTags.push(MSG.COMBAT_TAG_GUARD_BREAK);
         if (elementMultiplier > 1) skillTags.push(MSG.COMBAT_TAG_ELEMENT_WEAK);
         if (elementMultiplier < 1) skillTags.push(MSG.COMBAT_TAG_ELEMENT_RESIST);
-        const logs: Array<{ type: string; text: string }> = [dealsDamage ? {
+        const logs: LootLog[] = [dealsDamage ? {
             type: isCrit ? 'critical' : 'combat',
             text: MSG.SKILL_USE(skill.name, totalDamage, enemy.name, Math.max(0, newEnemyHp), enemy.maxHp, skillTags)
         } : { type: 'combat', text: MSG.SKILL_USE_SUPPORT(skill.name) }];
@@ -709,7 +710,7 @@ export const actionMethods = {
         const freezeRelicSkill = relics.find((r) => r.effect === 'on_hit_freeze');
         if (freezeRelicSkill && totalDamage > 0 && (postEffectEnemy.hp ?? 0) > 0 && random() < (freezeRelicSkill.val || 0)) {
             postEffectEnemy = this.applyStatusEffectToEnemy(postEffectEnemy, 'freeze');
-            logs.push({ type: 'event', text: MSG.RELIC_FREEZE_ON_HIT(enemy.name) });
+            logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_FREEZE_ON_HIT(enemy.name) });
         }
         const updatedEnemy = postEffectEnemy;
 
@@ -736,13 +737,13 @@ export const actionMethods = {
                 ...(potionSkill ? { potionReady: false } : {}),
             }
         };
-        if (potionSkill) logs.push({ type: 'event', text: MSG.BEHAVIOR_COMBO_POTION_SKILL_PROC(getBehaviorComboLabel(behaviorSyns, 'battle_alchemy'), String(skill.name)) });
-        if (pursuitCritSkill) logs.push({ type: 'event', text: MSG.BEHAVIOR_COMBO_PURSUIT_PROC(getBehaviorComboLabel(behaviorSyns, 'void_pursuit'), enemy.name) });
-        if (thirdBeat?.ready) logs.push({ type: 'critical', text: MSG.BEHAVIOR_COMBO_THIRD_BEAT_PROC(getBehaviorComboLabel(behaviorSyns, 'third_beat'), thirdBeat.mult) });
+        if (potionSkill) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.BEHAVIOR_COMBO_POTION_SKILL_PROC(getBehaviorComboLabel(behaviorSyns, 'battle_alchemy'), String(skill.name)) });
+        if (pursuitCritSkill) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.BEHAVIOR_COMBO_PURSUIT_PROC(getBehaviorComboLabel(behaviorSyns, 'void_pursuit'), enemy.name) });
+        if (thirdBeat?.ready) logs.push({ type: 'critical', mark: MARK.heroRelic, text: MSG.BEHAVIOR_COMBO_THIRD_BEAT_PROC(getBehaviorComboLabel(behaviorSyns, 'third_beat'), thirdBeat.mult) });
         if (strikeMult > 1) logs.push({ type: 'event', text: MSG.NEXT_ATTACK_MULT_PROC(strikeMult) });
-        if (skillExecuteTriggered) logs.push({ type: 'event', text: MSG.RELIC_EXECUTE_PROC });
-        if (skillVoidHeartTriggered) logs.push({ type: 'event', text: MSG.RELIC_VOID_HEART_PROC });
-        if (skillProphecyTriggered) logs.push({ type: 'critical', text: MSG.RELIC_EXECUTE_ATK_PROC });
+        if (skillExecuteTriggered) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_EXECUTE_PROC });
+        if (skillVoidHeartTriggered) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_VOID_HEART_PROC });
+        if (skillProphecyTriggered) logs.push({ type: 'critical', mark: MARK.heroRelic, text: MSG.RELIC_EXECUTE_ATK_PROC });
         // 2026-10 Wave 53: 생명을 바치는 기술(어둠의 서약) — 현재 생명의 `hpCost`. 1 아래로 내려가지 않는다.
         if ((skill.hpCost ?? 0) > 0) {
             const hpCost = Math.floor((player.hp ?? 0) * (skill.hpCost ?? 0));
@@ -777,7 +778,7 @@ export const actionMethods = {
             const steal = Math.floor(totalDamage * synLifeStealSkill);
             if (steal > 0) {
                 updatedPlayer.hp = healWithinMax(updatedPlayer.hp ?? player.hp, steal, effectiveMaxHp);
-                logs.push({ type: 'heal', text: MSG.RELIC_LIFESTEAL_PROC(false, steal) });
+                logs.push({ type: 'heal', mark: MARK.heroRelic, text: MSG.RELIC_LIFESTEAL_PROC(false, steal) });
             }
         }
         if (isCrit) {
@@ -938,7 +939,7 @@ export const actionMethods = {
             .reduce((best: number, s) => Math.max(best, s.bonus.extraTurnChance || 0, s.bonus.extraAction || 0), 0);
         if (extraChance > 0 && !updatedPlayer.extraTurnGranted && random() < extraChance) {
             updatedPlayer.extraTurnGranted = true;
-            logs.push({ type: 'event', text: MSG.RELIC_TIME_MASTER_EXTRA_TURN });
+            logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_TIME_MASTER_EXTRA_TURN });
         }
 
         // resetCooldowns: 모든 스킬 쿨타임을 0으로 초기화 (Sprint 16 — 시간술사)
@@ -974,14 +975,14 @@ export const actionMethods = {
         if (activeTempBuff && activeTempBuff.name === skill.name) {
             logs.push({ type: 'system', text: MSG.SKILL_BUFF_ACTIVE(String(skill.name), Number(activeTempBuff.turn)) });
         }
-        if (actualMpCost === 0 && firstFreeAvailable) logs.push({ type: 'event', text: MSG.RELIC_FIRST_SKILL_FREE });
-        else if (actualMpCost === 0 && hasFreeSkillRelic) logs.push({ type: 'event', text: MSG.RELIC_FREE_SKILL_PROC });
+        if (actualMpCost === 0 && firstFreeAvailable) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_FIRST_SKILL_FREE });
+        else if (actualMpCost === 0 && hasFreeSkillRelic) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_FREE_SKILL_PROC });
         if (slRelic) {
             const healAmt = Math.floor(totalDamage * slRelic.val);
-            if (healAmt > 0) logs.push({ type: 'heal', text: MSG.RELIC_SKILL_LIFESTEAL_PROC(healAmt) });
+            if (healAmt > 0) logs.push({ type: 'heal', mark: MARK.heroRelic, text: MSG.RELIC_SKILL_LIFESTEAL_PROC(healAmt) });
         }
-        if (dealsDamage && smRelic && smRelic.val > 0) logs.push({ type: 'event', text: MSG.RELIC_SKILL_MULT_PROC });
-        if (hasDotMultRelic && extraDamage > 0) logs.push({ type: 'event', text: MSG.RELIC_DOT_MULT_PROC });
+        if (dealsDamage && smRelic && smRelic.val > 0) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_SKILL_MULT_PROC });
+        if (hasDotMultRelic && extraDamage > 0) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_DOT_MULT_PROC });
 
         // cycle 159: entropy_tick / entropy_brand — 매 N턴 적 maxHp 비율 고정 피해 (스킬 사용 턴에도 적용).
         const smitedEnemy: Monster = holySmiteDamage > 0

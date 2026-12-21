@@ -10,7 +10,7 @@ import FieldRoadView from '../field/FieldRoadView';
 import TownStage from '../town/TownStage';
 import { TownFacilitySlotContext } from '../town/townFacilitySlot';
 import { useFieldMapControl } from '../field/fieldMapContext';
-import { isFieldStageMode, isTownStageMode, selectTownStoryLines } from '../../utils/fieldStage';
+import { isFieldStageMode, isTownStageMode } from '../../utils/fieldStage';
 import { getVisibleLocationVisual } from '../../utils/challengeRules';
 import { getEnemyIntent } from '../../utils/enemyIntent';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
@@ -116,14 +116,6 @@ const MobileGameLayout = ({
 
     // 2026-12 글 흔적 걷어내기 V3: 닫은 마을 이야기 카드 — 무대가 다시 마운트돼도 그대로 닫혀 있다(표시 상태, 세이브 밖).
     const [dismissedTownStoryId, setDismissedTownStoryId] = useState<string | null>(null);
-    const townStoryLines = showTownStage ? selectTownStoryLines(engine.logs) : [];
-    const townStoryLastId = townStoryLines.length > 0 ? townStoryLines[townStoryLines.length - 1].id : null;
-    // 카드가 보인(닫은 뒤에도) 줄은 아래 띠에 다시 그리지 않는다 — 닫자마자 띠가 이야기 묶음만큼 자라 무대를 밀어냈다.
-    const townCardedLogIds = useMemo(
-        () => (townStoryLastId !== null ? new Set(townStoryLines.map((line) => line.id)) : null),
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- 묶음은 마지막 줄 id가 정한다
-        [townStoryLastId],
-    );
 
     // 2026-12 살아 있는 마을: 마을 무대가 연 시설 배지 자리 — 조작판이 그 자리에 시설을 그린다(무대가 없으면 null → 접히는 묶음).
     const [townFacilitySlotElement, setTownFacilitySlotElement] = useState<HTMLElement | null>(null);
@@ -184,7 +176,8 @@ const MobileGameLayout = ({
                                     layout="stage"
                                     backdropSrc={stageBackdrop}
                                     intent={stageIntent}
-                                    hero={stageHeroSrc ? { src: stageHeroSrc, hit: damageFlash } : null}
+                                    hero={stageHeroSrc ? { src: stageHeroSrc, hit: damageFlash, attack: Boolean(combatStage?.heroAttack) } : null}
+                                    marks={combatStage?.marks ?? []}
                                 />
                             </div>
                         )}
@@ -215,7 +208,6 @@ const MobileGameLayout = ({
                                 hideScene={showScene}
                                 // 2026-11 화면 B안: 무대(지도 · 필드 · 마을 · 전투) 아래의 기록은 한 줄 소식이다 — 전체 기록은 '지난 소식' 시트.
                                 variant={showScene || stageEnemy ? 'ticker' : 'panel'}
-                                cardedLogIds={townCardedLogIds}
                             />
                         </div>
                     </div>

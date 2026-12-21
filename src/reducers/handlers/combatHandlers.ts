@@ -1,4 +1,5 @@
 import { BALANCE } from '../../data/constants';
+import type { LootLog } from '../../systems/CombatEngine.loot';
 import { GS } from '../gameStates';
 import { resolveCombatItemTurn, type CombatItemTurnResult } from '../../systems/combatItemTurn';
 import { sanitizeConsumedQuickSlots } from '../../systems/consumableEffect';
@@ -20,7 +21,7 @@ import type { FullStats } from '../../utils/statsCalculator.js';
 
 const appendCombatLogs = (
     currentLogs: LogEntry[],
-    entries: Array<{ type: string; text: string }>,
+    entries: LootLog[],
     now: number,
     seed: number,
 ): LogEntry[] => [
@@ -37,7 +38,7 @@ interface SettleVictoryParams {
     deadEnemy: Monster;
     /** CombatActionTurnResult/CombatItemTurnResult.victoryStats — 둘 다 FullStats(옵셔널)로 닫혔다. */
     stats: FullStats;
-    logs: Array<{ type: string; text: string }>;
+    logs: LootLog[];
     stories: Array<{ type: string; data: Record<string, unknown> }>;
     seed: number;
     now: number;
@@ -84,6 +85,8 @@ const settleVictory = (
                 playerHpAfter: player.hp ?? 0,
                 enemyAfter: null,
                 signals,
+                turnLogs: logs,
+                playerAfter: player,
             })
             : null,
         syncStatus: 'syncing',
@@ -297,6 +300,8 @@ const settleNonVictory = (
                 playerHpAfter: result.kind === 'defeat' ? 0 : player.hp ?? 0,
                 enemyAfter: result.enemy,
                 signals: result.signals,
+                turnLogs: logs,
+                playerAfter: result.kind === 'defeat' ? null : player,
             })
             : null,
         syncStatus: 'syncing',

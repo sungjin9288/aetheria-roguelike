@@ -1,4 +1,5 @@
 import { MSG } from '../data/messages';
+import type { LootLog } from './CombatEngine.loot';
 import { CombatEngine } from './CombatEngine';
 import { buildRunSummary } from '../utils/gameUtils';
 import { pushBattleRecord, makeBattleRecord } from './DifficultyManager';
@@ -20,7 +21,7 @@ export type CombatItemTurnResult = {
     kind: 'continue' | 'victory' | 'defeat' | 'rejected';
     player: Player;
     enemy: Monster | null;
-    logs: Array<{ type: string; text: string }>;
+    logs: LootLog[];
     visualEffect: string | null;
     runSummary?: RunSummary;
     graveData?: GraveEntry;

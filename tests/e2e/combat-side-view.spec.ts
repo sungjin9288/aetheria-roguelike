@@ -29,8 +29,11 @@ test('넓은 무대에서는 주인공이 왼쪽 · 적이 오른쪽에 같은 �
     expect(transform.startsWith('matrix(-1')).toBe(true);
 });
 
-test('가장 낮은 무대(375 × 667 가로 줄 배치)에는 주인공이 없고 적은 그대로다', async ({ page }) => {
-    await seedCombat(page, 375, 667);
+// 2026-12 V2: 띠가 한 줄이 되어 375 × 667 무대는 가로 줄 배치(180px 이하)를 벗어났다 — 주인공이 선다. 더 낮은 화면으로 잰다.
+test('가장 낮은 무대(375 × 568 가로 줄 배치)에는 주인공이 없고 적은 그대로다', async ({ page }) => {
+    await seedCombat(page, 375, 568);
+    const stageHeight = await page.locator('.ae-combat-stage-slot').first().evaluate((el) => el.getBoundingClientRect().height);
+    expect(stageHeight).toBeLessThanOrEqual(181);
     await expect(page.getByTestId('enemy-portrait')).toBeVisible();
     await expect(page.getByTestId('combat-stage-hero')).toBeHidden();
 });

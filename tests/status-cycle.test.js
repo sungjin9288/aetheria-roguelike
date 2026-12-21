@@ -302,7 +302,7 @@ test('구조 불변식(cycle 586): StatusBar 시그니처에 5 defaults가 없�
 
     const gameRoot = await readSrc('src/components/app/GameRoot.tsx');
     // 게임 필 감사 GF-02: 처치 순간에는 쓰러진 적을 잠깐 더 그린다 — 싸우는 적은 그대로 전투 중일 때만 넘긴다.
-    assert.ok(/const combatStage = getCombatStageView\(engine\.gameState === GS\.COMBAT \? engine\.enemy : null, beats\.defeatedEnemy\)/.test(gameRoot),
+    assert.ok(/const combatStage = getCombatStageView\(engine\.gameState === GS\.COMBAT \? engine\.enemy : null, beats\.defeatedEnemy, beats\.marks, beats\.heroAttack\)/.test(gameRoot),
         'GameRoot가 전투 중 적을 처치 순간 보기에 넘긴다');
     assert.ok(/<StatusBar[\s\S]*?enemy=\{combatStage\.enemy\}/.test(gameRoot),
         'GameRoot가 enemy를 명시 전달한다');

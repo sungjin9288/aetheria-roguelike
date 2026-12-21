@@ -207,9 +207,9 @@ test('GF-06: 박자는 내가 맞힌 뒤 적이 행동한 이어지는 차례에
 test('GF-02: 처치 순간에는 쓰러진 적을 그리고 결과 카드를 미룬다 — 강타 흔들림은 박자가 건다', () => {
     const live = { name: '정령', hp: 10, maxHp: 20 };
     const defeated = { name: '정령', baseName: '정령', hp: -3, maxHp: 20, isBoss: false };
-    assert.deepEqual(getCombatStageView(live, null), { enemy: live, enemyDefeated: false, holdResultCards: false });
-    assert.deepEqual(getCombatStageView(null, defeated), { enemy: defeated, enemyDefeated: true, holdResultCards: true });
-    assert.deepEqual(getCombatStageView(null, null), { enemy: null, enemyDefeated: false, holdResultCards: false });
+    assert.deepEqual(getCombatStageView(live, null), { enemy: live, enemyDefeated: false, holdResultCards: false, marks: [], heroAttack: false });
+    assert.deepEqual(getCombatStageView(null, defeated), { enemy: defeated, enemyDefeated: true, holdResultCards: true, marks: [], heroAttack: false });
+    assert.deepEqual(getCombatStageView(null, null), { enemy: null, enemyDefeated: false, holdResultCards: false, marks: [], heroAttack: false });
 
     assert.equal(getPresentedVisualEffect('shake', false), null, '리듀서의 흔들림은 내 타격과 같은 프레임에 걸지 않는다');
     assert.equal(getPresentedVisualEffect(null, true), 'shake');

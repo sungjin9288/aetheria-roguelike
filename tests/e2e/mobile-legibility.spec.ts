@@ -296,7 +296,13 @@ for (const viewport of VIEWPORTS) {
             expect(locationFits).toBe(true);
             await expect(page.getByTestId('status-context-line').getByTestId('status-location')).toHaveCount(1);
             await expectReadableSurface(page, page.getByTestId('terminal-panel'));
-            await expect(page.getByTestId('log-type-badge').first()).toBeVisible();
+            // 2026-12 V2: 띠에는 줄이 없다 — 기록 배지는 '지난 소식' 시트에서 읽는다.
+            await page.getByTestId('log-sheet-open').click();
+            const sheet = page.getByTestId('log-sheet');
+            await expect(sheet.getByTestId('log-type-badge').first()).toBeVisible();
+            await expectReadableSurface(page, sheet);
+            await page.keyboard.press('Escape');
+            await expect(sheet).toHaveCount(0);
 
             await page.getByTestId('status-character-chip').click();
             const archive = page.getByTestId('mobile-archive-console');

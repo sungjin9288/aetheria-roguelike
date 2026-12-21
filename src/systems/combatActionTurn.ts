@@ -1,4 +1,5 @@
 import { MSG } from '../data/messages';
+import type { LootLog } from './CombatEngine.loot';
 import { CombatEngine } from './CombatEngine';
 import { buildRunSummary, getJobSkills } from '../utils/gameUtils';
 import { pushBattleRecord, makeBattleRecord } from './DifficultyManager';
@@ -18,7 +19,7 @@ export type CombatActionKind = 'attack' | 'skill' | 'escape';
  * 지역 지도 미믹에게서 달아나면 그 상자는 이미 연 것으로 남아 보상이 없다(설계 §6) — 일반 도주 줄 뒤에 그 사실을 한 줄 더 남긴다.
  * 미믹 표식(`fieldMimic`)은 `buildFieldMimic`이 단다.
  */
-const getFieldMimicFleeLogs = (enemy: Monster | null | undefined): Array<{ type: string; text: string }> =>
+const getFieldMimicFleeLogs = (enemy: Monster | null | undefined): LootLog[] =>
     enemy && (enemy as { fieldMimic?: unknown }).fieldMimic ? [{ type: 'warning', text: MSG.FIELD_MIMIC_FLED }] : [];
 
 /**
@@ -33,7 +34,7 @@ interface CombatActionOutcome {
     forceEscape?: boolean;
     updatedPlayer?: Player;
     updatedEnemy?: Monster;
-    logs?: Array<{ type: string; text: string }>;
+    logs?: LootLog[];
     isCrit?: boolean;
     isVictory?: boolean;
 }
@@ -42,7 +43,7 @@ export type CombatActionTurnResult = {
     kind: 'continue' | 'victory' | 'defeat' | 'escape' | 'rejected';
     player: Player;
     enemy: Monster | null;
-    logs: Array<{ type: string; text: string }>;
+    logs: LootLog[];
     visualEffect: string | null;
     victoryStats?: FullStats;
     deadEnemy?: Monster;
@@ -75,7 +76,7 @@ const resolveDefeat = (
     player: Player,
     initialPlayer: Player,
     location: string,
-    logs: Array<{ type: string; text: string }>,
+    logs: LootLog[],
     random: () => number,
     now: number,
     killer: Monster | null,
@@ -159,7 +160,7 @@ export const resolveCombatActionTurn = ({
             };
         }
 
-        const protectionLogs: Array<{ type: string; text: string }> = [];
+        const protectionLogs: LootLog[] = [];
         const protectedResult = CombatEngine.applyFatalProtection(
             player,
             stats?.relics || [],
@@ -189,7 +190,7 @@ export const resolveCombatActionTurn = ({
     }
 
     let actionResult: CombatActionOutcome;
-    const logs: Array<{ type: string; text: string }> = [];
+    const logs: LootLog[] = [];
     let ignoredGuard = false;
     if (kind === 'skill') {
         const selected = selectedSkill(player, random);

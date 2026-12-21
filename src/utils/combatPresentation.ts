@@ -1,4 +1,5 @@
 import { BALANCE } from '../data/constants';
+import type { CombatMark } from '../data/combatMarks';
 import { MSG } from '../data/messages';
 import type { CombatFeedback, DefeatedEnemySnapshot, Monster } from '../types/index.js';
 
@@ -73,6 +74,10 @@ export const getCombatAnnouncement = (feedback: CombatFeedback | null | undefine
     } else if (feedback.playerHpDelta > 0) {
         parts.push(MSG.COMBAT_FEEDBACK_PLAYER_HEAL(feedback.playerHpDelta));
     }
+    for (const target of ['enemy', 'hero'] as const) {
+        const labels = (feedback.marks ?? []).filter((mark) => mark.target === target).map((mark) => MSG.COMBAT_MARK_LABELS[mark.id]);
+        if (labels.length > 0) parts.push(MSG.COMBAT_FEEDBACK_MARKS(target, labels));
+    }
     if (feedback.kind === 'defeat') parts.push(MSG.COMBAT_FEEDBACK_DEFEAT);
     return parts.join(MSG.COMBAT_FEEDBACK_SEPARATOR);
 };
@@ -84,15 +89,23 @@ export interface CombatStageView {
     enemyDefeated: boolean;
     /** 처치 순간 동안 결과 카드 · 유물 선택을 미룬다. */
     holdResultCards: boolean;
+    /** 2026-12 V5: 이 차례의 전투 표식(무대가 적 · 주인공 위에 그린다). */
+    marks: readonly CombatMark[];
+    /** 2026-12 V5: 주인공 공격 동작. */
+    heroAttack: boolean;
 }
 
 export const getCombatStageView = (
     liveEnemy: Monster | null | undefined,
     defeatedEnemy: DefeatedEnemySnapshot | null,
+    marks: readonly CombatMark[] = [],
+    heroAttack = false,
 ): CombatStageView => ({
     enemy: liveEnemy ?? defeatedEnemy,
     enemyDefeated: !liveEnemy && Boolean(defeatedEnemy),
     holdResultCards: Boolean(defeatedEnemy),
+    marks,
+    heroAttack,
 });
 
 /**

@@ -58,7 +58,7 @@ for (const size of SIZES) {
             const map = page.getByTestId('field-map');
             await expect(map).toBeVisible({ timeout: 8_000 });
             const pos = await map.getAttribute('data-field-pos');
-            await expect(page.getByTestId('log-ticker')).toBeVisible();
+            await expect(page.getByTestId('log-sheet-open')).toBeVisible();
             await page.getByTestId('log-sheet-open').click();
             const sheet = page.getByTestId('log-sheet');
             await expect(sheet).toBeVisible();

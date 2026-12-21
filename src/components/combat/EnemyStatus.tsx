@@ -1,4 +1,6 @@
 import { Ban, Flame, Hourglass, Shield, ShieldOff, Sword, Swords, TriangleAlert, Zap, type LucideIcon } from 'lucide-react';
+import CombatMarkStack from './CombatMarkStack';
+import type { CombatMark } from '../../data/combatMarks';
 import SignalBadge from '../SignalBadge';
 import Chip, { type ChipTone } from '../ui/Chip';
 import EnemyPortrait from './EnemyPortrait';
@@ -31,7 +33,9 @@ interface EnemyStatusProps {
    * 무대 왼쪽에 서는 주인공(2026-12 전투 무대 옆 시점, 컨셉 D) — 정식 초상화(보는 사람 기준 왼쪽을 본다)를 뒤집어 적을 보게 세운다.
    * `hit`은 내가 맞은 순간(`useDamageFlash`)이다. 표시만이다 — 무대가 가장 낮으면(가로 줄 배치) 그리지 않는다.
    */
-  hero?: { src: string; hit: boolean } | null;
+  hero?: { src: string; hit: boolean; attack?: boolean } | null;
+  /** 2026-12 V5: 이 차례의 전투 표식 — 무대에서만 그린다. */
+  marks?: readonly CombatMark[];
 }
 
 const INTENT_PRESENTATION: Record<EnemyIntentKind, { icon: LucideIcon; tone: ChipTone }> = {
@@ -124,7 +128,7 @@ const EnemyTitle = ({ enemy, centered }: EnemyTitleProps) => (
  * 교전 대상 — 적이 피해를 받으면 초상이 번쩍이고(치명타는 잠깐 멈췄다 흔들린다) 피해 숫자가 맞은 자리에서 떠오른다.
  * 연출은 적 생명의 변화(`useHitFlash`)와 그 차례의 치명타 사실만 읽는다 — 판정 · 난수 · 기록 줄은 바꾸지 않는다.
  */
-const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', backdropSrc = null, intent = null, hero = null }: EnemyStatusProps) => {
+const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', backdropSrc = null, intent = null, hero = null, marks = [] }: EnemyStatusProps) => {
   const { flash, amount } = useHitFlash(enemy?.hp, enemy?.name, { crit: !!enemyHitCrit });
   if (!enemy) return null;
 
@@ -191,15 +195,17 @@ const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', b
         </div>
         <div data-testid="combat-stage-arena" className={`ae-combat-stage-arena relative z-[2] min-h-0${hero ? ' has-hero' : ''}`}>
           {hero && (
-            <div data-testid="combat-stage-hero" data-hero-hit={hero.hit ? 'true' : undefined} aria-hidden="true" className="ae-stage-hero">
+            <div data-testid="combat-stage-hero" data-hero-hit={hero.hit ? 'true' : undefined} data-hero-attack={hero.attack ? 'true' : undefined} aria-hidden="true" className="ae-stage-hero">
               <span className="ae-enemy-ground" aria-hidden="true" />
               <img src={hero.src} alt="" width={112} height={112} className="ae-stage-hero-sprite" />
+              <CombatMarkStack marks={marks} target="hero" />
             </div>
           )}
           {/* 피해 숫자는 적 초상 위에서 뜬다 — 주인공이 옆에 서도 숫자가 적을 따라간다. */}
           <div className="ae-stage-foe relative flex min-h-0">
             <EnemyPortrait enemy={enemy} rank={rank} size="stage" />
             {damageNumber}
+            <CombatMarkStack marks={marks} target="enemy" />
           </div>
         </div>
         <div className="ae-stage-health relative z-[2] min-w-0">

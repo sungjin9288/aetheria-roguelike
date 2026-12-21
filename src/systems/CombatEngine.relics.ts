@@ -1,4 +1,5 @@
 import { BALANCE } from '../data/constants.js';
+import { MARK } from '../data/combatMarks';
 import { MSG } from '../data/messages.js';
 import { getMirrorEffects } from './mirrorUpgrades';
 import { getEffectiveMaxHp } from './vitals.js';
@@ -45,7 +46,7 @@ export const relicEffectMethods: RelicEffectMixin & ThisType<RelicEffectMixinCon
 
         const nextMp = Math.min(this.getEffectiveMaxMp(player, relics), (player.mp || 0) + critMpRelic.val);
         if (nextMp > (player.mp || 0)) {
-            logs.push({ type: 'event', text: MSG.RELIC_CRIT_MP_RESTORE(nextMp - (player.mp || 0)) });
+            logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_CRIT_MP_RESTORE(nextMp - (player.mp || 0)) });
         }
         return { ...player, mp: nextMp };
     },
@@ -110,7 +111,7 @@ export const relicEffectMethods: RelicEffectMixin & ThisType<RelicEffectMixinCon
                 nextHp = 1;
                 flags.voidHeartUsed = true;
                 flags.voidHeartArmed = true;
-                logs.push({ type: 'event', text: MSG.RELIC_VOID_HEART_REVIVE });
+                logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_VOID_HEART_REVIVE });
             } else if (phoenixRelic && !flags.phoenixUsed) {
                 const healRatio = phoenixRelic.val?.healRatio || 0.3;
                 nextHp = Math.max(1, Math.floor(getReviveMaxHp() * healRatio));
@@ -126,17 +127,17 @@ export const relicEffectMethods: RelicEffectMixin & ThisType<RelicEffectMixinCon
                     };
                     phoenixLabel = phoenixRelic.name || '';
                 }
-                logs.push({ type: 'event', text: MSG.RELIC_PHOENIX_REVIVE(nextHp, Math.round(atkBuff * 100), duration) });
+                logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_PHOENIX_REVIVE(nextHp, Math.round(atkBuff * 100), duration) });
             } else if (mirrorEffects.reviveEnabled && !player.mirrorReviveUsed) {
                 nextHp = Math.max(1, Math.floor(getReviveMaxHp() * mirrorEffects.reviveHpRatio));
                 flags.mirrorReviveUsed = true;
-                logs.push({ type: 'event', text: MSG.MIRROR_REVIVE });
+                logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.MIRROR_REVIVE });
             } else if (reviveTokens > 0) {
                 nextHp = Math.floor(getReviveMaxHp() * 0.5);
                 // reviveTokens 소비는 updatedPlayer 합류 시점에 처리 (return 직전).
                 flags.reviveTokenUsed = true;
                 reviveTokenSpent = true;
-                logs.push({ type: 'event', text: MSG.RELIC_REVIVE_TOKEN_USED });
+                logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_REVIVE_TOKEN_USED });
             }
         }
 
@@ -234,7 +235,7 @@ export const relicEffectMethods: RelicEffectMixin & ThisType<RelicEffectMixinCon
         if (interval > 0 && damage > 0 && turnCount % interval === 0 && (enemy.hp ?? 0) > 0) {
             const fixedDmg = Math.max(1, Math.floor((enemy.maxHp || enemy.hp || 1) * damage));
             updatedEnemy = { ...enemy, hp: Math.max(0, (enemy.hp ?? 0) - fixedDmg) };
-            logs.push({ type: 'event', text: MSG.ENTROPY_TICK_PROC(label, enemy.name, fixedDmg) });
+            logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.ENTROPY_TICK_PROC(label, enemy.name, fixedDmg) });
         }
 
         return { player: updatedPlayer, enemy: updatedEnemy, logs };
