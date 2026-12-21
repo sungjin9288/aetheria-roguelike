@@ -91,6 +91,9 @@ const renderLogText = (text: string) => {
 //   푸터 표시 플래그 / autoFocus attr 모두 dead.
 /** '지난 소식' 단추가 숫자로 세는 새 소식의 상한 — 넘으면 '9+'다. */
 const LOG_UNREAD_MAX = 9;
+/** 띠 위 알림 — 내 행동에 대한 거부 · 주의 줄(error · warn)만 잠깐 보인다. 띠에는 줄이 없으므로(V2) 로그로만 남는 거부는 무반응이다. */
+const LOG_NOTICE_TYPES: ReadonlySet<string> = new Set(['error', 'warn']);
+const LOG_NOTICE_HOLD_MS = 2800;
 
 interface TerminalViewProps {
     logs: LogEntry[];
@@ -272,6 +275,20 @@ const TerminalView = ({
     if (isTicker && (showSheet || seenIndex < 0) && seenLogId !== lastLogId) {
         setSeenLogId(lastLogId);
     }
+    // 처음 그릴 때 이미 있던 줄은 알림이 아니다 — 그 뒤 새로 들어온 마지막 줄이 거부 · 주의일 때만.
+    const [mountLastLogId] = useState<string | null>(lastLogId);
+    const latestLog = logs.length > 0 ? logs[logs.length - 1] : null;
+    const noticeCandidate = isTicker && latestLog && latestLog.id !== mountLastLogId && LOG_NOTICE_TYPES.has(latestLog.type)
+        ? latestLog
+        : null;
+    const [expiredNoticeId, setExpiredNoticeId] = useState<string | null>(null);
+    const noticeCandidateId = noticeCandidate?.id ?? null;
+    useEffect(() => {
+        if (!noticeCandidateId) return undefined;
+        const timer = setTimeout(() => setExpiredNoticeId(noticeCandidateId), LOG_NOTICE_HOLD_MS);
+        return () => clearTimeout(timer);
+    }, [noticeCandidateId]);
+    const notice = noticeCandidate && noticeCandidate.id !== expiredNoticeId && !showSheet ? noticeCandidate : null;
     const unreadCount = isTicker && seenIndex >= 0
         ? logs.slice(seenIndex + 1).filter((log) => log.type !== 'loading').length
         : 0;
@@ -480,7 +497,8 @@ const TerminalView = ({
         </div>
     );
 
-    // 2026-11 화면 B안: 한 줄 소식 — 방금의 기록(마지막 묶음의 최대 3줄, 몇 초 뒤 흐려진다)과 '지난 소식' 단추. 줄을 눌러도 시트가 열린다.
+    // 2026-12 글 흔적 걷어내기 V2: 띠에는 기록 줄이 없다 — 빠른 칸과 '지난 소식' 단추(새 소식 수) 한 줄이다.
+    //   내 행동에 대한 거부 · 주의 줄만 띠 위에 잠깐 뜬다(그 밖의 결과는 무대가 말한다).
     if (isTicker) {
         return (
             <div
@@ -491,6 +509,17 @@ const TerminalView = ({
                 className="ae-log-ticker relative flex min-w-0 flex-1 flex-col gap-1.5"
             >
                 <h2 id={TERMINAL_HEADING_ID} className="sr-only">{MSG.A11Y_LOG_HEADING}</h2>
+                {notice && (
+                    <p
+                        key={notice.id}
+                        data-testid="log-notice"
+                        data-log-type={notice.type}
+                        role="status"
+                        className="ae-log-notice font-readable"
+                    >
+                        {notice.text}
+                    </p>
+                )}
                 <div className="ae-log-ticker-row flex min-h-11 min-w-0 items-center justify-end gap-2">
                     <button
                         type="button"
