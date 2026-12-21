@@ -16,8 +16,11 @@ test.describe('Event choice location continuity', () => {
         await page.getByTestId('control-route-option-시작의 마을').click();
         await page.getByTestId('expedition-debrief-close-icon').click();
         await page.getByTestId('control-claim-quest-reward').click();
-        const lead = page.getByTestId('terminal-panel').locator('[data-log-type]').filter({ hasText: '고요한 숲을 더 돌아다니면 그 흔적의 주인을 알 수 있을지도 모릅니다.' });
+        // 2026-12 글 흔적 걷어내기 V3: 마을 무대는 비켜서지 않고 무대 위 이야기 카드가 단서를 보인다.
+        await expect(page.getByTestId('town-stage')).toBeVisible();
+        const lead = page.getByTestId('town-story-card').locator('p').filter({ hasText: '고요한 숲을 더 돌아다니면 그 흔적의 주인을 알 수 있을지도 모릅니다.' });
         await expect(lead).toHaveCount(1);
+        await lead.scrollIntoViewIfNeeded();
         await expect(lead).toBeInViewport({ ratio: 1 });
     });
 
@@ -33,8 +36,9 @@ test.describe('Event choice location continuity', () => {
         const claim = page.getByTestId('control-claim-quest-reward');
         await expect(claim).toBeEnabled();
         await claim.evaluate((button) => { (button as HTMLElement).click(); (button as HTMLElement).click(); });
-        const story = page.getByTestId('terminal-panel').locator('[data-log-type="story"]').filter({ hasText: '마법전쟁이 남긴 변이' });
+        const story = page.getByTestId('town-story-card').locator('[data-story-line-type="story"]').filter({ hasText: '마법전쟁이 남긴 변이' });
         await expect(story).toHaveCount(1);
+        await story.scrollIntoViewIfNeeded();
         await expect(story).toBeInViewport({ ratio: 1 });
         await page.getByTestId('mobile-console-open-archive').click();
         await page.getByTestId('archive-tab-quest').click();
