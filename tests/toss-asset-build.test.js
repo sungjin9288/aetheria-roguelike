@@ -32,9 +32,10 @@ test('Toss asset catalog includes every canonical player surface and excludes le
         nonEquipment: 77,
     });
     assert.equal(catalog.missing.length, 0);
-    // 2026-12 V5: 전투 표식 아이콘 16장(public/assets/combat-marks)이 더해졌다.
-    assert.equal(catalog.files.length, 725);
-    assert.equal(catalog.filesSha256, '0a608facb74b1fa6d528491f4d122b1db4584c0ae390d4af8c4da846d8624184');
+    // 2026-12 V5: 전투 표식 아이콘 16장(public/assets/combat-marks), V4: 사건 화면 삽화 79장(public/assets/scenes)이 더해졌다.
+    assert.equal(catalog.files.length, 804);
+    assert.equal(catalog.filesSha256, '85bf271802d8138b4390e1f21949fbf871e510f6d5a67659830eb395d0deb3bd');
+    assert.ok(catalog.files.includes('public/assets/scenes/story/lost_wizard-1.webp'));
     assert.ok(catalog.files.includes('public/assets/combat-marks/relic.png'));
     assert.equal(new Set(catalog.files).size, catalog.files.length);
     assert.ok(catalog.files.includes('public/assets/avatars/canonical/adventurer.png'));

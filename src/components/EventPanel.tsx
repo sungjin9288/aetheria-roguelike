@@ -12,7 +12,7 @@ import {
     getEventPanelCopy,
     type EventChoiceTone,
 } from '../utils/eventPresentation';
-import { getLocationVisual } from '../utils/locationVisuals';
+import { getEventSceneArt } from '../utils/sceneArt';
 import { getStorySceneExcerpt } from '../utils/storySceneLedger';
 import type { GameActions } from '../hooks/actionDeps';
 import type { GameEvent } from '../types/session.js';
@@ -48,7 +48,8 @@ const EventPanel = ({ currentEvent, actions, location, activeBuff, challengeModi
     const folded = Boolean(excerpt) && rereadKey !== sceneKey;
     const choices = Array.isArray(currentEvent.choices) ? currentEvent.choices.slice(0, 3) : [];
     const panelCopy = getEventPanelCopy(currentEvent);
-    const locationVisual = location ? getLocationVisual(location) : null;
+    // 2026-12 글 흔적 걷어내기 V4: 이야기 단계는 그 장면, 그 밖의 사건은 지역의 큰 그림이 화면 위쪽을 채운다.
+    const sceneArt = getEventSceneArt(currentEvent, location);
     // 2026-10 에테르 유리: 예상 결과의 색은 토큰 하나씩 — 보상 금 · 회복 초록 · 위험 장밋빛 · 이야기 보라 · 미상 잉크.
     // 아이콘 우물 · 계열 빛도 같은 토큰 채널이다(A6 선택 카드).
     const previewStyle: Record<EventChoiceTone, { icon: LucideIcon; className: string; toneRgb: string }> = {
@@ -70,6 +71,21 @@ const EventPanel = ({ currentEvent, actions, location, activeBuff, challengeModi
                 rightSlot={<Chip tone="ether">{panelCopy.kind}</Chip>}
                 bleedClassName=""
             />
+
+            {sceneArt && (
+                <Motion.figure
+                    data-testid="event-scene-art"
+                    data-scene-kind={sceneArt.kind}
+                    data-scene-key={sceneArt.key}
+                    aria-hidden="true"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.28 }}
+                    className="ae-event-scene-art pointer-events-none mt-1 shrink-0"
+                >
+                    <img src={sceneArt.src} alt="" decoding="async" />
+                </Motion.figure>
+            )}
 
             <div data-testid="event-situation" data-scene-folded={folded ? 'true' : 'false'} className="ae-ornate shrink-0 px-4 py-3.5">
                 <div className="flex items-center justify-between gap-2">
@@ -137,22 +153,6 @@ const EventPanel = ({ currentEvent, actions, location, activeBuff, challengeModi
                 )}
             </div>
 
-            {locationVisual && (
-                <Motion.div
-                    data-testid="event-location-visual"
-                    data-location-visual={locationVisual.key}
-                    aria-hidden="true"
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="pointer-events-none flex min-h-0 flex-1 items-center justify-center overflow-hidden"
-                >
-                    <img
-                        src={locationVisual.src}
-                        alt=""
-                        className="ae-event-art h-32 w-32 max-h-full max-w-full object-contain [image-rendering:pixelated]"
-                    />
-                </Motion.div>
-            )}
         </div>
     );
 

@@ -196,7 +196,7 @@ const assertBoundedSurface = async (page: Page) => {
     const panel = page.getByTestId('event-panel');
     const choiceList = page.getByTestId('event-choice-list');
     const choices = choiceList.getByRole('button');
-    const visual = page.getByTestId('event-location-visual');
+    const visual = page.getByTestId('event-scene-art');
     const expected = NATURAL_EXPLORATION_SOURCE_CONTRACT.boundedEncounter;
 
     await expect(panel).toBeVisible({ timeout: 8_000 });
@@ -206,7 +206,7 @@ const assertBoundedSurface = async (page: Page) => {
     await expect(choiceList).toBeVisible();
     await expect(choices).toHaveCount(2);
     await expect(visual).toBeVisible();
-    await expect(visual).toHaveAttribute('data-location-visual', 'quiet-forest');
+    await expect(visual).toHaveAttribute('data-scene-key', 'quiet-forest');
     await expect.poll(() => visual.locator('img').evaluate((image) => (
         image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0
     ))).toBe(true);

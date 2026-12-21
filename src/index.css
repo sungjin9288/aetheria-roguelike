@@ -3624,9 +3624,32 @@
   backdrop-filter: none;
 }
 
-.ae-event-art {
-  opacity: 0.85;
-  filter: drop-shadow(0 10px 20px rgb(var(--aether-void-rgb) / 0.45));
+/* 2026-12 글 흔적 걷어내기 V4 — 사건 화면 위쪽의 큰 삽화(지역 그림 · 이야기 장면). 그림은 3:2 원본을 16:10 창으로 자르고
+   화면이 낮으면 높이를 28dvh로 묶는다 — 선택지는 그 아래에서 스크롤로 닿는다. 아래 끝은 본문 쪽 톤으로 녹인다. */
+.ae-event-scene-art {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  max-height: 28dvh;
+  overflow: hidden;
+  border-radius: var(--aether-r-md);
+  background: rgb(var(--aether-void-rgb));
+  box-shadow: var(--aether-e2);
+}
+
+.ae-event-scene-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+}
+
+.ae-event-scene-art::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 32%;
+  background: linear-gradient(180deg, transparent, rgb(var(--aether-s1-rgb) / 0.7));
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -186,19 +186,31 @@ test('event screen and result log keep the same natural player vocabulary', asyn
     assert.doesNotMatch(smokeInjector, /\[TEST EVENT\]/);
 });
 
-test('event decisions keep location identity in leftover space without displacing choices', async () => {
-    const [panel, controlPanel] = await Promise.all([
-        readSrc('src/components/EventPanel.tsx'),
+test('사건 화면 위쪽은 큰 삽화다 — 이야기 단계는 그 장면, 그 밖의 사건은 지역 그림 (2026-12 V4)', async () => {
+    const [{ default: EventPanel }, { renderStatic }, React, controlPanel] = await Promise.all([
+        import('../src/components/EventPanel.tsx'),
+        import('./helpers/render.ts'),
+        import('react'),
         readSrc('src/components/ControlPanel.tsx'),
     ]);
+    const render = (currentEvent, location) => renderStatic(React.createElement(EventPanel, { currentEvent, location, actions: {} }));
+    const plain = { title: '길가의 상자', desc: '수상한 상자가 있다.', choices: ['연다', '지나간다'], outcomes: [] };
 
-    assert.match(panel, /getLocationVisual\(location\)/);
-    assert.match(panel, /data-testid="event-location-visual"/);
-    assert.match(panel, /data-location-visual=\{locationVisual\.key\}/);
-    assert.match(panel, /src=\{locationVisual\.src\}/);
-    assert.match(panel, /min-h-0 flex-1 items-center justify-center overflow-hidden/);
-    assert.match(panel, /data-testid="event-situation"[\s\S]*?shrink-0/);
-    assert.match(panel, /data-testid="event-choice-list"[\s\S]*?shrink-0/);
-    // Wave 62 (원장 §61.2 A10): 길 잃은 여행이면 자리표시 이름이 넘어가 그림이 없다(utils/challengeRules.ts).
+    const region = render(plain, '수정 동굴');
+    assert.match(region, /data-testid="event-scene-art"[^>]*data-scene-kind="region"[^>]*data-scene-key="crystal-cave"/);
+    assert.match(region, /src="\/assets\/scenes\/region\/crystal-cave\.webp"/);
+    // 삽화는 본문 · 선택지 앞이다.
+    assert.ok(region.indexOf('event-scene-art') < region.indexOf('event-situation'));
+    assert.ok(region.indexOf('event-situation') < region.indexOf('event-choice-list'));
+
+    const chain = EVENT_CHAINS.find((entry) => entry.id === 'lost_wizard');
+    const step = chain.steps.find((entry) => entry.step === 1);
+    const story = render({ ...step.event, _chainId: 'lost_wizard', _chainStep: 1 }, '수정 동굴');
+    assert.match(story, /data-scene-kind="story"[^>]*data-scene-key="lost_wizard-1"/);
+    assert.match(story, /src="\/assets\/scenes\/story\/lost_wizard-1\.webp"/);
+
+    // 모르는 지역(길 잃은 여행의 자리표시 이름)은 지역 그림이 없다.
+    assert.doesNotMatch(render(plain, '???'), /event-scene-art/);
+    // Wave 62 (원장 §61.2 A10): 길 잃은 여행이면 자리표시 이름이 넘어간다(utils/challengeRules.ts).
     assert.match(controlPanel, /<EventPanel[\s\S]*?location=\{getVisibleLocationName\(player, player\.loc\)\}/);
 });

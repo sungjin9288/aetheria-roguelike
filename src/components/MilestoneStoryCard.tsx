@@ -7,13 +7,17 @@ import { MSG } from '../data/messages';
 import ActionButton from './ui/ActionButton';
 import MomentCloseButton from './moments/MomentCloseButton';
 import { MOMENT_DUR_PANEL, MOMENT_EASE } from './moments/momentMotion';
+import { getRegionSceneArt } from '../utils/sceneArt';
 
 interface MilestoneStoryCardProps {
     story: MilestoneStoryBeat;
+    /** 지금 지역(길 잃은 여행이면 가린 이름) — 2026-12 V4 머리 그림. */
+    location?: string;
     onClose: () => void;
 }
 
-const MilestoneStoryCard = ({ story, onClose }: MilestoneStoryCardProps) => {
+const MilestoneStoryCard = ({ story, location, onClose }: MilestoneStoryCardProps) => {
+    const sceneArt = getRegionSceneArt(location);
     usePlatformBackHandler(true, onClose, 72);
     const dialog = useOverlayDialog({ label: story.title, onEscape: onClose });
     return (
@@ -41,6 +45,17 @@ const MilestoneStoryCard = ({ story, onClose }: MilestoneStoryCardProps) => {
                     onClick={onClose}
                 />
             </div>
+
+            {sceneArt && (
+                <figure
+                    data-testid="milestone-story-scene-art"
+                    data-scene-key={sceneArt.key}
+                    aria-hidden="true"
+                    className="ae-event-scene-art mx-4 mt-1"
+                >
+                    <img src={sceneArt.src} alt="" decoding="async" />
+                </figure>
+            )}
 
             {/* 감사 VD-09: 이야기의 한 장 — 화면의 장식 패널 하나 */}
             <div className="ae-ornate mx-4 mt-1 px-5 pb-5 pt-5">
