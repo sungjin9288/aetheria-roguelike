@@ -5,7 +5,9 @@ import { MOMENT_DUR_UI, MOMENT_EASE } from './moments/momentMotion';
 import { useEncounterBanner, type EncounterBannerMoment } from '../hooks/useEncounterBanner';
 import { useRelicAcquisitionMoment, type RelicAcquisitionBannerMoment } from '../hooks/useRelicAcquisitionMoment';
 import { getRelicDisplayName } from '../utils/relicPresentation';
-import type { Monster, Relic } from '../types/index.js';
+import { useStageToasts } from '../hooks/useStageToasts';
+import StageToastStack from './moments/StageToastStack';
+import type { Monster, Player, Relic } from '../types/index.js';
 
 interface MomentBannersProps {
     /** 지금 싸우는 적 — 전투가 아니면 null(GameRoot가 넘긴다). */
@@ -15,6 +17,10 @@ interface MomentBannersProps {
     presentationEpoch: number;
     /** 레벨 상승 띠가 위쪽 알림 자리에 떠 있다 — 그 아래로 내려 겹치지 않는다. */
     belowLevelUp?: boolean;
+    /** 지금 플레이어 — 무대 알림층(V1)이 직전과 비교한다. */
+    player?: Player | null;
+    /** 얻은 아이템을 알리지 않는다 — 전투 결과 카드 · 상점처럼 그 화면이 이미 보일 때. */
+    suppressStageItems?: boolean;
 }
 
 const BANNER_MOTION = {
@@ -95,9 +101,12 @@ const RelicMomentCard = ({ moment }: { moment: RelicAcquisitionBannerMoment }) =
  * 위협 수치 · 권고는 싣지 않는다 — 수치는 기록 줄(BOSS_THREAT)이 말한다(Wave 88 · 111). 기록 줄은 더하지 않는다.
  * 상태 알림 칸(role=status)은 늘 있어 띠가 나타나면 화면 낭독기가 읽는다.
  */
-const MomentBanners = ({ enemy, relics, presentationEpoch, belowLevelUp = false }: MomentBannersProps) => {
+const MomentBanners = ({
+    enemy, relics, presentationEpoch, belowLevelUp = false, player = null, suppressStageItems = false,
+}: MomentBannersProps) => {
     const encounter = useEncounterBanner(enemy, presentationEpoch);
     const relicMoment = useRelicAcquisitionMoment(relics, presentationEpoch);
+    const stageToasts = useStageToasts(player, presentationEpoch, { suppressItems: suppressStageItems });
     return (
         <div
             role="status"
@@ -110,6 +119,7 @@ const MomentBanners = ({ enemy, relics, presentationEpoch, belowLevelUp = false 
                 {encounter && <EncounterBannerCard key={`encounter_${encounter.serial}`} banner={encounter} />}
                 {relicMoment && <RelicMomentCard key={`relic_${relicMoment.serial}`} moment={relicMoment} />}
             </AnimatePresence>
+            <StageToastStack toasts={stageToasts} />
         </div>
     );
 };

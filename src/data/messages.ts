@@ -1135,6 +1135,9 @@ export const MSG = {
     //   모두 화면의 짧은 띠 · 카드 문구다 — 기록 줄은 더하지 않는다(줄 하나가 자연 플레이 측정의 짝 비교를 흔든다, Wave 111).
     //   유물을 받은 순간의 띠: 받은 유물, 그 유물로 켜진 조합은 이름과 대가를 함께(고르는 카드 · 능력치 화면이 이미 보이는 값이다).
     RELIC_ACQUIRED_LABEL: '유물 획득',
+    // 2026-12 V1 무대 알림층 — 표식 머리의 종류 이름과 여러 개를 얻었을 때의 수.
+    STAGE_TOAST_LABELS: { item: '획득', quest: '임무 완료', title: '칭호', achievement: '업적 달성', story: '이야기' },
+    STAGE_TOAST_COUNT: (count: number) => `×${count}`,
     // 보스 · 토벌 의뢰 우두머리가 처음 나타나는 순간의 띠 — 위협 수치는 기록 줄(BOSS_THREAT)에 두고 권고는 붙이지 않는다(Wave 88 · 111).
     BOSS_ENTRY_BANNER: '보스 등장',
     HUNT_CHAMPION_ENTRY_BANNER: '우두머리 등장',
