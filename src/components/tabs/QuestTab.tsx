@@ -22,6 +22,7 @@ import {
 } from '../../utils/protocolCycle';
 import { scaleEssenceReward } from '../../systems/essenceRewardMult';
 import type { GameActions } from '../../hooks/actionDeps';
+import QuestTargetThumb from './QuestTargetThumb';
 import type { DailyProtocolMissionReward, Player, Quest, QuestReward } from '../../types/index.js';
 
 // ── 유틸 ──────────────────────────────────────────────
@@ -131,9 +132,12 @@ const QuestCard = ({ entry, player, onClaim }: QuestCardProps) => {
                 ) : null}
                 {!entry.isComplete && <Chip className="ml-auto">{MSG.QUEST_TAB_IN_PROGRESS}</Chip>}
             </div>
-            <h4 className={`mt-2 aether-type-strong ${entry.isComplete ? 'text-ae-good' : 'text-ae-ink'}`}>
-                {entry.quest.title}
-            </h4>
+            <div className="mt-2 flex items-center gap-2.5">
+                <QuestTargetThumb quest={entry.quest} />
+                <h4 className={`min-w-0 aether-type-strong ${entry.isComplete ? 'text-ae-good' : 'text-ae-ink'}`}>
+                    {entry.quest.title}
+                </h4>
+            </div>
             {/* 목표가 설명과 같은 임무(objective 없는 임무)는 같은 문장을 두 번 그렸다 — 설명 줄을 뺀다. */}
             {entry.quest.desc && entry.quest.desc !== getQuestObjectiveText(entry.quest) && (
                 <p className="mt-1 aether-type-meta leading-snug text-ae-ink-3">{entry.quest.desc}</p>

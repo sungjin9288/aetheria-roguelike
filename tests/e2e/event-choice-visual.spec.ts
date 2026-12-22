@@ -1,5 +1,24 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import { startE2ERun, exploreOnce } from './testHelpers';
+
+// 이야기 카드의 줄은 카드 본문(스크롤 칸) 안에서 온전히 보여야 한다. chromium DPR3 에뮬레이션은 분수 레이아웃을 만들어
+//   스크롤 칸 끝의 마지막 줄이 0.03px 잘린 것으로 재진다(CI Linux 글꼴에서 비율 0.9987) — 다른 넘침 검사와 같은
+//   1px 허용치(서브픽셀은 가시 잘림이 아니다, system-settings-design.spec.ts)로 칸 · 화면 안을 본다.
+async function expectStoryLineFullyVisible(line: Locator): Promise<void> {
+    await line.scrollIntoViewIfNeeded();
+    const box = await line.evaluate((node) => {
+        const rect = node.getBoundingClientRect();
+        const clip = node.closest('.ae-town-story-card-body')?.getBoundingClientRect();
+        return {
+            top: rect.top,
+            bottom: rect.bottom,
+            clipTop: Math.max(clip?.top ?? 0, 0),
+            clipBottom: Math.min(clip?.bottom ?? window.innerHeight, window.innerHeight),
+        };
+    });
+    expect(box.top).toBeGreaterThanOrEqual(box.clipTop - 1);
+    expect(box.bottom).toBeLessThanOrEqual(box.clipBottom + 1);
+}
 
 test.describe('Event choice location continuity', () => {
     // 2026-10 Wave 127(소유자 결정 "처음 숲에서 이벤트로 새 길을 발견하는 기능 삭제 — 퀘스트를 통해 자동으로 알게"):
@@ -20,8 +39,7 @@ test.describe('Event choice location continuity', () => {
         await expect(page.getByTestId('town-stage')).toBeVisible();
         const lead = page.getByTestId('town-story-card').locator('p').filter({ hasText: '고요한 숲을 더 돌아다니면 그 흔적의 주인을 알 수 있을지도 모릅니다.' });
         await expect(lead).toHaveCount(1);
-        await lead.scrollIntoViewIfNeeded();
-        await expect(lead).toBeInViewport({ ratio: 1 });
+        await expectStoryLineFullyVisible(lead);
     });
 
     test('첫 이야기 보상 수령은 고유한 서사와 다시 읽을 기록으로 이어진다', async ({ page }) => {
@@ -38,8 +56,7 @@ test.describe('Event choice location continuity', () => {
         await claim.evaluate((button) => { (button as HTMLElement).click(); (button as HTMLElement).click(); });
         const story = page.getByTestId('town-story-card').locator('[data-story-line-type="story"]').filter({ hasText: '마법전쟁이 남긴 변이' });
         await expect(story).toHaveCount(1);
-        await story.scrollIntoViewIfNeeded();
-        await expect(story).toBeInViewport({ ratio: 1 });
+        await expectStoryLineFullyVisible(story);
         await page.getByTestId('mobile-console-open-archive').click();
         await page.getByTestId('archive-tab-quest').click();
         const journal = page.getByTestId('story-journal');
@@ -76,7 +93,7 @@ test.describe('Event choice location continuity', () => {
     });
 
     // 2026-12 글 흔적 걷어내기 V4: 사건 화면 위쪽은 지역의 큰 그림이다(이야기 단계는 그 장면). 선택지는 그 아래에 있고,
-    //   390 × 844 · 430 × 932에서는 스크롤 없이 첫 선택지가 보인다. 375 × 667은 그림을 28dvh로 묶고 선택지는 스크롤로 닿는다.
+    //   390 × 844 · 430 × 932에서는 스크롤 없이 첫 선택지가 보인다. 그림은 24dvh로 묶고, 375 × 667에서는 선택지가 스크롤로 닿는다.
     for (const [width, height] of [[375, 667], [390, 844], [430, 932]] as const) {
         test(`사건 화면 위쪽에 지역 큰 그림을 그리고 선택지는 그 아래다 (${width}px)`, async ({ page }) => {
             await page.setViewportSize({ width, height });
@@ -109,7 +126,7 @@ test.describe('Event choice location continuity', () => {
             expect(artBox!.x + artBox!.width).toBeLessThanOrEqual(panelBox!.x + panelBox!.width + 0.5);
             expect(artBox!.width).toBeGreaterThan(panelBox!.width * 0.85);
             expect(artBox!.height).toBeGreaterThanOrEqual(120);
-            expect(artBox!.height).toBeLessThanOrEqual(height * 0.28 + 1);
+            expect(artBox!.height).toBeLessThanOrEqual(height * 0.24 + 1);
             expect(artBox!.y + artBox!.height).toBeLessThanOrEqual(situationBox!.y + 0.5);
             expect(situationBox!.y + situationBox!.height).toBeLessThanOrEqual(choiceBox!.y + 0.5);
             expect(choiceBox!.height).toBeGreaterThanOrEqual(72);
