@@ -283,9 +283,6 @@ const ShopPanel = ({ player, actions, shopItems, setGameState, stats, onOpenArch
             )}
 
             <div className="mb-3 flex items-center justify-between gap-3">
-                <div className="min-w-0 font-readable text-[12px] leading-[1.4] text-ae-ink-2">
-                    {shopMode === 'buy' ? '구매 후보를 빠르게 비교합니다.' : '판매 확정 전 한 번 더 확인합니다.'}
-                </div>
                 {/* 2026-10 통합 감사(town-nav A11Y-05): 구매 · 판매 전환은 44px 누름 칸이고, 고른 쪽을 `aria-pressed`로 알린다. */}
                 <div role="group" aria-label={MSG.SHOP_MODE_GROUP_ARIA} className="ae-town-seg w-[9.5rem] shrink-0">
                     <button
@@ -315,31 +312,21 @@ const ShopPanel = ({ player, actions, shopItems, setGameState, stats, onOpenArch
                         {MSG.SHOP_MODE_SELL}
                     </button>
                 </div>
-            </div>
-
-            {shopMode === 'buy' && (
-                <div
-                    data-testid="shop-equipment-disclosure"
-                    data-equipment-view={showDetails ? 'full' : 'summary'}
-                    className="ae-sunk mb-3 flex items-center justify-between gap-3 rounded-ae-md py-1.5 pl-3 pr-1.5"
-                >
-                    <div className="min-w-0">
-                        <div className="font-readable text-[12px] font-bold text-ae-ink">구매 판단</div>
-                        <div className="mt-0.5 font-readable text-[11px] text-ae-ink-3">
-                            {showDetails ? '전체 효과와 비교값 표시' : '추천·대표 변화·세트 기여만 표시'}
-                        </div>
+                {/* 구매 · 판매 전환과 상세 보기가 한 줄이다 — 두 줄이 각각 설명 문장을 들고 있던 동안 첫 상품이 화면 중간에서 시작했다. */}
+                {shopMode === 'buy' && (
+                    <div data-testid="shop-equipment-disclosure" data-equipment-view={showDetails ? 'full' : 'summary'} className="shrink-0">
+                        <button
+                            type="button"
+                            data-testid="shop-equipment-detail-toggle"
+                            aria-expanded={showDetails}
+                            onClick={() => setDetailOverride(!showDetails)}
+                            className="ae-town-pill min-h-11 shrink-0 font-readable"
+                        >
+                            {showDetails ? '간단히 보기' : '상세 보기'}
+                        </button>
                     </div>
-                    <button
-                        type="button"
-                        data-testid="shop-equipment-detail-toggle"
-                        aria-expanded={showDetails}
-                        onClick={() => setDetailOverride(!showDetails)}
-                        className="ae-town-pill min-h-11 shrink-0 font-readable"
-                    >
-                        {showDetails ? '간단히 보기' : '상세 보기'}
-                    </button>
-                </div>
-            )}
+                )}
+            </div>
 
             <div className="flex-1 space-y-3 overflow-y-auto pr-1 custom-scrollbar">
                 {shopMode === 'buy' && isMerchant && (

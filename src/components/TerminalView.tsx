@@ -12,6 +12,7 @@ import { getVisibleLocationName, getVisibleLocationVisual } from '../utils/chall
 import { getFieldSceneKind, isFirstJourneyIntro, READ_FIRST_LOG_TYPES } from '../utils/fieldStage';
 import Chip from './ui/Chip';
 import { MSG } from '../data/messages';
+import { stripPictographs } from '../utils/logText';
 import { ENEMY_ACTION_LOG_TYPE, ENEMY_HEAVY_LOG_TYPE, getLogBadgeKind, type LogBadgeKind } from '../data/logBadge';
 import { DB } from '../data/db';
 import { isModalFocusScopeOpen } from '../platform/modalFocus';
@@ -72,8 +73,9 @@ const LOG_BATCH_WINDOW_MS = 50;
 //   본문보다 한 단계 밝고 굵게 렌더. "라벨보다 숫자가 먼저 읽혀야 한다"는
 //   readability 리서치 원칙의 로그 스트림 적용.
 const NUMBER_TOKEN_RE = /([+-]?\d[\d,.]*(?:\/\d[\d,.]*)?%?)/g;
-const renderLogText = (text: string) => {
-    const parts = String(text ?? '').split(NUMBER_TOKEN_RE);
+const renderLogText = (raw: string) => {
+    const text = stripPictographs(raw);
+    const parts = text.split(NUMBER_TOKEN_RE);
     if (parts.length === 1) return text;
     return parts.map((part: string, idx: number) => (
         idx % 2 === 1
@@ -125,7 +127,7 @@ const LogSheet = ({ onClose, children }: LogSheetProps) => {
     return createPortal(
         <div className="ae-log-sheet-layer fixed inset-0 z-[200] flex items-end justify-center px-2 pt-[max(var(--aether-safe-area-top),0.5rem)] pb-[max(var(--aether-safe-area-bottom),0.5rem)]">
             <div aria-hidden="true" className="ae-scrim" onClick={onClose} />
-            <div {...dialog} data-testid="log-sheet" className="ae-sheet ae-log-sheet relative flex w-full max-w-[640px] flex-col px-3 pb-3 pt-2">
+            <div {...dialog} data-testid="log-sheet" className="ae-sheet ae-chronicle ae-log-sheet relative flex w-full max-w-[640px] flex-col px-3 pb-3 pt-2">
                 <div className="flex min-h-11 shrink-0 items-center justify-between gap-2 px-1">
                     <h2 className="font-display text-[16px] font-bold text-ae-ink">{MSG.LOG_SHEET_TITLE}</h2>
                     <button
@@ -497,7 +499,8 @@ const TerminalView = ({
         </div>
     );
 
-    // 2026-12 글 흔적 걷어내기 V2: 띠에는 기록 줄이 없다 — 빠른 칸과 '지난 소식' 단추(새 소식 수) 한 줄이다.
+    // 2026-12 글 흔적 걷어내기 V2: 띠에는 기록 줄이 없다 — 빠른 칸과 '지난 소식' 단추(새 소식 수)뿐이다.
+    //   단추는 무대 오른쪽 위에 아이콘으로 겹쳐 선다(index.css '지난 소식 단추') — 빠른 칸이 없으면 띠가 자리를 쓰지 않아 무대가 그만큼 크다.
     //   내 행동에 대한 거부 · 주의 줄만 띠 위에 잠깐 뜬다(그 밖의 결과는 무대가 말한다).
     if (isTicker) {
         return (
@@ -517,7 +520,7 @@ const TerminalView = ({
                         role="status"
                         className="ae-log-notice font-readable"
                     >
-                        {notice.text}
+                        {stripPictographs(notice.text)}
                     </p>
                 )}
                 <div className="ae-log-ticker-row flex min-h-11 min-w-0 items-center justify-end gap-2">
@@ -526,11 +529,12 @@ const TerminalView = ({
                         data-testid="log-sheet-open"
                         data-unread={unreadCount > 0 ? unreadCount : undefined}
                         aria-label={unreadCount > 0 ? MSG.LOG_SHEET_OPEN_UNREAD_ARIA(unreadCount) : undefined}
+                        title={MSG.LOG_SHEET_OPEN_LABEL}
                         onClick={() => setSheetOpen(true)}
-                        className="ae-log-ticker-open ae-btn ae-btn-glass inline-flex min-h-11 shrink-0 items-center gap-1.5 px-3"
+                        className="ae-log-ticker-open ae-btn ae-btn-glass inline-flex h-11 min-h-11 w-11 shrink-0 items-center justify-center p-0"
                     >
-                        <ScrollText size={16} aria-hidden="true" />
-                        <span>{MSG.LOG_SHEET_OPEN_LABEL}</span>
+                        <ScrollText size={18} aria-hidden="true" />
+                        <span className="sr-only">{MSG.LOG_SHEET_OPEN_LABEL}</span>
                         {unreadCount > 0 && (
                             <span data-testid="log-sheet-unread" aria-hidden="true" className="ae-log-unread font-fira tabular-nums">
                                 {unreadCount > LOG_UNREAD_MAX ? MSG.LOG_SHEET_UNREAD_OVERFLOW(LOG_UNREAD_MAX) : unreadCount}

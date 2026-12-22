@@ -31,7 +31,8 @@ test('마을에서 고른 원정 임무 3개가 출정 snapshot, 필드 tracker,
 
     await page.getByTestId('quest-board-close').click();
     const preparation = page.getByTestId('control-expedition-prep');
-    await expect(preparation).toContainText('목적지');
+    // 목적지 이름은 목표와 출발 단추가 말한다 — 같은 이름을 세 번째 칸에 다시 적지 않는다.
+    await expect(preparation).toContainText('고요한 숲으로 출발');
     await expect(preparation).toContainText('목표');
     await expect(preparation).toContainText('고요한 숲에서 슬라임 추적 · 외 2건');
     await expect(preparation).not.toContainText('멧돼지 사냥');

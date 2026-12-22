@@ -261,7 +261,7 @@ test('CL-09: 보스 카드는 행동 단추 · 기술 칸 아래다 — 보스 �
     assert.ok(at('combat-skill-tray') < at('combat-boss-counter'), '공략 요령 카드는 기술 칸 아래');
 });
 
-test('통합 수용 9차: 보스 카드를 접는 단추는 두 카드를 가리키고 처음에는 접힌 상태다(짧은 화면에서만 CSS가 보인다)', () => {
+test('보스 카드를 접는 단추는 두 카드를 가리키고 처음에는 접힌 상태다 — 접힌 줄이 기믹 문장을 말한다(데스크톱에서는 CSS가 숨긴다)', () => {
     const html = renderPanel(paladin(), bossEnemy());
     const toggle = html.match(/<button[^>]*data-testid="combat-boss-cards-toggle"[^>]*>/)?.[0] ?? '';
     assert.ok(toggle, '접기 단추가 그려진다');
@@ -269,8 +269,11 @@ test('통합 수용 9차: 보스 카드를 접는 단추는 두 카드를 가리
     assert.match(toggle, /aria-controls="combat-boss-cards"/);
     assert.match(html, /<div[^>]*class="ae-combat-boss-block"[^>]*data-open="false"/);
     assert.match(html, /id="combat-boss-cards"/);
-    // 단추 줄은 두 카드의 이름을 말하고, 카드 본문은 DOM에 그대로 있다(넉넉한 화면 · 데스크톱은 언제나 펼친다).
-    assert.ok(html.includes(`${MSG.COMBAT_BOSS_SIGNATURE_LABEL} · ${MSG.COMBAT_BOSS_CLUE_LABEL}`));
+    // 접힌 단추 줄은 기믹 문장을 그대로 보이고, 카드 본문은 DOM에 그대로 있다(데스크톱은 언제나 펼친다).
+    const toggleBody = html.slice(html.indexOf('data-testid="combat-boss-cards-toggle"'), html.indexOf('id="combat-boss-cards"'));
+    const signature = html.match(/data-testid="combat-boss-signature"[\s\S]*?title="([^"]+)"/)?.[1] ?? '';
+    assert.ok(signature.length > 0);
+    assert.ok(toggleBody.includes(MSG.COMBAT_BOSS_SIGNATURE_LABEL) && toggleBody.includes(signature));
     assert.ok(html.includes(MSG.COMBAT_BOSS_CARDS_EXPAND));
     assert.ok(html.indexOf('data-testid="combat-boss-cards-toggle"') < html.indexOf('data-testid="combat-boss-signature"'));
     // 일반 적에게는 단추가 없다.

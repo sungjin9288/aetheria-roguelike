@@ -377,7 +377,6 @@ const QuestBoardPanel = ({ player, actions, setGameState, onOpenArchiveConsole }
           <section data-testid="quest-featured-list" className="space-y-2">
             <SectionHead
               title="추천 임무"
-              note="임무 안내 · 목적지 · 위험 · 보상 · 귀환 기준"
               aside={<span className="shrink-0 font-readable text-[12px] text-ae-ink-2">진행 <span className="font-fira tabular-nums text-ae-ink">{activeQuestEntries.length}</span> · 보상 <span className="font-fira tabular-nums text-ae-ink">{claimableQuestCount}</span></span>}
             />
             <div className="grid gap-1.5">

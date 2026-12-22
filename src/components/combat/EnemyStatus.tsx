@@ -25,7 +25,7 @@ interface EnemyStatusProps {
   /** 처치 순간(게임 필 GF-02) — 쓰러진 적을 막대 0 · 마지막 피해 숫자 · '처치' 도장으로 그린다. */
   defeated?: boolean;
   layout?: EnemyStatusLayout;
-  /** 무대 뒤에 흐리게 까는 지역 그림(길 잃은 여행이면 없다 — `getVisibleLocationVisual`). */
+  /** 무대 뒤의 지역 큰 그림(`getRegionSceneArt`) — 길 잃은 여행이면 없다. */
   backdropSrc?: string | null;
   /** 다음 행동 의도(A4 — `getEnemyIntent`). 처치 순간에는 그리지 않는다. */
   intent?: EnemyIntent | null;

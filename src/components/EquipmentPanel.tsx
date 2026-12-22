@@ -137,12 +137,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
             className="space-y-3"
         >
             <div className="flex items-center justify-between gap-3 px-1">
-                <div className="min-w-0">
-                    <div className="text-[13px] font-readable font-bold text-ae-ink">장비 판단</div>
-                    <div className="mt-0.5 text-[12px] font-readable text-ae-ink-3">
-                        {showDetails ? '보너스와 강화 조건까지 보입니다' : '착용 상태와 세트 조건만 보입니다'}
-                    </div>
-                </div>
+                <div className="min-w-0 text-[13px] font-readable font-bold text-ae-ink">착용 장비</div>
                 <ActionButton
                     variant="ghost"
                     data-testid="equipment-detail-toggle"
@@ -186,22 +181,38 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                 </div>
                 <div className="ae-rows mt-3">
                     {[
-                        { key: 'weapon', label: '주무기', name: weaponName, slot: stats?.jobAffinity?.slots?.weapon },
-                        { key: 'armor',  label: '방어구', name: armorName,  slot: stats?.jobAffinity?.slots?.armor },
+                        { key: 'weapon', label: '주무기', name: weaponName, item: equipProfile.mainWeapon, slot: stats?.jobAffinity?.slots?.weapon },
+                        { key: 'armor',  label: '방어구', name: armorName, item: player?.equip?.armor, slot: stats?.jobAffinity?.slots?.armor },
                         {
                             key: 'offhand',
                             label: '보조 장비',
                             name: twoHandSetCounted ? MSG.OUTFIT_SET_TWO_HAND_SLOT : offhandName,
+                            item: equipProfile.offhandItem,
                             slot: stats?.jobAffinity?.slots?.offhand,
                         },
                     ].map((s) => (
                         <div
                             key={s.key}
-                            className="flex min-h-[40px] min-w-0 items-center gap-2 px-1 py-1.5"
+                            data-testid={`equipment-summary-${s.key}`}
+                            className="flex min-h-[40px] min-w-0 items-center gap-2.5 px-1 py-1.5"
                             title={s.slot ? `${player?.job} 세트 매치 칸` : undefined}
                         >
-                            <span className="w-[64px] shrink-0 text-[12px] font-readable text-ae-ink-3">{s.label}</span>
-                            <span className={`min-w-0 flex-1 text-[13px] leading-snug font-readable font-semibold ${s.slot ? 'text-ae-gold-text' : 'text-ae-ink'}`}>{s.name}</span>
+                            {/* 간단히 보기는 장비 그림 · 이름 · 능력치 한 줄이다. 상세 보기는 아래 칸 목록이 같은 그림을 그리므로 이름만 둔다. */}
+                            {!showDetails && (s.item
+                                ? <ItemIcon item={s.item} size={44} showBorder />
+                                : <span aria-hidden="true" className="ae-equip-empty h-11 w-11 shrink-0 rounded-ae-sm" />)}
+                            <span className="min-w-0 flex-1 font-readable">
+                                <span className="block text-[11px] text-ae-ink-3">{s.label}</span>
+                                <span className={`block text-[14px] font-semibold leading-snug ${s.slot ? 'text-ae-gold-text' : 'text-ae-ink'}`}>
+                                    {s.name}
+                                    {(s.item?.enhance || 0) > 0 && <span className="ml-1 font-fira tabular-nums">+{s.item?.enhance}</span>}
+                                </span>
+                                {!showDetails && s.item && (
+                                    <span className="mt-0.5 block text-[12px] leading-snug text-ae-ink-2">
+                                        {getItemStatText(s.item, s.key === 'offhand' ? 'offhand' : undefined)}
+                                    </span>
+                                )}
+                            </span>
                             {s.slot && <Sparkles size={13} aria-label="세트 매치" className="shrink-0 text-ae-gold" />}
                         </div>
                     ))}

@@ -171,12 +171,7 @@ const SmartInventory = ({ player, actions, quickSlots, onAssignQuickSlot, filter
                 data-equipment-view={showDetails ? 'full' : 'summary'}
                 className="flex items-center justify-between gap-3 px-1"
             >
-                <div className="min-w-0">
-                    <div className="text-[13px] font-readable font-bold text-ae-ink">장비 비교</div>
-                    <div className="mt-0.5 text-[12px] font-readable text-ae-ink-3">
-                        {showDetails ? '전체 능력치와 강화 조건 표시' : '추천·대표 변화·장착·세트만 표시'}
-                    </div>
-                </div>
+                <div className="min-w-0 text-[13px] font-readable font-bold text-ae-ink">장비 비교</div>
                 <ActionButton
                     variant="ghost"
                     data-testid="inventory-detail-toggle"

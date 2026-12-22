@@ -182,13 +182,14 @@ const CraftingPanel = ({ player, actions, setGameState, onOpenArchiveConsole }: 
                 className="aether-disabled-action min-h-[44px] shrink-0 whitespace-nowrap px-3.5 text-[13px]"
               />
             </div>
-            <div className="aether-type-label font-readable text-ae-ink-2">골드 <span className="font-fira font-semibold tabular-nums text-ae-gold-text">{(recipe.gold ?? 0).toLocaleString('ko-KR')}</span></div>
-            {!canCraft && preview.lockReason && (
+            {/* 모자란 재료는 아래 붉은 칩(가진 수/필요한 수)이 말한다 — 잠금 줄은 재료가 다 있는데도 못 만들 때만(골드 등) 그린다. */}
+            {!canCraft && preview.lockReason && preview.inputs.every((input) => input.enough) && (
               <div className="aether-lock-note px-2 py-1 font-readable text-[12px] leading-snug">
                 {preview.lockReason}
               </div>
             )}
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Chip tone="gold">골드 <span className="font-fira tabular-nums">{(recipe.gold ?? 0).toLocaleString('ko-KR')}</span></Chip>
               {preview.inputs.map((input) => (
                 <Chip key={`${recipe.id}_${input.name}`} tone={getInputChipTone(input.enough)}>
                   {input.name} <span className="font-fira tabular-nums">{input.owned}/{input.required}</span>
@@ -375,7 +376,7 @@ const CraftingPanel = ({ player, actions, setGameState, onOpenArchiveConsole }: 
         eyebrow="장비 제작소"
         title={mode === 'bag' ? MSG.BAG_PANEL_TITLE : mode === 'craft' ? '제작' : '장비 합성'}
         titleClassName="flex items-center gap-2 text-[1.05rem] leading-tight"
-        meta={mode === 'bag' ? MSG.BAG_PANEL_META : mode === 'craft' ? '만들 수 있는 제작법과 재료 수를 바로 비교합니다.' : MSG.SYNTHESIS_PANEL_META}
+        meta={mode === 'bag' ? MSG.BAG_PANEL_META : mode === 'craft' ? undefined : MSG.SYNTHESIS_PANEL_META}
         onBack={() => setGameState?.('idle')}
         backLabel={MSG.UI_BACK}
         backTestId="crafting-close"

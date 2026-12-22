@@ -3,6 +3,7 @@
     python3 scripts/visual_first_scenes.py list                       # 만들 그림 목록(지역 · 이야기 단계)
     python3 scripts/visual_first_scenes.py generate [key ...] [-j N]  # OPENAI_API_KEY 필요, 없는 원본만 만든다(--force면 덮어쓴다)
     python3 scripts/visual_first_scenes.py build                      # 원본 → public/assets/scenes/<kind>/<slug>.webp
+    python3 scripts/visual_first_scenes.py build-towns                # 안전지대 원본을 세로로 잘라 public/assets/scenes/town/<slug>.webp
 
 key는 `region:<지역 이름>` 또는 `story:<체인 id>:<단계>`다. 목록은 게임 데이터(DB.MAPS · EVENT_CHAINS)에서 읽는다 —
 scripts/visual_first_scenes_manifest.mjs 가 만든 JSON을 쓴다(데이터를 손으로 옮기지 않는다).
@@ -150,6 +151,33 @@ def build(entries: list[dict]) -> None:
     print(f'{len(entries)}장 · {total / 1024 / 1024:.2f} MiB')
 
 
+# 마을 무대의 세로 전경 — 지역 원본(1536 x 1024)에서 폭 900을 잘라 쓴다(새로 만들지 않는다). 값은 자르기 시작하는 x다.
+TOWN_CROP_WIDTH = 900
+TOWN_CROPS = {
+    'start-village': 530,
+    'traveler-rest': 150,
+    'desert-oasis': 330,
+    'northern-fortress': 370,
+    'void-island': 310,
+    'golden-kingdom': 400,
+}
+
+
+def build_towns() -> None:
+    from PIL import Image
+    total = 0
+    for slug, left in TOWN_CROPS.items():
+        image = Image.open(os.path.join(SOURCE_DIR, 'region', f'{slug}.webp')).convert('RGB')
+        image = image.crop((left, 0, left + TOWN_CROP_WIDTH, image.height))
+        out = os.path.join(OUT_DIR, 'town', f'{slug}.webp')
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with tempfile.NamedTemporaryFile(suffix='.png') as tmp:
+            image.save(tmp.name)
+            subprocess.run(['cwebp', '-quiet', '-q', WEBP_QUALITY, '-m', '6', '-sharp_yuv', tmp.name, '-o', out], check=True)
+        total += os.path.getsize(out)
+    print(f'마을 전경 {len(TOWN_CROPS)}장 · {total / 1024 / 1024:.2f} MiB')
+
+
 if __name__ == '__main__':
     args = sys.argv[1:]
     command = args.pop(0) if args else ''
@@ -173,5 +201,8 @@ if __name__ == '__main__':
                 print(line, flush=True)
     elif command == 'build':
         build(manifest)
+        build_towns()
+    elif command == 'build-towns':
+        build_towns()
     else:
         sys.exit(__doc__)

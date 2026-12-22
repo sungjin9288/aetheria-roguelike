@@ -1,11 +1,17 @@
 /**
- * 마을 무대의 전경 그림 — 지역 그림(정사각 썸네일)보다 큰 세로 그림이 있는 안전지대만 적는다.
- * 시작의 마을은 인트로 화면(IntroScreen의 배경 — 그 경로는 인트로 계약이 소스에서 잡는다)과 같은 그림이다. 없으면 마을 무대는 지역 그림 창을 그린다.
+ * 마을 무대의 전경 그림 — 안전지대마다 하나다. 사건 삽화(V4)의 지역 원본에서 세로로 잘라 만든다
+ * (`python3 scripts/visual_first_scenes.py build-towns` — 원본은 그대로, 새로 그리지 않는다).
+ * 시작의 마을이 인트로 그림을 함께 쓰던 동안에는 그 그림 속 인물과 무대의 주인공이 나란히 서서 주인공이 둘로 보였다.
  */
-export const STARTING_VILLAGE_ART = '/assets/intro/aetheria-starting-village.webp';
+const TOWN_ART_ROOT = '/assets/scenes/town';
 
 export const TOWN_PANORAMAS: Readonly<Record<string, string>> = Object.freeze({
-    '시작의 마을': STARTING_VILLAGE_ART,
+    '시작의 마을': `${TOWN_ART_ROOT}/start-village.webp`,
+    '여행자의 쉼터': `${TOWN_ART_ROOT}/traveler-rest.webp`,
+    '사막 오아시스': `${TOWN_ART_ROOT}/desert-oasis.webp`,
+    '북부 요새': `${TOWN_ART_ROOT}/northern-fortress.webp`,
+    '허공의 섬': `${TOWN_ART_ROOT}/void-island.webp`,
+    '황금 왕국': `${TOWN_ART_ROOT}/golden-kingdom.webp`,
 });
 
 export const getTownPanorama = (loc: string | null | undefined): string | null => (

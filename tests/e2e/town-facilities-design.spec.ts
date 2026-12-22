@@ -198,9 +198,40 @@ test.describe('살아 있는 마을 · 시설 배지', () => {
         });
     }
 
+    // '지난 소식' 단추는 무대 위에 겹쳐 선다 — 낮은 화면에서 마지막 배지(에테르 교환소)를 덮은 적이 있다.
+    for (const quickSlot of [false, true]) {
+        test(`낮은 화면에서도 '지난 소식' 단추가 시설 배지를 덮지 않는다 (빠른 칸 ${quickSlot ? '있음' : '없음'})`, async ({ page }) => {
+            await page.setViewportSize({ width: 375, height: 844 });
+            await startE2ERun(page, { openStatusConsole: quickSlot });
+            if (quickSlot) {
+                await page.locator('[data-testid$="-tab-inventory"]').first().click();
+                await page.getByTestId('quick-slot-assign-0').click();
+                await page.getByRole('button', { name: '닫기', exact: true }).click();
+            }
+            let measured = 0;
+            for (const height of [480, 500, 520, 530, 540, 550, 560, 570, 580, 590, 600, 620, 640, 667, 740, 844]) {
+                await page.setViewportSize({ width: 375, height });
+                await waitForModeTransition(page);
+                await expect(page.getByTestId('log-sheet-open')).toBeVisible();
+                const result = await page.evaluate(() => {
+                    const open = document.querySelector('[data-testid="log-sheet-open"]')!.getBoundingClientRect();
+                    const badges = [...document.querySelectorAll('[data-testid="town-stage-facilities"] button')]
+                        .filter((node) => node.getClientRects().length > 0)
+                        .map((node) => node.getBoundingClientRect());
+                    return {
+                        badges: badges.length,
+                        overlapping: badges.filter((box) => box.left < open.right && box.right > open.left && box.top < open.bottom && box.bottom > open.top).length,
+                    };
+                });
+                measured += result.badges;
+                expect(result.overlapping, `${height}px`).toBe(0);
+            }
+            expect(measured).toBeGreaterThan(0);
+        });
+    }
+
     test('무대가 접히면 접히는 묶음이 시설을 대신하고, 무대가 돌아오면 배지가 돌아온다', async ({ page }) => {
-        // 2026-12 V2: 띠가 단추 한 줄이 되어 무대가 접히는 기준이 130px로 내려갔다 — 375 × 600에서는 무대가 남아 더 낮은 화면을 쓴다.
-        await page.setViewportSize({ width: 375, height: 520 });
+        await page.setViewportSize({ width: 375, height: 480 });
         await startE2ERun(page);
         await waitForModeTransition(page);
         // 칸이 130px 이하라 무대 그림이 접힌다(필드 무대와 같은 규칙) — 시설은 조작판의 묶음으로 남는다.
@@ -210,7 +241,7 @@ test.describe('살아 있는 마을 · 시설 배지', () => {
         await openTownFacilities(page);
         await expect(drawer.getByTestId('control-market')).toBeVisible();
 
-        // 2026-12 V2: 띠가 한 줄이 되어 812에서는 펼친 묶음이 있어도 칸이 무대를 담는다 — 무대가 돌아오면 배지가 묶음을 대신하고
+        // 띠가 한 줄이라 812에서는 펼친 묶음이 있어도 칸이 무대를 담는다 — 무대가 돌아오면 배지가 묶음을 대신하고
         //   묶음이 사라진 만큼 칸이 커질 뿐이라 배지와 묶음이 오가며 깜박이지 않는다.
         await page.setViewportSize({ width: 375, height: 812 });
         await expect(page.getByTestId('town-stage-facilities').getByTestId('control-market')).toBeVisible({ timeout: 8_000 });

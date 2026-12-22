@@ -166,7 +166,7 @@ test('추천 임무 수락 후 하나의 출발 버튼으로 목적 권역에 �
     const preparation = page.getByTestId('control-expedition-prep');
     await expect(preparation).toBeVisible({ timeout: 8_000 });
     await expect(preparation).toContainText('고요한 숲');
-    await expect(preparation).toContainText('목적지');
+    await expect(preparation).toContainText('고요한 숲으로 출발');
     await expect(preparation).toContainText('목표');
     await expect(preparation).not.toContainText('자원');
     await expect(preparation).not.toContainText('장비');

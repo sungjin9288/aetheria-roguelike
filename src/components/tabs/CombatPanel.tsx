@@ -325,9 +325,8 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
       {/* 2026-10 감사 검토: 보스 기믹 · 공략 요령 카드는 행동 단추 · 기술 칸 아래다 — 위에 두면 375 × 667 보스전에서 '도주'와
           기술 칸이 첫 화면 밖으로 밀렸다(행동은 매 차례, 카드는 처음 한 번 읽는다). 보스 위협 칩은 위의 신호 줄에 그대로 있다.
           cycle 269: tacticalProfile.signature(보스 mechanic) / counterHint(대응). */}
-      {/* 통합 수용 9차(원장 §184, 소유자 결정 "B + 빠른 칸 기준"): 짧은 휴대폰(높이 800px 이하)에서는 두 카드를 한 줄 단추로 접는다 —
-          펼쳐 두면 무대 칸이 접힘 기준 아래로 내려가 소식 띠 · 빠른 칸 · '지난 소식' 단추가 함께 사라졌다(375 × 667 · 390 × 664 보스전).
-          높이가 넉넉한 화면과 데스크톱은 단추 없이 언제나 펼친다(index.css `.ae-combat-boss-toggle`). */}
+      {/* 휴대폰에서는 두 카드를 한 줄 단추로 접는다 — 접힌 줄이 기믹 문장을 보이고, 누르면 그 전투 동안 펼친다(원장 §184의 접기를
+          모든 휴대폰 높이로 넓혔다). 데스크톱은 단추 없이 언제나 펼친다(index.css `.ae-combat-boss-toggle`). */}
       {enemy?.isBoss && (tacticalProfile?.signature || tacticalProfile?.counterHint) && (
         <div className="ae-combat-boss-block" data-open={bossCardsOpen ? 'true' : 'false'}>
         <button
@@ -338,8 +337,10 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
           onClick={() => setBossCardsOpenFor(bossCardsOpen ? null : bossCardsKey)}
           className="ae-combat-boss-toggle ae-well min-h-11 w-full items-center justify-between gap-2 rounded-ae-sm px-2.5 py-1.5 text-left font-readable"
         >
-          <span className="aether-type-label min-w-0 font-bold text-ae-ink-2">
-            {[tacticalProfile?.signature && MSG.COMBAT_BOSS_SIGNATURE_LABEL, tacticalProfile?.counterHint && MSG.COMBAT_BOSS_CLUE_LABEL].filter(Boolean).join(' · ')}
+          {/* 접힌 줄도 기믹 문장을 보인다 — 제목만 있던 줄은 눌러 보기 전까지 아무것도 말하지 않았다. */}
+          <span className="aether-type-label min-w-0 text-ae-ink-2">
+            <span className="font-bold text-ae-threat">{tacticalProfile?.signature ? MSG.COMBAT_BOSS_SIGNATURE_LABEL : MSG.COMBAT_BOSS_CLUE_LABEL}</span>
+            {!bossCardsOpen && tacticalProfile?.signature && <span className="ml-1.5">{tacticalProfile.signature}</span>}
           </span>
           <span className="aether-type-label inline-flex shrink-0 items-center gap-1 text-ae-ink-3">
             {bossCardsOpen ? MSG.COMBAT_BOSS_CARDS_COLLAPSE : MSG.COMBAT_BOSS_CARDS_EXPAND}

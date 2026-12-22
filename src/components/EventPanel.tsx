@@ -1,3 +1,4 @@
+import { stripPictographs } from '../utils/logText';
 import { useState } from 'react';
 import { motion as Motion } from 'framer-motion';
 import { BookOpen, ChevronDown, ChevronUp, CircleHelp, Gift, HeartPulse, ShieldAlert, type LucideIcon } from 'lucide-react';
@@ -43,7 +44,7 @@ const EventPanel = ({ currentEvent, actions, location, activeBuff, challengeModi
     const [rereadKey, setRereadKey] = useState<string | null>(null);
     if (!currentEvent) return null;
     const sceneKey = currentEvent._chainId ? `${currentEvent._chainId}:${currentEvent._chainStep ?? ''}` : null;
-    const situation = formatEventText(currentEvent.desc);
+    const situation = stripPictographs(formatEventText(currentEvent.desc));
     const excerpt = sceneSeen && sceneKey ? getStorySceneExcerpt(situation) : null;
     const folded = Boolean(excerpt) && rereadKey !== sceneKey;
     const choices = Array.isArray(currentEvent.choices) ? currentEvent.choices.slice(0, 3) : [];

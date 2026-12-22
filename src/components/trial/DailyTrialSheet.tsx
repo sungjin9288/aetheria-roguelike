@@ -7,7 +7,10 @@ import type { DailyTrialControls } from '../../hooks/useDailyTrial';
 import { usePlatformBackHandler } from '../../platform/platformBackRegistry';
 import { INITIAL_STATE } from '../../reducers/gameReducer';
 import type { DailyTrialRecord, Player } from '../../types';
-import { getDailyTrialView } from '../../utils/dailyTrialView';
+import { getDailyTrialView, type DailyTrialArt } from '../../utils/dailyTrialView';
+import ItemIcon from '../icons/ItemIcon';
+import RelicIcon from '../icons/RelicIcon';
+import MomentStage from '../moments/MomentStage';
 import OverlayCloseButton from '../OverlayCloseButton';
 import ActionButton from '../ui/ActionButton';
 
@@ -20,6 +23,12 @@ interface DailyTrialSheetProps {
 const RecordLine = ({ record }: { record: DailyTrialRecord | null }) => (
     <span className="font-fira text-[13px] font-semibold tabular-nums text-ae-ink">
         {record ? MSG.DAILY_TRIAL_RECORD(record) : MSG.DAILY_TRIAL_BEST_NONE}
+    </span>
+);
+
+const ConditionArt = ({ art }: { art: DailyTrialArt }) => (
+    <span aria-hidden="true" className="shrink-0">
+        {art.kind === 'item' ? <ItemIcon item={art.item} size={32} showBorder /> : <RelicIcon relic={art.relic} size={32} />}
     </span>
 );
 
@@ -52,6 +61,14 @@ const DailyTrialSheet = ({ player, controls, onClose }: DailyTrialSheetProps) =>
                 </header>
 
                 <div className="custom-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+                    {/* 오늘의 무대 — 그 지역에서 오늘의 직업이 오늘의 보스와 마주 선다(사망 · 계승 화면과 같은 무대). */}
+                    <MomentStage
+                        testId="daily-trial-stage"
+                        className="ae-moment-stage-compact"
+                        location={view.plan.region}
+                        heroJob={view.plan.job}
+                        foeName={view.plan.bossName}
+                    />
                     <div>
                         <p className="font-readable text-[13px] leading-relaxed text-ae-ink-2">{MSG.DAILY_TRIAL_INTRO}</p>
                         <p data-testid="daily-trial-goal" className="mt-2 font-readable text-[14px] font-semibold leading-relaxed text-ae-ink">
@@ -64,7 +81,12 @@ const DailyTrialSheet = ({ player, controls, onClose }: DailyTrialSheetProps) =>
                             <div key={row.key} data-testid={`daily-trial-cond-${row.key}`} className="ae-town-row flex items-start gap-3 py-2.5">
                                 <dt className="w-14 shrink-0 font-readable text-[12px] leading-5 text-ae-ink-2">{row.label}</dt>
                                 <dd className="min-w-0 flex-1 space-y-0.5 font-readable text-[13px] font-semibold leading-5 text-ae-ink">
-                                    {row.values.map((value) => <p key={value}>{value}</p>)}
+                                    {row.values.map((value, index) => {
+                                        const art = row.art?.[index];
+                                        return art
+                                            ? <p key={value} className="flex min-w-0 items-center gap-2 py-0.5"><ConditionArt art={art} /><span className="min-w-0">{value}</span></p>
+                                            : <p key={value}>{value}</p>;
+                                    })}
                                 </dd>
                             </div>
                         ))}

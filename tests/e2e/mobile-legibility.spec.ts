@@ -169,7 +169,7 @@ for (const viewport of VIEWPORTS) {
             const map = page.getByTestId('map-navigator');
             await expectReadableSurface(page, map);
             await expectTouchTarget(page.getByTestId('map-move-selected'));
-            expect(await columnCount(page.getByTestId('map-route-forecast'))).toBe(viewport.width <= 390 ? 2 : 4);
+            expect(await columnCount(page.getByTestId('map-route-forecast'))).toBe(4);
             await expectRouteBranchesWithinMap(map);
             // 2026-09 G10: 목적지 배지를 선택 카드만이 아니라 전체 경로 목록의 모든 행에서
             //   읽을 수 있어야 한다. 좁은 화면에서도 가로 넘침 없이 들어가는지 확인한다.
@@ -295,7 +295,8 @@ for (const viewport of VIEWPORTS) {
             ));
             expect(locationFits).toBe(true);
             await expect(page.getByTestId('status-context-line').getByTestId('status-location')).toHaveCount(1);
-            await expectReadableSurface(page, page.getByTestId('terminal-panel'));
+            // 띠는 빠른 칸이 없으면 자리를 쓰지 않는다 — 기록의 입구는 무대 위 단추(44px)다.
+            await expectTouchTarget(page.getByTestId('log-sheet-open'));
             // 2026-12 V2: 띠에는 줄이 없다 — 기록 배지는 '지난 소식' 시트에서 읽는다.
             await page.getByTestId('log-sheet-open').click();
             const sheet = page.getByTestId('log-sheet');

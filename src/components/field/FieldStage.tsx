@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import Chip from '../ui/Chip';
+import { getRegionSceneArt } from '../../utils/sceneArt';
+import { stripPictographs } from '../../utils/logText';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
@@ -12,7 +14,7 @@ import type { LogEntry } from '../../types/session.js';
 
 /**
  * 2026-11 디자인 고도화 A2: 휴대폰 필드의 무대 — 기록 창 자리의 위쪽이다(전투 무대 A1과 같은 자리 · 같은 컨테이너 쿼리).
- * 지역 그림(흐린 배경) · 주인공 그림 · 지역 이름과 종류 · 지역별 미세 입자 · 방금 일어난 사건 · 발견 카드 하나.
+ * 지역의 큰 그림 · 주인공 그림 · 지역 이름과 종류 · 지역별 미세 입자 · 방금 일어난 사건 · 발견 카드 하나.
  * 표시만 한다 — 판정 · 난수 · 기록 줄은 바꾸지 않는다. 전체 기록은 아래 기록 띠와 '모험 기록'이 맡는다.
  */
 
@@ -53,7 +55,7 @@ const FieldStage = ({ player, logs }: FieldStageProps) => {
                 <img
                     data-testid="field-stage-backdrop"
                     data-location-visual={visual.key}
-                    src={visual.src}
+                    src={getRegionSceneArt(player.loc)?.src ?? visual.src}
                     alt=""
                     aria-hidden="true"
                     className="ae-field-stage-backdrop"
@@ -107,7 +109,7 @@ const FieldStage = ({ player, logs }: FieldStageProps) => {
                     <span className={`ae-field-discovery-badge shrink-0 text-[11px] font-semibold is-${discovery.kind}`}>
                         {MSG.FIELD_DISCOVERY_BADGE[discovery.kind]}
                     </span>
-                    <span className="min-w-0 break-words">{discovery.log.text}</span>
+                    <span className="min-w-0 break-words">{stripPictographs(discovery.log.text)}</span>
                 </p>
             )}
         </section>

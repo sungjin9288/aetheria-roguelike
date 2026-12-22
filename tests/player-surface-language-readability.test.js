@@ -63,7 +63,7 @@ test('QuestBoardPanel: 마을 임무 게시판 한국어 어휘가 실제로 렌
         player, actions: NOOP_ACTIONS, setGameState: () => {}, onOpenArchiveConsole: () => {},
     }));
 
-    for (const label of ['마을 임무 게시판', '임무 선택', '추천 임무', '목적지', '위험', '보상', '귀환 기준']) {
+    for (const label of ['마을 임무 게시판', '임무 선택', '추천 임무', '목적지', '위험', '보상']) {
         assert.ok(html.includes(label), `"${label}" 노출`);
     }
     assert.ok(!/MISSION GRID|MISSION TERMINAL|추천 오퍼레이션|RUN COMPOSITION|SCOUT BRIEF/.test(html));

@@ -9,13 +9,14 @@ import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { getVisibleLocationName, getVisibleLocationVisual, getVisibleRegionTheme } from '../../utils/challengeRules';
 import { FIELD_MOTE_COUNT, isFirstJourneyIntro, selectTownStoryLines } from '../../utils/fieldStage';
 import { GS } from '../../reducers/gameStates';
+import { stripPictographs } from '../../utils/logText';
 import type { Player } from '../../types/index.js';
 import type { LogEntry } from '../../types/session.js';
 import { useTownFacilitySlot } from './townFacilitySlot';
 
 /**
  * 2026-11 마을 무대 — 안전지대의 대기 화면은 기록 창 자리의 위쪽이 무대다(필드 무대 A2와 같은 자리 · 같은 컨테이너 쿼리).
- * 마을 그림을 흐린 배경과 선명한 창 하나로 두 번 그리고, 주인공이 그 앞에 선다. 글은 지역 이름과 첫 여정 제목뿐이다
+ * 마을마다의 전경 그림(`data/townPanoramas`)이 무대를 채우고 주인공이 그 앞에 선다. 글은 지역 이름과 첫 여정 제목뿐이다
  * (소유자 2026-11-18 "글자의 나열을 최소로"). 표시만 한다 — 판정 · 난수 · 기록 줄은 바꾸지 않는다.
  * 2026-12 살아 있는 마을(컨셉 E): 그림 아래쪽에 시설 배지 자리를 연다 — 배지는 조작판이 그린다(`townFacilitySlot`).
  */
@@ -71,24 +72,16 @@ const TownStage = ({ player, logs = [], dismissedStoryId = null, onDismissStory 
             data-testid="town-stage"
             data-region-theme={theme?.key ?? undefined}
             aria-label={MSG.FIELD_STAGE_ARIA(locationName)}
-            data-town-scene={panorama ? 'panorama' : 'window'}
             data-town-story={showStory ? 'open' : undefined}
             className="ae-town-stage relative h-full min-h-0 w-full overflow-hidden rounded-ae-lg"
         >
-            {panorama ? (
+            {panorama && (
                 <img
                     data-testid="town-stage-panorama"
                     src={panorama}
                     alt=""
                     aria-hidden="true"
                     className="ae-town-stage-panorama"
-                />
-            ) : visual && (
-                <img
-                    src={visual.src}
-                    alt=""
-                    aria-hidden="true"
-                    className="ae-town-stage-backdrop"
                 />
             )}
             {theme && (
@@ -111,18 +104,6 @@ const TownStage = ({ player, logs = [], dismissedStoryId = null, onDismissStory 
             </header>
 
             <div className="ae-town-stage-scene" aria-hidden="true">
-                {visual && !panorama && (
-                    <div className="ae-town-stage-window">
-                        <img
-                            data-testid="town-stage-art"
-                            data-location-visual={visual.key}
-                            src={visual.src}
-                            alt=""
-                            width={96}
-                            height={96}
-                        />
-                    </div>
-                )}
                 <div className="ae-town-stage-hero">
                     <span className="ae-field-hero-ground" />
                     <img src={heroSrc} alt="" width={96} height={96} className="ae-field-hero-art" />
@@ -150,7 +131,7 @@ const TownStage = ({ player, logs = [], dismissedStoryId = null, onDismissStory 
                     </header>
                     <div className="ae-town-story-card-body">
                         {storyLines.map((line) => (
-                            <p key={line.id} data-story-line-type={line.type} className="ae-town-story-card-line">{line.text}</p>
+                            <p key={line.id} data-story-line-type={line.type} className="ae-town-story-card-line">{stripPictographs(line.text)}</p>
                         ))}
                     </div>
                 </article>
