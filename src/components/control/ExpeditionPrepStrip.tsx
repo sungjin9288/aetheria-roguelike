@@ -41,8 +41,10 @@ const ExpeditionPrepStrip = ({
 }: ExpeditionPrepStripProps) => {
   const PrimaryIcon = townPrimaryIcons[primary.kind] || Route;
   // 2026-11 마을 무대: 칸 이름(목적지 · 목표)은 글이 아니라 아이콘이다 — 소유자 2026-11-18 "글자의 나열을 최소로".
+  // 목표나 주 단추가 이미 목적지 이름을 말하면('고요한 숲 탐험 1번' · '고요한 숲으로 출발') 목적지 칸은 그리지 않는다 — 한 카드가 같은 이름을 세 번 말했다.
+  const destinationSaid = `${preparation.goalLabel} ${primary.label}`.includes(preparation.destination);
   const checks = [
-    { key: 'destination', label: '목적지', Icon: MapPin, value: preparation.destination },
+    ...(destinationSaid ? [] : [{ key: 'destination', label: '목적지', Icon: MapPin, value: preparation.destination }]),
     { key: 'goal', label: '목표', Icon: Target, value: preparation.goalLabel },
   ];
 
@@ -83,7 +85,7 @@ const ExpeditionPrepStrip = ({
         </div>
       </div>
 
-      <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-1.5">
+      <div className={`mt-2 grid gap-1.5 ${checks.length > 1 ? 'grid-cols-[auto_minmax(0,1fr)]' : 'grid-cols-1'}`}>
         {checks.map(({ key, label, Icon, value }) => (
           <div key={key} className="aether-expedition-check ae-well flex min-w-0 items-center gap-1.5 rounded-ae-sm px-2.5 py-2">
             <Icon size={14} aria-hidden="true" className="shrink-0 text-ae-gold" />

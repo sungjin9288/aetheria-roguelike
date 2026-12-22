@@ -9,6 +9,7 @@ import { getChapterBand } from '../utils/chapters';
 import { formatRelicText, getRelicDisplayName } from '../utils/relicPresentation';
 import { getRelicVisual } from '../utils/relicVisuals';
 import { useOverlayDialog } from '../hooks/useOverlayDialog';
+import ItemIcon from './icons/ItemIcon';
 import RelicIcon from './icons/RelicIcon';
 import ActionButton from './ui/ActionButton';
 import ChoiceCard, { ChoiceCardLine } from './ui/ChoiceCard';
@@ -37,7 +38,13 @@ const CardWell = ({ selected, children }: { selected: boolean; children: ReactNo
     </span>
 );
 
-const renderCardBody = (card: ChapterPickCard, selected: boolean) => {
+/** 장비 카드의 그림 — 지금 장착한 그 장비다. 장비가 없으면(패가 만들어지지 않는 경우) 종류 아이콘으로 그린다. */
+const gearIcon = (player: Player, slot: 'weapon' | 'armor' | 'offhand', selected: boolean, fallback: ReactNode) => {
+    const item = player.equip?.[slot];
+    return item ? <ItemIcon item={item} size={48} showBorder /> : <CardWell selected={selected}>{fallback}</CardWell>;
+};
+
+const renderCardBody = (card: ChapterPickCard, selected: boolean, player: Player) => {
     if (card.kind === 'relic') {
         const rarity = card.relic.rarity ?? 'common';
         return {
@@ -64,7 +71,7 @@ const renderCardBody = (card: ChapterPickCard, selected: boolean) => {
     const slotLabel = MSG.CHAPTER_PICK_SLOT_LABEL[card.slot];
     if (card.kind === 'prefix') {
         return {
-            icon: <CardWell selected={selected}><Tag size={18} strokeWidth={2} /></CardWell>,
+            icon: gearIcon(player, card.slot, selected, <Tag size={18} strokeWidth={2} />),
             toneRgb: GOLD_TONE,
             head: (
                 <>
@@ -90,7 +97,7 @@ const renderCardBody = (card: ChapterPickCard, selected: boolean) => {
         };
     }
     return {
-        icon: <CardWell selected={selected}><Hammer size={18} strokeWidth={2} /></CardWell>,
+        icon: gearIcon(player, card.slot, selected, <Hammer size={18} strokeWidth={2} />),
         toneRgb: GOLD_TONE,
         head: (
             <>
@@ -155,7 +162,7 @@ const ChapterPickPanel = ({ player, dispatch }: ChapterPickPanelProps) => {
                         <div className="grid gap-2 lg:grid-cols-3">
                             {offer.cards.map((card) => {
                                 const selected = selectedId === card.id;
-                                const body = renderCardBody(card, selected);
+                                const body = renderCardBody(card, selected, player);
                                 return (
                                     <ChoiceCard
                                         key={card.id}

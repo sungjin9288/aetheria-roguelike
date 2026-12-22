@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Check, Compass, LockKeyhole, Route, Sparkles } from 'lucide-react';
 import { DB } from '../data/db';
+import { getRegionSceneArt } from '../utils/sceneArt';
 import { MSG } from '../data/messages';
 import type { FullStats, GameMap, Player } from '../types/index.js';
 import { getMoveRecommendations, type MoveRecommendation } from '../utils/adventureGuide';
@@ -304,6 +305,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
     const selectedDisplayName = hideSelected
         ? (selectedIsCurrent ? MSG.BLIND_MAP_LOCATION : '미확인 경로')
         : selectedEntry?.name;
+    const selectedScene = hideSelected ? null : getRegionSceneArt(selectedEntry?.name);
     const selectedDescription = hideSelected
         ? (selectedIsCurrent ? MSG.MOVE_AREA_DESC_BLIND : MSG.BLIND_MAP_ROUTE_DESC)
         : selectedEntry?.desc;
@@ -366,7 +368,19 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
             />
 
             {selectedEntry && (
-                <section data-testid="map-selected-detail" className="ae-card p-3.5">
+                <section data-testid="map-selected-detail" className="ae-card overflow-hidden p-3.5">
+                    {/* 고른 지역의 큰 그림(사건 삽화와 같은 그림) — 이름 · 설명이 이미 말하는 것이라 장식이다. 길 잃은 여행에서 가린 지역은 없다. */}
+                    {selectedScene && (
+                        <img
+                            data-testid="map-selected-scene"
+                            data-scene-key={selectedScene.key}
+                            src={selectedScene.src}
+                            alt=""
+                            aria-hidden="true"
+                            decoding="async"
+                            className="ae-map-scene"
+                        />
+                    )}
                     <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -396,14 +410,14 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                         </div>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-2 gap-1.5 min-[401px]:grid-cols-4" data-testid="map-route-forecast">
+                    <div className="mt-3 grid grid-cols-4 gap-1.5" data-testid="map-route-forecast">
                         {[
                             { label: '위험', value: hideSelected ? '미확인' : getRiskLabel(selectedEntry, playerLevel) },
                             { label: '예상', value: hideSelected ? '미확인' : getEncounterLabel(selectedEntry, selectedRoute) },
                             { label: '보상', value: hideSelected ? '미확인' : getRewardLabel(selectedEntry) },
                             { label: '귀환', value: selectedRoute?.routePlan?.returnLabel || (selectedIsCurrent ? '현재 위치' : '경로 확인') },
                         ].map((item) => (
-                            <div key={item.label} className="ae-sunk min-w-0 rounded-ae-sm px-2 py-1.5">
+                            <div key={item.label} className="ae-sunk min-w-0 rounded-ae-sm px-1.5 py-1.5">
                                 <div className="aether-type-label font-readable text-ae-ink-3">{item.label}</div>
                                 <div className="aether-type-meta mt-0.5 break-words font-readable font-semibold text-ae-ink">{item.value}</div>
                             </div>
@@ -415,12 +429,6 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                     {selectedRouteNotice && (
                         <p data-testid="map-route-gate-note" className="aether-type-meta mt-2 font-readable text-ae-gold-text">
                             {selectedRouteNotice.note}
-                        </p>
-                    )}
-
-                    {selectedRoute && !blindMap && (
-                        <p className="aether-type-meta mt-2 font-readable text-ae-ink-2">
-                            {selectedRoute.reason}
                         </p>
                     )}
 
@@ -437,6 +445,12 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                             </>
                         )}
                     />
+
+                    {selectedRoute && !blindMap && (
+                        <p className="aether-type-meta mt-2 font-readable text-ae-ink-2">
+                            {selectedRoute.reason}
+                        </p>
+                    )}
 
                     {!blindMap && selectedEntry.badges.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1">

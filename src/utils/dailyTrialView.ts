@@ -6,7 +6,7 @@ import {
     readDailyTrialLedger,
     type DailyTrialPlan,
 } from '../systems/dailyTrial';
-import type { DailyTrialDay, DailyTrialRecord, Item, Player } from '../types';
+import type { DailyTrialDay, DailyTrialRecord, Item, Player, Relic } from '../types';
 import { getRelicDisplayName } from './relicPresentation';
 
 /**
@@ -18,7 +18,11 @@ export interface DailyTrialConditionRow {
     key: 'region' | 'job' | 'gear' | 'relics' | 'supplies';
     label: string;
     values: string[];
+    /** `values`와 같은 순서의 그림 — 장비 · 소모품 · 유물 줄에만 있다. */
+    art?: DailyTrialArt[];
 }
+
+export type DailyTrialArt = { kind: 'item'; item: Item } | { kind: 'relic'; relic: Relic };
 
 export interface DailyTrialView {
     plan: DailyTrialPlan;
@@ -33,13 +37,15 @@ const getGearName = (item: Item | null | undefined): string[] => (
     item?.name ? [MSG.DAILY_TRIAL_GEAR_NAME(item.name, Number(item.enhance) || 0)] : []
 );
 
-const countByName = (items: readonly Item[]): string[] => {
-    const counts = new Map<string, number>();
+const countByName = (items: readonly Item[]): Array<{ item: Item; label: string }> => {
+    const counts = new Map<string, { item: Item; count: number }>();
     for (const item of items) {
-        if (item.name) counts.set(item.name, (counts.get(item.name) ?? 0) + 1);
+        if (item.name) counts.set(item.name, { item, count: (counts.get(item.name)?.count ?? 0) + 1 });
     }
-    return [...counts].map(([name, count]) => MSG.DAILY_TRIAL_SUPPLY(name, count));
+    return [...counts].map(([name, { item, count }]) => ({ item, label: MSG.DAILY_TRIAL_SUPPLY(name, count) }));
 };
+
+const toItemArt = (item: Item): DailyTrialArt => ({ kind: 'item', item });
 
 export const getDailyTrialView = (initialPlayer: Player, player: Player, dayKey: string): DailyTrialView => {
     const plan = getDailyTrialPlan(dayKey);
@@ -47,6 +53,9 @@ export const getDailyTrialView = (initialPlayer: Player, player: Player, dayKey:
     const days = readDailyTrialLedger(player.stats).days;
     const today = days.find((entry) => entry.day === dayKey);
     const past = days.filter((entry) => entry.day !== dayKey).slice(-BALANCE.DAILY_TRIAL_HISTORY_DAYS);
+    const gear = [start.equip?.weapon, start.equip?.armor, start.equip?.offhand].filter((item): item is Item => Boolean(item?.name));
+    const relics = start.relics || [];
+    const supplies = countByName(start.inv || []);
     return {
         plan,
         rows: [
@@ -55,10 +64,21 @@ export const getDailyTrialView = (initialPlayer: Player, player: Player, dayKey:
             {
                 key: 'gear',
                 label: MSG.DAILY_TRIAL_COND_GEAR,
-                values: [start.equip?.weapon, start.equip?.armor, start.equip?.offhand].flatMap(getGearName),
+                values: gear.flatMap(getGearName),
+                art: gear.map(toItemArt),
             },
-            { key: 'relics', label: MSG.DAILY_TRIAL_COND_RELICS, values: (start.relics || []).map((relic) => getRelicDisplayName(relic.name)) },
-            { key: 'supplies', label: MSG.DAILY_TRIAL_COND_SUPPLIES, values: countByName(start.inv || []) },
+            {
+                key: 'relics',
+                label: MSG.DAILY_TRIAL_COND_RELICS,
+                values: relics.map((relic) => getRelicDisplayName(relic.name)),
+                art: relics.map((relic) => ({ kind: 'relic', relic })),
+            },
+            {
+                key: 'supplies',
+                label: MSG.DAILY_TRIAL_COND_SUPPLIES,
+                values: supplies.map((supply) => supply.label),
+                art: supplies.map((supply) => toItemArt(supply.item)),
+            },
         ],
         tries: today?.tries ?? 0,
         best: today?.best ?? null,

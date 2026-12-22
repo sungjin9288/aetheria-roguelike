@@ -11,7 +11,8 @@ import TownStage from '../town/TownStage';
 import { TownFacilitySlotContext } from '../town/townFacilitySlot';
 import { useFieldMapControl } from '../field/fieldMapContext';
 import { isFieldStageMode, isTownStageMode } from '../../utils/fieldStage';
-import { getVisibleLocationVisual } from '../../utils/challengeRules';
+import { getVisibleLocationName } from '../../utils/challengeRules';
+import { getRegionSceneArt } from '../../utils/sceneArt';
 import { getEnemyIntent } from '../../utils/enemyIntent';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
@@ -75,7 +76,8 @@ const MobileGameLayout = ({
     // 2026-11 디자인 고도화 A1: 전투(와 처치 순간)에는 기록 창 자리의 위쪽이 적 무대이고, 기록은 아래 두세 줄 띠다.
     //   전체 기록을 펼치면 띠가 무대 쪽으로 커진다(무대는 최소 높이까지 줄어든다).
     const stageEnemy = !isPanelFocusState ? combatStage?.enemy ?? null : null;
-    const stageBackdrop = stageEnemy ? getVisibleLocationVisual(engine.player)?.src ?? null : null;
+    // 배경은 지역의 큰 그림(사건 삽화와 같은 그림)이다 — 길 잃은 여행이면 없다(가린 이름은 그림 키가 없다).
+    const stageBackdrop = stageEnemy ? getRegionSceneArt(getVisibleLocationName(engine.player, engine.player?.loc))?.src ?? null : null;
     // A4: 적의 다음 행동 · 예상 피해는 무대가 보인다(조작판의 판단 요약 세 칸을 대신한다). 처치 순간에는 없다.
     const stageIntent = stageEnemy && !combatStage?.enemyDefeated ? getEnemyIntent(engine.player, stageEnemy) : null;
     // 2026-12 전투 무대 옆 시점(컨셉 D) — 무대 왼쪽의 주인공은 필드 · 길 지도와 같은 정식 초상화다.

@@ -147,22 +147,20 @@ for (const viewport of VIEWPORTS) {
             await page.locator('[data-app-shell]').evaluate((shell) => { shell.scrollTop = 0; });
             const escape = await page.getByTestId('combat-action-escape').boundingBox();
             const railBox = await page.getByTestId('combat-skill-rail').boundingBox();
-            // 통합 수용 9차(원장 §184): 높이 800px 이하에서는 두 카드가 한 줄 단추로 접혀 있다가 누르면 펼친다(그 단추도 기술 칸 아래).
+            // 휴대폰에서는 두 카드가 한 줄 단추로 접혀 있다가 누르면 펼친다(그 단추도 기술 칸 아래). 접힌 줄이 기믹 문장을 보인다.
             const toggle = page.getByTestId('combat-boss-cards-toggle');
-            const short = viewport.height <= 800;
-            if (short) {
-                await expect(page.getByTestId('combat-boss-signature')).toBeHidden();
-                await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-                const toggleBox = await toggle.boundingBox();
-                expect(toggleBox).not.toBeNull();
-                expect(toggleBox!.height).toBeGreaterThanOrEqual(44);
-                expect(toggleBox!.y).toBeGreaterThanOrEqual(railBox!.y + railBox!.height);
-                await toggle.click();
-                await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-                await expect(page.getByTestId('combat-boss-signature')).toBeVisible();
-            } else {
-                await expect(toggle).toBeHidden();
-            }
+            const signature = page.getByTestId('combat-boss-signature');
+            await expect(signature).toBeHidden();
+            await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+            const toggleBox = await toggle.boundingBox();
+            expect(toggleBox).not.toBeNull();
+            expect(toggleBox!.height).toBeGreaterThanOrEqual(44);
+            expect(toggleBox!.y).toBeGreaterThanOrEqual(railBox!.y + railBox!.height);
+            const signatureText = await signature.locator('[title]').getAttribute('title');
+            await expect(toggle).toContainText(signatureText!);
+            await toggle.click();
+            await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+            await expect(signature).toBeVisible();
             // 단추를 누르면 Playwright가 단추를 화면 안으로 스크롤한다 — 카드와 기술 칸의 순서는 펼친 뒤 같은 스크롤에서 다시 잰다.
             await page.locator('[data-app-shell]').evaluate((shell) => { shell.scrollTop = 0; });
             const railAfter = await page.getByTestId('combat-skill-rail').boundingBox();

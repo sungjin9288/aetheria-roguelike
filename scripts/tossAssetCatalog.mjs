@@ -70,6 +70,7 @@ export const buildTossAssetCatalog = async ({ repoRoot }) => {
         'public/assets/relics',
         'public/assets/scenes/region',
         'public/assets/scenes/story',
+        'public/assets/scenes/town',
     ];
     const staticFiles = (await Promise.all(
         staticDirectories.map((directory) => listFiles(directory, repoRoot)),

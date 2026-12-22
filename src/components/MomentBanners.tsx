@@ -19,6 +19,8 @@ interface MomentBannersProps {
     belowLevelUp?: boolean;
     /** 지금 플레이어 — 무대 알림층(V1)이 직전과 비교한다. */
     player?: Player | null;
+    /** 지금 화면이 무대(마을 · 필드 · 지도)다 — 표식을 상태 표시줄이 아니라 무대의 빈 위쪽에 띄운다. */
+    overStage?: boolean;
     /** 얻은 아이템을 알리지 않는다 — 전투 결과 카드 · 상점처럼 그 화면이 이미 보일 때. */
     suppressStageItems?: boolean;
 }
@@ -102,17 +104,21 @@ const RelicMomentCard = ({ moment }: { moment: RelicAcquisitionBannerMoment }) =
  * 상태 알림 칸(role=status)은 늘 있어 띠가 나타나면 화면 낭독기가 읽는다.
  */
 const MomentBanners = ({
-    enemy, relics, presentationEpoch, belowLevelUp = false, player = null, suppressStageItems = false,
+    enemy, relics, presentationEpoch, belowLevelUp = false, player = null, suppressStageItems = false, overStage = false,
 }: MomentBannersProps) => {
     const encounter = useEncounterBanner(enemy, presentationEpoch);
     const relicMoment = useRelicAcquisitionMoment(relics, presentationEpoch);
-    const stageToasts = useStageToasts(player, presentationEpoch, { suppressItems: suppressStageItems });
+    // 표식은 한 번에 하나다 — 싸우는 동안과 더 큰 순간 띠가 떠 있는 동안에는 기다렸다가 이어서 뜬다.
+    const toastsHeld = Boolean(enemy) || belowLevelUp || encounter != null || relicMoment != null;
+    const stageToasts = useStageToasts(player, presentationEpoch, { suppressItems: suppressStageItems }, toastsHeld).slice(0, 1);
     return (
         <div
             role="status"
             data-testid="moment-banners"
             className={`pointer-events-none fixed inset-x-0 z-[60] flex flex-col items-center gap-2 px-4 ${
-                belowLevelUp ? 'top-[calc(var(--aether-safe-area-top)+6.25rem)]' : 'top-[calc(var(--aether-safe-area-top)+0.5rem)]'
+                belowLevelUp ? 'top-[calc(var(--aether-safe-area-top)+6.25rem)]'
+                    : overStage && stageToasts.length > 0 ? 'top-[calc(var(--aether-safe-area-top)+12.25rem)]'
+                        : 'top-[calc(var(--aether-safe-area-top)+0.5rem)]'
             }`}
         >
             <AnimatePresence>
