@@ -6,6 +6,8 @@ import {
     collectProductTelemetryTransitions,
     createProductTelemetrySnapshot,
 } from '../src/hooks/useProductTelemetry.ts';
+import { AT } from '../src/reducers/actionTypes.ts';
+import { gameReducer, INITIAL_STATE } from '../src/reducers/gameReducer.ts';
 
 const baseState = {
     bootStage: 'data',
@@ -131,4 +133,85 @@ test('coordinator dedupes StrictMode and repeated receipt emissions while preser
 
     coordinator.trackAll(emissions);
     assert.deepEqual(tracked, [['boot', 'ready'], ['first_action', 'move']]);
+});
+
+// ── 복원은 행동이 아니다 ──
+// 2026-12: 세이브를 불러온 렌더의 차이(이름 · 위치 · 탐험 수 · 원정 결산 · 전투)를 행동으로 세던 동안 앱을 켤 때마다
+//   캐릭터 생성 · 이동 · 첫 행동 · 안전 귀환이 남았고, 세션당 한 번인 첫 행동 자리를 그 가짜 기록이 차지했다.
+//   스냅샷을 손으로 만들지 않고 실제 `LOAD_DATA` 전이를 지난다.
+const SAVED_PLAYER = {
+    ...INITIAL_STATE.player,
+    name: '비공개 닉네임',
+    loc: '고요한 숲',
+    activeExpedition: { id: 'exp-saved', startedAt: 100, explores: 3 },
+    lastExpeditionSummary: { id: 'exp-before', returnReason: 'safe_return' },
+};
+
+const load = (state, payload = {}) => gameReducer(state, {
+    type: AT.LOAD_DATA,
+    payload: { player: SAVED_PLAYER, gameState: 'idle', ...payload },
+});
+
+const transitions = (previous, current) => collectProductTelemetryTransitions(
+    createProductTelemetrySnapshot(previous),
+    createProductTelemetrySnapshot(current),
+).map(({ name, fields }) => [name, fields.outcome]);
+
+test('restoring a save at boot reports only the boot', () => {
+    const restored = load(INITIAL_STATE);
+    assert.equal(restored.player.name, SAVED_PLAYER.name);
+    assert.equal(restored.player.loc, '고요한 숲');
+    assert.deepEqual(transitions(INITIAL_STATE, restored), [['boot', 'ready']]);
+
+    const enemy = { name: '슬라임', baseName: '슬라임', hp: 10, maxHp: 10, atk: 1 };
+    const midCombat = load(INITIAL_STATE, { gameState: 'combat', enemy });
+    assert.equal(midCombat.gameState, 'combat');
+    assert.deepEqual(transitions(INITIAL_STATE, midCombat), [['boot', 'ready']]);
+});
+
+test('replacing the save after boot reports nothing, even out of a fight', () => {
+    const enemy = { name: '슬라임', baseName: '슬라임', hp: 10, maxHp: 10, atk: 1 };
+    const fighting = {
+        ...load(INITIAL_STATE, { player: { ...SAVED_PLAYER, loc: '시작의 마을' }, gameState: 'combat', enemy }),
+        combatReceipt: { key: 'receipt-old', kind: 'victory' },
+    };
+    const replaced = load(fighting);
+    assert.notEqual(replaced.player.loc, fighting.player.loc);
+    assert.deepEqual(transitions(fighting, replaced), []);
+});
+
+test('the first real action after a restore still takes the first_action slot', () => {
+    const tracked = [];
+    const coordinator = createProductEventCoordinator({
+        track: (name, fields) => tracked.push([name, fields.outcome]),
+    });
+    const restored = load(INITIAL_STATE);
+    const explored = gameReducer(restored, {
+        type: AT.SET_PLAYER,
+        payload: (player) => ({
+            ...player,
+            activeExpedition: { ...player.activeExpedition, explores: player.activeExpedition.explores + 1 },
+        }),
+    });
+    for (const [previous, current] of [[INITIAL_STATE, restored], [restored, explored]]) {
+        coordinator.trackAll(collectProductTelemetryTransitions(
+            createProductTelemetrySnapshot(previous),
+            createProductTelemetrySnapshot(current),
+        ));
+    }
+    assert.deepEqual(tracked, [
+        ['boot', 'ready'],
+        ['explore', 'nothing'],
+        ['first_action', 'explore'],
+    ]);
+});
+
+test('a new player without a saved character is still counted when the character is made', () => {
+    const empty = load(INITIAL_STATE, { player: INITIAL_STATE.player });
+    assert.deepEqual(transitions(INITIAL_STATE, empty), [['boot', 'ready']]);
+    const created = gameReducer(empty, {
+        type: AT.SET_PLAYER,
+        payload: (player) => ({ ...player, name: '비공개 닉네임' }),
+    });
+    assert.deepEqual(transitions(empty, created), [['character_created', 'success']]);
 });

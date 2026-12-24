@@ -9,6 +9,8 @@ import { normalizeProductEventJob } from '../platform/productEvents';
 import type { GameState } from '../reducers/gameReducer';
 
 interface ProductTelemetrySnapshot {
+    /** 복원(`LOAD_DATA`)이 올리는 번호 — 달라졌으면 그 사이의 차이는 플레이어의 행동이 아니다. */
+    presentationEpoch: number;
     bootStage: string;
     syncStatus: string;
     hasCharacter: boolean;
@@ -44,6 +46,7 @@ export const createProductTelemetrySnapshot = (state: GameState): ProductTelemet
     const enemy = state?.enemy;
     const combatReceipt = state?.combatReceipt;
     return {
+        presentationEpoch: asCount(state?.presentationEpoch),
         bootStage: String(state?.bootStage || ''),
         syncStatus: String(state?.syncStatus || ''),
         hasCharacter,
@@ -98,6 +101,9 @@ export const collectProductTelemetryTransitions = (
             fields: fieldsFor(current, current.syncStatus === 'offline' ? 'offline' : 'ready'),
         });
     }
+    // 복원은 행동이 아니다 — 불러온 세이브의 이름 · 위치 · 탐험 수 · 결산 · 전투는 기준만 다시 잡는다(`useLevelUpCelebration`과
+    //   같은 규칙). 세던 동안 앱을 켤 때마다 캐릭터 생성 · 이동 · 안전 귀환이 남고, 세션당 한 번인 첫 행동 자리를 가짜가 차지했다.
+    if (previous.presentationEpoch !== current.presentationEpoch) return emissions;
     if (!previous.hasCharacter && current.hasCharacter) {
         emit({
             receipt: 'character-created',
