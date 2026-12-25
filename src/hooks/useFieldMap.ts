@@ -151,9 +151,11 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     const arrivedRef = useRef(false);
     const [tick, setTick] = useState(0);
     const busyRef = useRef(false);
-    const halt = useCallback((text: string | null) => {
+    // 스스로 멈춘 이유는 `warn`이다 — 휴대폰 무대 아래에는 기록 줄이 없어(2026-12 V2) `system`으로만 남기면 눌러도 무반응으로 보인다.
+    //   직접 멈춘 것은 방금 누른 단추가 답이라 기록에만 남긴다.
+    const halt = useCallback((text: string | null, logType: 'warn' | 'system' = 'warn') => {
         setMode(null);
-        if (text) addLog?.('system', text);
+        if (text) addLog?.(logType, text);
     }, [addLog]);
     const stopText = useCallback((reason: Parameters<typeof getFieldAutoStopText>[0]) => (
         mode === 'walk' ? getFieldWalkStopText(reason, stateRef.current.player) : getFieldAutoStopText(reason, stateRef.current.player)
@@ -325,7 +327,7 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         setMode('run');
     }, [addLog]);
     const stopAuto = useCallback(() => {
-        if (running) halt(getFieldAutoStopText('manual', stateRef.current.player));
+        if (running) halt(getFieldAutoStopText('manual', stateRef.current.player), 'system');
     }, [running, halt]);
 
     const walkUnlocked = isFieldAutoWalkUnlocked(player);
@@ -338,7 +340,7 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         setMode('walk');
     }, []);
     const stopAutoWalk = useCallback(() => {
-        if (walking) halt(getFieldWalkStopText('manual', stateRef.current.player));
+        if (walking) halt(getFieldWalkStopText('manual', stateRef.current.player), 'system');
     }, [walking, halt]);
     return {
         active: Boolean(regionField && nodeLayout),

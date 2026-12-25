@@ -375,7 +375,7 @@ export interface CanonicalEventChanceRelicChoiceSnapshot {
  * 다 쓴 상태(다음 한 번은 골드) · 골드 넉넉 · biome: 숲이 아닌 바이옴의 새 지도 · door: 그 지역의 꼭대기 마당, 게이지 가득(문이 열린다) ·
  * trait: 지도 갈래 카드가 셋인 지역 · firstChest: 첫 여정, 열지 않은 상자 바로 아래 노드
  */
-export type FieldMapSeedKind = 'walk' | 'mimic' | 'opened' | 'cleared' | 'paid' | 'biome' | 'door' | 'trait' | 'firstChest';
+export type FieldMapSeedKind = 'walk' | 'mimic' | 'opened' | 'cleared' | 'paid' | 'biome' | 'door' | 'trait' | 'firstChest' | 'weary';
 
 /**
  * 2026-12 노드 지도 화면(작업 단위 4) — `walk`: 입구에 선 새 지도 · `summit`: 상자가 가장 많은 길로 올라 꼭대기에 선 지도 ·
@@ -2137,7 +2137,8 @@ export const useGameTestApi = (
                     },
                     ...(kind === 'paid' ? { gold: 100_000 } : {}),
                     // 미믹 시드는 처치 보상을 보는 시험이다 — 미믹은 초반 구간 밖(신성한 호수 Lv7, 공격력 ×2.5)이라 기본 생명으로는 진다.
-                    ...(kind === 'mimic' ? { maxHp: 5_000 } : {}),
+                    // 바이옴 시드는 지도 쪽 멈춤을 보는 시험이다 — 조우 한 번에 생명이 자동 걷기 문턱(50%) 아래로 내려가면 다시 켜도 곧바로 멈춘다.
+                    ...(kind === 'mimic' || kind === 'biome' ? { maxHp: 5_000 } : {}),
                 };
                 const fullStats = calculateFullStats({ ...er.player, ...patch })!;
                 er.dispatch({ type: AT.SET_PENDING_RELICS, payload: null });
@@ -2145,7 +2146,8 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_ENEMY, payload: null });
                 er.dispatch({
                     type: AT.SET_PLAYER,
-                    payload: { ...patch, hp: fullStats.maxHp, mp: fullStats.maxMp },
+                    // weary — 자동 걷기의 생명 문턱(기본 50%) 아래에서 시작한다.
+                    payload: { ...patch, hp: kind === 'weary' ? Math.floor(fullStats.maxHp * 0.4) : fullStats.maxHp, mp: fullStats.maxMp },
                 });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                 return true;

@@ -20,7 +20,7 @@ type Device = (typeof DEVICES)[number];
 
 const readState = (page: Page) => page.evaluate(() => JSON.parse(window.render_game_to_text?.() || '{}'));
 
-const seed = async (page: Page, kind: 'biome' | 'door') => {
+const seed = async (page: Page, kind: 'biome' | 'door' | 'weary') => {
     const ok = await page.evaluate((value) => window.__AETHERIA_TEST_API__?.seedFieldMapScenario?.(value), kind);
     expect(ok, `${kind} 씨앗`).toBe(true);
     await expect(page.getByTestId('field-map')).toBeVisible({ timeout: 8_000 });
@@ -132,7 +132,10 @@ for (const device of DEVICES) {
             await start.click();
             const deadline = Date.now() + 60_000;
             while (!(await stopLine())) {
-                if (Date.now() > deadline) throw new Error('자동 걷기가 지도 쪽 이유로 멈추지 않았다');
+                if (Date.now() > deadline) {
+                    const last = ((await readState(page)).logTail as Array<{ text: string }>).at(-1)?.text;
+                    throw new Error(`자동 걷기가 지도 쪽 이유로 멈추지 않았다 — 마지막 기록: ${last}`);
+                }
                 if (!(await page.getByTestId('field-walk-stop').isVisible())) {
                     await settleFieldInterruption(page);
                     if (await stopLine()) break;
@@ -155,6 +158,19 @@ for (const device of DEVICES) {
                 expect(after.pos, '꼭대기 마당').toBe(after.layout!.summit);
             }
             await expectFieldFits(page, device, '자동 걷기 뒤');
+        });
+
+        // 휴대폰 무대 아래에는 기록 줄이 없다(2026-12 V2) — 이유가 기록에만 남으면 눌러도 아무 일이 없는 것처럼 보인다.
+        test('자동 걷기가 곧바로 멈추면 이유가 화면에 뜬다', async ({ page }) => {
+            await seed(page, 'weary');
+            const before = await readFieldSnapshot(page);
+            await page.getByTestId('field-walk-start').click();
+            const notice = page.getByTestId('log-notice');
+            await expect(notice).toHaveText('생명이 50% 이하라 자동 걷기를 멈췄습니다.', { timeout: 4_000 });
+            await expect(notice).toBeInViewport();
+            await expect(page.getByTestId('field-walk-start')).toBeEnabled();
+            expect((await readFieldSnapshot(page)).pos, '걷지 않았다').toBe(before.pos);
+            await expect(notice).toHaveCount(0, { timeout: 5_000 });
         });
     });
 }
