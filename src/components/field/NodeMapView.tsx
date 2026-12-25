@@ -8,6 +8,7 @@ import { MSG } from '../../data/messages';
 import { FIELD_BIOME_ART, getFieldBiome } from '../../systems/fieldBiome';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
+import { getStillSrc } from '../../utils/spriteArt';
 import { getVisibleLocationName, isBlindMap } from '../../utils/challengeRules';
 import { getChapterOf } from '../../utils/chapters';
 import { getFieldNodeViewModel, type FieldNodeViewNode, type FieldNodeVisibleKind, type FieldSummitView } from '../../utils/fieldNodeView';
@@ -146,7 +147,8 @@ const NodeMapView = ({ player, field, layout, canWalk, seasonActive, onNodeTap, 
     const mapData = DB.MAPS[layout.loc];
     const biome = getFieldBiome(layout.loc, mapData, blind);
     const backdropSrc = FIELD_BIOME_ART[biome];
-    const heroSrc = useMemo(() => getAvatarSpriteCandidates(deriveCharacterAppearance(player))[0], [player]);
+    const portraitSrc = useMemo(() => getAvatarSpriteCandidates(deriveCharacterAppearance(player))[0], [player]);
+    const heroSrc = getStillSrc('hero', portraitSrc);
     const locationName = getVisibleLocationName(player, player.loc) ?? '';
     const chapter = blind || isTrialPlayer(player) ? null : getChapterOf(player.loc);
 

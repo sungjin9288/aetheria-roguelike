@@ -12,7 +12,7 @@ test.describe('Intro flow', () => {
         await page.goto('/?e2e=1');
         const introInput = page.getByTestId('intro-name-input');
         await expect(introInput).toBeVisible({ timeout: 15_000 });
-        await expect(page.getByText('달빛 아래 펼쳐지는 모험', { exact: true })).toBeVisible();
+        await expect(page.getByText('돌아올 때마다, 봉인은 마른다', { exact: true })).toBeVisible();
         await expect(page.getByTestId('intro-location')).toHaveText('시작의 마을');
         await expect(page.getByTestId('intro-start-button')).toHaveText('모험 시작');
 

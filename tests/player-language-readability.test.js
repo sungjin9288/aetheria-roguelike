@@ -80,7 +80,7 @@ test('menu, settings, and device playtest use one natural Korean vocabulary', as
 
     // 2026-10 Wave 58: 도전 규칙 선택은 ChallengeModifierPicker(계승 화면과 공용)가 그린다 — 렌더 결과로 확인한다.
     const introHtml = renderToStaticMarkup(createElement(IntroScreen, { onStart: () => {} }));
-    for (const label of ['달빛 아래 펼쳐지는 모험', '첫 여정', '시작의 마을', '모험가의 이름', '도전 규칙', '모험 시작']) {
+    for (const label of ['돌아올 때마다, 봉인은 마른다', '첫 여정', '시작의 마을', '모험가의 이름', '도전 규칙', '모험 시작']) {
         assert.match(introHtml, new RegExp(label));
     }
     assert.match(introHtml, /<details[\s\S]*data-testid="intro-challenge-settings"/);

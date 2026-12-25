@@ -250,7 +250,7 @@ export const BALANCE = {
     LOG_MAX_SIZE: 50,
     ENEMY_TURN_DELAY_MS: 300,       // 적 반격 딜레이 (ms) — 게임 필 GF-06(소유자 결정 D20 2026-10-26: 450 → 300): 내 타격 뒤 적 반격 연출(내 피격 숫자 · 붉은 테두리 · 강타 흔들림)의 박자(표시 전용)
     // 게임 필 감사(GF-01 · 02): 전투 연출 박자 — 표시 전용이고 리듀서 판정 · 입력과 무관하다.
-    KILL_BEAT_MS: 600,              // 처치 순간 — 쓰러진 적과 마지막 일격을 그리고 결과 카드 · 유물 선택은 그 뒤에 띄운다
+    KILL_BEAT_MS: 660,              // 처치 순간 — 쓰러진 적과 마지막 일격을 그리고 결과 카드 · 유물 선택은 그 뒤에 띄운다
     KILL_BEAT_REDUCED_MS: 150,      // 모션 감소 설정의 처치 순간 — 이동 없이 마지막 숫자만 정지 표시
     COMBAT_PULSE_MS: 320,           // 내 치명타(금색) · 적 강타(붉은색) 가장자리 비네트
     COMBAT_SHAKE_MS: 500,           // 적 강타 흔들림 — index.css `.animate-shake`(0.5s)와 같은 길이
@@ -779,8 +779,26 @@ export const BALANCE = {
     //   이 지역 지도만 노드 그래프를 숲길로 그린다(`systems/fieldRoad.ts`). 표시만 — 걷는 규칙 · 판정은 노드 지도 그대로(조우 = `explore()` 한 번).
     FIELD_ROAD_WIDTH_BY_BAND: [12, 12, 14, 14, 16, 16, 18, 18], // 가로 칸 수(레벨 10구간마다) — 화면(8칸 남짓)보다 넓어 옆으로도 굴린다. 2026-12 소유자 결정 "세로로만 길지 않게, 가로로도 크게 — 모험하는 느낌"
     FIELD_ROAD_ROW_STRIDE: 3,              // 노드 층 사이의 칸 수 — 고요한 숲(중간 7층)이 27칸, 가장 높은 지도(13층)는 45칸
-    FIELD_ROAD_STEP_MS: 140,               // 한 칸 걷는 시간(전투 속도 배율을 곱한다)
+    FIELD_ROAD_STEP_MS: 220,               // 한 칸 걷는 시간(전투 속도 배율을 곱한다)
     FIELD_ROAD_GRASS_RADIUS: 2,            // 그림자(조우) 둘레 이 거리 안의 길은 풀숲으로 그린다(표시만)
+    // 2026-12 한 칸 걷기(docs/design/overhaul-2026-12/STEP_WALK_ENCOUNTER_PLAN.md §2, `systems/fieldTileWalk.ts`) — 길 지도의 입력 하나가 한 칸이다.
+    //   표시 · 입력만 정한다(판정은 노드 칸을 밟는 순간의 `AT.FIELD_STEP` 그대로).
+    FIELD_ROAD_PRESS_MS: 110,              // 손가락을 이만큼 대고 있으면(밀지 않았으면) 떼기를 기다리지 않고 첫 칸을 걷는다
+    FIELD_ROAD_PRESS_SLOP_PX: 8,           // 그때까지 이보다 움직였으면 미는 중이다 — 밀기인지 끝까지 본다
+    FIELD_ROAD_SWIPE_MIN_PX: 24,           // 이만큼 밀면 그쪽으로 한 칸(누르고 있기 전까지)
+    FIELD_ROAD_STEP_LEAD_MS: 34,           // 누르고 있으면 앞 칸이 끝나기 이만큼 전에 다음 칸을 정한다(그림 두 장) — 칸 사이에서 멈칫하지 않게
+    FIELD_ROAD_STEP_BUFFER: 2,             // 걷는 동안 받은 입력은 이만큼(칸)까지 줄을 선다 — 빠르게 세 번 누르면 세 칸이되, 연타가 주인공을 멀리 앞서지 않게
+    FIELD_ROAD_AUTO_STEP_MS: 110,          // 자동 걷기의 한 칸(손 걸음의 두 배 빠르기)
+    FIELD_ROAD_AUTO_RUN_STEP_MS: 70,       // 자동 탐험의 한 칸
+    FIELD_ROAD_PRESS_DEAD_TILES: 0.4,      // 주인공 칸 중심에서 이 안(칸 단위)을 누르면 방향이 없다
+    FIELD_ROAD_PRESS_MINOR_TILES: 0.25,    // 큰 축이 막혔을 때 작은 축으로 돌리는 최소 거리(칸 단위) — 손가락 떨림으로 옆으로 걷지 않게
+    FIELD_ROAD_STEP_SETTLE_MS: 60,         // 한 칸을 다 간 뒤 걷는 동작을 거두기까지 — 끊어 걷는 칸 사이에서 화살표가 깜박이지 않게
+    FIELD_ROAD_BUMP_MS: 160,               // 막힌 쪽에 부딪히는 동작
+    // 걷는 모습(2026-12-25, `systems/fieldRoadMotion.ts`) — 주인공 · 화면 · 발이 한 시계로 움직인다
+    FIELD_ROAD_LIFT_PX: 2,                 // 걸음마다 몸이 솟는 높이
+    FIELD_ROAD_SWAY_PX: 1,                 // 앞 · 뒤로 걸을 때 디딘 발 쪽으로 기우는 폭
+    FIELD_ROAD_FOLLOW_EDGE_TILES: 2,       // 옆으로 걸을 때 화면 가장자리에서 이만큼 남으면 화면이 함께 간다
+    FIELD_ROAD_CAMERA_EASE_MS: 90,         // 노드에 올라 다음 갈 곳을 비추러 화면이 옮겨 가는 느긋함(시간 상수) — 걷는 동안의 화면은 주인공에 붙어 있다
     FIELD_CHEST_BASE: 3,
     FIELD_CHEST_EXTRA_MAX: 1,
     FIELD_CHEST_GOLD_MULT: 1.5,

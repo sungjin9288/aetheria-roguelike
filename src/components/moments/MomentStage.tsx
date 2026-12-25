@@ -1,6 +1,9 @@
 import { getRegionSceneArt } from '../../utils/sceneArt';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { getMonsterVisual } from '../../utils/monsterVisuals';
+import { getStillSrc } from '../../utils/spriteArt';
+import type { FieldRoadWeather } from '../../data/fieldRoadAtmosphere';
+import SceneWeather from '../ui/SceneWeather';
 
 /**
  * 2026-12 글 흔적 걷어내기 V6 — 순간 화면(사망 · 계승 · 원정 정리)의 무대.
@@ -12,19 +15,21 @@ export type MomentStageFallen = 'hero' | 'foe' | null;
 
 interface MomentStageProps {
     location: string | null | undefined;
-    /** 주인공 직업 — 정식 초상화를 고른다. 없으면 주인공을 그리지 않는다. */
+    /** 주인공 직업 — 그 직업이 상대(오른쪽)를 겨눈 그림을 고른다. 없으면 주인공을 그리지 않는다. */
     heroJob?: string | null;
     /** 상대(쓰러뜨린 적 · 마왕)의 종 이름 — 그림이 없으면 그리지 않는다. */
     foeName?: string | null;
     fallen?: MomentStageFallen;
+    /** 그 순간의 날씨 — 싸우던 하늘을 아는 화면(사망 · 계승)만 넘긴다. 모르면 넘기지 않는다. */
+    weather?: FieldRoadWeather | null;
     testId?: string;
     className?: string;
 }
 
-const MomentStage = ({ location, heroJob, foeName, fallen = null, testId = 'moment-stage', className }: MomentStageProps) => {
+const MomentStage = ({ location, heroJob, foeName, fallen = null, weather = null, testId = 'moment-stage', className }: MomentStageProps) => {
     const scene = getRegionSceneArt(location);
     if (!scene) return null;
-    const heroSrc = heroJob ? getAvatarSpriteCandidates({ job: heroJob })[0] : null;
+    const heroSrc = heroJob ? getStillSrc('stance', getAvatarSpriteCandidates({ job: heroJob })[0]) : null;
     const foe = foeName ? getMonsterVisual(foeName) : null;
     return (
         <figure
@@ -42,9 +47,10 @@ const MomentStage = ({ location, heroJob, foeName, fallen = null, testId = 'mome
             )}
             {foe && (
                 <span className="ae-moment-stage-figure is-foe" data-figure="foe" data-figure-key={foe.key} data-figure-fallen={fallen === 'foe' || undefined}>
-                    <img src={foe.src} alt="" />
+                    <img src={getStillSrc('monster', foe.src)} alt="" />
                 </span>
             )}
+            <SceneWeather weather={weather} />
         </figure>
     );
 };

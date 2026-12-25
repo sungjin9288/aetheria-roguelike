@@ -180,6 +180,15 @@ test('resolveGlobalShortcut: 전투 1 · 2 · 3과 빠른 칸 Q · W · E는 키
     assert.deepEqual(resolveGlobalShortcut({ key: '1', code: '' }, COMBAT), { kind: 'combat', command: 'attack' });
 });
 
+test('resolveGlobalShortcut: 빠른 칸은 누르고 있는 키의 반복 입력을 받지 않는다 — W로 걷다가 조우해도 물약이 이어서 쓰이지 않는다', () => {
+    for (const code of ['KeyQ', 'KeyW', 'KeyE']) {
+        for (const context of [COMBAT, IDLE]) {
+            assert.equal(resolveGlobalShortcut({ key: '', code, repeat: true }, context), null, code);
+            assert.equal(resolveGlobalShortcut({ key: '', code, repeat: false }, context)?.kind, 'quickSlot', code);
+        }
+    }
+});
+
 test('resolveGlobalShortcut: 대화상자 · 수정키 · 한글 조합 · 입력 칸에서는 멈춘다', () => {
     const q = { key: 'q', code: 'KeyQ' };
     const one = { key: '1', code: 'Digit1' };

@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { DB } from '../src/data/db.ts';
-import { getTownPanorama, TOWN_PANORAMAS } from '../src/data/townPanoramas.ts';
+import { getTownGateLight, getTownPanorama, TOWN_PANORAMA_SIZE, TOWN_PANORAMAS } from '../src/data/townPanoramas.ts';
 import TownStage from '../src/components/town/TownStage.tsx';
 import MapNavigator from '../src/components/MapNavigator.tsx';
 import ExpeditionPrepStrip from '../src/components/control/ExpeditionPrepStrip.tsx';
@@ -46,6 +46,31 @@ test('마을 무대는 그 마을의 전경을 그린다 — 길 잃은 여행�
     }
     const blind = renderStatic(createElement(TownStage, { player: makePlayerFixture({ loc: safeZones[0], challengeModifiers: ['blindMap'] }) }));
     assert.ok(!blind.includes('town-stage-panorama'));
+});
+
+test('언덕 위 돌문의 빛은 시작의 마을에서만 숨 쉰다 — 자리는 그림의 %이고 길 잃은 여행이면 없다', () => {
+    const render = (extra) => renderStatic(createElement(TownStage, { player: makePlayerFixture(extra) }));
+    const lit = safeZones.filter((loc) => render({ loc }).includes('data-testid="town-gate-glow"'));
+    assert.deepEqual(lit, ['시작의 마을']);
+    assert.ok(!render({ loc: '시작의 마을', challengeModifiers: ['blindMap'] }).includes('town-gate-glow'), '가린 위치를 빛이 알려 주지 않는다');
+
+    const light = getTownGateLight('시작의 마을');
+    const html = render({ loc: '시작의 마을' });
+    assert.match(html, /<div[^>]*data-testid="town-gate-glow"[^>]*aria-hidden="true"/);
+    assert.ok(html.includes(`left:${light.x}%;top:${light.y}%;width:${light.width}%;height:${light.height}%`), '데이터의 자리 그대로');
+    assert.ok(html.includes(`--town-art-ratio:${TOWN_PANORAMA_SIZE.width / TOWN_PANORAMA_SIZE.height}`), '그림과 같은 비율의 칸');
+});
+
+test('전경 그림의 실제 크기는 빛이 읽는 크기와 같다 — 다르면 빛이 문에서 벗어난다', async () => {
+    for (const [loc, src] of Object.entries(TOWN_PANORAMAS)) {
+        const bytes = await readFile(path.join(root, 'public', src));
+        assert.equal(bytes.toString('latin1', 12, 16), 'VP8 ', loc);
+        assert.deepEqual(
+            { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff },
+            { ...TOWN_PANORAMA_SIZE },
+            loc,
+        );
+    }
 });
 
 test('지도 상세는 고른 지역의 큰 그림을 머리에 둔다 — 길 잃은 여행에서는 없다', () => {

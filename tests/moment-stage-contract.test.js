@@ -11,8 +11,11 @@ import RunSummaryCard from '../src/components/RunSummaryCard.tsx';
 import AscensionScreen from '../src/components/AscensionScreen.tsx';
 import { DeathBeat } from '../src/components/app/DeathScreen.tsx';
 import { getMonsterVisual } from '../src/utils/monsterVisuals.ts';
+import { getStillSrc } from '../src/utils/spriteArt.ts';
 import { getAvatarSpriteCandidates } from '../src/utils/avatarSpriteCandidates.ts';
 import { buildRunSummary } from '../src/utils/gameUtils.ts';
+
+const monsterStill = (name) => getStillSrc('monster', getMonsterVisual(name).src);
 
 const tagOf = (html, testId) => {
     const at = html.indexOf(`data-testid="${testId}"`);
@@ -34,16 +37,16 @@ test('사망 화면 무대: 쓰러진 자리 그림 · 쓰러진 주인공(그 �
     const stage = tagOf(renderStatic(createElement(RunSummaryCard, { runSummary: summary(), onRestart: () => {} })), 'run-summary-stage');
     assert.match(stage, /data-scene-key="crystal-cave"/);
     assert.match(stage, /data-fallen="hero"/);
-    assert.ok(stage.includes(`src="${getAvatarSpriteCandidates({ job: '전사' })[0]}"`), '주인공은 그 직업의 정식 초상화');
-    assert.ok(stage.includes(`src="${getMonsterVisual('고블린').src}"`), '쓰러뜨린 적');
+    assert.ok(stage.includes(`src="${getStillSrc('stance', getAvatarSpriteCandidates({ job: '전사' })[0])}"`), '주인공은 상대를 겨눈 그 직업의 그림');
+    assert.ok(stage.includes(`src="${monsterStill('고블린')}"`), '쓰러뜨린 적');
     assert.match(stage, /data-figure="hero" data-figure-fallen="true"/);
 
     // 망령: 표시 이름에 다른 몬스터 이름이 들어 있어도 종으로 찾는다.
     const wraith = tagOf(renderStatic(createElement(RunSummaryCard, {
         runSummary: summary({ killer: { name: '마왕의 망령', hpPercent: 10, baseName: '고블린' } }), onRestart: () => {},
     })), 'run-summary-stage');
-    assert.ok(wraith.includes(getMonsterVisual('고블린').src));
-    assert.ok(!wraith.includes(getMonsterVisual('마왕').src));
+    assert.ok(wraith.includes(monsterStill('고블린')));
+    assert.ok(!wraith.includes(monsterStill('마왕')));
 
     // 쓰러뜨린 적이 없으면 주인공만, 가린 위치(길 잃은 여행)면 무대가 없다.
     const noKiller = tagOf(renderStatic(createElement(RunSummaryCard, { runSummary: summary({ killer: null }), onRestart: () => {} })), 'run-summary-stage');
@@ -63,7 +66,7 @@ test('사망 순간(DeathBeat)도 같은 무대를 그린다 — 무대는 따�
     const html = renderStatic(element);
     const stage = tagOf(html, 'death-beat-stage');
     assert.match(stage, /data-fallen="hero"/);
-    assert.ok(stage.includes(getMonsterVisual('고블린').src));
+    assert.ok(stage.includes(monsterStill('고블린')));
 });
 
 test('사망 기록은 쓰러뜨린 적의 종을 남긴다 — 세이브 봉투 밖(사망 화면 상태)이다', () => {
@@ -79,7 +82,7 @@ test('계승 화면 무대: 마왕성 그림 · 선 주인공 · 쓰러진 마�
     const stage = tagOf(renderStatic(createElement(AscensionScreen, { player })), 'ascension-stage');
     assert.match(stage, /data-scene-key="demon-king-castle"/);
     assert.match(stage, /data-fallen="foe"/);
-    assert.ok(stage.includes(getMonsterVisual('마왕').src));
+    assert.ok(stage.includes(monsterStill('마왕')));
     assert.match(stage, /data-figure="foe"[^>]*data-figure-fallen="true"/);
     const blind = makePlayerFixture({ loc: '마왕성', job: '나이트', challengeModifiers: ['blindMap'] });
     assert.ok(!renderStatic(createElement(AscensionScreen, { player: blind })).includes('ascension-stage'));

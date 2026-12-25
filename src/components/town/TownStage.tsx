@@ -1,18 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ScrollText, X } from 'lucide-react';
+import AmbientMotes from '../ui/AmbientMotes';
+import SceneWeather from '../ui/SceneWeather';
 import Chip from '../ui/Chip';
 import { DB } from '../../data/db';
 import { getTownPanorama } from '../../data/townPanoramas';
 import { MSG } from '../../data/messages';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
+import { getStillSrc } from '../../utils/spriteArt';
 import { getVisibleLocationName, getVisibleLocationVisual, getVisibleRegionTheme } from '../../utils/challengeRules';
-import { FIELD_MOTE_COUNT, isFirstJourneyIntro, selectTownStoryLines } from '../../utils/fieldStage';
+import { isFirstJourneyIntro, selectTownStoryLines } from '../../utils/fieldStage';
 import { GS } from '../../reducers/gameStates';
 import { stripPictographs } from '../../utils/logText';
+import { getVisibleSky } from '../../utils/visibleSky';
 import type { Player } from '../../types/index.js';
 import type { LogEntry } from '../../types/session.js';
 import { useTownFacilitySlot } from './townFacilitySlot';
+import TownGateGlow from './TownGateGlow';
 
 /**
  * 2026-11 마을 무대 — 안전지대의 대기 화면은 기록 창 자리의 위쪽이 무대다(필드 무대 A2와 같은 자리 · 같은 컨테이너 쿼리).
@@ -20,13 +25,6 @@ import { useTownFacilitySlot } from './townFacilitySlot';
  * (소유자 2026-11-18 "글자의 나열을 최소로"). 표시만 한다 — 판정 · 난수 · 기록 줄은 바꾸지 않는다.
  * 2026-12 살아 있는 마을(컨셉 E): 그림 아래쪽에 시설 배지 자리를 연다 — 배지는 조작판이 그린다(`townFacilitySlot`).
  */
-
-// 입자 자리(가로 %) · 지연 · 길이 — 고정 표라 렌더마다 같다(난수를 쓰지 않는다).
-const MOTES = Array.from({ length: FIELD_MOTE_COUNT }, (_, index) => ({
-    x: 6 + ((index * 37) % 88),
-    delay: (index * 0.9) % 6,
-    duration: 6 + ((index * 7) % 4),
-}));
 
 interface TownStageProps {
     player: Player;
@@ -40,7 +38,8 @@ const TownStage = ({ player, logs = [], dismissedStoryId = null, onDismissStory 
     const locationName = getVisibleLocationName(player, player.loc) ?? '';
     const visual = getVisibleLocationVisual(player);
     const theme = getVisibleRegionTheme(player, player.loc ? DB.MAPS[player.loc] : null);
-    const heroSrc = useMemo(() => getAvatarSpriteCandidates(deriveCharacterAppearance(player))[0], [player]);
+    const portraitSrc = useMemo(() => getAvatarSpriteCandidates(deriveCharacterAppearance(player))[0], [player]);
+    const heroSrc = getStillSrc('hero', portraitSrc);
     const firstJourney = isFirstJourneyIntro(player, GS.IDLE);
     // 길 잃은 여행이면 지역 그림이 없다(visual null) — 전경 그림도 그리지 않는다.
     const panorama = visual ? getTownPanorama(player.loc) : null;
@@ -52,7 +51,8 @@ const TownStage = ({ player, logs = [], dismissedStoryId = null, onDismissStory 
     //   묶음이 생기면 칸이 더 줄어들 뿐이라 왕복하지 않는다(묶음이 사라질 때만 칸이 다시 늘어난다).
     const stageRef = useRef<HTMLElement | null>(null);
     const [facilityElement, setFacilityElement] = useState<HTMLDivElement | null>(null);
-    useEffect(() => {
+    // 그리기 전에 자리를 알린다 — 그린 뒤에 알리면 마을로 돌아올 때마다 묶음이 한 번 그려졌다가 배지로 바뀌고 칸 높이가 튄다.
+    useLayoutEffect(() => {
         const stage = stageRef.current;
         if (!setFacilitySlot || !stage || !facilityElement) return undefined;
         const publish = () => setFacilitySlot(stage.getClientRects().length > 0 ? facilityElement : null);
@@ -84,17 +84,8 @@ const TownStage = ({ player, logs = [], dismissedStoryId = null, onDismissStory 
                     className="ae-town-stage-panorama"
                 />
             )}
-            {theme && (
-                <div aria-hidden="true" className="ae-field-motes">
-                    {MOTES.map((mote) => (
-                        <span
-                            key={mote.x}
-                            className="ae-field-mote"
-                            style={{ left: `${mote.x}%`, animationDelay: `${mote.delay}s`, animationDuration: `${mote.duration}s` }}
-                        />
-                    ))}
-                </div>
-            )}
+            {panorama && <TownGateGlow loc={player.loc} />}
+            {theme && <AmbientMotes baseDuration={6} />}
 
             <header className="ae-town-stage-title">
                 <h2 data-testid="town-stage-location" className="min-w-0 break-words font-display text-[20px] font-bold leading-tight text-ae-ink">
@@ -109,6 +100,8 @@ const TownStage = ({ player, logs = [], dismissedStoryId = null, onDismissStory 
                     <img src={heroSrc} alt="" width={96} height={96} className="ae-field-hero-art" />
                 </div>
             </div>
+            {/* 날씨는 주인공 앞 · 이름과 배지 뒤다. */}
+            {panorama && <SceneWeather weather={getVisibleSky(player).weather} />}
 
             {showStory && (
                 <article data-testid="town-story-card" aria-label={MSG.TOWN_STORY_CARD_TITLE} className="ae-town-story-card">

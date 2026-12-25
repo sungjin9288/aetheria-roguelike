@@ -28,6 +28,15 @@ test('390x844 assignment keeps an effectless potion, then consumes it on a valid
     await expect(page.getByTestId('log-notice')).toHaveCount(0, { timeout: 5_000 });
     await expect(quickSlot).toBeVisible();
 
+    // Q를 누르고 있어도 한 번이다 — 알림이 사라진 뒤 반복 입력이 다시 띄우지 않는다
+    await page.keyboard.down('q');
+    await expect(page.getByTestId('log-notice')).toHaveText('생명이 이미 가득합니다.');
+    await expect(page.getByTestId('log-notice')).toHaveCount(0, { timeout: 5_000 });
+    for (let i = 0; i < 4; i += 1) await page.keyboard.down('q');
+    await page.waitForTimeout(300);
+    await expect(page.getByTestId('log-notice')).toHaveCount(0);
+    await page.keyboard.up('q');
+
     await openTownFacilities(page);
     await page.getByTestId('control-market').click();
     const shop = page.getByTestId('shop-panel');

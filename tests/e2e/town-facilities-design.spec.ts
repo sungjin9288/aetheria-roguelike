@@ -230,6 +230,31 @@ test.describe('살아 있는 마을 · 시설 배지', () => {
         });
     }
 
+    // 무대가 배지 자리를 그린 뒤에 알리던 동안, 마을로 돌아올 때마다 묶음이 한 번 그려졌다가 배지로 바뀌었다(칸 높이도 그때 튀었다).
+    test('기록 · 상점에서 마을로 돌아와도 묶음이 스치지 않고 곧바로 배지다', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await startE2ERun(page);
+        const badges = page.getByTestId('town-stage-facilities');
+        await expect(badges.getByTestId('control-market')).toBeVisible({ timeout: 8_000 });
+        await page.evaluate(() => {
+            const seen = { drawer: 0, badges: 0 };
+            (window as unknown as { __townEntries: typeof seen }).__townEntries = seen;
+            new MutationObserver(() => {
+                if (document.querySelector('[data-testid="control-town-facilities"]')) seen.drawer += 1;
+                if (document.querySelector('[data-testid="town-stage-facilities"]:not(:empty)')) seen.badges += 1;
+            }).observe(document.body, { childList: true, subtree: true });
+        });
+        for (let i = 0; i < 3; i += 1) {
+            await page.getByTestId('status-character-chip').click();
+            await expect(badges).toHaveCount(0);
+            await page.getByTestId('mobile-console-return-log').click();
+            await expect(badges.getByTestId('control-market')).toBeVisible();
+        }
+        const seen = await page.evaluate(() => (window as unknown as { __townEntries: { drawer: number; badges: number } }).__townEntries);
+        expect(seen.badges, '돌아온 마을을 보았다').toBeGreaterThan(0);
+        expect(seen.drawer, '묶음이 그려진 순간').toBe(0);
+    });
+
     test('무대가 접히면 접히는 묶음이 시설을 대신하고, 무대가 돌아오면 배지가 돌아온다', async ({ page }) => {
         await page.setViewportSize({ width: 375, height: 480 });
         await startE2ERun(page);

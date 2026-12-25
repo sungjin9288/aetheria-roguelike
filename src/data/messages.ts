@@ -705,6 +705,8 @@ export const MSG = {
     // 2026-10 Wave 134: 진 엔딩 화면은 계승 화면과 같은 단추 이름 · 같은 표(JOURNEY_RESET_SURFACE)를 쓴다 — 'True Ending' ·
     //   'New Game+'(= 계승) 영어 이름과 손으로 쓴 보존 목록("…도감 · 계승 기록만 이어 갑니다" — 각인 수집 · 직업 여정 · 시즌이 빠졌다)이 있었다.
     TRUE_ENDING_TITLE: '진 엔딩',
+    // 2026-12 WORLD_MOOD_PLAN §3-B: 계승하면 왜 마왕이 다시 있는가 — 왕좌 곁의 돌기둥이 마왕도 되살린다.
+    ASCENSION_LEAD: '왕좌 곁의 돌기둥이 다시 빛납니다. 마왕은 돌아오고, 봉인이 마른 만큼 세계는 거칠어집니다.',
     ASCENSION_CONFIRM: '계승하고 새 여정',
     ASCENSION_CONFIRMING: '계승 중…',
     ASCENSION_CONTINUE: '현재 여정 계속',
@@ -2143,9 +2145,13 @@ export const MSG = {
     SHELL_EQUIP_HEADING: '장착 장비',
     SHELL_EQUIP_SLOTS: { weapon: '무기', armor: '방어구', offhand: '보조 장비' } as const,
     SHELL_EQUIP_EMPTY: '비어 있음',
-    SHELL_INTRO_TAGLINE: '달빛 아래 펼쳐지는 모험',
+    // 2026-12 주제 앞세우기(WORLD_MOOD_PLAN §3-B): 게임의 주제 한 줄 — 돌기둥이 쓰러진 자를 되살리고, 그만큼 봉인이 마른다(증언 c1-f1 · c6-f2).
+    SHELL_INTRO_TAGLINE: '돌아올 때마다, 봉인은 마른다',
     SHELL_INTRO_EYEBROW: '첫 여정',
-    SHELL_INTRO_LEAD: '당신의 이름이 이곳의 첫 기록이 됩니다.',
+    SHELL_INTRO_LEAD: '돌기둥이 당신의 이름을 새깁니다.',
+    // 한 번이라도 쓰러졌거나 계승한 계정의 시작 화면 — '첫 여정'이 아니다.
+    SHELL_INTRO_EYEBROW_RETURNING: '다시 눈을 뜬 여정',
+    SHELL_INTRO_LEAD_RETURNING: '돌기둥은 당신의 이름을 기억하고 있습니다.',
     SHELL_INTRO_NAME_LABEL: '모험가의 이름',
     SHELL_INTRO_NAME_PLACEHOLDER: '이름 입력',
     SHELL_INTRO_REROLL: '이름 다시 뽑기',
@@ -2184,7 +2190,7 @@ export const MSG = {
     SYSTEM_HAPTICS_TITLE: '진동',
     SYSTEM_HAPTICS_DESC: '맞을 때 · 치명타 · 레벨 상승 · 전설 획득 · 쓰러질 때 기기를 짧게 울립니다. 진동을 지원하지 않는 기기에서는 울리지 않습니다.',
     SYSTEM_SHORTCUTS_TITLE: '한 글자 단축키',
-    SYSTEM_SHORTCUTS_DESC: '전투 중 1 · 2 · 3(공격 · 기술 · 도주)과 빠른 칸 Q · W · E. 끄면 이 키를 눌러도 아무 일도 일어나지 않습니다.',
+    SYSTEM_SHORTCUTS_DESC: '전투 중 1 · 2 · 3(공격 · 기술 · 도주)과 빠른 칸 Q · W · E. 길 지도에서는 W · A · S · D로 한 칸씩 걷습니다. 끄면 이 키를 눌러도 아무 일도 일어나지 않습니다.',
     SYSTEM_TOGGLE_ON: '켜기',
     SYSTEM_TOGGLE_OFF: '끄기',
     SYSTEM_TOGGLE_STATE: (enabled: boolean) => (enabled ? '켜짐' : '꺼짐'),
@@ -2399,6 +2405,9 @@ export const MSG = {
     FIELD_NODE_MAP_ARIA: '지역 지도 — 아래 입구에서 위로 오릅니다',
     FIELD_ROAD_MORE_ARIA: (side: 'left' | 'right') => (side === 'left' ? '왼쪽에 갈 수 있는 곳 보기' : '오른쪽에 갈 수 있는 곳 보기'),
     FIELD_NODE_TAP_HINT: '위로 이어진 곳을 누르면 그곳까지 오릅니다',
+    // 2026-12 한 칸 걷기(STEP_WALK_ENCOUNTER_PLAN §2) — 길 지도에서는 입력 하나가 한 칸이다(노드 지도는 위 문구 그대로).
+    FIELD_ROAD_WALK_HINT: '가려는 쪽을 누르면 한 칸, 누르고 있으면 이어 걷습니다',
+    FIELD_ROAD_STEP_ARIA: { up: '위로 한 칸', down: '아래로 한 칸', left: '왼쪽으로 한 칸', right: '오른쪽으로 한 칸' } as Record<'up' | 'down' | 'left' | 'right', string>,
     FIELD_SUMMIT_TITLE: '꼭대기',
     FIELD_SUMMIT_DESC: '어디로 갈지 고릅니다.',
     FIELD_SUMMIT_DOOR_OPEN: (bossName: string) => `${bossName}의 문 열기`,

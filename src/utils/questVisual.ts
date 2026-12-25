@@ -7,6 +7,7 @@ import { DB } from '../data/db';
 import type { Quest } from '../types';
 import { getLocationVisual } from './locationVisuals';
 import { getMonsterVisual } from './monsterVisuals';
+import { getStillSrc } from './spriteArt';
 
 export type QuestVisualKind = 'monster' | 'region';
 
@@ -21,7 +22,7 @@ export const getQuestVisual = (quest: Pick<Quest, 'target' | 'location'> | null 
     const target = typeof quest.target === 'string' ? quest.target : '';
     if (target && Object.hasOwn(DB.MONSTERS, target)) {
         const monster = getMonsterVisual(target);
-        if (monster) return { kind: 'monster', key: monster.key, src: monster.src };
+        if (monster) return { kind: 'monster', key: monster.key, src: getStillSrc('monster', monster.src) };
     }
     const place = quest.location || (target && Object.hasOwn(DB.MAPS, target) ? target : '');
     const region = place ? getLocationVisual(place) : null;

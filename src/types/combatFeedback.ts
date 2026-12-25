@@ -22,6 +22,8 @@ export interface CombatTurnSignals {
     enemyActed: boolean;
     /** 차례 끝의 적 생명 — 처치면 마지막 일격 뒤 값이라 0 이하일 수 있다(넘친 피해). */
     enemyHpAfter: number;
+    /** 내 행동 직후(적의 차례 전)의 적 생명 — 뒤이은 지속 피해 · 반사 피해와 내가 직접 준 피해를 가른다. */
+    enemyHpAfterAction: number;
 }
 
 /**
@@ -40,6 +42,8 @@ export interface CombatFeedback {
     kind: CombatFeedbackKind;
     /** 이번 차례에 적이 잃은 생명(넘친 피해 포함, 0 이상). */
     enemyDamage: number;
+    /** 그중 내 행동이 직접 준 피해 — 물약 · 보조 기술을 쓴 차례의 지속 피해와 반사 피해는 0이다(무대에서 덤비는 자세는 이것을 읽는다). */
+    strikeDamage: number;
     /** 이번 차례 플레이어 생명 변화(회복 +, 피해 −). 쓰러지면 0까지의 변화다. */
     playerHpDelta: number;
     playerCrit: boolean;

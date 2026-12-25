@@ -125,21 +125,20 @@ for (const viewport of VIEWPORTS) {
             await expect(page.getByTestId('combat-player-vitals')).toBeVisible();
             await expect(page.getByTestId('combat-player-hp-value')).toHaveText(/^\d+\/\d+$/);
 
-            // VD-02: 보스 초상은 일반 적과 다른 테두리(금빛 2px). 2026-11 A1: 휴대폰 전투의 초상은 무대이고 그림은 160px 원본의
-            //   정수 배율(160 또는 무대가 낮으면 80)이다. 숨쉬기 장식(scale)이 경계 상자를 흔들므로 레이아웃 폭(offsetWidth)을 잰다.
+            // VD-02: 보스는 일반 적과 다르게 보인다. 2026-12 조우 무대: 휴대폰 전투의 적은 땅과 같은 격자로 옮긴 캔버스이고 한 칸이 기기 화소의
+            //   정수배다. 보스의 무게는 테두리가 아니라 크기와 발밑 빛이 말한다. 경계 상자는 연출에 흔들리므로 레이아웃 폭을 잰다.
+            await expect.poll(() => page.getByTestId('combat-stage-foe-pixels').evaluate((node) => (node as HTMLCanvasElement).width)).toBeGreaterThan(40);
             const portrait = await page.getByTestId('enemy-portrait').evaluate((node) => {
-                const art = node.querySelector('[data-monster-art]') as HTMLElement | null;
-                const img = node.querySelector('img');
+                const canvas = node.querySelector('[data-testid="combat-stage-foe-pixels"]') as HTMLCanvasElement;
                 return {
                     rank: (node as HTMLElement).dataset.enemyRank,
-                    borderWidth: getComputedStyle(node).borderTopWidth,
-                    artWidth: art?.offsetWidth ?? 0,
-                    rendering: img ? getComputedStyle(img).imageRendering : 'none',
+                    cell: (Number.parseFloat(getComputedStyle(canvas).width) * window.devicePixelRatio) / canvas.width,
+                    rendering: getComputedStyle(canvas).imageRendering,
                 };
             });
             expect(portrait.rank).toBe('boss');
-            expect(portrait.borderWidth).toBe('2px');
-            expect([80, 160]).toContain(portrait.artWidth);
+            expect(portrait.cell).toBeGreaterThanOrEqual(1);
+            expect(Math.abs(portrait.cell - Math.round(portrait.cell)), `한 칸 ${portrait.cell}px`).toBeLessThan(0.02);
             expect(portrait.rendering).toBe('pixelated');
 
             // 주 행동 네 개는 맨 위로 올렸을 때 첫 화면 안이고 기술 칸은 그 바로 아래에서 시작한다. 보스 카드는 처음 한 번

@@ -140,7 +140,7 @@ const DesktopGameLayout = ({
                         {showFieldMap && fieldMap?.node && engine.player && (
                             <div className="ae-field-map-slot is-desktop flex min-w-0">
                                 {fieldMap.node.road
-                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} stepping={fieldMap.node.stepping} />
+                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} tile={fieldMap.node.tile} onStep={fieldMap.node.stepTile} nextStepIn={fieldMap.node.nextStepIn} stepMs={fieldMap.node.stepMs} />
                                     : <NodeMapView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} />}
                             </div>
                         )}

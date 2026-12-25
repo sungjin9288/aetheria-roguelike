@@ -104,6 +104,7 @@ const RunSummaryCard = ({ runSummary: s, storyBeat, onRestart, essence = null, o
                         heroJob={s.job}
                         foeName={killer ? (killer.baseName ?? killer.name) : null}
                         fallen="hero"
+                        weather={s.weather}
                         className="mb-3"
                     />
                     {/* 감사 VD-09: 사망 머리말 — 이 화면의 장식 패널 하나 */}

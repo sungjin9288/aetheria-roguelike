@@ -3,6 +3,7 @@ import type { FieldBiome } from '../systems/fieldBiome';
 import { hash01, type FieldRoadProp, type FieldRoadTilemap } from './fieldRoadScene';
 import { FIELD_ROAD_LILY_BIOMES, getFieldRoadBiomePropSprite } from './fieldRoadBiomeSprites';
 import { getFieldRoadLandmarkSprite } from './fieldRoadLandmarks';
+import { getFieldRoadPillarSprite } from './fieldRoadPillar';
 import { CHEST_CLOSED, CHEST_OPEN, TALL_TUFTS, bayer, type FieldRoadSprite } from './fieldRoadSprites';
 
 /**
@@ -62,18 +63,18 @@ const CHEST_BASE_INSET = 9;
 
 /** 픽셀이 어떤 바닥인지 — 그 위에 얹는 것(풀잎 · 자갈 · 그림자 · 발자국)이 읽는다 */
 const GRASS = 0;
-const DIRT = 1;
+export const DIRT = 1;
 const TALL = 2;
 const WATER = 3;
 const BANK = 4;
 
-interface Canvas extends FieldRoadPixels {
+export interface Canvas extends FieldRoadPixels {
     kind: Uint8Array;
     put: (x: number, y: number, key: FieldRoadColorKey) => void;
     kindAt: (x: number, y: number) => number;
 }
 
-const createCanvas = (width: number, height: number, palette: FieldRoadPalette, from?: { data: Uint8ClampedArray<ArrayBuffer>; kind: Uint8Array }): Canvas => {
+export const createCanvas = (width: number, height: number, palette: FieldRoadPalette, from?: { data: Uint8ClampedArray<ArrayBuffer>; kind: Uint8Array }): Canvas => {
     const data = from ? from.data.slice() : new Uint8ClampedArray(width * height * 4);
     const kind = from ? from.kind.slice() : new Uint8Array(width * height);
     return {
@@ -95,7 +96,7 @@ const createCanvas = (width: number, height: number, palette: FieldRoadPalette, 
 };
 
 /** 격자점 해시 → [0, 1) */
-const lattice = (ix: number, iy: number, salt: number): number => {
+export const lattice = (ix: number, iy: number, salt: number): number => {
     let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(salt, 1442695041)) | 0;
     h = Math.imul(h ^ (h >>> 13), 1274126177);
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
@@ -114,7 +115,7 @@ const valueNoise = (x: number, y: number, salt: number): number => {
     return top + (bottom - top) * sy;
 };
 
-const fbm = (x: number, y: number, salt: number): number => valueNoise(x, y, salt) * 0.62 + valueNoise(x * 2.3, y * 2.3, salt + 1) * 0.38;
+export const fbm = (x: number, y: number, salt: number): number => valueNoise(x, y, salt) * 0.62 + valueNoise(x * 2.3, y * 2.3, salt + 1) * 0.38;
 
 const pick = <K>(ramp: readonly K[], v: number): K => ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(v * ramp.length)))];
 
@@ -122,13 +123,13 @@ const GRASS_RAMP: readonly FieldRoadColorKey[] = ['grassDark', 'grassB', 'grassB
 const DIRT_RAMP: readonly FieldRoadColorKey[] = ['dirtEdge', 'dirtDark', 'dirt', 'dirt', 'dirtLight'];
 
 /** 잔디 — 큰 얼룩과 잔 얼룩이 겹치고 경계는 디더로 섞인다 */
-const grassKey = (x: number, y: number): FieldRoadColorKey => pick(
+export const grassKey = (x: number, y: number): FieldRoadColorKey => pick(
     GRASS_RAMP,
     fbm(x / 44, y / 44, 31) * 0.62 + fbm(x / 9, y / 9, 33) * 0.3 + (bayer(x, y) - 0.5) * 0.16 + 0.04,
 );
 
 /** 흙 — 가운데가 밝고 가장자리(덮임이 옅은 곳)는 이끼 낀 어두운 흙이다 */
-const dirtKey = (x: number, y: number, cover: number): FieldRoadColorKey => pick(
+export const dirtKey = (x: number, y: number, cover: number): FieldRoadColorKey => pick(
     DIRT_RAMP,
     fbm(x / 12, y / 12, 21) * 0.55 + cover * 0.36 + (bayer(x, y) - 0.5) * 0.2 + 0.02,
 );
@@ -289,7 +290,7 @@ const scatter = (c: Canvas, grid: number, chance: number, salt: number, place: (
     }
 };
 
-const paintGroundDetail = (c: Canvas): void => {
+export const paintGroundDetail = (c: Canvas): void => {
     const onGrass = (x: number, y: number, key: FieldRoadColorKey) => { if (c.kindAt(x, y) === GRASS) c.put(x, y, key); };
     scatter(c, BLADE_GRID_PX, BLADE_CHANCE, 41, (x, y, roll) => {
         if (roll < GROUND_FLOWER_CHANCE / BLADE_CHANCE) {
@@ -311,7 +312,7 @@ const paintGroundDetail = (c: Canvas): void => {
     });
 };
 
-const stamp = (c: Canvas, s: FieldRoadSprite, x0: number, y0: number, flip = false): void => {
+export const stamp = (c: Canvas, s: FieldRoadSprite, x0: number, y0: number, flip = false): void => {
     for (let y = 0; y < s.h; y += 1) {
         for (let x = 0; x < s.w; x += 1) {
             const key = s.px[y * s.w + (flip ? s.w - 1 - x : x)];
@@ -357,7 +358,7 @@ const paintFootprints = (c: Canvas, tilemap: FieldRoadTilemap, route: readonly n
 };
 
 /** 밑동의 납작한 그림자 — 가장자리는 디더로 흩어진다. 잔디 · 흙 위에만 드리운다. `clipCell`이면 그 칸 안에만. */
-const paintShadow = (c: Canvas, cx: number, baseY: number, rx: number, clipCell?: { x0: number; y0: number }): void => {
+export const paintShadow = (c: Canvas, cx: number, baseY: number, rx: number, clipCell?: { x0: number; y0: number }): void => {
     const ry = Math.max(3, Math.round(rx * 0.34));
     for (let dy = -ry; dy <= ry; dy += 1) {
         for (let dx = -rx; dx <= rx; dx += 1) {
@@ -387,10 +388,12 @@ const paintFireflies = (c: Canvas, tilemap: FieldRoadTilemap): void => tilemap.g
     c.put(x + 1, y, 'firefly');
 });
 
-/** 서 있는 것의 그림 — 바이옴 조각(원장 §206)은 그 바이옴의 큰 조각, 나머지는 바이옴 소품이다. */
-const propSprite = (biome: FieldBiome, prop: FieldRoadProp): FieldRoadSprite => (
-    prop.kind === 'landmark' ? getFieldRoadLandmarkSprite(biome, prop.variant) : getFieldRoadBiomePropSprite(biome, prop.kind, prop.variant)
-);
+/** 서 있는 것의 그림 — 바이옴 조각(원장 §206)은 그 바이옴의 큰 조각, 돌기둥은 어디서나 같은 기둥, 나머지는 바이옴 소품이다. */
+const propSprite = (biome: FieldBiome, prop: FieldRoadProp): FieldRoadSprite => {
+    if (prop.kind === 'landmark') return getFieldRoadLandmarkSprite(biome, prop.variant);
+    if (prop.kind === 'pillar') return getFieldRoadPillarSprite();
+    return getFieldRoadBiomePropSprite(biome, prop.kind, prop.variant);
+};
 
 const paintStanding = (c: Canvas, tilemap: FieldRoadTilemap, biome: FieldBiome, chestMarks: readonly FieldRoadChestMark[]): void => {
     const { width, height } = tilemap;

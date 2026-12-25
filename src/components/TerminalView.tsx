@@ -202,6 +202,7 @@ const TerminalView = ({
                 altKey: e.altKey,
                 shiftKey: e.shiftKey,
                 isComposing: e.isComposing,
+                repeat: e.repeat,
                 targetTagName: target?.tagName ?? null,
                 targetIsContentEditable: target?.isContentEditable ?? false,
             }, { inCombat: gameState === GS.COMBAT, modalOpen: isModalFocusScopeOpen(), shortcutsEnabled });

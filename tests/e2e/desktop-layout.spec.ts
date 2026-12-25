@@ -1,5 +1,5 @@
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
-import { openTownFacilities, startE2ERun, waitForModeTransition, expectExploreReady, exploreOnce } from './testHelpers';
+import { openTownFacilities, startE2ERun, waitForModeTransition, expectExploreReady, exploreOnce, selectFieldNode } from './testHelpers';
 
 /**
  * 2026-10 데스크톱 배치(VD-04 · UX-12): 화면 폭 1024px 이상은 세 칸 — 왼쪽 캐릭터 · 가운데 무대 · 오른쪽 모험 기록.
@@ -221,8 +221,15 @@ for (const viewport of FIELD_VIEWPORTS) {
             await expectNoHorizontalOverflow(page);
             await expectReadableAndTouchable(page.getByTestId('desktop-game-layout'));
 
-            // 마우스로 오른다 — 입구 바로 위의 상자가 아닌 노드(길이 있으면 길 — 조우가 끼지 않는다)를 누르면 지도 위치가 바뀐다.
+            // 마우스로 지도 위쪽을 누르면 한 칸 걷는다(2026-12 한 칸 걷기) — 지도 노드는 아직 그대로다.
             const before = await map.getAttribute('data-field-pos');
+            const tile = await map.getAttribute('data-field-tile');
+            const heroBox = (await stage.getByTestId('field-road-hero').boundingBox())!;
+            await page.mouse.click(heroBox.x + heroBox.width / 2, heroBox.y - 80);
+            await expect(map).not.toHaveAttribute('data-field-tile', tile!);
+            await expect(map).toHaveAttribute('data-field-pos', before!);
+
+            // 노드 단추(키보드)로 오른다 — 입구 바로 위의 상자가 아닌 노드(길이 있으면 길 — 조우가 끼지 않는다)를 고르면 지도 위치가 바뀐다.
             const nodes: Array<{ id: number; kind: string; next: number[] }> = await page.evaluate(() => (
                 JSON.parse(window.render_game_to_text?.() || '{}').player?.fieldNodes ?? []
             ));
@@ -232,7 +239,7 @@ for (const viewport of FIELD_VIEWPORTS) {
             expect(pick, '상자가 아닌 다음 노드').toBeTruthy();
             const node = stage.getByTestId(`field-node-${pick.id}`);
             await expect(node).toBeInViewport();
-            await node.click();
+            await selectFieldNode(page, pick.id);
             await expect(map).toHaveAttribute('data-field-pos', String(pick.id), { timeout: 8_000 });
         });
     });

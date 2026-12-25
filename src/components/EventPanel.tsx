@@ -4,7 +4,9 @@ import { motion as Motion } from 'framer-motion';
 import { BookOpen, ChevronDown, ChevronUp, CircleHelp, Gift, HeartPulse, ShieldAlert, type LucideIcon } from 'lucide-react';
 import Chip from './ui/Chip';
 import ChoiceCard, { ChoiceCardLine } from './ui/ChoiceCard';
+import SceneWeather from './ui/SceneWeather';
 import FocusPanelHeader from './FocusPanelHeader';
+import type { FieldRoadWeather } from '../data/fieldRoadAtmosphere';
 import { MSG } from '../data/messages';
 import {
     formatEventText,
@@ -29,6 +31,8 @@ interface EventPanelProps {
     currentEvent?: GameEvent | null;
     actions?: Pick<GameActions, 'dismissEvent' | 'handleEventChoice'>;
     location?: string;
+    /** 걷던 하늘의 날씨(`getVisibleSky`) — 삽화 위에 같은 비 · 눈이 내린다. */
+    weather?: FieldRoadWeather;
     /** 지금 걸린 강화 — 미리보기가 "더 센 강화가 있어 붙지 않음"을 판정하는 입력(Wave 62 C6, 판정은 eventPresentation 소유). */
     activeBuff?: Player['tempBuff'] | null;
     /** 도전 조건 — 미리보기의 골드 금액이 실제로 받는 금액('빈손의 시작'이면 절반)이 되게 한다(판정은 eventPresentation 소유). */
@@ -39,7 +43,7 @@ interface EventPanelProps {
 
 // cycle 437: 모바일 포커스 default 값 제거 — 호출자 ControlPanel:192이 명시
 //   전달이라 default 도달 불가 (cycle 364-368 redundant default annotation lens).
-const EventPanel = ({ currentEvent, actions, location, activeBuff, challengeModifiers, sceneSeen = false }: EventPanelProps) => {
+const EventPanel = ({ currentEvent, actions, location, weather, activeBuff, challengeModifiers, sceneSeen = false }: EventPanelProps) => {
     // 편친 장면은 그 장면에만 — 다음 이벤트가 오면 다시 접힌다.
     const [rereadKey, setRereadKey] = useState<string | null>(null);
     if (!currentEvent) return null;
@@ -85,6 +89,7 @@ const EventPanel = ({ currentEvent, actions, location, activeBuff, challengeModi
                     className="ae-event-scene-art pointer-events-none mt-1 shrink-0"
                 >
                     <img src={sceneArt.src} alt="" decoding="async" />
+                    <SceneWeather weather={weather} />
                 </Motion.figure>
             )}
 

@@ -424,6 +424,8 @@ export interface AetheriaTestApi {
     seedClaimableQuestScenario: () => void;
     seedPostFirstStoryScenario: () => void;
     seedTownRecoveryScenario: () => void;
+    /** 2026-12-25: 안전지대 `loc`에서 탐험 `explores`번 한 대기 상태 — 마을 하늘(`utils/visibleSky`)이 그 둘로 정해진다. */
+    seedTownSkyScenario: (loc: string, explores: number) => boolean;
     seedDailyMissionRewardScenario: () => boolean;
     seedExpeditionDebriefScenario: () => boolean | undefined;
     /**
@@ -468,6 +470,8 @@ export interface AetheriaTestApi {
     seedBossChargeScenario: (bossName: string, mapName: string, partialDamage?: number) => boolean;
     /** 2026-11 B5: 장 보스 규칙이 있는 보스와 싸우는 전투 — 규칙 칩 · 거부 줄 검증용. 규칙 없는 보스면 false. */
     seedChapterBossRuleScenario: (bossName: string, mapName: string) => boolean;
+    /** 2026-12-25 동작 시트: 고른 직업 · 몬스터를 그 지역 무대에 세운다(여러 번 때려 볼 수 있는 생명). 모르는 이름이면 false. */
+    seedStageMatchupScenario: (job: string, monsterName: string, mapName: string, rank?: 'normal' | 'elite' | 'boss', enemyHp?: number) => boolean;
     seedCombatSkillReadinessScenario: (mp: number) => boolean;
     /**
      * 2026-11 H4: 행동 조합 하나의 유물 두 조각을 든 채 일반 적과 전투를 시작한다 — `enemyHpRatio`는 적의 남은 생명 비율,
@@ -886,6 +890,7 @@ export const useGameTestApi = (
             killer: { name: Object.keys(DB.MONSTERS)[0] ?? '', hpPercent: 38 },
             essenceGained: 1240,
             previousBestLevel: 21,
+            weather: 'snow',
             // 2026-11 B6: 가장 긴 증언 줄 — 좁은 폭에서 잘리지 않는지 보는 값이다.
             deathLore: (() => {
                 const longest = [...DEATH_LORE].sort((a, b) => b.text.length - a.text.length)[0];
@@ -1628,6 +1633,13 @@ export const useGameTestApi = (
                 });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
             },
+            seedTownSkyScenario: (loc: string, explores: number) => {
+                if (DB.MAPS[loc]?.type !== 'safe') return false;
+                const er = engineRef.current;
+                er.dispatch({ type: AT.SET_PLAYER, payload: (p: Player) => ({ ...p, loc, stats: { ...p.stats, explores } }) });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return true;
+            },
             seedDailyMissionRewardScenario: () => {
                 const er = engineRef.current;
                 const dailyProtocol = createDailyProtocol(er.player, new Date());
@@ -1982,6 +1994,22 @@ export const useGameTestApi = (
                         name: bossName, baseName: bossName, level: 35, hp: maxHp - dealt, maxHp, atk: 120, def: 54, exp: 2400, gold: 1800,
                         isBoss: true, pattern: { heavyChance: 0.4, guardChance: 0.45 }, mechanics: profile.mechanics,
                         actionCount: 3, chargeArmed: true, chargeHpMark: maxHp,
+                    },
+                });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.COMBAT });
+                return true;
+            },
+            seedStageMatchupScenario: (job: string, monsterName: string, mapName: string, rank = 'normal', enemyHp = 400) => {
+                const er = engineRef.current;
+                if (!DB.CLASSES[job] || !DB.MONSTERS[monsterName] || !DB.MAPS[mapName]) return false;
+                const scenarioPlayer = { ...er.player, job, loc: mapName, level: 20 };
+                const { maxHp, maxMp } = calculateFullStats(scenarioPlayer)!;
+                er.dispatch({ type: AT.SET_PLAYER, payload: { job, loc: mapName, level: 20, hp: maxHp, mp: maxMp } });
+                er.dispatch({
+                    type: AT.SET_ENEMY,
+                    payload: {
+                        name: monsterName, baseName: monsterName, level: 20, hp: enemyHp, maxHp: 400, atk: 24, def: 5, exp: 24, gold: 18,
+                        isElite: rank === 'elite', isBoss: rank === 'boss', pattern: { heavyChance: 0.2, guardChance: 0 },
                     },
                 });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.COMBAT });

@@ -1,5 +1,5 @@
 import { Ban, Flame, Hourglass, Shield, ShieldOff, Sword, Swords, TriangleAlert, Zap, type LucideIcon } from 'lucide-react';
-import CombatMarkStack from './CombatMarkStack';
+import CombatStage, { type CombatStageHero, type CombatStageScene } from './CombatStage';
 import type { CombatMark } from '../../data/combatMarks';
 import SignalBadge from '../SignalBadge';
 import Chip, { type ChipTone } from '../ui/Chip';
@@ -15,7 +15,7 @@ const ENEMY_STATUS_HEADING_ID = 'combat-enemy-status-heading';
 
 /**
  * 적 카드의 배치 — `card`는 상태 카드 안의 한 줄(데스크톱 왼쪽 열), `stage`는 전투 화면 가운데의 무대(휴대폰, 2026-11 디자인 고도화 A1).
- * 무대는 남는 높이를 채우고, 초상 크기 · 배치는 무대 높이가 정한다(index.css `w3:stage`의 컨테이너 쿼리 — 160px 세로 · 80px 세로 · 80px 가로 줄, 원본의 정수 배율).
+ * 무대는 남는 높이를 채우고, 땅 · 두 사람의 크기와 자리는 무대 크기가 정한다(`CombatStage` · `utils/combatStageLayout`).
  */
 export type EnemyStatusLayout = 'card' | 'stage';
 
@@ -25,15 +25,15 @@ interface EnemyStatusProps {
   /** 처치 순간(게임 필 GF-02) — 쓰러진 적을 막대 0 · 마지막 피해 숫자 · '처치' 도장으로 그린다. */
   defeated?: boolean;
   layout?: EnemyStatusLayout;
-  /** 무대 뒤의 지역 큰 그림(`getRegionSceneArt`) — 길 잃은 여행이면 없다. */
-  backdropSrc?: string | null;
+  /** 무대의 땅 · 하늘과 연출의 박자(`CombatStage`) — 없으면 장소를 말하지 않는 땅이다. */
+  scene?: CombatStageScene | null;
   /** 다음 행동 의도(A4 — `getEnemyIntent`). 처치 순간에는 그리지 않는다. */
   intent?: EnemyIntent | null;
   /**
-   * 무대 왼쪽에 서는 주인공(2026-12 전투 무대 옆 시점, 컨셉 D) — 정식 초상화(보는 사람 기준 왼쪽을 본다)를 뒤집어 적을 보게 세운다.
+   * 무대 왼쪽에 서는 주인공(2026-12 전투 무대 옆 시점, 컨셉 D) — 정식 초상화 경로를 주면 무대가 그 전투용 그림을 뒤집어 적을 보게 세운다.
    * `hit`은 내가 맞은 순간(`useDamageFlash`)이다. 표시만이다 — 무대가 가장 낮으면(가로 줄 배치) 그리지 않는다.
    */
-  hero?: { src: string; hit: boolean; attack?: boolean } | null;
+  hero?: CombatStageHero | null;
   /** 2026-12 V5: 이 차례의 전투 표식 — 무대에서만 그린다. */
   marks?: readonly CombatMark[];
 }
@@ -128,7 +128,7 @@ const EnemyTitle = ({ enemy, centered }: EnemyTitleProps) => (
  * 교전 대상 — 적이 피해를 받으면 초상이 번쩍이고(치명타는 잠깐 멈췄다 흔들린다) 피해 숫자가 맞은 자리에서 떠오른다.
  * 연출은 적 생명의 변화(`useHitFlash`)와 그 차례의 치명타 사실만 읽는다 — 판정 · 난수 · 기록 줄은 바꾸지 않는다.
  */
-const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', backdropSrc = null, intent = null, hero = null, marks = [] }: EnemyStatusProps) => {
+const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', scene = null, intent = null, hero = null, marks = [] }: EnemyStatusProps) => {
   const { flash, amount } = useHitFlash(enemy?.hp, enemy?.name, { crit: !!enemyHitCrit });
   if (!enemy) return null;
 
@@ -149,7 +149,7 @@ const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', b
       data-crit={isCritHit ? 'true' : undefined}
       data-testid="enemy-damage-number"
       className={isStage
-        ? `ae-enemy-damage ae-stage-damage pointer-events-none absolute left-1/2 top-[14%] z-10 font-fira font-bold tabular-nums ${isCritHit ? 'is-crit text-ae-gold-hi' : 'text-ae-ink'}`
+        ? `ae-enemy-damage ae-stage-damage pointer-events-none absolute left-1/2 top-[8%] z-10 font-fira font-bold tabular-nums ${isCritHit ? 'is-crit text-ae-gold-hi' : 'text-ae-ink'}`
         : `ae-enemy-damage pointer-events-none absolute right-3 top-1 z-10 font-fira font-bold tabular-nums ${isCritHit ? 'text-xl text-ae-gold-hi' : 'text-base text-ae-ink'}`}
       style={isStage ? undefined : { animation: 'floatUp 0.9s cubic-bezier(.2,.8,.2,1) forwards' }}
     >
@@ -157,9 +157,9 @@ const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', b
     </span>
   );
 
-  // 처치 도장(게임 필 GF-02) — 카드 전체를 어둡게 덮고 가운데에 찍는다. 마지막 일격 숫자(z-10)는 도장 위에 남는다.
+  // 처치 도장(게임 필 GF-02) — 카드는 전체를 어둡게 덮고 가운데에 찍는다. 무대는 쓰러지는 적이 보이도록 덮지 않고 조금 뒤에 찍는다. 마지막 일격 숫자(z-10)는 도장 위에 남는다.
   const defeatedStamp = defeated && (
-    <div className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center bg-ae-void/50">
+    <div className={`pointer-events-none absolute inset-0 z-[5] flex items-center justify-center ${isStage ? 'ae-stage-stamp' : 'bg-ae-void/50'}`}>
       <span
         data-testid="enemy-defeated-stamp"
         className="aether-defeated-stamp rounded-ae-xs border-2 border-ae-gold/70 bg-ae-void/80 px-3 py-1 font-display text-[16px] font-bold leading-none text-ae-gold-hi"
@@ -182,37 +182,19 @@ const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', b
 
   if (isStage) {
     return (
-      <div
-        {...sharedProps}
-        className="aether-encounter-stage ae-encounter-stage ae-combat-stage relative h-full min-h-0 w-full overflow-hidden rounded-ae-lg px-3 pb-2.5 pt-2"
-      >
-        {backdropSrc && (
-          <img data-testid="combat-stage-backdrop" src={backdropSrc} alt="" aria-hidden="true" className="ae-combat-stage-backdrop" />
-        )}
-        <div className="ae-stage-title relative z-[2] min-w-0">
-          <EnemyTitle enemy={enemy} centered />
-          {intentChip}
-        </div>
-        <div data-testid="combat-stage-arena" className={`ae-combat-stage-arena relative z-[2] min-h-0${hero ? ' has-hero' : ''}`}>
-          {hero && (
-            <div data-testid="combat-stage-hero" data-hero-hit={hero.hit ? 'true' : undefined} data-hero-attack={hero.attack ? 'true' : undefined} aria-hidden="true" className="ae-stage-hero">
-              <span className="ae-enemy-ground" aria-hidden="true" />
-              <img src={hero.src} alt="" width={112} height={112} className="ae-stage-hero-sprite" />
-              <CombatMarkStack marks={marks} target="hero" />
-            </div>
-          )}
-          {/* 피해 숫자는 적 초상 위에서 뜬다 — 주인공이 옆에 서도 숫자가 적을 따라간다. */}
-          <div className="ae-stage-foe relative flex min-h-0">
-            <EnemyPortrait enemy={enemy} rank={rank} size="stage" />
-            {damageNumber}
-            <CombatMarkStack marks={marks} target="enemy" />
-          </div>
-        </div>
-        <div className="ae-stage-health relative z-[2] min-w-0">
-          <EnemyHealth safeValue={safeValue} safeMax={safeMax} percentage={percentage} />
-        </div>
-        {defeatedStamp}
-      </div>
+      <CombatStage
+        shellProps={sharedProps}
+        enemy={enemy}
+        defeated={defeated}
+        rank={rank}
+        hero={hero}
+        marks={marks}
+        scene={scene}
+        title={<><EnemyTitle enemy={enemy} centered />{intentChip}</>}
+        health={<EnemyHealth safeValue={safeValue} safeMax={safeMax} percentage={percentage} />}
+        damageNumber={damageNumber}
+        stamp={defeatedStamp}
+      />
     );
   }
 

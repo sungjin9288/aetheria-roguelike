@@ -2,6 +2,7 @@ import { useState } from 'react';
 import MomentStage from './moments/MomentStage';
 import { ASCENSION_STAGE_FOE } from '../data/momentStage';
 import { getVisibleLocationName } from '../utils/challengeRules';
+import { getVisibleSky } from '../utils/visibleSky';
 import {
     ArrowRight,
     BookOpenCheck,
@@ -81,6 +82,7 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                         heroJob={player.job}
                         foeName={ASCENSION_STAGE_FOE}
                         fallen="foe"
+                        weather={getVisibleSky(player).weather}
                         className="ae-moment-stage-compact mb-3"
                     />
                     <div className="flex items-start justify-between gap-3">
@@ -88,7 +90,7 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                             <div className="ae-eyebrow">마왕을 쓰러뜨린 뒤</div>
                             <h1 className="aether-type-display mt-1 break-keep font-readable font-bold text-ae-ink">다음 여정으로 계승</h1>
                             <p className="aether-type-meta mt-1 font-readable leading-relaxed text-ae-ink-2">
-                                이번 여정을 마치고 더 강한 세계에서 다시 시작합니다.
+                                {MSG.ASCENSION_LEAD}
                             </p>
                             <LeaderboardRankLine rank={leaderboardRank} testId="ascension-leaderboard-rank" className="mt-1" />
                         </div>

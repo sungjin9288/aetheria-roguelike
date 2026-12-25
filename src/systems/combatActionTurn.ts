@@ -257,7 +257,7 @@ export const resolveCombatActionTurn = ({
             victoryStats: stats,
             deadEnemy: enemy,
             stories: [],
-            signals: { playerCrit, enemyHeavy: false, enemyActed: false, enemyHpAfter: actionResult.updatedEnemy?.hp ?? 0 },
+            signals: { playerCrit, enemyHeavy: false, enemyActed: false, enemyHpAfter: actionResult.updatedEnemy?.hp ?? 0, enemyHpAfterAction: actionResult.updatedEnemy?.hp ?? 0 },
         };
     }
 
@@ -288,7 +288,7 @@ export const resolveCombatActionTurn = ({
                 );
                 return {
                     ...defeated,
-                    signals: { playerCrit, enemyHeavy: false, enemyActed: true, enemyHpAfter: enemyAfterAction.hp ?? 0 },
+                    signals: { playerCrit, enemyHeavy: false, enemyActed: true, enemyHpAfter: enemyAfterAction.hp ?? 0, enemyHpAfterAction: enemyAfterAction.hp ?? 0 },
                 };
             }
         }
@@ -302,7 +302,7 @@ export const resolveCombatActionTurn = ({
             logs,
             visualEffect: null,
             stories: [],
-            signals: { playerCrit, enemyHeavy: false, enemyActed: false, enemyHpAfter: enemyAfterAction.hp ?? 0 },
+            signals: { playerCrit, enemyHeavy: false, enemyActed: false, enemyHpAfter: enemyAfterAction.hp ?? 0, enemyHpAfterAction: enemyAfterAction.hp ?? 0 },
         };
     }
 
@@ -325,6 +325,7 @@ export const resolveCombatActionTurn = ({
         enemyHeavy: Boolean(counterResult.isCrit),
         enemyActed: true,
         enemyHpAfter: counterResult.updatedEnemy?.hp ?? 0,
+        enemyHpAfterAction: enemyAfterAction.hp ?? 0,
     };
 
     if (counterResult.isEnemyDead) {

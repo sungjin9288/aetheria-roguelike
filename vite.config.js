@@ -7,9 +7,9 @@ import { webPublicAssetsPlugin } from './scripts/webPublicAssets.mjs'
 
 const repoRoot = fileURLToPath(new URL('.', import.meta.url))
 
-// 그림 매니페스트 · 팔레트와 그림 경로 · 착용 미리보기 유틸은 게임 화면만 쓴다 — 부팅 때 받는 청크(game-data ·
+// 그림 매니페스트 · 팔레트 · 전투 무대와 동작 시트의 자리표, 그림 경로 · 착용 미리보기 유틸은 게임 화면만 쓴다 — 부팅 때 받는 청크(game-data ·
 // game-equipment)에 묶지 않고 그리는 화면(지연 청크)과 함께 받는다(CH-03).
-const PRESENTATION_ONLY_DATA = /\/src\/data\/(?:characterArtManifest\.json|consumableArtManifest\.json|monsterArtManifest\.json|artPalette\.(?:json|ts))$/
+const PRESENTATION_ONLY_DATA = /\/src\/data\/(?:characterArtManifest\.json|consumableArtManifest\.json|monsterArtManifest\.json|artPalette\.(?:json|ts)|combatStage(?:Art\.json|\.ts)|characterSprites\.json|spriteSheets\.ts|monsterFacing\.ts)$/
 
 // https://vite.dev/config/
 export default defineConfig({

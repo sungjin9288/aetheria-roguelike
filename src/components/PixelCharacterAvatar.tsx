@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { deriveCharacterAppearance } from '../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../utils/avatarSpriteCandidates';
+import { getStillSrc } from '../utils/spriteArt';
 import type { Player } from '../types/index.js';
 
 /** deriveCharacterAppearance의 실제 반환 모양 — 재선언 없이 producer의 ReturnType을 그대로 쓴다. */
@@ -100,7 +101,7 @@ const PixelCharacterAvatar = ({
     const frameToneClass = FRAME_TONE_CLASS[appearance.frameTone ?? ''] || '';
 
     const spriteCandidates = useMemo(
-        () => getAvatarSpriteCandidates(appearance),
+        () => getAvatarSpriteCandidates(appearance).map((src) => getStillSrc('hero', src)),
         [appearance]
     );
     const spriteSignature = spriteCandidates.join('|');

@@ -42,13 +42,14 @@ test('[무대] 주인공이 없으면 지금 무대 그대로다 — 카드 배�
 
 test('[CSS] 주인공은 정식 초상화를 뒤집어 적을 보고, 가장 낮은 무대(가로 줄 배치)에서는 그리지 않는다', () => {
     const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+    // 묶음 선택자(`.a, .ae-stage-hero-sprite {`)는 건너뛴다 — 앞이 규칙의 끝이나 주석인 것만 본다.
     const rule = (selector) => {
-        const at = css.indexOf(`${selector} {`);
+        const at = css.search(new RegExp(`(?<=[}/]\\n)${selector.replace('.', '\\.')} \\{`, 'mu'));
         return at < 0 ? '' : css.slice(at, css.indexOf('}', at));
     };
     assert.match(rule('.ae-stage-hero-sprite'), /transform:\s*scaleX\(-1\)/, '보는 사람 기준 왼쪽을 보는 그림을 뒤집는다');
     const compact = css.slice(css.indexOf('@container ae-stage (max-height: 180px)'));
     const block = compact.slice(0, compact.indexOf('\n}\n'));
     assert.match(block, /\.ae-stage-hero\s*\{\s*display:\s*none;\s*\}/, '가로 줄 배치에는 주인공이 없다');
-    assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.ae-stage-hero\[data-hero-hit\] \.ae-stage-hero-sprite\s*\{\s*animation:\s*none;/, '움직임 줄이기');
+    assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.ae-stage-hero\[data-hero-hit\] \.ae-stage-pose\s*\{\s*animation:\s*none;/, '움직임 줄이기');
 });
