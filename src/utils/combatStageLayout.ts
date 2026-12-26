@@ -5,7 +5,7 @@ import {
     STAGE_FLOOR_RATIO, STAGE_GAP, STAGE_HERO_ROWS, STAGE_LOW_MAX_HEIGHT, STAGE_REACH_OVERLAP, STAGE_ROW_ART_PX, STAGE_ROW_MAX_HEIGHT, STAGE_SCENE_STEP, STAGE_WIDE_MIN,
     type StageSizeLimit,
 } from '../data/combatStage';
-import { FLOATING_MONSTERS, MONSTER_FACING, type MonsterFacing } from '../data/monsterFacing';
+import { FLOATING_MONSTERS } from '../data/monsterFacing';
 import type { EnemyRank } from './enemyRank';
 import { getMonsterVisual } from './monsterVisuals';
 import { planPixelGrid, type PixelBox, type PixelGridPlan } from './pixelGrid';
@@ -94,9 +94,7 @@ const FLOATING = new Set<string>(FLOATING_MONSTERS);
 
 const toBox = ([x, y, w, h]: readonly number[]): PixelBox => ({ x, y, w, h });
 
-/** 그림이 보는 쪽 — 카탈로그에 없는 이름은 정면으로 본다(뒤집지 않는다). */
-export const getMonsterFacing = (name: string): MonsterFacing => MONSTER_FACING[name] ?? 'front';
-
+/** 시트는 보는 쪽이 이미 맞춰져 있다(주인공은 오른쪽 · 적은 왼쪽, 시트 생성기의 `SHEET_FIXES`) — 뒤집지 않는다. */
 const toSheetSpec = ({ src, cell, frames, body, foot }: SpriteSheet): StageArtSpec => ({
     src, frames, art: { width: cell[0], height: cell[1] }, body, foot, flip: false, floating: false,
 });
@@ -107,7 +105,6 @@ export const getStageMonsterArt = (species: string): StageArtSpec | null => {
     const name = src ? NAME_BY_SRC.get(src) : undefined;
     if (!src || !name) return null;
     const sheet = getSpriteSheet('monster', src);
-    // 새 동작 시트는 모두 왼쪽(주인공)을 보고 그려져 있다.
     if (sheet) return { ...toSheetSpec(sheet), floating: FLOATING.has(name) };
     const row = MONSTER_ROWS[name];
     return {
@@ -116,7 +113,8 @@ export const getStageMonsterArt = (species: string): StageArtSpec | null => {
         body: toBox(row.body),
         foot: [row.foot[0], row.foot[1]],
         marks: row.marks,
-        flip: getMonsterFacing(name) === 'right',
+        // 시트가 없는 옛 그림은 보는 쪽을 모른다 — 모든 종이 시트를 갖는 것은 계약이 지킨다(`sprite-sheet-contract`).
+        flip: false,
         floating: FLOATING.has(name),
     };
 };
