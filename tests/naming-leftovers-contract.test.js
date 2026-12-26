@@ -28,7 +28,8 @@ const R = MSG.RUN_REFLECTION;
 const BRANCHES = [
     ['escapes', { ...BASE, escapes: 6, bossKills: 0 }, R.escapes.cause],
     ['relics', { ...BASE, relicsFound: 1 }, R.relics.cause],
-    ['bossGate', { ...BASE, bossKills: 0, level: 14 }, R.bossGate.cause],
+    // 2026-12 화면 정리 C: 보스 앞에서 멈췄다는 말은 실제로 보스에게 쓰러졌을 때만이다.
+    ['bossGate', { ...BASE, bossKills: 0, level: 14, killer: { name: '화염의 군주', hpPercent: 40, isBoss: true } }, R.bossGate.cause],
     ['kills', { ...BASE, kills: 10 }, R.kills.cause],
     ['gold', { ...BASE, totalGold: 900 }, R.gold.cause],
     // 지역 발견 조언은 "…유물과 이벤트를 만날 기회를…"이라 말한다 — 유물을 넉넉히 얻은 여정에 "유물이 적었음"이라 하지 않는다.
@@ -41,22 +42,19 @@ const BRANCHES = [
     ['steady', { ...BASE, bossKills: 0, level: 8, kills: 40 }, R.steady.cause],
 ];
 
-test('[판정] 사망 화면 돌아보기 칸은 모든 갈래에서 MSG의 플레이어 말이다 — 셋째 칸 이름은 "다음 여정"이다', () => {
+test('[판정] 사망 화면 돌아보기는 모든 갈래에서 MSG의 플레이어 말이다 — 다음 판의 이름은 "다음 여정"이다', () => {
     const allowed = new Set(leaves(MSG.RUN_REFLECTION));
     const seenTones = new Set();
     for (const [branch, summary, expectedCause] of BRANCHES) {
         const analysis = getRunSummaryAnalysis(summary);
         const strip = getRunSummaryReflectionStrip(summary, analysis);
         seenTones.add(strip.tone);
-        assert.equal(strip.cells[0].value, expectedCause, branch);
-        assert.deepEqual(
-            strip.cells.map((cell) => cell.label),
-            [MSG.RUN_REFLECTION_LABELS.result, MSG.RUN_REFLECTION_LABELS.lesson, MSG.RUN_REFLECTION_LABELS.next],
-            branch,
-        );
-        assert.equal(strip.cells[2].label, '다음 여정', branch);
-        for (const cell of strip.cells) {
-            assert.ok(allowed.has(cell.value) || cell.value === analysis.headline, `${branch}: ${cell.value}`);
+        assert.equal(strip.cause, expectedCause, branch);
+        assert.match(MSG.RUN_REFLECTION_NEXT(strip.next), /^다음 여정 · /u, branch);
+        // 원인과 배운 점은 한 줄에 나란히 선다 — 같은 말로 시작하면 되풀이다("연속 처치가 강했음 · 연속 처치가 통함").
+        assert.notEqual(strip.cause.slice(0, 4), strip.lesson.slice(0, 4), `${branch}: ${strip.cause} · ${strip.lesson}`);
+        for (const value of [strip.cause, strip.lesson, strip.next]) {
+            assert.ok(allowed.has(value) || value === analysis.headline, `${branch}: ${value}`);
         }
     }
     // 비공허 가드: 네 가지 분위기를 모두 지났다.
@@ -67,7 +65,7 @@ test('[판정] 사망 화면 돌아보기 칸은 모든 갈래에서 MSG의 플�
     }
 });
 
-test('[렌더] 사망 화면은 다음 판을 한 이름("다음 여정")으로 부르고, 돌아보기 칸이 플레이어 말을 그린다', () => {
+test('[렌더] 사망 화면은 다음 판을 한 이름("다음 여정")으로 부르고, 돌아보기 줄이 플레이어 말을 그린다', () => {
     const player = makePlayerFixture({ level: 17, loc: '북부 요새', meta: { prestigeRank: 2 } });
     // 감사 스크린숏(17-run-summary)과 같은 여정 — 보스 3 · 유물 5 · 최대 12연속.
     const summary = {
@@ -77,11 +75,8 @@ test('[렌더] 사망 화면은 다음 판을 한 이름("다음 여정")으로 
     const html = renderStatic(createElement(RunSummaryCard, { runSummary: summary, onRestart: () => {} }));
     const visible = visibleText(html);
     assert.ok(!visible.includes('다음 시도'), visible.slice(0, 200));
-    assert.ok(visible.includes(MSG.RUN_SUMMARY_NEXT_JOURNEY_LABEL));
-    assert.ok(visible.includes(MSG.RUN_REFLECTION_LABELS.next));
-    assert.ok(visible.includes(MSG.RUN_REFLECTION.breakthrough.causeBoss));
-    assert.ok(visible.includes(MSG.RUN_REFLECTION.breakthrough.lessonStreak));
-    assert.ok(visible.includes(MSG.RUN_REFLECTION.breakthrough.nextBoss));
+    assert.ok(visible.includes(MSG.RUN_REFLECTION_LINE(MSG.RUN_REFLECTION.breakthrough.causeBoss, MSG.RUN_REFLECTION.breakthrough.lessonStreak)));
+    assert.ok(visible.includes(MSG.RUN_REFLECTION_NEXT(MSG.RUN_REFLECTION.breakthrough.nextBoss)));
     assert.doesNotMatch(visible, /운영 유효|보스권/u);
     assert.ok(html.includes(`aria-label="${MSG.RUN_SUMMARY_REFLECTION_ARIA}"`));
     assert.ok(!MSG.RUN_SUMMARY_REFLECTION_ARIA.includes('시도'));

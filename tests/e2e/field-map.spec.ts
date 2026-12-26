@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+import { DB } from '../../src/data/db';
+import { getFieldNodeLayout } from '../../src/systems/fieldNodeState';
 import {
     climbFieldTo, climbFieldToSummit, exploreOnce, findReachableChest, readFieldSnapshot, settleFieldInterruption, startE2ERun,
 } from './testHelpers';
@@ -69,6 +71,32 @@ for (const size of SIZES) {
             await expect(map).toHaveAttribute('data-field-pos', pos!);
         });
 
+        test('이동을 눌러도 서 있던 지도는 그대로이고, 갈림길을 고르는 동안 지도는 걷지 않는다', async ({ page }) => {
+            await seed(page, 'walk');
+            const map = page.getByTestId('field-map');
+            await expect(map).toBeVisible({ timeout: 8_000 });
+            const before = await readState(page);
+            await page.getByTestId('control-move').click();
+            await expect(page.getByTestId('control-route-board')).toBeVisible();
+            await expect(map).toBeVisible();
+            expect((await map.boundingBox())!.height, '지도가 접히지 않는다').toBeGreaterThanOrEqual(120);
+            await expect(page.getByTestId('control-move-cancel')).toBeInViewport({ ratio: 1 });
+            for (const choice of await page.locator('.ae-route-choice').all()) {
+                await expect(choice).toBeInViewport({ ratio: 1 });
+                expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+            }
+            const box = (await map.boundingBox())!;
+            await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+            for (const key of ['ArrowUp', 'ArrowLeft', 'w']) await page.keyboard.press(key, { delay: 250 });
+            const during = await readState(page);
+            expect(during.gameState).toBe('moving');
+            expect(during.player.fieldMap.pos).toBe(before.player.fieldMap.pos);
+            expect(during.player.explores).toBe(before.player.explores);
+            await page.getByTestId('control-move-cancel').click();
+            await expect(page.getByTestId('control-route-board')).toHaveCount(0);
+            await expectFieldLayout(page, size.width);
+        });
+
         test('오르기 → 조우는 탐험 1회 → 전투 뒤 지도로 돌아오고, 상자를 연다', async ({ page }) => {
             test.setTimeout(90_000);
             await seed(page, 'walk');
@@ -117,8 +145,18 @@ for (const size of SIZES) {
             test.setTimeout(120_000);
             await seed(page, 'opened');
             const auto = page.getByTestId('field-auto-start');
-            await expect(auto).toBeDisabled();
-            await expect(page.getByTestId('field-auto-lock')).toBeVisible();
+            // 아직 쓸 수 없는 자동 탐험은 작은 자물쇠 단추다 — 이유는 누르면 보이고, 낭독기에는 단추 설명으로 늘 닿는다.
+            const locked = page.getByTestId('field-auto-locked');
+            await expect(auto).toHaveCount(0);
+            await expect(locked).toHaveAccessibleName(/자동 탐험 5\/5.*잠김/);
+            await expect(locked).toHaveAccessibleDescription(/꼭대기 마당/);
+            const lockedBox = await locked.boundingBox();
+            expect(Math.min(lockedBox!.width, lockedBox!.height)).toBeGreaterThanOrEqual(44);
+            await locked.click();
+            await expect(locked).toHaveAttribute('aria-expanded', 'true');
+            await expect(page.getByTestId('field-auto-lock')).toBeInViewport({ ratio: 1 });
+            await locked.click();
+            await expect(locked).toHaveAttribute('aria-expanded', 'false');
 
             await climbFieldToSummit(page);
             const cleared = await readState(page);
@@ -165,9 +203,10 @@ for (const size of SIZES) {
             }
             const finished = await readState(page);
             expect(finished.player.fieldAutoRuns.used, '이어 가기는 횟수를 쓰지 않는다').toBe(1);
-            // 상자 최대 경로는 이 지도의 상자 목표 수만큼 상자를 지난다 — 지난 상자는 모두 열렸다.
-            await expect(page.getByTestId('field-map')).toHaveAttribute('data-field-chests', /^(\d+)\/\1$/);
-            expect(finished.player.fieldMap.openedChests.length).toBeGreaterThan(0);
+            // 상자 최대 경로는 이 지도의 상자 목표 수만큼 상자를 지난다 — 지난 상자는 모두 열렸다(길 지도의 칩은 옆 갈래까지 지도의 모든 상자를 센다).
+            const { targets } = getFieldNodeLayout(finished.player.fieldMap, DB.MAPS[finished.player.loc as keyof typeof DB.MAPS]);
+            expect(finished.player.fieldMap.openedChests.length).toBe(targets.chests);
+            await expect(page.getByTestId('field-map')).toHaveAttribute('data-field-chests', new RegExp(`^${targets.chests}/`));
             await expect(page.getByTestId('field-auto-start')).toContainText('4/5');
             await expectFieldLayout(page, size.width);
         });

@@ -677,7 +677,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                             ))}
                         </dl>
                         <SystemDeviceRecords onNotice={setNotice} />
-                        <pre className="mt-3 whitespace-pre-wrap break-all font-fira aether-type-label leading-relaxed text-ae-ink-3">{qaReadout}</pre>
+                        <pre className="mt-3 whitespace-pre-wrap break-all font-readable aether-type-label leading-relaxed text-ae-ink-3">{qaReadout}</pre>
                     </SettingsDisclosure>
 
                     {actions?.isAdmin() && (

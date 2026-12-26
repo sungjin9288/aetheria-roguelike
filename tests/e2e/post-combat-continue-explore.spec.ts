@@ -61,7 +61,7 @@ test('안전지대의 승리 카드: 탐험을 약속하는 단추가 없고 닫
     await expect(card).toBeHidden({ timeout: 8_000 });
 });
 
-// 소유자 결정 2026-10-26 D1: 한 행동에 끝난 일반 전투의 결과는 한 장 — 판단 칸 없이 보상 · 전리품과 '계속 탐험' 하나다.
+// 소유자 결정 2026-10-26 D1: 한 행동에 끝난 일반 전투의 결과는 한 장 — 생명 · 기력 막대 없이 보상 · 전리품과 '계속 탐험' 하나다.
 test('한 번에 쓰러뜨린 일반 적: 접힌 결과 카드의 계속 탐험이 탐험을 실제로 부른다', async ({ page }) => {
     await loadFieldFixture(page);
     await expect(page.getByTestId('control-explore')).toBeVisible({ timeout: 10_000 });
@@ -75,7 +75,7 @@ test('한 번에 쓰러뜨린 일반 적: 접힌 결과 카드의 계속 탐험�
     const card = page.getByTestId('post-combat-card');
     await expect(card).toBeVisible({ timeout: 8_000 });
     await expect(card).toHaveAttribute('data-card-mode', 'swift');
-    await expect(page.getByTestId('post-combat-decision-strip')).toHaveCount(0);
+    await expect(page.getByTestId('post-combat-vitals')).toHaveCount(0);
     await expect(page.getByTestId('post-combat-continue')).toHaveCount(0);
     const primary = page.getByTestId('post-combat-primary-action');
     await expect(primary).toHaveAttribute('data-primary-kind', 'explore');
@@ -96,5 +96,7 @@ test('판단할 거리가 있는 승리(장비 갱신 · 성향 공명)는 원�
     await loadFieldFixture(page);
     await page.evaluate(() => window.__AETHERIA_TEST_API__?.injectPostCombatResult?.());
     await expect(page.getByTestId('post-combat-card')).toHaveAttribute('data-card-mode', 'full', { timeout: 8_000 });
-    await expect(page.getByTestId('post-combat-decision-strip')).toBeVisible();
+    // 2026-12 화면 정리 C: 추천은 단추 하나, 생명 · 기력은 막대다.
+    await expect(page.getByTestId('post-combat-vitals').getByRole('meter')).toHaveCount(2);
+    await expect(page.getByTestId('post-combat-card').getByText('장비 확인', { exact: true })).toHaveCount(1);
 });

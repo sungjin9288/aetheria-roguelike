@@ -1,6 +1,7 @@
 // 2026-12-25 걷는 모습(소유자 요청 "자연스러운 무빙 등이 없잖아 / 지도에서도 한칸씩 움직여야지", STEP_WALK_ENCOUNTER_PLAN §9) — 주인공의 자리 · 발 · 화면이
-// 한 시계에서 나온다. 이 파일은 (1) 같은 빠르기로 끊김 없이 걷고 (2) 한 칸에 한 걸음, 다음 칸은 반대 발이며 (3) 주인공이 서면 땅도 서고, 화면은 주인공보다
-// 많이 움직이지 않으며 (4) 되돌리는 화면은 지나치지 않고 (5) 누르고 있으면 길을 따라 돌되 되돌아가지 않는 것을 실제 지도 전수로 잡는다.
+// 한 시계에서 나온다. 2026-12-26(FREE_WALK_PLAN §3 "한칸씩이 아니라 자연스럽게") 모퉁이를 둥글게 돌고 떠날 때 · 설 때만 빠르기가 오르내린다. 이 파일은
+// (1) 이어 걷는 동안 모퉁이에서도 빠르기가 같고 자리가 끊기지 않으며 (2) 떠날 때 · 설 때만 부드럽고 (3) 한 칸에 한 걸음, 다음 칸은 반대 발이며 (4) 화면은
+// 주인공보다 많이 움직이지 않고 어느 길 칸에 서도 주인공이 보이며 (5) 되돌리는 화면은 지나치지 않는 것을 잡는다. 어디로 걷는지는 field-steer-contract가 잡는다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -9,12 +10,10 @@ import { MAPS } from '../src/data/maps.ts';
 import { generateFieldNodeMap } from '../src/systems/fieldNodeMapGen.ts';
 import { generateFieldRoad, getFieldRoadCameraX, getFieldRoadFocusX } from '../src/systems/fieldRoad.ts';
 import {
-    NO_DRIFT, ROAD_STAND_FRAME, advanceRoadWalk, getRoadStride, getRoadTilePoint, getRoadWalkPoint, getRoadWalkRemainingMs, isRoadDriftSettled, pushRoadWalk,
+    NO_DRIFT, ROAD_CORNER_SAVING_TILES, ROAD_STAND_FRAME, advanceRoadWalk, getRoadEaseMs, getRoadStride, getRoadTilePoint, getRoadWalkPoint, isRoadDriftSettled, pushRoadWalk,
     settleRoadDrift, standRoadWalk,
 } from '../src/systems/fieldRoadMotion.ts';
-import {
-    FIELD_WALK_DIRECTIONS, getHeldFieldDirection, getOpenFieldDirections, getWalkableFieldTiles, isOppositeFieldDirection, stepFieldTile,
-} from '../src/systems/fieldTileWalk.ts';
+import { getWalkableFieldTiles } from '../src/systems/fieldTileWalk.ts';
 import { deriveSeed } from '../src/utils/seededRandom.ts';
 
 const STEP = BALANCE.FIELD_ROAD_STEP_MS;
@@ -24,45 +23,96 @@ const maps = BALANCE.FIELD_MAP_REGIONS.flatMap((loc) => [0, 1].map((i) => {
     return { layout, road: generateFieldRoad(layout), name: `${loc}/${i}` };
 }));
 
-test('같은 빠르기로 걷는다 — 그림을 어떻게 나눠도 같은 자리이고, 칸이 이어지면 칸 사이에서 멈칫하지 않는다', () => {
-    const path = [12, 22, 23, 33].map((tile) => ({ tile, ms: STEP }));
-    const start = pushRoadWalk(standRoadWalk(2), path);
-    const total = STEP * path.length;
-    const travelled = (walk) => walk.steps + walk.progress;
-    for (const frame of [1000 / 120, 1000 / 60, 1000 / 30, 47]) {
-        let walk = start;
+/** 칸들을 한꺼번에 이어 붙인 걷기 */
+const pushAll = (walk, tiles, ms) => tiles.reduce((current, tile) => pushRoadWalk(current, { tile, ms }), walk);
+const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+test('이어 걷는 동안 빠르기가 같다 — 모퉁이도 둥글게, 같은 빠르기로 돌고 떠날 때 · 설 때만 오르내린다', () => {
+    // 위 · 위 · 오른쪽 · 위 · 왼쪽 · 왼쪽 · 위 — 곧은 길과 잇따른 모퉁이
+    const tiles = [12, 22, 23, 33, 32, 31, 41];
+    for (const ms of [STEP, BALANCE.FIELD_ROAD_AUTO_STEP_MS, BALANCE.FIELD_ROAD_AUTO_RUN_STEP_MS]) {
+        const ease = getRoadEaseMs(ms);
+        let walk = pushAll(standRoadWalk(2), tiles, ms);
         let clock = 0;
+        let travelled = 0;
+        let cruising = 0;
+        let last = 0;
         while (walk.queue.length > 0) {
-            const before = travelled(walk);
-            walk = advanceRoadWalk(walk, frame);
-            clock += frame;
-            if (clock < total) assert.ok(Math.abs(travelled(walk) - before - frame / STEP) < 1e-9, `${frame}ms 그림: ${clock}ms에 걸은 거리`);
+            const from = getRoadWalkPoint(ROAD, walk);
+            walk = advanceRoadWalk(walk, 1);
+            const moved = gap(from, getRoadWalkPoint(ROAD, walk));
+            clock += 1;
+            travelled += moved;
+            const rest = walk.queue.length;
+            if (clock > ease && (rest > 1 || (rest === 1 && (1 - walk.progress) * ms > ease / 2 + 2))) {
+                assert.ok(Math.abs(moved - 1 / ms) < 0.06 / ms, `${ms}ms ${clock}: 빠르기 ${moved * ms}`);
+                cruising += 1;
+            } else {
+                assert.ok(moved <= 1.06 / ms, `${ms}ms ${clock}: 떠날 때 · 설 때 튀었다 ${moved * ms}`);
+                if (clock <= ease) assert.ok(moved >= last - 1e-9, '떠날 때는 점점 빨라진다');
+            }
+            last = moved;
         }
-        assert.ok(clock >= total && clock - total < frame, `${frame}ms 그림: ${clock}ms에 닿았다`);
-        assert.deepEqual([walk.from, walk.steps, walk.progress], [33, 4, 0]);
+        const corners = 4;
+        assert.ok(cruising > ms * 4, `이어 걸은 표본 ${cruising}`);
+        assert.ok(Math.abs(travelled - (tiles.length - corners * ROAD_CORNER_SAVING_TILES)) < 0.05, `걸은 길 ${travelled}`);
+        assert.ok(clock < ms * (tiles.length - corners * ROAD_CORNER_SAVING_TILES) + ease * 1.7, `${ms}ms: ${clock}ms에 닿았다`);
+        assert.deepEqual(walk, standRoadWalk(41, tiles.length));
     }
-    assert.equal(getRoadWalkRemainingMs(advanceRoadWalk(start, STEP * 1.5)), STEP * 2.5);
-    const half = getRoadWalkPoint(ROAD, advanceRoadWalk(start, STEP * 0.5));
-    assert.deepEqual(half, { x: 2.5, y: 9 }, '첫 칸의 절반(위로 가면 화면에서는 y가 준다)');
+});
+
+test('그림을 어떻게 나눠도 같은 길을 지난다 — 느린 화면에서 모퉁이를 가로지르지 않는다', () => {
+    const start = pushAll(standRoadWalk(2), [12, 22, 23, 33], STEP);
+    for (const at of [40, 160, 290, 410, 560, 640]) {
+        const whole = getRoadWalkPoint(ROAD, advanceRoadWalk(start, at));
+        for (const frame of [1000 / 120, 1000 / 60, 1000 / 30]) {
+            let walk = start;
+            for (let left = at; left > 1e-9; left -= frame) walk = advanceRoadWalk(walk, Math.min(frame, left));
+            assert.ok(gap(whole, getRoadWalkPoint(ROAD, walk)) < 0.03, `${at}ms, ${frame}ms 그림`);
+        }
+    }
     assert.deepEqual(getRoadWalkPoint(ROAD, standRoadWalk(33)), getRoadTilePoint(ROAD, 33));
     assert.deepEqual(advanceRoadWalk(standRoadWalk(5), 500), standRoadWalk(5), '서 있으면 시간이 가도 그대로다');
 });
 
+test('늦게 안 모퉁이는 한가운데를 거쳐 꺾는다 — 갈 쪽을 언제 알아도 자리가 튀지 않는다', () => {
+    for (const late of [0, 40, 80, 120, 160, 200]) {
+        for (const turn of [23, 32, 21, 12]) {
+            let walk = advanceRoadWalk(pushAll(standRoadWalk(2), [12, 22], STEP), STEP + late);
+            if (walk.queue.length === 0) continue;
+            const before = getRoadWalkPoint(ROAD, walk);
+            walk = pushRoadWalk(walk, { tile: turn, ms: STEP });
+            assert.ok(gap(before, getRoadWalkPoint(ROAD, walk)) < 1e-9, `${late}ms 뒤 ${turn}: 이어 붙이는 순간 튀었다`);
+            while (walk.queue.length > 0) {
+                const from = getRoadWalkPoint(ROAD, walk);
+                walk = advanceRoadWalk(walk, 1);
+                assert.ok(gap(from, getRoadWalkPoint(ROAD, walk)) <= 1.1 / STEP + 0.02, `${late}ms 뒤 ${turn}: 한 그림에 튀었다`);
+            }
+            assert.equal(walk.from, turn);
+        }
+    }
+});
+
 test('한 칸에 한 걸음이고 다음 칸은 반대 발이다 — 끊어 걸어도, 빨리 걸어도 같다', () => {
-    const strideOf = (walk, share, ms) => getRoadStride(advanceRoadWalk(walk, ms * share)).frame;
+    /** 첫 칸의 그만큼을 걸었을 때의 걸음 */
+    const strideAt = (walk, share) => {
+        let current = walk;
+        while (current.queue.length > 0 && current.progress < share) current = advanceRoadWalk(current, 1);
+        return getRoadStride(current);
+    };
     for (const ms of [STEP, BALANCE.FIELD_ROAD_AUTO_STEP_MS, BALANCE.FIELD_ROAD_AUTO_RUN_STEP_MS]) {
         let walk = standRoadWalk(2);
         const feet = [];
         for (const tile of [12, 22, 32, 42]) {
             assert.equal(getRoadStride(walk).frame, ROAD_STAND_FRAME, '칸에 서면 두 발을 모은다');
-            const going = pushRoadWalk(walk, [{ tile, ms }]);
-            feet.push([strideOf(going, 0.1, ms), strideOf(going, 0.9, ms)]);
-            walk = advanceRoadWalk(going, ms);
+            const going = pushRoadWalk(walk, { tile, ms });
+            feet.push([strideAt(going, 0.1).frame, strideAt(going, 0.9).frame]);
+            walk = advanceRoadWalk(going, ms * 2);
         }
         assert.deepEqual(feet, [[0, 1], [2, 3], [0, 1], [2, 3]], `${ms}ms`);
     }
-    const lifts = Array.from({ length: 21 }, (_, i) => getRoadStride(advanceRoadWalk(pushRoadWalk(standRoadWalk(2), [{ tile: 12, ms: STEP }]), (STEP * i) / 20)).lift);
-    assert.deepEqual([lifts[0], lifts.at(-1), Math.max(...lifts)], [0, 0, BALANCE.FIELD_ROAD_LIFT_PX], '한 걸음에 한 번 솟았다 내려온다');
+    const lifts = Array.from({ length: 20 }, (_, i) => strideAt(pushRoadWalk(standRoadWalk(2), { tile: 12, ms: STEP }), i / 20).lift);
+    assert.deepEqual([lifts[0], Math.max(...lifts)], [0, BALANCE.FIELD_ROAD_LIFT_PX], '한 걸음에 한 번 솟는다');
 });
 
 test('화면은 주인공보다 많이 움직이지 않는다 — 노드에서 고른 자리에 머물다 가장자리에서만 함께 가고, 주인공은 늘 화면 안이다', () => {
@@ -75,7 +125,7 @@ test('화면은 주인공보다 많이 움직이지 않는다 — 노드에서 �
                 const focus = getFieldRoadFocusX(road, road.nodeTiles[node.id], node.next, view);
                 const cameraAt = (x) => getFieldRoadCameraX(road, focus, anchor, x, view);
                 assert.ok(Math.abs(cameraAt(anchor) - focus) < 1e-9, `${name} ${node.id}: 노드에 서면 고른 자리 그대로다`);
-                for (const tile of getWalkableFieldTiles(road, layout, node.id)) {
+                for (const tile of getWalkableFieldTiles(road)) {
                     const x = (tile % road.width) + 0.5;
                     const at = cameraAt(x);
                     assert.ok(Math.abs(x - at) <= view / 2 - 0.5 + 1e-9, `${name} ${node.id} 칸 ${tile}: 주인공이 화면 안이다`);
@@ -114,38 +164,4 @@ test('어긋난 화면은 지나치지 않고 되돌아온다 — 천천히 떠�
     const mid = settleRoadDrift({ at: 80, speed: 0 }, 0, 100);
     const turned = settleRoadDrift(mid, 40, 1);
     assert.ok(Math.abs((turned.at - mid.at) - mid.speed) < 0.05, '목표가 바뀐 바로 다음 1ms도 같은 빠르기다');
-});
-
-test('누르고 있으면 길을 따라 돈다 — 열린 쪽이면 그쪽, 하나로 꺾이면 꺾고, 갈래가 둘이거나 막다르면 누른 쪽(막힘)이며 되돌아가지 않는다', () => {
-    assert.equal(getHeldFieldDirection('up', null, ['left']), 'up', '첫 걸음은 누른 쪽이다 — 막힌 쪽을 눌렀는데 옆으로 걷지 않는다');
-    assert.equal(getHeldFieldDirection('up', 'up', ['up', 'left', 'right']), 'up');
-    assert.equal(getHeldFieldDirection('up', 'up', ['down', 'left']), 'left', '하나로 꺾인다');
-    assert.equal(getHeldFieldDirection('up', 'left', ['left', 'right']), 'left', '꺾인 길을 계속 간다');
-    assert.equal(getHeldFieldDirection('up', 'up', ['down', 'left', 'right']), 'up', '갈래가 둘이면 플레이어가 고른다');
-    assert.equal(getHeldFieldDirection('right', 'up', ['down', 'left']), 'right', '누른 쪽의 반대로는 가지 않는다');
-    let turned = 0;
-    let climbed = 0;
-    for (const { layout, road, name } of maps) {
-        for (const node of layout.nodes.filter(({ next }) => next.length > 0)) {
-            for (const held of FIELD_WALK_DIRECTIONS) {
-                let tile = road.nodeTiles[node.id];
-                let last = null;
-                const seen = new Set([tile]);
-                for (let i = 0; i < 80; i += 1) {
-                    const direction = getHeldFieldDirection(held, last, getOpenFieldDirections(road, layout, node.id, tile));
-                    const step = stepFieldTile(road, layout, node.id, tile, direction);
-                    if (step.kind === 'blocked') break;
-                    assert.ok(last === null || !isOppositeFieldDirection(last, direction), `${name} ${node.id} ${held}: 되돌아갔다`);
-                    assert.ok(!seen.has(step.tile), `${name} ${node.id} ${held}: 같은 칸을 맴돈다`);
-                    if (direction !== held) turned += 1;
-                    seen.add(step.tile);
-                    tile = step.tile;
-                    last = direction;
-                    if (step.arrived !== null) { if (held === 'up') climbed += 1; break; }
-                }
-            }
-        }
-    }
-    assert.ok(turned > 200, `꺾인 표본 ${turned}`);
-    assert.ok(climbed > 100, `위를 누르고만 있어도 다음 노드에 닿는 표본 ${climbed}`);
 });

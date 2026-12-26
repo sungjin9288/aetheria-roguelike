@@ -50,7 +50,7 @@ const ArchiveTabButton = ({ icon, label, active = false, onClick, compact = fals
                 <span
                     title={badgeTitle || undefined}
                     data-testid={testId ? `${testId}-badge` : undefined}
-                    className={`ae-archive-badge pointer-events-none font-fira tabular-nums ${rail ? 'ml-0.5' : 'absolute right-1 top-1'}`}
+                    className={`ae-archive-badge pointer-events-none tabular-nums ${rail ? 'ml-0.5' : 'absolute right-1 top-1'}`}
                 >
                     {badge}
                 </span>

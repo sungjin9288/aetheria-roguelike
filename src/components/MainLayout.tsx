@@ -21,7 +21,7 @@ type RegionAmbientStyle = CSSProperties & {
 //   내려보내고, 상단 radial wash 1개 레이어로 지역 분위기를 표현한다.
 //   시맨틱 컬러(행동/위험/보상)는 불변 — ambient 전용.
 // 2026-10 에테르 유리(VD-14): 바탕은 세 겹 — 앱 바탕(금 · 에테르 원광) · 지역 빛 · 비네트. 격자 · 빛 덩어리 셋 · 고리는 지웠다.
-//   셸의 고정폭 글꼴(font-mono)도 지웠다(VD-05) — 숫자만 `font-fira`가 Fira Code로 그린다.
+//   셸의 고정폭 글꼴(font-mono)도 지웠다(VD-05) — 숫자도 본문 글꼴이고 줄맞춤은 `tabular-nums`다.
 const MainLayout = ({ children, visualEffect, readabilityMode, regionTheme, immersive = false, combatSpeedFast = false }: MainLayoutProps) => {
   const normalizedReadabilityMode = readabilityMode === 'high' ? 'high' : 'standard';
   const shellSpacing = immersive

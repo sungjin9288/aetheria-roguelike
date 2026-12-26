@@ -14,6 +14,7 @@ import { getMonsterVisual } from '../src/utils/monsterVisuals.ts';
 import { getStillSrc } from '../src/utils/spriteArt.ts';
 import { getAvatarSpriteCandidates } from '../src/utils/avatarSpriteCandidates.ts';
 import { buildRunSummary } from '../src/utils/gameUtils.ts';
+import { MSG } from '../src/data/messages.ts';
 
 const monsterStill = (name) => getStillSrc('monster', getMonsterVisual(name).src);
 
@@ -53,6 +54,32 @@ test('사망 화면 무대: 쓰러진 자리 그림 · 쓰러진 주인공(그 �
     assert.ok(noKiller.includes('data-figure="hero"') && !noKiller.includes('data-figure="foe"'));
     const blind = renderStatic(createElement(RunSummaryCard, { runSummary: summary({ loc: '???' }), onRestart: () => {} }));
     assert.ok(!blind.includes('run-summary-stage'));
+});
+
+// 2026-12 화면 정리 C: 상대는 이미 그림에 서 있다 — 이름 · 남은 생명은 아래 칸이 아니라 무대 위 막대다.
+test('사망 화면의 상대 이름 · 남은 생명은 무대 위 막대 하나다 — 그림을 가린 자리에서는 막대만 남는다', () => {
+    const render = (overrides) => renderStatic(createElement(RunSummaryCard, { runSummary: summary(overrides), onRestart: () => {} }));
+    const plateText = (html) => {
+        const at = html.indexOf('data-testid="run-summary-killed-by"');
+        assert.ok(at > 0, '막대');
+        return html.slice(html.lastIndexOf('<section', at), html.indexOf('</section>', at));
+    };
+    const shown = render({});
+    const plate = plateText(shown);
+    assert.ok(plate.includes('고블린') && plate.includes(MSG.RUN_SUMMARY_KILLER_HP(38)));
+    assert.ok(plate.includes(`aria-label="${MSG.RUN_SUMMARY_KILLED_BY_LABEL}"`), '무엇의 이름인지는 읽기 이름이 말한다');
+    assert.match(plate, /role="meter"[^>]*aria-valuenow="38"|aria-valuenow="38"[^>]*role="meter"/u);
+    assert.doesNotMatch(plate, /\btruncate\b|line-clamp/u, '긴 이름은 줄을 넘긴다');
+    // 같은 상대를 화면 글로 두 번 말하지 않는다.
+    assert.equal(shown.replace(/<[^>]*>/gu, '|').split('고블린').length - 1, 1);
+    assert.ok(shown.indexOf('ae-moment-stage-frame') < shown.indexOf('run-summary-killed-by'), '무대 틀 안이다');
+
+    const blind = render({ loc: '???' });
+    assert.ok(!blind.includes('run-summary-stage') && plateText(blind).includes('고블린'), '위치를 가려도 상대 정보는 남는다');
+    // 남은 생명을 모르면 막대를 지어내지 않고, 상대가 없으면 칸이 없다.
+    const unknown = plateText(render({ killer: { name: '고블린', hpPercent: null, baseName: '고블린' } }));
+    assert.ok(unknown.includes('고블린') && !unknown.includes('role="meter"'));
+    assert.ok(!render({ killer: null }).includes('run-summary-killed-by'));
 });
 
 test('사망 순간(DeathBeat)도 같은 무대를 그린다 — 무대는 따로 받는 청크다', async () => {

@@ -23,7 +23,7 @@ const AutoExploreToggle = ({ control }: AutoExploreToggleProps) => {
             >
                 <span className="flex min-w-0 items-center gap-1.5 aether-type-meta font-semibold text-ae-ink">
                     <Repeat size={14} aria-hidden="true" className="shrink-0 text-ae-ether-hi" />
-                    <span className="min-w-0 font-fira tabular-nums">{MSG.AUTO_EXPLORE_RUNNING(control.steps)}</span>
+                    <span className="min-w-0 tabular-nums">{MSG.AUTO_EXPLORE_RUNNING(control.steps)}</span>
                 </span>
                 <ActionButton
                     data-testid="auto-explore-stop"

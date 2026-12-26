@@ -4,10 +4,16 @@
  * 임무 문장이 이미 목표를 말하므로 그림은 새 정보를 주지 않는다 — 장식이라 화면은 `aria-hidden`으로 그린다.
  */
 import { DB } from '../data/db';
-import type { Quest } from '../types';
+import { isMainStoryQuest } from '../data/storyChapters';
+import type { Quest, QuestMarkKind } from '../types';
 import { getLocationVisual } from './locationVisuals';
 import { getMonsterVisual } from './monsterVisuals';
 import { getStillSrc } from './spriteArt';
+
+/** 제목 앞 아이콘 — 본편 장은 장 id가, 보스 · 심연 임무는 데이터가 정한다. 제목 글자로 정하지 않는다. */
+export const getQuestMark = (quest: Pick<Quest, 'id' | 'mark'> | null | undefined): QuestMarkKind | null => (
+    isMainStoryQuest(quest) ? 'story' : quest?.mark ?? null
+);
 
 export type QuestVisualKind = 'monster' | 'region';
 

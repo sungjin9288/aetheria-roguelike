@@ -133,7 +133,7 @@ export const LegendaryCodexDetail = ({ entry }: { entry: LegendaryEntry }) => {
                                 {sources.map(({ monster, rate }) => (
                                     <Chip key={monster} tone="gold">
                                         <span className="text-ae-ink">{monster}</span>
-                                        <span className="font-fira tabular-nums">{MSG.CODEX_LEGEND_SOURCE_RATE(Math.max(1, Math.round(rate * 100)))}</span>
+                                        <span className="tabular-nums">{MSG.CODEX_LEGEND_SOURCE_RATE(Math.max(1, Math.round(rate * 100)))}</span>
                                     </Chip>
                                 ))}
                             </div>
@@ -194,7 +194,7 @@ const LegendaryCodex = ({ player }: LegendaryCodexProps) => {
                     <h3 className="ab-section-title">{MSG.CODEX_LEGEND_TITLE}</h3>
                     <p className="aether-type-meta mt-0.5 text-ae-ink-3">{MSG.CODEX_LEGEND_DESC}</p>
                 </div>
-                <div className="aether-type-body shrink-0 font-fira tabular-nums text-ae-gold-text">{discoveredCount}/{entries.length}</div>
+                <div className="aether-type-body shrink-0 tabular-nums text-ae-gold-text">{discoveredCount}/{entries.length}</div>
             </div>
 
             {/* Pity resonance status — 2026-10 Wave 103: 첫 각인을 얻은 뒤에만(보스 처치로 쌓인다는 규칙도 획득처다). */}
@@ -212,7 +212,7 @@ const LegendaryCodex = ({ player }: LegendaryCodexProps) => {
                     </span>
                     <span className="aether-type-meta min-w-0 text-ae-ink-3">{pityLine}</span>
                 </div>
-                <span className={`aether-type-body shrink-0 font-fira font-semibold tabular-nums ${pityActive ? 'text-ae-gold-text' : 'text-ae-ink-3'}`}>
+                <span className={`aether-type-body shrink-0 font-semibold tabular-nums ${pityActive ? 'text-ae-gold-text' : 'text-ae-ink-3'}`}>
                     {MSG.CODEX_LEGEND_PITY_PCT(pityActive ? pityPct : 0)}
                 </span>
             </div>
@@ -224,7 +224,7 @@ const LegendaryCodex = ({ player }: LegendaryCodexProps) => {
                         <summary className="ab-summary min-h-14">
                             <span className="ab-icon-well is-gold" aria-hidden="true"><Sparkles size={16} /></span>
                             <span className="aether-type-body flex-1 font-semibold text-ae-ink">{MSG.CODEX_LEGEND_SETS_TITLE}</span>
-                            <span className="aether-type-meta font-fira tabular-nums text-ae-ink-3">{MSG.CODEX_PANEL_COUNT(setSummary.length)}</span>
+                            <span className="aether-type-meta tabular-nums text-ae-ink-3">{MSG.CODEX_PANEL_COUNT(setSummary.length)}</span>
                             <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
                         </summary>
                         <div className="grid grid-cols-1 gap-1.5 pb-3">
@@ -238,7 +238,7 @@ const LegendaryCodex = ({ player }: LegendaryCodexProps) => {
                                     >
                                         <div className="aether-type-meta flex items-center justify-between gap-3">
                                             <span className="font-semibold text-ae-ink">{def.name}</span>
-                                            <span className={`shrink-0 font-fira tabular-nums ${isActive ? 'text-ae-gold-text' : 'text-ae-ink-3'}`}>
+                                            <span className={`shrink-0 tabular-nums ${isActive ? 'text-ae-gold-text' : 'text-ae-ink-3'}`}>
                                                 {MSG.CODEX_LEGEND_SET_STATUS(equipped, discovered, total)}
                                             </span>
                                         </div>
@@ -260,7 +260,7 @@ const LegendaryCodex = ({ player }: LegendaryCodexProps) => {
                     <summary className="ab-summary min-h-14">
                         <span className="ab-icon-well is-gold" aria-hidden="true"><Sparkles size={16} /></span>
                         <span className="aether-type-body flex-1 font-semibold text-ae-ink">{MSG.CODEX_LEGEND_COLLECTION_TITLE}</span>
-                        <span className="aether-type-meta font-fira tabular-nums text-ae-ink-3">{discoveredCount}/{entries.length}</span>
+                        <span className="aether-type-meta tabular-nums text-ae-ink-3">{discoveredCount}/{entries.length}</span>
                         <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
                     </summary>
                     <div className="grid grid-cols-2 gap-1.5 pb-3">

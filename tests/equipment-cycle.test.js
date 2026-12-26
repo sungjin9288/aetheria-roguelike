@@ -1078,9 +1078,9 @@ import { readFile } from 'node:fs/promises';
       // A2 (2026-09 감사 G4): ShopPanel / _helpers는 더 이상 getNextEquipmentState를
       //   직접 호출하지 않는다 — equipmentUtils.getEquipmentComparison(내부에서 명시
       //   인자로 호출)에 위임. "명시 인자 전달" 의도는 위임 경로에서 그대로 검증한다.
-      const sp = await readSrc('src/components/ShopPanel.tsx');
+      const sp = await readSrc('src/components/shop/ShopOfferRow.tsx');
       assert.ok(/getEquipmentComparison\(player,\s*item\)/.test(sp),
-          'ShopPanel 공용 장비 비교 path 보존');
+          '상점 줄 공용 장비 비교 path 보존');
       const si = await readSrc('src/components/SmartInventory.tsx');
       assert.ok(/getEquipmentDecision\(player,\s*item\)/.test(si),
           'SmartInventory 공용 장비 판단 path 보존');

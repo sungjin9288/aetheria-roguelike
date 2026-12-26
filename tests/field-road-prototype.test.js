@@ -1,6 +1,6 @@
 // 2026-12 길 필드 시제품(소유자 결정 "C안 숲 시제품", docs/recon/FIELD_ADVENTURE_BENCHMARK_2026-12.md) — 숲길은 노드 지도를 그리는 모양일 뿐이다.
 // 이 파일은 (1) 숲길 격자가 노드 그래프를 빠짐없이 · 끊김 없이 옮기는지 (2) 켜지는 조건 (3) 그림을 실제 지역 데이터 × 씨앗 × 성격으로 잡는다.
-// 한 칸 걷기(걸을 수 있는 칸 · 갈림길 · 도착)는 field-tile-walk-contract가 지킨다.
+// 걷기(걸을 수 있는 칸 · 조향 · 도착)는 field-tile-walk-contract · field-steer-contract · field-walk-drivers-contract가 지킨다.
 // 걷는 규칙 · 판정은 노드 지도 계약(field-node-map-core · node-map-game-path-contract)이 그대로 지킨다 — 숲길은 리듀서를 바꾸지 않는다.
 import test from 'node:test';
 import assert from 'node:assert/strict';

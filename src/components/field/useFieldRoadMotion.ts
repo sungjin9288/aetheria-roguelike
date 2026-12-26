@@ -5,7 +5,7 @@ import {
     NO_DRIFT, advanceRoadWalk, getRoadStride, getRoadTilePoint, getRoadWalkPoint, isRoadDriftSettled, pushRoadWalk, settleRoadDrift, standRoadWalk,
     type RoadDrift, type RoadPoint, type RoadWalk,
 } from '../../systems/fieldRoadMotion';
-import { getFieldTileDirection } from '../../systems/fieldTileWalk';
+import { getFieldTilePath } from '../../systems/fieldTileWalk';
 import type { FieldRoadLayout } from '../../types/fieldRoad';
 
 /**
@@ -50,6 +50,8 @@ export interface FieldRoadMotion {
     panTo: (left: number) => void;
 }
 
+// 그림이 한 번에 여러 칸 뒤처져도(느린 그림 · 물러남) 이만큼까지는 걸어서 따라간다 — 더 멀면 다른 자리에 선 것이다
+const CATCH_UP_TILES = 4;
 // 화소로 반올림되는 브라우저에서도 우리가 쓴 자리는 이 안이다 — 넘으면 다른 것(휠 · 초점 옮김)이 굴린 것이다
 const MOVED_PX = 1.5;
 
@@ -174,7 +176,7 @@ export function useFieldRoadMotion({ scrollRef, heroRef, road, tile, stepMs, isT
     useLayoutEffect(() => {
         isTallRef.current = isTall;
     });
-    // 선 칸이 바뀌었다 — 그 칸까지 걷는다. 새 지도 · 이웃이 아닌 칸 · 움직임 줄이기는 곧바로 선다
+    // 선 칸이 바뀌었다 — 그 칸까지 걷는다. 새 지도 · 먼 칸(지도를 되돌렸다) · 움직임 줄이기는 곧바로 선다
     useLayoutEffect(() => {
         const last = lastTileRef.current;
         const sameRoad = roadRef.current === road;
@@ -184,7 +186,8 @@ export function useFieldRoadMotion({ scrollRef, heroRef, road, tile, stepMs, isT
         window.clearTimeout(standTimerRef.current);
         lookRef.current = 0;
         const { steps } = walkRef.current;
-        if (!sameRoad || getFieldTileDirection(road, last, tile) === null || prefersReducedMotion()) {
+        const path = sameRoad ? getFieldTilePath(road, last, tile) : [];
+        if (path.length === 0 || path.length > CATCH_UP_TILES || prefersReducedMotion()) {
             walkRef.current = standRoadWalk(tile, steps);
             driftRef.current = { left: NO_DRIFT, top: NO_DRIFT };
             manualRef.current = false;
@@ -196,8 +199,8 @@ export function useFieldRoadMotion({ scrollRef, heroRef, road, tile, stepMs, isT
             manualRef.current = false;
             adopt();
         }
-        walkRef.current = pushRoadWalk(walkRef.current, [{ tile, ms: stepMs }]);
-        if (idle) setHero((prev) => ({ tile, from: last, walking: true, facing: getFieldRoadHeroFacing(road, last, tile, prev.facing) }));
+        walkRef.current = path.reduce((walk, step) => pushRoadWalk(walk, { tile: step, ms: stepMs }), walkRef.current);
+        if (idle) setHero((prev) => ({ tile: path[0], from: last, walking: true, facing: getFieldRoadHeroFacing(road, last, path[0], prev.facing) }));
         run();
     }, [road, tile, stepMs, adopt, run]);
     // React가 주인공을 다음 칸으로 옮긴 그 그림에서 지금 자리로 되돌려 놓는다

@@ -127,6 +127,9 @@ for (const viewport of [{ width: 375, height: 667 }, { width: 390, height: 844 }
         await page.getByTestId('control-quests').click();
         await expect(page.getByTestId('quest-board-panel')).toBeVisible({ timeout: 8_000 });
         await expectNoClipping(page, '임무 게시판');
+        await page.getByTestId('quest-board-locked-toggle').click();
+        await page.getByTestId('quest-board-detail-toggle').first().click();
+        await expectNoClipping(page, '임무 게시판 펼침');
 
         await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedCombatFocusScenario?.(true));
         await expect(page.getByTestId('combat-focus-panel')).toBeVisible({ timeout: 8_000 });

@@ -90,7 +90,7 @@ const AchievementProgressBar = ({ achievement, theme }: { achievement: Achieveme
                 label={achievement.title}
                 className={`ab-gauge-thin min-w-0 flex-1 ${theme.gauge.className}`}
             />
-            <span className="aether-type-meta shrink-0 font-fira tabular-nums text-ae-ink-2">
+            <span className="aether-type-meta shrink-0 tabular-nums text-ae-ink-2">
                 {value}/{achievement.goal}
             </span>
         </div>
@@ -257,7 +257,7 @@ const AchievementPanel = ({ player, actions }: AchievementPanelProps) => {
                                     <div className="min-w-0 flex-1">
                                         <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                                             <div className="aether-type-body font-bold text-ae-ink">{journey.label}</div>
-                                            <span className="aether-type-meta shrink-0 font-fira tabular-nums text-ae-ink-3">
+                                            <span className="aether-type-meta shrink-0 tabular-nums text-ae-ink-3">
                                                 {MSG.ACHIEVEMENT_PANEL_STEPS(journey.claimedCount, journey.milestones.length)}
                                             </span>
                                         </div>
@@ -287,7 +287,7 @@ const AchievementPanel = ({ player, actions }: AchievementPanelProps) => {
                                                 <div className="min-w-0 flex-1">
                                                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                                                         <div className="aether-type-body font-bold text-ae-ink">{milestone.title}</div>
-                                                        <span className={`aether-type-meta ${milestone.claimed ? 'text-ae-good' : 'font-fira tabular-nums text-ae-ink-3'}`}>
+                                                        <span className={`aether-type-meta ${milestone.claimed ? 'text-ae-good' : 'tabular-nums text-ae-ink-3'}`}>
                                                             {milestone.claimed ? MSG.ACHIEVEMENT_PANEL_CLAIMED : `${Math.min(milestone.current, milestone.goal)}/${milestone.goal}`}
                                                         </span>
                                                     </div>

@@ -190,7 +190,6 @@ test('E2: 원정 준비 카드와 원정 결산이 오늘의 임무 한 줄을 �
         preparation,
         primary: { kind: 'open_quest_board', testId: 'control-town-quest-board', label: '임무 고르기', disabled: false },
         onPrimaryAction: () => {},
-        onEditFocus: () => {},
         onOpenArchive: () => {},
         dailyLine: MSG.DAILY_MISSION_LINE(1, 3),
         dailyComplete: false,

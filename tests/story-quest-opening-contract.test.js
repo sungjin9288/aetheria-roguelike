@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 
 import { EVENT_CHAINS, getChainEventForLoc, getChainQuestGate, getChainQuestStart, getQuestOpenedChain, isChainEventStep } from '../src/data/eventChains.ts';
 import { QUESTS } from '../src/data/quests.ts';
+import { isMainStoryQuest as isMainStory } from '../src/data/storyChapters.ts';
 import { MSG } from '../src/data/messages.ts';
 import { DB } from '../src/data/db.ts';
 import { AT } from '../src/reducers/actionTypes.ts';
@@ -32,7 +33,6 @@ import { renderStatic } from './helpers/render.ts';
 
 const TOWN = '시작의 마을';
 const questById = (id) => QUESTS.find((quest) => quest.id === id);
-const isMainStory = (quest) => String(quest?.title || '').includes('[이야기]');
 const openerOf = (step) => getChainQuestStart(step) ?? getChainQuestGate(step);
 const openings = EVENT_CHAINS.map((chain) => ({
     chain,

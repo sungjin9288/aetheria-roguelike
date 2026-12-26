@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Chip from '../ui/Chip';
 import { SummitCard } from './NodeMapView';
 import RoadHero from './RoadHero';
@@ -7,6 +7,7 @@ import RoadPillarGlow from './RoadPillarGlow';
 import RoadNode from './RoadNode';
 import { useFieldRoadInput } from './useFieldRoadInput';
 import { useFieldRoadMotion } from './useFieldRoadMotion';
+import { useFieldRoadStick } from './useFieldRoadStick';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { FIELD_BIOME_ART, getFieldBiome, type FieldBiome } from '../../systems/fieldBiome';
@@ -14,9 +15,8 @@ import { getVisibleFieldRoadAtmosphere } from '../../systems/fieldRoadAtmosphere
 import {
     FIELD_ROAD_FOCUS_EDGE_PX, FIELD_ROAD_NODE_HALF_PX, FIELD_ROAD_OVERLAY_GAP_PX, fieldRoadEdgeKey, getFieldRoadCameraX, getFieldRoadFocusX, getFieldRoadFocusY,
 } from '../../systems/fieldRoad';
-import {
-    getFieldWalkDirection, getNeighborFieldTile, getOpenFieldDirections, type FieldStepFeedback, type FieldWalkDirection,
-} from '../../systems/fieldTileWalk';
+import { getFieldTileNode, type FieldWalkDirection } from '../../systems/fieldTileWalk';
+import type { FieldWalkDriver } from '../../systems/fieldWalkDrivers';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { getVisibleLocationName, isBlindMap } from '../../utils/challengeRules';
@@ -35,7 +35,7 @@ import type { Player } from '../../types/index.js';
  * 2026-12 길 필드 시제품(소유자 결정 "C안 숲 시제품", docs/recon/FIELD_ADVENTURE_BENCHMARK_2026-12.md) — 노드 지도를 숲길로 그린다.
  * 걸음 · 마당의 고르기는 노드 지도와 같은 판정(`utils/fieldNodeView.ts`)과 같은 콜백이다.
  * 다른 것은 (1) 잔디 · 흙길 · 풀숲 · 연못 · 나무의 픽셀 타일 지도(`utils/fieldRoadScene.ts` 배치 + `utils/fieldRoadPaint.ts` 그림) (2) 노드가 바닥의 물건 · 흔들리는 풀숲인 것(`RoadNode`, 종은 그리지 않는다 — 원장 §202)
- * (3) **입력 한 번 = 한 칸**(누르기 · 밀기 · 방향키 · WASD, `useFieldRoadInput`) — 다음 노드의 칸을 밟는 순간이 노드 지도의 한 걸음이다 (4) 지도 한 장의 날씨 · 시간대 빛(원장 §209)이다.
+ * (3) **길로 그린 칸은 어디든 걷는다**(누르기 · 조이스틱 · 방향키, `useFieldRoadInput`) — 노드의 칸을 밟는 순간이 노드 지도의 한 걸음이다 (4) 지도 한 장의 날씨 · 시간대 빛(원장 §209)이다.
  */
 
 interface FieldRoadViewProps {
@@ -44,17 +44,21 @@ interface FieldRoadViewProps {
     layout: FieldNodeLayout;
     road: FieldRoadLayout;
     canWalk: boolean;
+    /** 다른 것이 열렸다(전투 · 사건 · 창 · 이동 고르기 · 자동 진행) — 누르기를 받지 않고, 누르던 입력은 무효다 */
+    interrupted?: boolean;
+    /** 이동할 곳을 고르는 중이다 — WASD를 가로채지 않는다 */
+    choosingRoute?: boolean;
     seasonActive: boolean;
-    /** 노드 단추(키보드 · 화면 읽기)로 고른 곳까지 한 칸씩 걷는다 */
+    /** 노드 단추(키보드 · 화면 읽기)로 고른 곳까지 걷는다 */
     onNodeTap?: (nodeId: number) => void;
     onSummitChoose?: (choice: FieldSummitChoice) => void;
     target?: number | null;
     /** 주인공이 선 칸(노드 사이일 수 있다) — 없으면 지금 노드의 칸 */
     tile?: number | null;
-    /** 한 방향으로 한 칸 걷는다 */
-    onStep?: (direction: FieldWalkDirection) => FieldStepFeedback;
-    /** 다음 칸을 이어 붙일 때까지 남은 시간 */
-    nextStepIn?: () => number;
+    /** 이제부터 이것이 주인공을 몬다 — 없으면 걷지 않는 그림이다 */
+    onDrive?: (driver: FieldWalkDriver) => void;
+    /** 모는 것을 놓는다 */
+    onRelease?: (driver?: FieldWalkDriver) => void;
     /** 한 칸 걷는 시간 — 걸음을 부르는 쪽(`useFieldMap`)과 같은 값이다 */
     stepMs?: number;
 }
@@ -73,7 +77,7 @@ const tilePosition = (road: FieldRoadLayout, index: number): { left: string; top
     return { left: `${leftRatio * 100}%`, top: `${topRatio * 100}%` };
 };
 
-const STEP_ICON: Readonly<Record<FieldWalkDirection, typeof ChevronUp>> = { up: ChevronUp, down: ChevronDown, left: ChevronLeft, right: ChevronRight };
+const stay = (): void => undefined;
 
 /** 길 지도 한 장(색은 지역의 바이옴 팔레트) — 잔디 · 흙길 · 풀숲 · 연못 · 나무 · 상자를 픽셀 타일로 칠한 캔버스(`utils/fieldRoadPaint.ts`). */
 const RoadCanvas = ({ tilemap, biome, walkedKeys, chests }: {
@@ -111,8 +115,8 @@ const RoadCanvas = ({ tilemap, biome, walkedKeys, chests }: {
 };
 
 const FieldRoadView = ({
-    player, field, layout, road, canWalk, seasonActive, onNodeTap, onSummitChoose, target = null, tile = null, onStep,
-    nextStepIn, stepMs = BALANCE.FIELD_ROAD_STEP_MS,
+    player, field, layout, road, canWalk, interrupted = false, choosingRoute = false, seasonActive, onNodeTap, onSummitChoose, target = null, tile = null,
+    onDrive, onRelease, stepMs = BALANCE.FIELD_ROAD_STEP_MS,
 }: FieldRoadViewProps) => {
     const scrollRef = useRef<HTMLDivElement>(null);
     const trackRef = useRef<HTMLDivElement>(null);
@@ -139,14 +143,10 @@ const FieldRoadView = ({
     // 걷는 모습 — 주인공의 자리 · 발 · 화면이 한 시계로 움직인다
     const { hero, heroPoint, aim, panTo } = useFieldRoadMotion({ scrollRef, heroRef, road, tile: standing, stepMs, isTall });
     const heroPos = tilePosition(road, hero.tile);
-    const summitOpen = view.summit.open;
+    // 마당의 고르기는 마당에 서 있는 동안만이다 — 걸어 내려가면 닫히고, 다시 밟으면 다시 뜬다
+    const summitOpen = view.summit.open && getFieldTileNode(road, standing) === field.pos;
 
-    const walkable = canWalk && Boolean(onStep) && !summitOpen;
-    const openDirections = useMemo(
-        () => (walkable ? getOpenFieldDirections(road, layout, field.pos, standing) : []),
-        [walkable, road, layout, field.pos, standing],
-    );
-    // 막힌 쪽 — 그쪽으로 살짝 부딪혔다 돌아온다
+    // 그쪽으로 길이 없다 — 그쪽으로 살짝 부딪혔다 돌아온다
     const [bump, setBump] = useState<FieldWalkDirection | null>(null);
     // 막힌 쪽으로 밀면 그쪽을 돌아본다
     const heroFacing = bump ?? hero.facing;
@@ -155,39 +155,26 @@ const FieldRoadView = ({
         const timer = window.setTimeout(() => setBump(null), BALANCE.FIELD_ROAD_BUMP_MS);
         return () => window.clearTimeout(timer);
     }, [bump]);
-    const step = useCallback((direction: FieldWalkDirection): FieldStepFeedback => onStep?.(direction) ?? 'refused', [onStep]);
-    const tilePx = () => (trackRef.current?.getBoundingClientRect().width ?? 0) / road.width;
-    const { onPointerDown, isPointerClick } = useFieldRoadInput({
-        enabled: walkable,
-        step,
-        nextStepIn: nextStepIn ?? (() => stepMs),
-        open: openDirections,
-        letterKeys: isKeyboardShortcutsEnabled(player),
-        onBump: setBump,
-        directionAt: (clientX, clientY) => {
+    const { stickRef, show: showStick, hide: hideStick } = useFieldRoadStick();
+    const walkMap = useMemo(() => ({ road, layout, visited: field.visited }), [road, layout, field.visited]);
+    const { onPointerDown, isPointerClick, goal } = useFieldRoadInput({
+        accepts: Boolean(onDrive) && !interrupted,
+        choosing: summitOpen,
+        map: walkMap,
+        tile: standing,
+        drive: onDrive ?? stay,
+        release: onRelease ?? stay,
+        pointAt: ({ x, y }) => {
             const track = trackRef.current?.getBoundingClientRect();
-            const size = tilePx();
-            if (!track || !(size > 0)) return null;
-            // 눈에 보이는 주인공에서 잰다 — 걷는 도중이면 선 칸(판정)보다 뒤에 있다
-            const from = heroPoint();
-            return getFieldWalkDirection((clientX - track.left) / size - from.x, (clientY - track.top) / size - from.y, openDirections);
+            const size = (track?.width ?? 0) / road.width;
+            return track && size > 0 ? { x: (x - track.left) / size, y: (y - track.top) / size } : null;
         },
-        directionOf: (dx, dy) => {
-            const size = tilePx();
-            return size > 0 ? getFieldWalkDirection(dx / size, dy / size, openDirections) : null;
-        },
+        heroPoint,
+        stick: { show: showStick, hide: hideStick },
+        letterKeys: isKeyboardShortcutsEnabled(player),
+        choosingRoute,
+        onBump: setBump,
     });
-    // 화살표를 키보드 · 화면 읽기로 누르면 초점이 화살표에 남는다 — 누른 쪽이 새 칸에서 막혀 사라지면 남은 화살표로 옮긴다. 노드를 밟으면
-    //   도착한 뒤에 화살표가 한 번 더 바뀌므로, 손가락으로 누르거나 초점이 다른 곳으로 갈 때까지 계속 지킨다.
-    const arrowsRef = useRef<HTMLDivElement>(null);
-    const arrowFocusRef = useRef(false);
-    useEffect(() => {
-        const arrows = arrowsRef.current;
-        const focused = document.activeElement;
-        if (!arrowFocusRef.current || !arrows || arrows.contains(focused)) return;
-        if (focused && focused !== document.body) arrowFocusRef.current = false;
-        else arrows.querySelector('button')?.focus({ preventScroll: true });
-    }, [openDirections]);
 
     // 상자 — 밟은(연) 상자는 열린 그림이다. 목록이 같으면 같은 객체를 써서 지도를 다시 칠하지 않는다
     const chestKey = view.nodes.filter((node) => node.kind === 'chest').map((node) => `${node.id}:${node.state === 'visited' || node.state === 'current' ? 1 : 0}`).join(',');
@@ -206,7 +193,7 @@ const FieldRoadView = ({
     // 고른 초점(갈 곳이 가장 많이 다 보이는 자리, `getFieldRoadFocusX`)에 머물다 주인공이 가장자리로 가면 함께 간다(`getFieldRoadCameraX`).
     // 노드에 오르면 새 초점으로 부드럽게 옮겨 간다. 처음 · 새 지도 · 칸 크기가 바뀐 때는 곧바로 선다(새 지도에서 꼭대기 → 입구 1,600px 남짓을 부드럽게
     // 굴리던 동안 주인공이 한동안 화면 밖이었다).
-    // 옆 화살표 · 휠로 굴려 본 곳은 주인공이 움직이거나 칸 크기가 바뀔 때까지 그대로다. 손가락은 지도를 굴리지 않는다(한 칸 걷기다).
+    // 옆 화살표 · 휠로 굴려 본 곳은 주인공이 움직이거나 칸 크기가 바뀔 때까지 그대로다. 손가락은 지도를 굴리지 않는다(조이스틱이다).
     const nextKey = !summitOpen ? view.nodes.filter((node) => node.state === 'next').map((node) => node.id).join(',') : '';
     const nextIds = useMemo(() => nextKey.split(',').filter(Boolean).map(Number), [nextKey]);
     const instantScrollRef = useRef(true);
@@ -253,7 +240,8 @@ const FieldRoadView = ({
             ? Math.max(FIELD_ROAD_FOCUS_EDGE_PX, box.offsetTop + box.clientHeight - hint.offsetTop + FIELD_ROAD_OVERLAY_GAP_PX)
             : FIELD_ROAD_FOCUS_EDGE_PX;
         // 다음 층 높이만큼 늘 비운다 — 다가갈수록 덜 비우면 걷는 동안 주인공이 화면 위로 떠올랐다가 노드에서 다시 가라앉는다
-        const riseY = summitOpen ? 0 : BALANCE.FIELD_ROAD_ROW_STRIDE * size;
+        // 갈림길을 고르는 동안은 갈 곳을 누를 수 없다 — 낮아진 칸에서 갈 곳을 비추느라 주인공을 자르지 않는다
+        const riseY = summitOpen || choosingRoute ? 0 : BALANCE.FIELD_ROAD_ROW_STRIDE * size;
         const viewHeight = box.clientHeight;
         const viewTiles = box.clientWidth / size;
         const maxTop = Math.max(0, box.scrollHeight - viewHeight);
@@ -268,7 +256,7 @@ const FieldRoadView = ({
             top: Math.min(maxTop, getFieldRoadFocusY({ viewHeight, heroY: y * size, riseY, ratio: FOCUS_RATIO, topInset, bottomInset })),
         }), instant);
         measureOffscreen();
-    }, [nodeTile, road, nextIds, summitOpen, measureOffscreen, viewSizeKey, aim]);
+    }, [nodeTile, road, nextIds, summitOpen, choosingRoute, measureOffscreen, viewSizeKey, aim]);
     useEffect(() => {
         const box = scrollRef.current;
         if (!box) return undefined;
@@ -284,9 +272,11 @@ const FieldRoadView = ({
         panTo(Math.min(Math.max(0, edge), box.scrollWidth - box.clientWidth));
     };
 
-    const showTapHint = Boolean(onNodeTap) && field.visited.length <= 1 && !field.pending && !summitOpen;
+    // 걷는 법은 입구에 서 있는 동안만 알린다 — 걷기 시작했거나 갈림길을 고르는 동안 남아 있으면 주인공을 덮는다
+    const showTapHint = Boolean(onNodeTap) && !interrupted && standing === nodeTile && field.visited.length <= 1 && !field.pending && !summitOpen;
     const encounterFlash = field.pending?.kind === 'encounter' || field.pending?.kind === 'mimic';
-    const doorBoss = view.summit.door.state === 'open' ? view.summit.door.bossName : null;
+    // 마당 카드가 열리면 '…의 문 열기' 단추가 같은 말을 한다 — 긴 칩이 꼭대기에 선 주인공의 머리를 가렸다
+    const doorBoss = !summitOpen && view.summit.door.state === 'open' ? view.summit.door.bossName : null;
 
     return (
         <section
@@ -295,7 +285,8 @@ const FieldRoadView = ({
             data-field-pos={field.pos}
             data-field-target={target ?? undefined}
             data-field-tile={standing}
-            data-field-chests={`${view.chestsOpened}/${view.chestsMax}`}
+            data-field-goal={goal ?? undefined}
+            data-field-chests={`${view.chestsOpened}/${view.chestsTotal}`}
             data-field-biome={biome}
             data-road-time={atmosphere.time}
             data-road-weather={atmosphere.weather}
@@ -310,10 +301,7 @@ const FieldRoadView = ({
                 ref={scrollRef}
                 data-testid="field-road-scroll"
                 className="ae-node-map-scroll"
-                onPointerDown={(event) => {
-                    arrowFocusRef.current = false;
-                    onPointerDown(event);
-                }}
+                onPointerDown={onPointerDown}
                 onContextMenu={(event) => event.preventDefault()}
             >
                 <div ref={trackRef} role="group" aria-label={MSG.FIELD_NODE_MAP_ARIA} className="ae-road-track" style={{ aspectRatio: `${road.width} / ${road.height}`, '--ae-road-cols': road.width } as CSSProperties}>
@@ -331,6 +319,7 @@ const FieldRoadView = ({
                             isPointerClick={isPointerClick}
                         />
                     ))}
+                    {goal !== null && <span key={goal} aria-hidden="true" data-testid="field-road-goal" className="ae-road-goal" style={tilePosition(road, goal)} />}
                     {/* 발먼지 — 떠나온 칸의 땅에 남는다(걸을 때마다 새로) */}
                     {hero.from !== hero.tile && (
                         <span key={`${hero.from}-${hero.tile}`} aria-hidden="true" className="ae-road-hero-dust" style={{ ...tilePosition(road, hero.from), '--ae-road-step-ms': `${stepMs}ms` } as CSSProperties} />
@@ -353,39 +342,12 @@ const FieldRoadView = ({
                             <RoadHero src={heroSrc} facing={heroFacing} />
                         </div>
                     )}
-                    {/* 화살표의 자리는 선 칸을 따라 먼저 옮겨 가고 주인공은 다음 그림부터 걷는다 — 그 사이에도 감춘다(다음 칸의 화살표가 몸 위에 떴다) */}
-                    <div ref={arrowsRef} className={`ae-road-steps${hero.walking || hero.tile !== standing ? ' is-walking' : ''}`}>
-                        {openDirections.map((direction) => {
-                            const Icon = STEP_ICON[direction];
-                            const at = tilePosition(road, getNeighborFieldTile(road, standing, direction) ?? standing);
-                            return (
-                                <button
-                                    key={direction}
-                                    type="button"
-                                    data-testid={`field-road-step-${direction}`}
-                                    aria-label={MSG.FIELD_ROAD_STEP_ARIA[direction]}
-                                    className={`ae-road-step is-${direction}`}
-                                    style={{ left: at.left, top: at.top }}
-                                    // 누르고 있는 Enter는 클릭을 이어 보낸다 — 노드를 지나치지 않게 한 번 누르면 한 칸이다
-                                    onKeyDown={(event) => {
-                                        if (event.repeat && event.key === 'Enter') event.preventDefault();
-                                    }}
-                                    onClick={(event) => {
-                                        if (isPointerClick(event)) return;
-                                        arrowFocusRef.current = true;
-                                        if (step(direction) === 'blocked') setBump(direction);
-                                    }}
-                                >
-                                    <Icon size={22} strokeWidth={3} aria-hidden="true" />
-                                </button>
-                            );
-                        })}
-                    </div>
                 </div>
             </div>
             {atmosphere.weather !== 'clear' && <div className="ae-road-weather" aria-hidden="true" data-testid="field-road-weather" />}
             <div className="ae-road-vignette" aria-hidden="true" data-testid="field-road-vignette" />
-            {(['left', 'right'] as const).map((side) => offscreen[side] && (
+            <div ref={stickRef} aria-hidden="true" data-testid="field-road-stick" data-stick="off" className="ae-road-stick"><span className="ae-road-stick-knob" /></div>
+            {(['left', 'right'] as const).map((side) => offscreen[side] && !choosingRoute && (
                 <button
                     key={side}
                     type="button"
@@ -399,10 +361,10 @@ const FieldRoadView = ({
             ))}
             <div ref={topRowRef} className="ae-field-map-top">
                 <div className="ae-field-map-chips flex min-w-0 flex-wrap items-center gap-1">
-                    <Chip tone="ether" data-testid="field-map-chests">{MSG.FIELD_CHESTS_LEFT(view.chestsOpened, view.chestsMax)}</Chip>
+                    <Chip tone="ether" data-testid="field-map-chests">{MSG.FIELD_CHESTS_LEFT(view.chestsOpened, view.chestsTotal)}</Chip>
                     {doorBoss && <Chip tone="threat" data-testid="field-door-chip">{MSG.FIELD_DOOR_CHIP(doorBoss)}</Chip>}
                     {chapter !== null && (
-                        <Chip data-testid="field-stage-chapter" className="font-fira tabular-nums">{MSG.FIELD_STAGE_CHAPTER_CHIP(chapter)}</Chip>
+                        <Chip data-testid="field-stage-chapter" className="tabular-nums">{MSG.FIELD_STAGE_CHAPTER_CHIP(chapter)}</Chip>
                     )}
                 </div>
             </div>

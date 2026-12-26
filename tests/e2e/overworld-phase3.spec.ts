@@ -91,9 +91,6 @@ for (const device of DEVICES) {
 
         test('꼭대기 마당의 보스 문을 고르면 도전 카드가 열리고, 도전하면 그 구역 보스와 싸운다', async ({ page }) => {
             await seed(page, 'door');
-            const chip = page.getByTestId('field-door-chip');
-            await expect(chip).toBeVisible();
-            const chipText = (await chip.textContent()) ?? '';
             await expect(page.getByTestId('field-summit-card')).toBeVisible();
             await expectFieldFits(page, device, '마당');
 
@@ -103,6 +100,7 @@ for (const device of DEVICES) {
             expect(fieldMap.pos, '꼭대기 마당에 섰다').toBe(layout.summit);
             const door = page.getByTestId('field-summit-door');
             await expect(door).toBeEnabled();
+            const doorText = (await door.textContent()) ?? '';
             await door.click();
 
             await expect(page.getByTestId('event-panel')).toBeVisible({ timeout: 8_000 });
@@ -111,7 +109,7 @@ for (const device of DEVICES) {
             await expect(page.getByTestId('combat-action-attack')).toBeVisible({ timeout: 8_000 });
             const combat = await readState(page);
             expect(combat.gameState).toBe('combat');
-            expect(chipText, '칩이 말한 보스와 싸운다').toContain(combat.enemy.baseName ?? combat.enemy.name);
+            expect(doorText, '문이 말한 보스와 싸운다').toContain(combat.enemy.baseName ?? combat.enemy.name);
             const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
             expect(overflow, '전투 화면 가로 넘침 없음').toBeLessThanOrEqual(0);
         });

@@ -90,7 +90,7 @@ test('E4: 초반 누적 성장 동선 — 슬라임 임무 뒤 Lv2, 멧돼지 �
     let player = freshVitals();
 
     player = applyExp(player, visitExp('고요한 숲'));   // 첫 방문 (감속 후)
-    player = claimQuest(player, 80);                     // [이야기] 첫 번째 여정
+    player = claimQuest(player, 80);                     // 첫 번째 여정
     player = awardCombatExp(player, 60);                 // 슬라임 3킬 (20/킬)
     player = claimQuest(player, 1);                      // 슬라임 소탕
     assert.equal(player.level, 2, '첫 이야기와 슬라임 임무 뒤 Lv2');

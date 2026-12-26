@@ -335,7 +335,7 @@ test('전투 화면: 행동 · 내 상태 · 교전 대상 · 기록이 제목 �
     const status = renderStatic(createElement(StatusBar, { player, stats: null, enemy, enemyHitCrit: false }));
     assert.ok(status.includes(`<h2 id="combat-player-status-heading" class="sr-only">${MSG.A11Y_PLAYER_STATUS_HEADING}</h2>`), '내 상태 제목');
     assert.match(status, /role="region" aria-labelledby="combat-player-status-heading"/u);
-    assert.match(status, /<h2 id="combat-enemy-status-heading" data-testid="enemy-status-label"[^>]*>교전 대상<\/h2>/u, '교전 대상 제목(보이는 글자 그대로)');
+    assert.match(status, /<h2 id="combat-enemy-status-heading" data-testid="enemy-status-label" class="sr-only">교전 대상<\/h2>/u, '교전 대상 제목(화면 낭독기만 읽는다 — 그림이 이미 말한다)');
     assert.match(status, /role="region" aria-labelledby="combat-enemy-status-heading"/u);
 });
 

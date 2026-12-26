@@ -41,7 +41,7 @@ const LevelUpBanner = ({ level, classChangeReady = false }: LevelUpBannerProps) 
                             레벨 상승
                         </div>
                         <div className="mt-0.5 font-display text-[22px] font-extrabold leading-none text-ae-ink">
-                            <span className="font-fira tabular-nums">레벨 {level}</span>
+                            <span className="tabular-nums">레벨 {level}</span>
                         </div>
                         {classChangeReady && (
                             <div

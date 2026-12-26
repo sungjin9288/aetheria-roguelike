@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { ChevronDown, ChevronRight, History, Landmark } from 'lucide-react';
+import { ChevronDown, Flag, Landmark } from 'lucide-react';
+import ActionButton from '../ui/ActionButton';
 import { MSG } from '../../data/messages';
 import { getPreferredScrollBehavior } from '../../utils/scrollBehavior';
 
@@ -29,13 +30,15 @@ const revealTownFacilities = (details: HTMLDetailsElement) => {
 };
 
 const quickGridClass = (count: number) => {
-  if (count >= 3) return 'grid grid-cols-3 gap-2';
-  if (count === 2) return 'grid grid-cols-2 gap-2';
+  if (count === 3) return 'grid grid-cols-3 gap-2';
+  if (count > 1) return 'grid grid-cols-2 gap-2';
   return 'grid grid-cols-1 gap-2';
 };
 
 /**
- * 마을 조작판의 아래쪽(2026-10 에테르 유리) — 지난 원정 한 줄, 빠른 행동(유리), 접히는 마을 시설(유리 격자).
+ * 마을 조작판의 아래쪽(2026-10 에테르 유리) — 빠른 행동(유리) 한 줄과 접히는 마을 시설(유리 격자).
+ *   지난 원정의 정리를 다시 여는 곳은 여기뿐이라 빠른 행동 줄의 끝에 낮은 단추로 둔다 — 지역 · 전투 · 탐험 · 경험은 단추 이름과
+ *   여는 화면이 말한다(줄 하나를 더 쓰지 않는다).
  *   단추 자체는 조작판의 `renderActionButton`이 그린다 — 이 컴포넌트는 배치만 소유한다.
  */
 const TownActions = ({
@@ -48,30 +51,22 @@ const TownActions = ({
   facilityIcons,
 }: TownActionsProps) => (
   <>
-    {lastExpedition && (
-      <button
-        type="button"
-        data-testid="control-last-expedition"
-        onClick={onOpenDebrief}
-        className="ae-town-row flex min-h-[48px] w-full items-center gap-2.5 px-3 py-2 text-left font-readable"
-      >
-        <History size={16} aria-hidden="true" className="shrink-0 text-ae-gold" />
-        <div className="min-w-0 flex-1">
-          <div className="aether-type-body font-semibold text-ae-ink">
-            지난 원정 · {lastExpedition.destination}
-          </div>
-          <div className="mt-0.5 font-fira aether-type-meta tabular-nums text-ae-ink-2">
-            {MSG.LAST_EXPEDITION_SUMMARY_LINE(lastExpedition.battles, lastExpedition.explores, lastExpedition.expGained)}
-          </div>
-        </div>
-        <span className="inline-flex shrink-0 items-center gap-0.5 aether-type-body font-semibold text-ae-ether-hi">
-          보기
-          <ChevronRight size={14} aria-hidden="true" />
-        </span>
-      </button>
-    )}
-    <div data-testid="control-town-quick-actions" className={`ae-town-quick ${quickGridClass(quickCount)}`}>
+    <div data-testid="control-town-quick-actions" className={`ae-town-quick ${quickGridClass(quickCount + (lastExpedition ? 1 : 0))}`}>
       {quickButtons}
+      {lastExpedition && (
+        <ActionButton
+          variant="ghost"
+          data-testid="control-last-expedition"
+          title={MSG.LAST_EXPEDITION_TITLE(lastExpedition.destination)}
+          aria-label={`${MSG.LAST_EXPEDITION_TITLE(lastExpedition.destination)} — ${MSG.LAST_EXPEDITION_SUMMARY_LINE(
+            lastExpedition.battles, lastExpedition.explores, lastExpedition.expGained,
+          )}`}
+          icon={<Flag size={16} />}
+          label={<span>{MSG.LAST_EXPEDITION_LABEL}</span>}
+          onClick={onOpenDebrief}
+          className="ae-dock-btn"
+        />
+      )}
     </div>
     {facilityCount > 0 && (
       <details

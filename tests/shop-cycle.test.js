@@ -425,49 +425,26 @@ import { readFile } from 'node:fs/promises';
   const ROOT = path.join(HERE, '..');
   const readSrc = (relPath) => readFile(path.join(ROOT, relPath), 'utf8');
 
-  test('cycle 531: formatPercent signature에서 value default 0건', async () => {
-      const source = await readSrc('src/components/ShopPanel.tsx');
-      const fnIdx = source.indexOf('const formatPercent');
-      const fnEnd = source.indexOf('=>', fnIdx);
-      const sig = source.slice(fnIdx, fnEnd);
-      assert.ok(!/value:\s*any\s*=\s*0/.test(sig),
-          'formatPercent value default 0 제거');
+  // 2026-12 묶음 B: 세 private helper(formatPercent · getComparisonMeta · getCompactText)는 지웠다 —
+  //   구매 줄과 판매 줄은 공용 비교(`getEquipmentComparison`)를 공용 한 줄(`EquipmentCompareLine`)로 그린다.
+  const SHOP_FILES = ['src/components/ShopPanel.tsx', 'src/components/shop/ShopBuyList.tsx', 'src/components/shop/ShopOfferRow.tsx', 'src/components/shop/ShopSellList.tsx', 'src/components/shop/shopView.ts'];
+
+  test('cycle 531: 상점 전용 비교 helper 재도입 0건', async () => {
+      for (const file of SHOP_FILES) {
+          const source = await readSrc(file);
+          assert.ok(!/\b(getComparisonMeta|getCompactText|getCompactComparisonText|formatPercent|signedDelta)\b/.test(source), file);
+      }
   });
 
-  test('cycle 531: getComparisonMeta signature에서 equip default 0건', async () => {
-      const source = await readSrc('src/components/ShopPanel.tsx');
-      const fnIdx = source.indexOf('const getComparisonMeta');
-      const fnEnd = source.indexOf('=>', fnIdx);
-      const sig = source.slice(fnIdx, fnEnd);
-      assert.ok(!/equip:\s*any\s*=\s*\{\}/.test(sig),
-          'getComparisonMeta equip default {} 제거');
-  });
-
-  test('cycle 531: getCompactText signature에서 value default 0건', async () => {
-      const source = await readSrc('src/components/ShopPanel.tsx');
-      const fnIdx = source.indexOf('const getCompactText');
-      const fnEnd = source.indexOf('=>', fnIdx);
-      const sig = source.slice(fnIdx, fnEnd);
-      assert.ok(!/value:\s*any\s*=\s*''/.test(sig),
-          "getCompactText value default '' 제거");
-  });
-
-  test('cycle 531: 정합성 가드 — 6 internal callsite 보존', async () => {
-      const source = await readSrc('src/components/ShopPanel.tsx');
-      // A2 (2026-09 감사 G4): formatPercent/signedDelta는 equipmentUtils로 이관되고
-      //   getComparisonMeta는 equip 대신 player를 받는다(강화 반영). callsite 수는 동일.
-      assert.ok(/getEquipmentComparison\(player,\s*item\)/.test(source),
-          '공용 장비 비교 위임 보존');
-      const cmpCalls = (source.match(/getComparisonMeta\(item,\s*player\)/g) || []).length;
-      assert.equal(cmpCalls, 2, `getComparisonMeta 2 callsite 보존: ${cmpCalls}건`);
-      const cctCalls = (source.match(/getCompactText\(/g) || []).length;
-      assert.ok(cctCalls >= 3, `getCompactText callsite 3건 이상 보존: ${cctCalls}건`);
+  test('cycle 531: 정합성 가드 — 구매 · 판매 줄이 공용 비교 한 줄을 쓴다', async () => {
+      for (const file of ['src/components/shop/ShopOfferRow.tsx', 'src/components/shop/ShopSellList.tsx']) {
+          const source = await readSrc(file);
+          assert.ok(/getEquipmentComparison\(player,\s*item\)/.test(source), `${file}: 공용 장비 비교 위임`);
+          assert.ok(/<EquipmentCompareLine/.test(source), `${file}: 공용 비교 줄`);
+      }
   });
 
   test('cycle 531 (A2 이관): 델타 포맷 헬퍼는 공용 유틸 한 곳에만 존재', async () => {
-      const shop = await readSrc('src/components/ShopPanel.tsx');
-      assert.ok(!/const signedDelta|const formatPercent/.test(shop),
-          'ShopPanel 자체 델타 포맷 헬퍼 재도입 금지');
       const eu = await readSrc('src/utils/equipmentUtils.ts');
       assert.ok(/export const formatEquipmentDelta = \(key: EquipmentDeltaKey, value: number\)/.test(eu),
           'formatEquipmentDelta가 단일 원천 (cycle 621 default 제거 형태 유지)');

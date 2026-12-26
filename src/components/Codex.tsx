@@ -131,7 +131,7 @@ const Codex = ({ player, dispatch }: CodexProps) => {
                     <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-3">
                             <h2 className="ab-section-title">{MSG.CODEX_PANEL_TITLE}</h2>
-                            <span className="aether-type-body shrink-0 font-fira font-semibold tabular-nums text-ae-ether-hi">
+                            <span className="aether-type-body shrink-0 font-semibold tabular-nums text-ae-ether-hi">
                                 {discoveredAll}/{totalAll}
                             </span>
                         </div>
@@ -148,7 +148,7 @@ const Codex = ({ player, dispatch }: CodexProps) => {
                     <div className="flex items-center gap-2">
                         <Gift size={16} className="text-ae-gold-text" aria-hidden="true" />
                         <h3 className="ab-section-title">{MSG.CODEX_PANEL_CLAIMABLE_TITLE}</h3>
-                        <span className="aether-type-meta font-fira tabular-nums text-ae-gold-text">{MSG.CODEX_PANEL_COUNT(progress.unclaimed.length)}</span>
+                        <span className="aether-type-meta tabular-nums text-ae-gold-text">{MSG.CODEX_PANEL_COUNT(progress.unclaimed.length)}</span>
                     </div>
                     <div className="ab-rows mt-2">
                         {progress.unclaimed.map((milestone) => (
@@ -191,7 +191,7 @@ const Codex = ({ player, dispatch }: CodexProps) => {
                                         {CODEX_CATEGORY_LABELS[goal.category]}
                                     </span>
                                 </div>
-                                <span className="aether-type-body shrink-0 font-fira tabular-nums text-ae-ether-hi">{goal.current}/{goal.count}</span>
+                                <span className="aether-type-body shrink-0 tabular-nums text-ae-ether-hi">{goal.current}/{goal.count}</span>
                             </div>
                             <Gauge
                                 kind="ether"
@@ -250,7 +250,7 @@ const Codex = ({ player, dispatch }: CodexProps) => {
                                 <Icon size={14} aria-hidden="true" />
                                 {MSG.CODEX_PANEL_TAB_LABELS[tab.id]}
                             </span>
-                            <span className="font-fira font-normal tabular-nums">{count.discovered}/{count.total}</span>
+                            <span className="font-normal tabular-nums">{count.discovered}/{count.total}</span>
                         </button>
                     );
                 })}

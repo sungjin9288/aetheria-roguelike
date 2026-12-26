@@ -21,7 +21,7 @@ interface DailyTrialSheetProps {
 }
 
 const RecordLine = ({ record }: { record: DailyTrialRecord | null }) => (
-    <span className="font-fira text-[13px] font-semibold tabular-nums text-ae-ink">
+    <span className="text-[13px] font-semibold tabular-nums text-ae-ink">
         {record ? MSG.DAILY_TRIAL_RECORD(record) : MSG.DAILY_TRIAL_BEST_NONE}
     </span>
 );
@@ -95,7 +95,7 @@ const DailyTrialSheet = ({ player, controls, onClose }: DailyTrialSheetProps) =>
                     <section data-testid="daily-trial-best" className="ae-card is-quiet px-3.5 py-3">
                         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                             <h3 className="font-readable text-[12px] text-ae-ink-2">{MSG.DAILY_TRIAL_BEST_TITLE}</h3>
-                            <span className="font-fira text-[12px] tabular-nums text-ae-ink-2">{MSG.DAILY_TRIAL_TRIES(view.tries)}</span>
+                            <span className="text-[12px] tabular-nums text-ae-ink-2">{MSG.DAILY_TRIAL_TRIES(view.tries)}</span>
                         </div>
                         <p className="mt-1"><RecordLine record={view.best} /></p>
                     </section>

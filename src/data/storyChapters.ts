@@ -68,7 +68,7 @@ export const STORY_CHAPTERS = [
 /**
  * 본편 장의 임무 — 판정은 제목 글자가 아니라 이 id 집합이다.
  *   2026-10 Wave 131: 제목 머리표를 화면 이름에 맞춰 '[스토리]' → '[이야기]'로 바꿀 때, 제목 글자로 판정하던
- *   게시판 · 원정 임무 초점 · 자연 플레이 드라이버가 함께 움직여야 했다. 머리표는 표시일 뿐이다.
+ *   게시판 · 원정 임무 초점 · 자연 플레이 드라이버가 함께 움직여야 했다. 2026-12-26 머리표는 제목에서 떼고 아이콘(`QuestMark`)으로 그린다.
  */
 export const MAIN_STORY_QUEST_IDS: ReadonlySet<number> = new Set(STORY_CHAPTERS.map((chapter) => chapter.questId));
 export const isMainStoryQuest = (quest: { id?: unknown } | null | undefined): boolean => MAIN_STORY_QUEST_IDS.has(Number(quest?.id));

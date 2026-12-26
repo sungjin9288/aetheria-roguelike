@@ -113,8 +113,10 @@ test.describe('Intro flow', () => {
         await page.evaluate(() => window.__AETHERIA_TEST_API__?.armNextExploreSeed?.(8));
         await exploreOnce(page);
         const completedMission = page.getByTestId('control-mission-tracker');
-        await expect(completedMission).toContainText('보상 대기');
-        await expect(completedMission).toContainText('마을에서 보상 받기');
+        await expect(completedMission).toHaveAttribute('data-tracker-kind', 'claimable');
+        await expect(completedMission.getByText('마을에서 보상 받기', { exact: true })).toHaveCount(1);
+        // 원정 중에는 받을 수 없다 — 누를 수 없는 단추를 그리지 않는다.
+        await expect(completedMission.getByRole('button')).toHaveCount(0);
 
         const geometry = await page.evaluate(() => {
             const shell = document.querySelector<HTMLElement>('[data-app-shell]');

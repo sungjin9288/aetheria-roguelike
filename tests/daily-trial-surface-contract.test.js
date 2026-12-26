@@ -60,7 +60,7 @@ test('시련의 조작판에는 자동 걷기 · 가방뿐이다 — 이동 · �
     assert.ok(html.includes('data-testid="daily-trial-dock"'));
     assert.ok(html.includes('data-testid="field-walk-start"'));
     assert.ok(html.includes('data-testid="control-open-bag"'));
-    for (const id of ['control-move', 'control-map-open', 'control-scout', 'control-explore', 'control-town-facilities', 'control-daily-trial', 'field-auto-start', 'control-quests']) {
+    for (const id of ['control-move', 'control-map-open', 'control-scout', 'control-explore', 'control-town-facilities', 'control-daily-trial', 'field-auto-start', 'field-auto-locked', 'control-quests']) {
         assert.ok(!html.includes(`data-testid="${id}"`), id);
     }
 });

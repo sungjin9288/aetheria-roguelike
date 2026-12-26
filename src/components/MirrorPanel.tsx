@@ -88,7 +88,7 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
                     <div className="flex items-center gap-2">
                         <div data-testid="mirror-essence" className="flex min-h-[44px] items-center gap-2 rounded-full bg-ae-ether/10 px-3 text-ae-ether-hi shadow-[inset_0_0_0_1px_var(--aether-rim-ether)]">
                             <EssenceMark />
-                            <span className="font-fira text-[15px] font-bold tabular-nums">{essence}</span>
+                            <span className="text-[15px] font-bold tabular-nums">{essence}</span>
                             <span className="font-readable text-[11px] text-ae-ink-2">계승 정수</span>
                         </div>
                         <OverlayCloseButton data-testid="mirror-panel-close" aria-label={MSG.MIRROR_PANEL_CLOSE_ARIA} onClick={onClose} />
@@ -103,7 +103,7 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
                                 투자 전후 효과를 보고 계승 정수를 씁니다.
                             </p>
                         </div>
-                        <span data-testid="mirror-completion" className="shrink-0 font-fira text-[12px] tabular-nums text-ae-ether-hi">
+                        <span data-testid="mirror-completion" className="shrink-0 text-[12px] tabular-nums text-ae-ether-hi">
                             {completion.completed}/{completion.total} 단계
                         </span>
                     </div>
@@ -157,7 +157,7 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
                                             <span className="min-w-0 flex-1">
                                                 <span className="flex items-center justify-between gap-3">
                                                     <strong className="text-[14px] font-display font-bold text-ae-ink">{node.name}</strong>
-                                                    <span className="shrink-0 font-fira text-[12px] tabular-nums text-ae-ether-hi">
+                                                    <span className="shrink-0 text-[12px] tabular-nums text-ae-ether-hi">
                                                         {nodePreview.endless
                                                             ? MSG.MIRROR_ENDLESS_LEVEL(nodePreview.currentLevel, node.maxLevel)
                                                             : <>{nodePreview.currentLevel}/{node.maxLevel} 단계</>}
@@ -176,7 +176,7 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
                         <section data-testid="mirror-investment-preview" className="mt-5 pt-4 shadow-[inset_0_1px_0_var(--aether-hairline)]">
                             <div className="flex items-center justify-between gap-3">
                                 <h3 className="text-[15px] font-display font-bold text-ae-ink">{preview.node.name}</h3>
-                                <span className="font-fira text-[12px] tabular-nums text-ae-ink-2">
+                                <span className="text-[12px] tabular-nums text-ae-ink-2">
                                     {preview.maxed ? '성장 완료' : `${preview.currentLevel} → ${preview.nextLevel} 단계`}
                                 </span>
                             </div>
@@ -196,7 +196,7 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
                                 </div>
                             </div>
                             {!preview.maxed && (
-                                <p className="mt-3 font-fira text-[12px] tabular-nums text-ae-ink-2">
+                                <p className="mt-3 text-[12px] tabular-nums text-ae-ink-2">
                                     필요 {preview.nextCost} · 투자 후 {preview.remainingEssence} 남음
                                 </p>
                             )}

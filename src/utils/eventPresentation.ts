@@ -339,7 +339,7 @@ export interface EventPreviewContext {
 }
 
 /**
- * 이벤트 선택지의 영향 점(2026-11 디자인 고도화 A6, 소유자 결정 Q3) — 이 선택이 **무엇을** 건드리는지만 말한다.
+ * 이벤트 선택지에 걸린 것(2026-11 디자인 고도화 A6, 소유자 결정 Q3) — 이 선택이 **무엇을** 건드리는지만 말한다.
  * 방향(얻음 · 잃음)과 크기는 말하지 않는다: 같은 자원이면 회복과 손실이 같은 점이다.
  * 결과를 숨기는 폴백 이벤트(카드 · 수정 · 암호 상자)는 점도 숨긴다 — 이기는 칸만 골드 점을 들면 숨긴 결과가 드러난다.
  * 순서는 `EVENT_STAKE_ORDER` 하나다(카드마다 같은 자리에 같은 점).
@@ -406,6 +406,35 @@ export const getEventChoiceStakes = (
         if (transaction.grossGold > 0) stakes.add('gold');
     }
     return EVENT_STAKE_ORDER.filter((stake) => stakes.has(stake));
+};
+
+/** 선택지 카드의 결과 칩 하나 — 글은 미리보기 문구의 조각 그대로다. */
+export interface EventPreviewPiece {
+    text: string;
+    tone: EventChoiceTone;
+}
+
+/** 칩 하나에 담는 글 길이 — 이보다 긴 조각이 있으면 문장이라 칩으로 쪼개지 않는다(칩은 줄을 넘기지 않는다). */
+const PREVIEW_CHIP_MAX_CHARS = 16;
+const PREVIEW_SEPARATOR = ' · ';
+
+const getPieceTone = (text: string, tone: EventChoiceTone): EventChoiceTone => {
+    if (text === MSG.CHAIN_PREVIEW_PROGRESS) return 'story';
+    if (MSG.EVENT_PREVIEW_COST_ENDINGS.some((ending) => text.endsWith(ending))) return 'danger';
+    // 위험한 선택에 함께 걸린 보상 조각은 보상 색이다 — 모든 칩이 위험 색이면 무엇이 대가인지 읽히지 않는다.
+    return tone === 'danger' ? 'reward' : tone;
+};
+
+/**
+ * 미리보기 문구를 보상 · 대가 칩으로 나눈다(2026-12 화면 정리 C). 문장 · 조건이 붙은 도박이면 null이고 화면은 한 줄로 그린다.
+ * 칩의 글을 ` · `로 이으면 언제나 미리보기 문구와 같다 — 칩이 새 말을 하거나 빠뜨리지 않는다.
+ */
+export const getEventPreviewPieces = (preview: EventChoicePreview): EventPreviewPiece[] | null => {
+    if (preview.text.includes(MSG.EVENT_PREVIEW_CONDITION_MARK)) return null;
+    const texts = preview.text.split(PREVIEW_SEPARATOR);
+    if (texts.some((text) => text.length > PREVIEW_CHIP_MAX_CHARS || text.endsWith('.'))) return null;
+    // 조각 하나뿐인 결과는 카드의 어조 그대로다.
+    return texts.map((text) => ({ text, tone: texts.length === 1 ? preview.tone : getPieceTone(text, preview.tone) }));
 };
 
 export const getEventChoicePreview = (

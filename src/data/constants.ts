@@ -779,22 +779,27 @@ export const BALANCE = {
     //   이 지역 지도만 노드 그래프를 숲길로 그린다(`systems/fieldRoad.ts`). 표시만 — 걷는 규칙 · 판정은 노드 지도 그대로(조우 = `explore()` 한 번).
     FIELD_ROAD_WIDTH_BY_BAND: [12, 12, 14, 14, 16, 16, 18, 18], // 가로 칸 수(레벨 10구간마다) — 화면(8칸 남짓)보다 넓어 옆으로도 굴린다. 2026-12 소유자 결정 "세로로만 길지 않게, 가로로도 크게 — 모험하는 느낌"
     FIELD_ROAD_ROW_STRIDE: 3,              // 노드 층 사이의 칸 수 — 고요한 숲(중간 7층)이 27칸, 가장 높은 지도(13층)는 45칸
-    FIELD_ROAD_STEP_MS: 220,               // 한 칸 걷는 시간(전투 속도 배율을 곱한다)
+    FIELD_ROAD_STEP_MS: 180,               // 한 칸 걷는 시간(전투 속도 배율을 곱한다)
     FIELD_ROAD_GRASS_RADIUS: 2,            // 그림자(조우) 둘레 이 거리 안의 길은 풀숲으로 그린다(표시만)
-    // 2026-12 한 칸 걷기(docs/design/overhaul-2026-12/STEP_WALK_ENCOUNTER_PLAN.md §2, `systems/fieldTileWalk.ts`) — 길 지도의 입력 하나가 한 칸이다.
-    //   표시 · 입력만 정한다(판정은 노드 칸을 밟는 순간의 `AT.FIELD_STEP` 그대로).
-    FIELD_ROAD_PRESS_MS: 110,              // 손가락을 이만큼 대고 있으면(밀지 않았으면) 떼기를 기다리지 않고 첫 칸을 걷는다
-    FIELD_ROAD_PRESS_SLOP_PX: 8,           // 그때까지 이보다 움직였으면 미는 중이다 — 밀기인지 끝까지 본다
-    FIELD_ROAD_SWIPE_MIN_PX: 24,           // 이만큼 밀면 그쪽으로 한 칸(누르고 있기 전까지)
-    FIELD_ROAD_STEP_LEAD_MS: 34,           // 누르고 있으면 앞 칸이 끝나기 이만큼 전에 다음 칸을 정한다(그림 두 장) — 칸 사이에서 멈칫하지 않게
-    FIELD_ROAD_STEP_BUFFER: 2,             // 걷는 동안 받은 입력은 이만큼(칸)까지 줄을 선다 — 빠르게 세 번 누르면 세 칸이되, 연타가 주인공을 멀리 앞서지 않게
-    FIELD_ROAD_AUTO_STEP_MS: 110,          // 자동 걷기의 한 칸(손 걸음의 두 배 빠르기)
+    // 2026-12-26 조이스틱 걷기(docs/design/overhaul-2026-12/FREE_WALK_PLAN.md §3, `systems/fieldTileWalk.ts` · `systems/fieldSteer.ts`) —
+    //   길로 그린 칸은 모두 걷고, 누른 곳까지 이어 걷거나 민 쪽으로 몬다. 표시 · 입력만 정한다(판정은 노드 칸을 밟는 순간의 `AT.FIELD_STEP` 그대로).
+    FIELD_ROAD_PRESS_MS: 180,              // 밀지 않고 이만큼 대고 있으면 손가락을 따라 걷는다 — 그 전에 떼면 누른 곳까지 끝까지 간다
+    FIELD_ROAD_PRESS_SLOP_PX: 8,           // 이만큼 움직이면 미는 것이다(조이스틱)
+    FIELD_ROAD_STICK_RADIUS_PX: 44,        // 조이스틱의 반지름 — 이보다 멀리 밀면 고리가 손가락을 따라온다
+    FIELD_ROAD_STICK_DEAD_PX: 6,           // 고리 한가운데 — 이 안이면 미는 쪽이 없다
+    FIELD_ROAD_STEER_ALIGN: 0.7,           // 민 쪽과 이만큼(코사인, 45도) 나란한 길이 열려 있으면 그쪽이다. 정반대로 이만큼인 길은 고르지 않는다
+    FIELD_ROAD_STEER_GAIN_TILES: 0.5,      // 막혔을 때 민 쪽으로 이만큼(칸) 나아가는 길을 찾는다
+    FIELD_ROAD_STEER_LOOKAHEAD: 20,        // 그 길을 이만큼(칸) 앞까지 내다본다 — 넓은 지도에서 옆으로 길게 꺾인 길도 넘는다
+    FIELD_ROAD_STEER_PEEK: 4,              // 비스듬히 밀어 두 쪽이 다 열렸을 때 견줘 보는 거리(칸)
+    FIELD_ROAD_STEER_SAME: 0.96,           // 민 쪽이 이만큼(코사인, 약 16도) 그대로면 돌아가던 길을 마저 걷는다
+    FIELD_ROAD_STEP_LEAD_MS: 34,           // 칸의 절반보다 이만큼(그림 두 장) 먼저 다음 칸을 정한다 — 모퉁이를 돌기 시작하기 전에 갈 쪽을 안다
+    FIELD_ROAD_AUTO_STEP_MS: 110,          // 자동 걷기의 한 칸
     FIELD_ROAD_AUTO_RUN_STEP_MS: 70,       // 자동 탐험의 한 칸
-    FIELD_ROAD_PRESS_DEAD_TILES: 0.4,      // 주인공 칸 중심에서 이 안(칸 단위)을 누르면 방향이 없다
-    FIELD_ROAD_PRESS_MINOR_TILES: 0.25,    // 큰 축이 막혔을 때 작은 축으로 돌리는 최소 거리(칸 단위) — 손가락 떨림으로 옆으로 걷지 않게
-    FIELD_ROAD_STEP_SETTLE_MS: 60,         // 한 칸을 다 간 뒤 걷는 동작을 거두기까지 — 끊어 걷는 칸 사이에서 화살표가 깜박이지 않게
+    FIELD_ROAD_PRESS_DEAD_TILES: 0.75,     // 주인공에게서 이 안(칸 단위)을 누르면 선다 — 더 먼데도 갈 칸이 없으면 그쪽으로 부딪힌다
+    FIELD_ROAD_STEP_SETTLE_MS: 60,         // 다 걸은 뒤 걷는 동작을 거두기까지
     FIELD_ROAD_BUMP_MS: 160,               // 막힌 쪽에 부딪히는 동작
     // 걷는 모습(2026-12-25, `systems/fieldRoadMotion.ts`) — 주인공 · 화면 · 발이 한 시계로 움직인다
+    FIELD_ROAD_EASE_MS: 90,                // 걷기 시작하고 설 때 빠르기를 올리고 내리는 시간(빠른 걸음은 한 칸 시간의 절반까지)
     FIELD_ROAD_LIFT_PX: 2,                 // 걸음마다 몸이 솟는 높이
     FIELD_ROAD_SWAY_PX: 1,                 // 앞 · 뒤로 걸을 때 디딘 발 쪽으로 기우는 폭
     FIELD_ROAD_FOLLOW_EDGE_TILES: 2,       // 옆으로 걸을 때 화면 가장자리에서 이만큼 남으면 화면이 함께 간다

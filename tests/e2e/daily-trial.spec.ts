@@ -149,7 +149,7 @@ for (const size of SIZES) {
         await expectLegible(page, 'daily-trial-hud', size.width);
         await expectLegible(page, 'daily-trial-dock', size.width);
         for (const id of ['field-walk-start', 'control-open-bag']) await expectInsideViewport(page, id, size.height);
-        for (const id of ['control-move', 'control-map-open', 'control-scout', 'control-explore', 'field-auto-start']) {
+        for (const id of ['control-move', 'control-map-open', 'control-scout', 'control-explore', 'field-auto-start', 'field-auto-locked']) {
             await expect(page.getByTestId(id), id).toHaveCount(0);
         }
 

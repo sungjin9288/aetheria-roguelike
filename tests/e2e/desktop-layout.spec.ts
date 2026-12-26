@@ -221,7 +221,7 @@ for (const viewport of FIELD_VIEWPORTS) {
             await expectNoHorizontalOverflow(page);
             await expectReadableAndTouchable(page.getByTestId('desktop-game-layout'));
 
-            // 마우스로 지도 위쪽을 누르면 한 칸 걷는다(2026-12 한 칸 걷기) — 지도 노드는 아직 그대로다.
+            // 마우스로 지도 위쪽을 누르면 그쪽 길로 걷는다(FREE_WALK_PLAN §3) — 다음 노드 앞이라 지도 노드는 아직 그대로다.
             const before = await map.getAttribute('data-field-pos');
             const tile = await map.getAttribute('data-field-tile');
             const heroBox = (await stage.getByTestId('field-road-hero').boundingBox())!;

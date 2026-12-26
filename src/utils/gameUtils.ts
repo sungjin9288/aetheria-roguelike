@@ -456,12 +456,17 @@ export interface RunSummaryKiller {
     hpPercent: number | null;
     /** 종 — 사망 화면 무대의 초상을 찾는다(표시 이름 "…의 망령"으로 찾으면 묘비 주인 이름의 그림이 나온다). 2026-12 V6. */
     baseName?: string;
+    /** 보스에게 쓰러졌을 때만 있다 — 사망 화면의 돌아보기 문장이 "보스 앞에서 멈춤"을 말해도 되는지의 근거. */
+    isBoss?: true;
 }
 
 const getRunSummaryKiller = (enemy: Monster | null | undefined): RunSummaryKiller | null => {
     const name = typeof enemy?.name === 'string' ? enemy.name : '';
     if (!enemy || !name) return null;
-    const species = typeof enemy.baseName === 'string' && enemy.baseName ? { baseName: enemy.baseName } : {};
+    const species = {
+        ...(typeof enemy.baseName === 'string' && enemy.baseName ? { baseName: enemy.baseName } : {}),
+        ...(enemy.isBoss ? { isBoss: true as const } : {}),
+    };
     const maxHp = Number(enemy.maxHp);
     const hp = Math.max(0, Number(enemy.hp) || 0);
     if (!Number.isFinite(maxHp) || maxHp <= 0) return { name, hpPercent: null, ...species };

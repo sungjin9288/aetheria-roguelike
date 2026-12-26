@@ -68,7 +68,7 @@ test('② 지도 단추는 기록을 열 수 있을 때만 눌리고, 정찰은 
     assert.match(sliceButton(renderControl({ onOpenArchiveConsole: undefined }), 'control-map-open'), /disabled=""/);
 
     const scout = sliceButton(renderControl(), 'control-scout');
-    assert.match(scout, /data-testid="control-scout-cost" class="font-fira tabular-nums"/);
+    assert.match(scout, /data-testid="control-scout-cost" class="tabular-nums"/);
 });
 
 test('② 마을: 원정 준비 카드의 출발이 화면의 하나뿐인 주 단추다', () => {

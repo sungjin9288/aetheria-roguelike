@@ -46,7 +46,7 @@ const GainFloat = ({ value, epoch, testId, className }: GainFloatProps) => {
 
     if (!gain) return null;
     return (
-        <span key={gain.id} data-testid={testId} aria-hidden="true" className={`ae-gain-float font-fira text-[11px] font-bold tabular-nums ${className}`}>
+        <span key={gain.id} data-testid={testId} aria-hidden="true" className={`ae-gain-float text-[11px] font-bold tabular-nums ${className}`}>
             +{gain.amount}
         </span>
     );

@@ -32,6 +32,16 @@ test('[무대] 주인공을 넘기면 무대 왼쪽에 서고, 적 초상 · 피
     assert.ok(arena.slice(foeAt).includes('data-testid="enemy-portrait"'), '적 초상은 오른쪽 칸');
 });
 
+test('[무대] 적은 뒤집히지 않고 서며(시트가 이미 왼쪽을 본다), 다른 몬스터의 이름이 든 망령도 제 종의 그림이다', () => {
+    for (const name of ['늑대', '마왕의 망령', '[12층] 격노한 늑대']) {
+        const html = stage({ hero: HERO, enemy: enemy({ name, baseName: '늑대' }) });
+        const foe = html.slice(html.indexOf('class="ae-stage-foe'), html.indexOf('data-testid="enemy-status-label"'));
+        assert.match(foe, /data-monster-key="wolf"/, name);
+        assert.match(foe, /src="\/assets\/sprites\/still\/monster\/wolf\.png"/, name);
+        assert.equal(foe.includes('scaleX(-1)'), false, `${name}: 화면에서 한 번 더 뒤집었다`);
+    }
+});
+
 test('[무대] 주인공이 없으면 지금 무대 그대로다 — 카드 배치(데스크톱)에는 주인공이 없다', () => {
     const html = stage();
     assert.equal(html.includes('combat-stage-hero'), false);

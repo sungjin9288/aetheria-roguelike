@@ -172,5 +172,5 @@ test('전투 상태 카드: 내 생명 · 기력 글은 조작판 막대와 겹�
     }
 
     const defeated = renderStatic(createElement(StatusBar, { player, enemy: { ...eliteEnemy(), hp: 0 }, enemyDefeated: true, placement: 'bar' }));
-    assert.match(defeated, /data-testid="status-combat-vitals" data-vitals-visible="true" class="mt-1 /);
+    assert.match(defeated, /data-testid="status-combat-vitals" data-vitals-visible="true" class="(?![^"]*sr-only)/);
 });

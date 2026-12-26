@@ -39,14 +39,22 @@ test.describe('Town decision hierarchy', () => {
         expect(primaryBounds!.y + primaryBounds!.height).toBeLessThanOrEqual(844);
 
         const archive = page.getByTestId('mobile-console-open-archive');
-        const readiness = page.getByTestId('control-expedition-prep').getByText('출발 가능', { exact: true });
-        const [archiveBounds, readinessBounds] = await Promise.all([
+        const preparation = page.getByTestId('control-expedition-prep');
+        const daily = page.getByTestId('control-town-daily');
+        const [archiveBounds, dailyBounds] = await Promise.all([
             archive.boundingBox(),
-            readiness.boundingBox(),
+            daily.boundingBox(),
         ]);
         expect(archiveBounds).not.toBeNull();
-        expect(readinessBounds).not.toBeNull();
-        expect(Math.abs(archiveBounds!.y - readinessBounds!.y)).toBeLessThan(16);
+        expect(dailyBounds).not.toBeNull();
+        expect(Math.abs((archiveBounds!.y + archiveBounds!.height / 2) - (dailyBounds!.y + dailyBounds!.height / 2))).toBeLessThan(8);
+        // 목표 한 줄 + 금빛 주 행동 하나 — '고요한 숲으로 첫 출발'이 이미 말한 '출발 가능' · 목적지는 되풀이하지 않는다.
+        await expect(preparation).toHaveAttribute('data-expedition-readiness', '출발 가능');
+        await expect(preparation).not.toContainText('출발 가능');
+        await expect(preparation).not.toContainText('목적지');
+        await expect(page.getByTestId('control-town-goal')).toContainText('고요한 숲 탐험 1번');
+        await expect(page.locator('.ae-control [data-variant="primary"]')).toHaveCount(1);
+        await expect(page.getByTestId('control-quests')).toHaveCount(1);
         expect(await archive.evaluate((node) => node.closest('[data-testid="control-expedition-prep"]') !== null)).toBe(true);
 
         // 2026-11 마을 무대(소유자 결정 "마을+지도 함께 또한 글자의 나열을 최소로"): 마을의 위쪽은 기록 창이 아니라 마을 무대다 —

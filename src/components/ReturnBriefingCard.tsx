@@ -87,7 +87,7 @@ const ReturnBriefingCard = ({ briefing, onClose, onOpenGoals }: ReturnBriefingCa
                                 <Heart size={12} className="text-ae-life" aria-hidden="true" />
                                 {MSG.RETURN_BRIEFING_STATUS_LABEL}
                             </div>
-                            <div className={`${TILE_VALUE_CLASS} font-fira tabular-nums`}>
+                            <div className={`${TILE_VALUE_CLASS} tabular-nums`}>
                                 레벨 {briefing.level} · 생명 {hpPct}%
                             </div>
                         </div>
@@ -97,7 +97,7 @@ const ReturnBriefingCard = ({ briefing, onClose, onOpenGoals }: ReturnBriefingCa
                                 <ListChecks size={12} className="text-ae-gold" aria-hidden="true" />
                                 {MSG.RETURN_BRIEFING_DAILY_LABEL}
                             </div>
-                            <div className={`${TILE_VALUE_CLASS} font-fira tabular-nums`}>
+                            <div className={`${TILE_VALUE_CLASS} tabular-nums`}>
                                 {MSG.RETURN_BRIEFING_DAILY_VALUE(briefing.dailyCompletedCount, briefing.dailyMissionCount)}
                             </div>
                         </div>
@@ -107,7 +107,7 @@ const ReturnBriefingCard = ({ briefing, onClose, onOpenGoals }: ReturnBriefingCa
                                 <ScrollText size={12} className="text-ae-exp" aria-hidden="true" />
                                 {MSG.RETURN_BRIEFING_CHAINS_LABEL}
                             </div>
-                            <div className={`${TILE_VALUE_CLASS} font-fira tabular-nums`}>
+                            <div className={`${TILE_VALUE_CLASS} tabular-nums`}>
                                 {MSG.RETURN_BRIEFING_CHAINS_VALUE(briefing.activeChainCount)}
                             </div>
                         </div>
@@ -139,7 +139,7 @@ const ReturnBriefingCard = ({ briefing, onClose, onOpenGoals }: ReturnBriefingCa
                                 <Gift size={14} className="text-ae-gold" aria-hidden="true" />
                                 {MSG.RETURN_BRIEFING_REWARDS_LABEL}
                             </span>
-                            <span className="font-fira font-bold tabular-nums text-ae-gold-text">
+                            <span className="font-bold tabular-nums text-ae-gold-text">
                                 {MSG.RETURN_BRIEFING_REWARDS_VALUE(briefing.claimableRewardCount)}
                             </span>
                         </div>

@@ -9,7 +9,7 @@ import { GS } from '../reducers/gameStates';
 import type { GameMode } from '../reducers/gameStates';
 import { getGravesAtLoc } from '../utils/graveUtils';
 import { getMapRequiredLevel, getNextMapTowardTarget } from '../utils/mapTopology';
-import type { RouteTopologyEntry } from './RouteTopology';
+import type { RouteEntry } from './control/routeMarker';
 
 import CombatPanel from './tabs/CombatPanel';
 import JobChangePanel from './tabs/JobChangePanel';
@@ -40,7 +40,7 @@ import { isStorySceneSeen } from '../utils/storySceneLedger';
 import AutoExploreToggle from './control/AutoExploreToggle';
 import { useAutoExploreControl } from './control/autoExploreContext';
 import { useFieldMapControl } from './field/fieldMapContext';
-import FieldAutoButton from './field/FieldAutoButton';
+import FieldAutoButton, { FieldAutoLock } from './field/FieldAutoButton';
 import DailyTrialDock from './trial/DailyTrialDock';
 import { isTrialPlayer } from '../utils/trialPlayer';
 import { useTownFacilitySlot } from './town/townFacilitySlot';
@@ -107,6 +107,10 @@ const ControlPanel = ({
   // 2026-12 살아 있는 마을: 마을 무대가 시설 배지 자리를 열었으면 시설은 그 자리의 배지다(접히는 묶음은 그리지 않는다).
   const townFacilitySlot = useTownFacilitySlot()?.slot ?? null;
   const walkingField = fieldMap?.active ? fieldMap : null;
+  // 전직 전의 잠긴 자동 탐험은 자기 줄을 쓰지 않는다 — 도크 끝의 자물쇠 단추 하나다(전직 뒤에는 '자동 걷기' 줄에 함께 선다).
+  const autoLockInDock = Boolean(
+    walkingField?.auto.lock && !walkingField.auto.running && !walkingField.autoWalk.running && !walkingField.autoWalk.unlocked,
+  );
   const mapData = DB.MAPS[player.loc as string];
   const currentLocation = player.loc || '';
   const playerLevel = player.level || 1;
@@ -118,7 +122,7 @@ const ControlPanel = ({
   const expeditionPreparation = getExpeditionPreparation(player, stats, mapData, DB.MAPS);
   const questTargets = getExpeditionFocusRouteTargets(player).filter((target) => DB.MAPS[target]);
   const questNextSteps = new Set(questTargets.map((target) => getNextMapTowardTarget(DB.MAPS, currentLocation, target)).filter(Boolean));
-  const routeTopologyEntries: RouteTopologyEntry[] = moveRecommendations.map((route) => {
+  const routeEntries: RouteEntry[] = moveRecommendations.map((route) => {
     const targetMap = DB.MAPS[route.name];
     return {
       ...route,
@@ -328,8 +332,7 @@ const ControlPanel = ({
     return (
       <div className="ae-control relative z-10 w-full">
         <RouteBoard
-          currentName={currentLocation}
-          routes={routeTopologyEntries}
+          routes={routeEntries}
           recommendation={moveRecommendations[0] || null}
           blindMap={Boolean(player.challengeModifiers?.includes('blindMap'))}
           onSelect={(route) => actions?.move(route.name)}
@@ -347,7 +350,6 @@ const ControlPanel = ({
             preparation={expeditionPreparation}
             primary={townPresentation.primary}
             onPrimaryAction={runTownPrimaryAction}
-            onEditFocus={() => setGameState?.(GS.QUEST_BOARD)}
             onOpenArchive={openTownArchive}
             dailyLine={MSG.DAILY_MISSION_LINE(daily.done, daily.total)}
             dailyComplete={daily.done >= daily.total}
@@ -357,10 +359,6 @@ const ControlPanel = ({
         <MissionTrackerStrip
           tracker={questTracker}
           compact={Boolean(walkingField)}
-          canClaimReward={isSafeZone}
-          onClaimReward={questTracker.kind === 'claimable' && actions?.completeQuest
-            ? () => actions.completeQuest(questTracker.questId)
-            : undefined}
         />
       ) : null}
       {/* 2026-09 Wave 28 (D6): 계승 화면을 한 번 미룬 런은 마왕 처치마다 다시 묻지 않는다 — 대신 여기서 연다.
@@ -409,7 +407,8 @@ const ControlPanel = ({
           onScout={actions?.scout ? () => actions.scout?.() : undefined}
           recommendedKey={recommendedButton}
           walking={Boolean(walkingField)}
-          autoExplore={walkingField ? <FieldAutoButton control={walkingField} />
+          trailing={walkingField && autoLockInDock ? <FieldAutoLock control={walkingField} /> : null}
+          autoExplore={walkingField ? (autoLockInDock ? null : <FieldAutoButton control={walkingField} />)
             : autoExplore?.unlocked ? <AutoExploreToggle control={autoExplore} /> : null}
           auxiliary={auxiliaryButtons.length > 0 ? (
             <div className="mt-2 grid grid-cols-1 gap-2">

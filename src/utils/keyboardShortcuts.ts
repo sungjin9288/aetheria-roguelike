@@ -10,7 +10,7 @@
  *  - 입력 칸에 쓰는 중이다
  *  - 빠른 칸의 키를 누르고 있다(`repeat`) — 한 번 누르면 한 번 쓴다. W로 걷다가 조우하면 지도가 사라지고 반복 입력만 남아 물약이 이어서 쓰이던 결함
  *
- * 길 지도가 화면에 있는 동안 W는 빠른 칸이 아니라 위로 한 칸이다(`resolveFieldWalkKey` — 지도가 먼저 받는다).
+ * 길 지도가 화면에 있는 동안 W는 빠른 칸이 아니라 위로 걷기다(`resolveFieldWalkKey` — 지도가 먼저 받는다).
  *
  * 키는 글자(`key`)가 아니라 자리(`code`)로 읽는다 — 한글 입력 상태에서 Q가 'ㅂ'를 돌려줘도 같은 단축키다.
  */
@@ -92,7 +92,7 @@ const FIELD_WALK_LETTERS: Readonly<Record<string, FieldWalkDirection>> = { KeyW:
 const FIELD_WALK_LETTER_KEYS: Readonly<Record<string, FieldWalkDirection>> = { w: 'up', s: 'down', a: 'left', d: 'right' };
 
 /**
- * 길 지도의 한 칸 걷기(방향키 · WASD, 2026-12) — 지도가 화면에 있을 때만 부른다(`components/field/useFieldRoadInput.ts`).
+ * 길 지도의 걷기(방향키 · WASD, 2026-12) — 지도가 화면에 있을 때만 부른다(`components/field/useFieldRoadKeys.ts`).
  * WASD는 한 글자 단축키라 설정에서 끄면 걷지 않는다. 방향키는 글자가 아니라 그 설정과 무관하다.
  */
 export function resolveFieldWalkKey(

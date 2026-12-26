@@ -110,6 +110,8 @@ const MobileGameLayout = ({
     // 2026-11 마을 무대: 안전지대의 대기 화면도 위쪽이 마을 그림 · 주인공이고, 기록은 아래 띠다(필드 무대와 같은 칸 · 같은 접힘 규칙).
     const showTownStage = !isPanelFocusState && !stageEnemy && !showFieldStage && isTownStageMode(engine.player, engine.gameState);
     const showScene = showFieldStage || showTownStage;
+    // 이동(갈림길 고르기) 중의 무대는 보기만 한다 — 걷기 · 출구 · 이야기 카드 단추가 눌리지 않고 초점도 받지 않는다.
+    const stageInert = engine.gameState === GS.MOVING;
     const archiveAvailable = !isPanelFocusState && mobileArchiveDockVisible;
     const modeEnterClass = useStageEnterClass(engine.gameState);
     usePreloadPostCombatCard(isCombat);
@@ -208,17 +210,17 @@ const MobileGameLayout = ({
                             </div>
                         )}
                         {showFieldMap && fieldMap?.node ? (
-                            <div className="ae-field-map-slot flex min-h-0 min-w-0 flex-1">
+                            <div inert={stageInert} className="ae-field-map-slot flex min-h-0 min-w-0 flex-1">
                                 {fieldMap.node.road
-                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} tile={fieldMap.node.tile} onStep={fieldMap.node.stepTile} nextStepIn={fieldMap.node.nextStepIn} stepMs={fieldMap.node.stepMs} />
+                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} interrupted={fieldMap.interrupted} choosingRoute={stageInert} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} tile={fieldMap.node.tile} onDrive={fieldMap.node.drive} onRelease={fieldMap.node.release} stepMs={fieldMap.node.stepMs} />
                                     : <NodeMapView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} />}
                             </div>
                         ) : showFieldStage ? (
-                            <div className="ae-field-stage-slot flex min-h-0 min-w-0 flex-1">
+                            <div inert={stageInert} className="ae-field-stage-slot flex min-h-0 min-w-0 flex-1">
                                 <FieldStage player={engine.player} logs={engine.logs} />
                             </div>
                         ) : showTownStage && (
-                            <div className="ae-field-stage-slot is-town flex min-h-0 min-w-0 flex-1">
+                            <div inert={stageInert} className="ae-field-stage-slot is-town flex min-h-0 min-w-0 flex-1">
                                 <TownStage player={engine.player} logs={engine.logs} dismissedStoryId={dismissedTownStoryId} onDismissStory={setDismissedTownStoryId} />
                             </div>
                         )}

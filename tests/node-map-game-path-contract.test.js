@@ -16,7 +16,8 @@ import { getFieldChestReward, isFieldChestMimic, isFieldMimicRegion } from '../s
 import { deriveSeed } from '../src/utils/seededRandom.ts';
 import { getFieldTraitOffer, isFieldTraitChoiceOpen } from '../src/systems/fieldTrait.ts';
 import { createFieldMapState } from '../src/systems/fieldMapWalk.ts';
-import { getFieldNodeLayout } from '../src/systems/fieldNodeState.ts';
+import { getFieldNodeLayout, isFieldNodeAutoResumable, planFieldNodeAutoRunStep } from '../src/systems/fieldNodeState.ts';
+import { planNodeAutoClimb, planNodeRouteTo } from '../src/systems/fieldNodeWalk.ts';
 import { generateFieldNodeMap } from '../src/systems/fieldNodeMapGen.ts';
 import { getAreaBossName } from '../src/utils/bossGauge.ts';
 import { getMapAccess } from '../src/utils/mapAccess.ts';
@@ -63,6 +64,13 @@ const standOn = (state, nodeId) => ({
 const layoutOf = (state) => getFieldNodeLayout(state.player.fieldMap, DB.MAPS[state.player.fieldMap.loc]);
 const parentOf = (layout, nodeId) => layout.nodes.find((node) => node.next.includes(nodeId));
 
+/** 입구 다음 노드부터 그 노드까지 이어진 길 */
+const climbTo = (layout, nodeId) => {
+    const path = [];
+    for (let node = layout.nodes[nodeId]; node && node.id !== layout.entrance; node = parentOf(layout, node.id)) path.unshift(node.id);
+    return path;
+};
+
 /** 지도 씨앗을 바꿔 조건에 맞는 상자 노드를 찾는다(해시라 결정론). */
 const findChestSeed = (wantMimic, loc = LOC, level = MAP.level, exits = MAP.exits ?? [], isMimic = isFieldChestMimic) => {
     for (let seed = 1; seed < 5000; seed += 1) {
@@ -93,22 +101,108 @@ test('노드 지도에 맞지 않는 걸음은 동일 참조다 — 방향 걸�
     assert.equal(step(state, '1'), state, '노드 번호는 숫자다');
 });
 
-test('걸음은 이어진 바로 위 층 노드로만 — 되돌아가기 · 건너뛰기 · 처리할 일이 남은 걸음은 동일 참조, 난수 없음', () => {
+test('걸음은 밟은 노드이거나 밟은 가장 높은 층 + 1 이하의 노드로 — 층 건너뛰기 · 제자리 · 처리할 일이 남은 걸음은 동일 참조, 난수 없음', () => {
     withThrowingRandom(() => {
         const state = stateOf(basePlayer());
         const layout = layoutOf(state);
+        const rowOf = (id) => layout.nodes[id].row;
         const linked = layout.nodes[0].next[0];
-        const skipped = layout.nodes.find((node) => node.row === 2).id;
-        assert.equal(step(state, skipped), state, '두 층 위는 갈 수 없다');
+        const twoUp = layout.nodes.filter((node) => node.row === 2);
+        for (const node of twoUp) assert.equal(step(state, node.id), state, `두 층 위(${node.id})는 갈 수 없다`);
         assert.equal(step(state, 0), state, '제자리');
         const moved = step(state, linked);
         assert.notEqual(moved, state);
         assert.equal(moved.player.fieldMap.pos, linked);
         assert.ok(moved.player.fieldMap.visited.includes(linked));
-        if (layout.nodes[linked].kind !== 'encounter') assert.equal(step(moved, 0), moved, '되돌아가기 없음');
         const blocked = { ...moved, player: { ...moved.player, fieldMap: { ...moved.player.fieldMap, pending: { kind: 'encounter' } } } };
         const next = layout.nodes[linked].next[0];
         assert.equal(step(blocked, next), blocked, '처리할 일이 남으면 걷지 않는다');
+
+        // 두 층까지 오른 뒤 입구로 돌아와도 밟은 층 + 1까지는 어느 갈래든 간다(2026-12-26 "길은 모두 걷는다")
+        const climbed = { ...state, player: { ...state.player, fieldMap: { ...state.player.fieldMap, pos: 0, visited: [0, linked, next] } } };
+        for (const node of layout.nodes.filter(({ id }) => id !== 0)) {
+            const result = step(climbed, node.id);
+            if (rowOf(node.id) <= 3) assert.equal(result.player.fieldMap.pos, node.id, `${rowOf(node.id)}층 노드 ${node.id}`);
+            else assert.equal(result, climbed, `${rowOf(node.id)}층 노드 ${node.id}는 아직이다`);
+        }
+        assert.equal(step(climbed, layout.nodes.length + 3), climbed, '없는 노드');
+    });
+});
+
+test('이미 밟은 노드는 자리만 바뀐다 — 조우 · 상자 · 클리어 · 보상 · 기록이 다시 일어나지 않고, 마당은 다시 고를 수 있다', () => {
+    withThrowingRandom(() => {
+        const state = stateOf(basePlayer());
+        const layout = layoutOf(state);
+        const all = layout.nodes.map((node) => node.id);
+        const chestIds = layout.nodes.filter((node) => node.kind === 'chest').map((node) => node.chestId);
+        for (const trial of [false, true]) {
+            const player = {
+                ...state.player,
+                ...(trial ? { trialRun: { dayKey: '2026-12-26', map: 1 } } : {}),
+                fieldClearedRegions: [LOC],
+                fieldMap: { ...state.player.fieldMap, pos: layout.summit, visited: all, openedChests: chestIds },
+            };
+            const walked = { ...state, player };
+            let revisited = 0;
+            for (const node of layout.nodes.filter(({ id }) => id !== layout.summit)) {
+                const result = step(walked, node.id);
+                assert.deepEqual(result.player, { ...player, fieldMap: { ...player.fieldMap, pos: node.id } }, `${node.kind} ${node.id}(시련 ${trial})`);
+                assert.equal(result.logs, walked.logs, '기록이 늘지 않는다');
+                assert.equal(result.pendingRelics, walked.pendingRelics);
+                // 다시 마당으로 — 고르기가 다시 받아들여진다
+                const summit = step(result, layout.summit);
+                assert.deepEqual(summit.player, player, '마당을 다시 밟았다');
+                revisited += 1;
+            }
+            assert.equal(revisited, layout.nodes.length - 1);
+        }
+    });
+});
+
+test('되돌아간 뒤 자동 걷기 · 자동 탐험 · 노드 단추를 켜도 막히거나 맴돌지 않는다 — 언제나 위로 오르고, 마당에 닿았던 지도는 자동 탐험을 이어 가지 않는다', () => {
+    withThrowingRandom(() => {
+        let stoppedAtChest = 0;
+        for (let seed = 1; seed <= 40; seed += 1) {
+            const base = stateOf(basePlayer());
+            const field = { ...base.player.fieldMap, seed };
+            const layout = getFieldNodeLayout(field, MAP);
+            const chest = layout.nodes.find((node) => node.kind === 'chest');
+            // 열린 상자까지 올랐다가 입구로 돌아왔다
+            const visited = [layout.entrance, ...climbTo(layout, chest.id)];
+            for (const from of visited) {
+                let pos = from;
+                for (let i = 0; pos !== layout.summit; i += 1) {
+                    assert.ok(i <= layout.rows + 1, `씨앗 ${seed}: 자동 걷기가 맴돈다`);
+                    const plan = planNodeAutoClimb(layout, pos, visited);
+                    if (plan.kind === 'stop') {
+                        assert.equal(plan.reason, 'chest');
+                        const ahead = layout.nodes[pos].next.filter((id) => layout.nodes[id].kind === 'chest' && !visited.includes(id));
+                        assert.ok(ahead.length > 0, '이미 연 상자 앞에서는 멈추지 않는다');
+                        stoppedAtChest += 1;
+                        break;
+                    }
+                    assert.ok(layout.nodes[pos].next.includes(plan.nodeId));
+                    pos = plan.nodeId;
+                }
+                const route = planNodeRouteTo(layout, from, layout.summit, visited);
+                if (from !== chest.id && layout.nodes[from].next.includes(chest.id) && layout.nodes[from].next.length === 1) assert.deepEqual(route, { kind: 'step', nodeId: chest.id });
+                assert.notEqual(route.reason, 'unreachable');
+            }
+            // 상자를 다 연 지도에서는 어디서 켜도 마당까지 오른다
+            const everything = layout.nodes.map((node) => node.id);
+            for (const from of everything.filter((id) => id !== layout.summit)) {
+                for (const plan of [(pos) => planNodeAutoClimb(layout, pos, everything), (pos) => planNodeRouteTo(layout, pos, layout.summit, everything)]) {
+                    let pos = from;
+                    for (let i = 0; i <= layout.rows + 1 && pos !== layout.summit; i += 1) pos = plan(pos).nodeId ?? pos;
+                    assert.equal(pos, layout.summit, `씨앗 ${seed}: ${from}에서 마당에 닿지 못했다`);
+                }
+            }
+            const running = { ...field, autoRun: true, pos: layout.entrance, visited };
+            assert.equal(isFieldNodeAutoResumable(running, layout), true);
+            assert.notEqual(planFieldNodeAutoRunStep(running, layout), null);
+            assert.equal(isFieldNodeAutoResumable({ ...running, visited: [...visited, layout.summit] }, layout), false, '마당에 닿았던 지도');
+        }
+        assert.ok(stoppedAtChest > 0);
     });
 });
 

@@ -96,7 +96,7 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                         </div>
                         <div className="ae-well shrink-0 px-3 py-2 text-center">
                             <div className="aether-type-label font-readable text-ae-ink-3">계승 단계</div>
-                            <div className="aether-type-heading mt-0.5 flex items-center justify-center gap-1 font-fira font-bold tabular-nums text-ae-ether-hi">
+                            <div className="aether-type-heading mt-0.5 flex items-center justify-center gap-1 font-bold tabular-nums text-ae-ether-hi">
                                 {outcome.currentRank} <ArrowRight aria-hidden="true" size={13} className="text-ae-ink-3" /> {outcome.nextRank}
                             </div>
                         </div>
@@ -223,13 +223,13 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                                 <div className="aether-type-label mt-2 grid grid-cols-2 gap-2 font-readable">
                                     <div className="ae-well px-2.5 py-2 text-ae-ink-2">
                                         적 능력치
-                                        <div className="mt-0.5 flex flex-wrap items-center gap-1 font-fira font-bold tabular-nums text-ae-ink">
+                                        <div className="mt-0.5 flex flex-wrap items-center gap-1 font-bold tabular-nums text-ae-ink">
                                             +{outcome.currentEnemyStatPercent}% <ArrowRight aria-hidden="true" size={11} className="text-ae-ink-3" /> +{outcome.nextEnemyStatPercent}%
                                         </div>
                                     </div>
                                     <div className="ae-well px-2.5 py-2 text-ae-ink-2">
                                         처치 보상
-                                        <div className="mt-0.5 flex flex-wrap items-center gap-1 font-fira font-bold tabular-nums text-ae-good">
+                                        <div className="mt-0.5 flex flex-wrap items-center gap-1 font-bold tabular-nums text-ae-good">
                                             +{outcome.currentEnemyRewardPercent}% <ArrowRight aria-hidden="true" size={11} className="text-ae-ink-3" /> +{outcome.nextEnemyRewardPercent}%
                                         </div>
                                     </div>
@@ -258,7 +258,7 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                                     className="ae-choice-divided aether-type-label mt-2 flex items-center gap-1.5 pt-2 font-readable text-ae-gold-text"
                                 >
                                     <Gem size={12} aria-hidden="true" className="shrink-0" />
-                                    <span className="font-fira tabular-nums">전설 각인 도감 {signatureProgress.discovered}/{signatureProgress.total} 보존</span>
+                                    <span className="tabular-nums">전설 각인 도감 {signatureProgress.discovered}/{signatureProgress.total} 보존</span>
                                 </p>
                             )}
                         </div>

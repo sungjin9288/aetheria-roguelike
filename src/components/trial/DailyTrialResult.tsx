@@ -52,13 +52,13 @@ const DailyTrialResult = ({ slot, onReturn }: DailyTrialResultProps) => {
                 <dl className="mt-4 grid grid-cols-2 gap-2">
                     <div className="ae-sunk rounded-ae-sm p-3">
                         <dt className="font-readable text-[12px] text-ae-ink-2">{MSG.DAILY_TRIAL_RESULT_MAPS}</dt>
-                        <dd data-testid="daily-trial-result-maps" className="mt-1 font-fira text-[18px] font-bold tabular-nums text-ae-ink">
+                        <dd data-testid="daily-trial-result-maps" className="mt-1 text-[18px] font-bold tabular-nums text-ae-ink">
                             {MSG.DAILY_TRIAL_RESULT_MAPS_VALUE(result.maps, BALANCE.DAILY_TRIAL_MAPS)}
                         </dd>
                     </div>
                     <div className="ae-sunk rounded-ae-sm p-3">
                         <dt className="font-readable text-[12px] text-ae-ink-2">{MSG.DAILY_TRIAL_RESULT_ACTIONS}</dt>
-                        <dd data-testid="daily-trial-result-actions" className="mt-1 font-fira text-[18px] font-bold tabular-nums text-ae-ink">
+                        <dd data-testid="daily-trial-result-actions" className="mt-1 text-[18px] font-bold tabular-nums text-ae-ink">
                             {MSG.DAILY_TRIAL_RESULT_ACTIONS_VALUE(result.actions)}
                         </dd>
                     </div>

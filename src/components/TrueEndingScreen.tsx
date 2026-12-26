@@ -207,7 +207,7 @@ const TrueEndingScreen = ({ player, actions }: TrueEndingScreenProps) => {
                             <div className="ae-well grid grid-cols-2 gap-3 p-4 sm:grid-cols-3">
                                 {stats.map(({ label, value }) => (
                                     <div key={label} className="flex min-w-0 flex-col items-center gap-1">
-                                        <span className="aether-type-heading font-fira font-bold tabular-nums text-ae-gold-hi">{value}</span>
+                                        <span className="aether-type-heading font-bold tabular-nums text-ae-gold-hi">{value}</span>
                                         <span className="aether-type-label break-words font-readable text-ae-ink-3">{label}</span>
                                     </div>
                                 ))}

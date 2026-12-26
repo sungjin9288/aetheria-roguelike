@@ -99,7 +99,7 @@ const GrowthDecision = ({
                     </h3>
                 </div>
                 <SignalChip tone={isFirstChoice ? 'recommended' : 'upgrade'} className="shrink-0">
-                    {isFirstChoice ? '무료' : <>골드 <span className="font-fira tabular-nums">{cost}</span></>}
+                    {isFirstChoice ? '무료' : <>골드 <span className="tabular-nums">{cost}</span></>}
                 </SignalChip>
             </div>
 
@@ -187,7 +187,7 @@ const SkillCard = ({ skill, cooldown, selected, branchLabel, onSelect }: SkillCa
                         {metrics.map((metric) => <span key={metric}>{metric}</span>)}
                         {effect && !metrics.includes(effect) && <span>{effect}</span>}
                         {typeLabel && <span className="text-ae-ink-2">{typeLabel}</span>}
-                        {cooldown > 0 && <span className="text-ae-threat">재사용까지 <span className="font-fira tabular-nums">{cooldown}</span>턴</span>}
+                        {cooldown > 0 && <span className="text-ae-threat">재사용까지 <span className="tabular-nums">{cooldown}</span>턴</span>}
                     </div>
                 </div>
             </div>

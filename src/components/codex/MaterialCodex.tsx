@@ -23,7 +23,7 @@ const MaterialCodex = ({ codex = {} }: MaterialCodexProps) => {
                     <h3 className="ab-section-title">{MSG.CODEX_MATERIAL_TITLE}</h3>
                     <p className="aether-type-meta mt-0.5 text-ae-ink-3">{MSG.CODEX_MATERIAL_DESC}</p>
                 </div>
-                <span className="aether-type-body shrink-0 font-fira tabular-nums text-ae-ether-hi">{discoveredMaterials.length}/{materials.length}</span>
+                <span className="aether-type-body shrink-0 tabular-nums text-ae-ether-hi">{discoveredMaterials.length}/{materials.length}</span>
             </div>
 
             {discoveredMaterials.length === 0 ? (
@@ -41,7 +41,7 @@ const MaterialCodex = ({ codex = {} }: MaterialCodexProps) => {
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-baseline justify-between gap-3">
                                         <span className="aether-type-body min-w-0 font-semibold text-ae-ink">{material.name}</span>
-                                        <span data-testid="codex-material-sell-price" className="aether-type-meta shrink-0 font-fira tabular-nums text-ae-gold-text">{MSG.CODEX_MATERIAL_SELL_PRICE(getSellPrice(material))}</span>
+                                        <span data-testid="codex-material-sell-price" className="aether-type-meta shrink-0 tabular-nums text-ae-gold-text">{MSG.CODEX_MATERIAL_SELL_PRICE(getSellPrice(material))}</span>
                                     </div>
                                     <div data-testid="codex-material-sources" className="aether-type-meta mt-1 text-ae-ink-3">
                                         {MSG.CODEX_MATERIAL_SOURCES(sources.length > 0 ? sources.slice(0, 4).join(' · ') : MSG.CODEX_MATERIAL_SOURCE_SPECIAL)}

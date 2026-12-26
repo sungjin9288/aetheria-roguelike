@@ -97,7 +97,7 @@ test('원정 준비 카드는 목적지를 두 번 말하지 않는다', () => {
     const render = (goalLabel, label) => renderStatic(createElement(ExpeditionPrepStrip, {
         preparation: { destination: '고요한 숲', goalLabel, readinessLabel: '출발 가능' },
         primary: { kind: 'explore', testId: 'primary', disabled: false, label },
-        onPrimaryAction: () => {}, onEditFocus: () => {}, dailyLine: '오늘의 임무 0/3', dailyComplete: false,
+        onPrimaryAction: () => {}, dailyLine: '오늘의 임무 0/3', dailyComplete: false,
     }));
     assert.ok(!render('고요한 숲 탐험 1번', '출발').includes('>목적지<'));
     assert.ok(!render('첫 임무', '고요한 숲으로 출발').includes('>목적지<'));

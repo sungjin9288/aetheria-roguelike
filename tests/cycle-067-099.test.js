@@ -340,38 +340,25 @@ import { syncQuestProgress } from '../src/utils/questProgress.js';
   const ROOT = path.join(HERE, '..');
   const readSrc = (relPath) => readFile(path.join(ROOT, relPath), 'utf8');
 
-  test('RunSummaryCard: run-summary-extras testid 노출', async () => {
-      const source = await readSrc('src/components/RunSummaryCard.tsx');
-      assert.ok(
-          /data-testid\s*=\s*["']run-summary-extras["']/.test(source),
-          'should expose data-testid="run-summary-extras"'
-      );
-  });
+  // 2026-12 화면 정리 C: 숫자 4칸과 칩 줄이 한 묶음(run-summary-stats)이 됐다 — 소스 문자열 대신 렌더로 본다.
+  const renderRunSummary = async (overrides) => {
+      const [{ createElement }, { default: RunSummaryCard }, { buildRunSummary }, { makePlayerFixture, renderStatic }] = await Promise.all([
+          import('react'), import('../src/components/RunSummaryCard.tsx'), import('../src/utils/gameUtils.ts'), import('./helpers/render.ts'),
+      ]);
+      const player = makePlayerFixture({ level: 5, loc: '고요한 숲' });
+      const zero = { kills: 0, bossKills: 0, relicsFound: 0, totalGold: 0, maxKillStreak: 0, discoveries: 0, escapes: 0 };
+      return renderStatic(createElement(RunSummaryCard, { runSummary: { ...buildRunSummary(player, player.loc), ...zero, ...overrides }, onRestart: () => {} }));
+  };
 
-  test('RunSummaryCard: run-summary-escape testid 노출', async () => {
-      const source = await readSrc('src/components/RunSummaryCard.tsx');
-      assert.ok(
-          /data-testid\s*=\s*["']run-summary-escape["']/.test(source),
-          'should expose data-testid="run-summary-escape"'
-      );
-  });
-
-  test('RunSummaryCard: run-summary-discovery testid 노출', async () => {
-      const source = await readSrc('src/components/RunSummaryCard.tsx');
-      assert.ok(
-          /data-testid\s*=\s*["']run-summary-discovery["']/.test(source),
-          'should expose data-testid="run-summary-discovery"'
-      );
-  });
-
-  test('RunSummaryCard: extras 섹션은 escapes>0 OR discoveries>0 조건부 (silence-over-noise)', async () => {
-      const source = await readSrc('src/components/RunSummaryCard.tsx');
-      // 조건 표현식에 escapes와 discoveries 둘 다 등장해야 함 (||로 결합)
-      assert.match(
-          source,
-          /(s\.escapes[^&|]+\|\|[^&|]+s\.discoveries|s\.discoveries[^&|]+\|\|[^&|]+s\.escapes)/,
-          'extras section should be gated on (escapes > 0 || discoveries > 0)'
-      );
+  test('RunSummaryCard: 도주 · 새 지역은 있을 때만 자기 칩으로 나온다 (silence-over-noise)', async () => {
+      const both = await renderRunSummary({ escapes: 2, discoveries: 3 });
+      assert.match(both, /data-testid="run-summary-stats"/);
+      assert.match(both, /data-testid="run-summary-escape"/);
+      assert.match(both, /data-testid="run-summary-discovery"/);
+      const escapeOnly = await renderRunSummary({ escapes: 2 });
+      assert.match(escapeOnly, /data-testid="run-summary-escape"/);
+      assert.doesNotMatch(escapeOnly, /data-testid="run-summary-discovery"/);
+      assert.doesNotMatch(await renderRunSummary({}), /run-summary-(stats|escape|discovery)/);
   });
 
   test('RunSummaryCard: signaturesAcquired highlight 회귀 보존 (cycle 18)', async () => {
@@ -916,24 +903,17 @@ import { syncQuestProgress } from '../src/utils/questProgress.js';
   const ROOT = path.join(HERE, '..');
   const readSrc = (relPath) => readFile(path.join(ROOT, relPath), 'utf8');
 
-  test('RunSummaryCard: run-summary-streak testid 노출', async () => {
-      const source = await readSrc('src/components/RunSummaryCard.tsx');
-      assert.match(source, /data-testid\s*=\s*["']run-summary-streak["']/);
-  });
-
-  test('RunSummaryCard: extras 섹션 조건에 maxKillStreak 포함', async () => {
-      const source = await readSrc('src/components/RunSummaryCard.tsx');
-      // (escapes > 0 || discoveries > 0 || maxKillStreak > 0) 조건
-      const idx = source.indexOf('run-summary-extras');
-      assert.ok(idx > -1);
-      const window = source.slice(Math.max(0, idx - 600), idx);
-      assert.match(window, /maxKillStreak/);
-  });
-
-  test('RunSummaryCard: 기존 escape/discovery chip 회귀 보존', async () => {
-      const source = await readSrc('src/components/RunSummaryCard.tsx');
-      assert.match(source, /data-testid\s*=\s*["']run-summary-escape["']/);
-      assert.match(source, /data-testid\s*=\s*["']run-summary-discovery["']/);
+  // 2026-12 화면 정리 C: 칩 묶음(run-summary-stats)을 렌더로 본다.
+  test('RunSummaryCard: 최대 연속 처치는 있을 때만 칩으로 나온다', async () => {
+      const [{ createElement }, { default: RunSummaryCard }, { buildRunSummary }, { makePlayerFixture, renderStatic }] = await Promise.all([
+          import('react'), import('../src/components/RunSummaryCard.tsx'), import('../src/utils/gameUtils.ts'), import('./helpers/render.ts'),
+      ]);
+      const player = makePlayerFixture({ level: 5, loc: '고요한 숲' });
+      const render = (maxKillStreak) => renderStatic(createElement(RunSummaryCard, {
+          runSummary: { ...buildRunSummary(player, player.loc), maxKillStreak, escapes: 0, discoveries: 0 }, onRestart: () => {},
+      }));
+      assert.match(render(12), /data-testid="run-summary-streak"[^>]*>[\s\S]*?최대 12연속/);
+      assert.doesNotMatch(render(0), /run-summary-streak/);
   });
 
   test('focus advice: maxKillStreak >= 10 → 공격형 칭찬', () => {

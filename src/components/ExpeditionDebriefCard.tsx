@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { motion as Motion } from 'framer-motion';
 import {
     ArrowRight,
@@ -20,8 +21,10 @@ import ClassJourneySummary from './ClassJourneySummary';
 import ChapterRecapSection from './ChapterRecapSection';
 import type { ChapterRecap } from '../utils/chapterRecap.js';
 import ActionButton from './ui/ActionButton';
+import Chip, { type ChipTone } from './ui/Chip';
 import Gauge from './ui/Gauge';
 import MomentCloseButton from './moments/MomentCloseButton';
+import MomentFold from './moments/MomentFold';
 import MomentStage from './moments/MomentStage';
 import { MOMENT_DUR_PANEL, MOMENT_EASE } from './moments/momentMotion';
 import { usePlatformBackHandler } from '../platform/platformBackRegistry';
@@ -60,6 +63,90 @@ const summarizeItems = (items: string[]) => {
     return [...counts.entries()].map(([name, count]) => count > 1 ? `${name} x${count}` : name);
 };
 
+/** 원정의 수치 한 묶음 — 0인 칸은 그리지 않는다(골드는 준 것도 말한다). */
+const DebriefStats = ({ summary }: { summary: ExpeditionSummary }) => {
+    const chips: Array<{ label: string; show: boolean; value: string; icon: ReactNode; tone: ChipTone }> = [
+        { label: MSG.EXPEDITION_DEBRIEF_BATTLES, show: summary.battles > 0, value: MSG.EXPEDITION_DEBRIEF_TIMES(summary.battles), icon: <Swords size={12} />, tone: 'neutral' },
+        { label: MSG.EXPEDITION_DEBRIEF_EXPLORES, show: summary.explores > 0, value: MSG.EXPEDITION_DEBRIEF_TIMES(summary.explores), icon: <Compass size={12} />, tone: 'neutral' },
+        { label: MSG.EXPEDITION_RETURN_EXP, show: summary.expGained > 0, value: `+${summary.expGained.toLocaleString('ko-KR')}`, icon: <Sparkles size={12} />, tone: 'ether' },
+        { label: MSG.EXPEDITION_DEBRIEF_GOLD, show: summary.goldDelta !== 0, value: signedNumber(summary.goldDelta), icon: <Coins size={12} />, tone: 'gold' },
+    ];
+    const shown = chips.filter((chip) => chip.show);
+    if (shown.length === 0) return null;
+    return (
+        <div data-testid="expedition-debrief-stats" className="flex flex-wrap gap-1.5">
+            {shown.map((chip) => (
+                <Chip key={chip.label} tone={chip.tone} icon={chip.icon} className="min-h-7 text-[12px] tabular-nums">{`${chip.label} ${chip.value}`}</Chip>
+            ))}
+        </div>
+    );
+};
+
+/** 가장 위험했던 순간 — 생명을 한 번도 잃지 않은 원정에는 그리지 않는다. */
+const LowestHpGauge = ({ summary }: { summary: ExpeditionSummary }) => {
+    if (summary.lowestHpPercent >= 100) return null;
+    const valueText = MSG.EXPEDITION_RETURN_HP(summary.lowestHp, summary.lowestHpPercent);
+    return (
+        <div data-testid="expedition-debrief-lowest-hp" className="mt-3 px-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 font-readable text-[12px]">
+                <span className="inline-flex items-center gap-1.5 text-ae-ink-2">
+                    <HeartPulse size={13} className="text-ae-life" aria-hidden="true" />
+                    {MSG.EXPEDITION_DEBRIEF_LOWEST_HP}
+                </span>
+                <span className="font-bold tabular-nums text-ae-ink">{valueText}</span>
+            </div>
+            <Gauge kind="life" value={Math.max(2, summary.lowestHpPercent)} max={100} label={MSG.EXPEDITION_DEBRIEF_LOWEST_HP} valueText={valueText} className="mt-1.5" />
+        </div>
+    );
+};
+
+interface DebriefLineProps {
+    testId: string;
+    icon: ReactNode;
+    label: string;
+    children: ReactNode;
+}
+
+/** 이름 + 값 한 줄 — 긴 값은 말줄임 없이 줄을 넘긴다. */
+const DebriefLine = ({ testId, icon, label, children }: DebriefLineProps) => (
+    <section data-testid={testId} className="flex items-start gap-2 font-readable text-[13px] leading-snug">
+        <span className="mt-0.5 shrink-0" aria-hidden="true">{icon}</span>
+        <span className="min-w-0 break-keep text-ae-ink"><span className="text-ae-ink-3">{label}</span> {children}</span>
+    </section>
+);
+
+/** 새로 챙긴 것 · 달성한 임무 · 오늘의 임무 — 없는 줄은 그리지 않는다. */
+const DebriefLines = ({ summary, daily }: { summary: ExpeditionSummary; daily?: DailyMissionSummary }) => {
+    const itemLabels = summarizeItems(summary.newItems);
+    const items = itemLabels.length > 0
+        ? `${itemLabels.slice(0, 3).join(' · ')}${itemLabels.length > 3 ? MSG.EXPEDITION_DEBRIEF_MORE_ITEMS(itemLabels.length - 3) : ''}`
+        : '';
+    const used = summary.lostItemCount > 0 ? MSG.EXPEDITION_DEBRIEF_USED_ITEMS(summary.lostItemCount) : '';
+    return (
+        <div className="mt-3 space-y-1.5 px-1 empty:hidden">
+            {(items || used) && (
+                <DebriefLine testId="expedition-debrief-items" icon={<Backpack size={14} className="text-ae-gold" />} label={items ? MSG.EXPEDITION_DEBRIEF_NEW_ITEMS : ''}>
+                    {[items, used].filter(Boolean).join(' · ')}
+                </DebriefLine>
+            )}
+            {summary.completedQuests.length > 0 && (
+                <DebriefLine testId="expedition-debrief-quests" icon={<CheckCircle2 size={14} className="text-ae-ether" />} label={MSG.EXPEDITION_DEBRIEF_QUESTS}>
+                    {summary.completedQuests.slice(0, 2).join(' · ')}
+                </DebriefLine>
+            )}
+            {daily && (
+                <DebriefLine
+                    testId="expedition-debrief-daily"
+                    icon={<ListChecks size={14} className={daily.done >= daily.total ? 'text-ae-good' : 'text-ae-gold'} />}
+                    label={MSG.QUEST_TAB_DAILY_TITLE}
+                >
+                    {MSG.DAILY_MISSION_PROGRESS(daily.done, daily.total)}
+                </DebriefLine>
+            )}
+        </div>
+    );
+};
+
 const ExpeditionDebriefCard = ({
     summary,
     recommendation,
@@ -74,15 +161,6 @@ const ExpeditionDebriefCard = ({
 }: ExpeditionDebriefCardProps) => {
     usePlatformBackHandler(true, onClose, 70);
     const dialog = useOverlayDialog({ label: MSG.A11Y_DIALOG_EXPEDITION_DEBRIEF, onEscape: onClose });
-    const itemLabels = summarizeItems(summary.newItems);
-    const levelLabel = MSG.EXPEDITION_RETURN_LEVEL(summary.startLevel, summary.endLevel);
-    // 감사 VD-06: 수치마다 의미 색 토큰 하나 — 전투(위협) · 탐험(에테르) · 경험(경험) · 골드(금 글자).
-    const metrics = [
-        { label: MSG.EXPEDITION_DEBRIEF_BATTLES, value: MSG.EXPEDITION_DEBRIEF_TIMES(summary.battles), icon: Swords, tone: 'text-ae-threat' },
-        { label: MSG.EXPEDITION_DEBRIEF_EXPLORES, value: MSG.EXPEDITION_DEBRIEF_TIMES(summary.explores), icon: Compass, tone: 'text-ae-ether-hi' },
-        { label: MSG.EXPEDITION_RETURN_EXP, value: `+${summary.expGained.toLocaleString('ko-KR')}`, icon: Sparkles, tone: 'text-ae-exp' },
-        { label: MSG.EXPEDITION_DEBRIEF_GOLD, value: signedNumber(summary.goldDelta), icon: Coins, tone: 'text-ae-gold-text' },
-    ];
 
     return (
         <Motion.div
@@ -103,130 +181,38 @@ const ExpeditionDebriefCard = ({
                 }}
                 className="ae-sheet relative z-10 flex w-full max-w-[25rem] flex-col overflow-hidden lg:max-w-[30rem]"
             >
-                <header className="px-4 pb-3 pt-3">
-                    <div className="flex items-center justify-between gap-3 pl-1">
-                        <div className="ae-eyebrow text-ae-ether-hi">{MSG.EXPEDITION_DEBRIEF_EYEBROW}</div>
-                        <MomentCloseButton
-                            data-testid="expedition-debrief-close-icon"
-                            aria-label={MSG.UI_CLOSE}
-                            onClick={onClose}
-                            className="-mr-1"
-                        />
+                <header className="px-4 pb-3 pt-4">
+                    {/* 감사 VD-09: 화면의 장식 패널 하나 — 귀환 제목. 닫기도 이 줄의 오른쪽 위다. */}
+                    <div className="ae-ornate flex items-start gap-2 py-3 pl-4 pr-2">
+                        <div className="min-w-0 flex-1">
+                            <h2 className="font-display text-[20px] font-extrabold leading-tight text-ae-ink">{MSG.EXPEDITION_DEBRIEF_TITLE}</h2>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-readable text-[13px] text-ae-ink-2">
+                                <span className="inline-flex min-w-0 items-start gap-1.5">
+                                    <MapPin size={13} className="mt-0.5 shrink-0 text-ae-ether" aria-hidden="true" />
+                                    <span className="min-w-0 break-keep">{summary.destination} · {formatDuration(summary.durationMs)}</span>
+                                </span>
+                                <span className="font-bold tabular-nums text-ae-gold-text">{MSG.EXPEDITION_RETURN_LEVEL(summary.startLevel, summary.endLevel)}</span>
+                            </div>
+                        </div>
+                        <MomentCloseButton data-testid="expedition-debrief-close-icon" aria-label={MSG.UI_CLOSE} onClick={onClose} />
                     </div>
                     {/* 2026-12 V6: 다녀온 지역의 큰 그림(보이는 이름일 때만) 위에 선 주인공 */}
                     <MomentStage
                         testId="expedition-debrief-stage"
                         location={summary.destination}
                         heroJob={journeyJob}
-                        className="mt-1"
+                        className="ae-moment-stage-compact mt-2"
                     />
-                    {/* 감사 VD-09: 화면의 장식 패널 하나 — 귀환 제목 */}
-                    <div className="ae-ornate mt-2 flex items-center gap-3 px-4 py-3.5">
-                        <div className="min-w-0 flex-1">
-                            <h2 className="font-display text-[22px] font-extrabold leading-tight text-ae-ink">{MSG.EXPEDITION_DEBRIEF_TITLE}</h2>
-                            <div className="mt-1.5 flex min-w-0 items-start gap-1.5 font-readable text-[13px] text-ae-ink-2">
-                                <MapPin size={13} className="mt-0.5 shrink-0 text-ae-ether" aria-hidden="true" />
-                                <span className="min-w-0 break-keep">{summary.destination} · {formatDuration(summary.durationMs)}</span>
-                            </div>
-                            <div className="mt-1 font-fira text-[13px] font-bold tabular-nums text-ae-gold-text">{levelLabel}</div>
-                        </div>
-                    </div>
                 </header>
 
                 <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-4">
                     <ChapterRecapSection recaps={chapterRecaps} className="mb-3" />
-                    <div className="grid grid-cols-2 gap-2">
-                        {metrics.map(({ label, value, icon: Icon, tone }) => (
-                            <div key={label} className="ae-moment-tile rounded-ae-md px-3 py-2.5">
-                                <div className="flex items-center gap-1.5 font-readable text-[11px] font-bold text-ae-ink-2">
-                                    <Icon size={12} className={tone} aria-hidden="true" />
-                                    {label}
-                                </div>
-                                <div className={`mt-1 font-fira text-[17px] font-bold tabular-nums ${tone}`}>{value}</div>
-                            </div>
-                        ))}
-                    </div>
-
-                    <div className="ae-well mt-3 px-3 py-2.5">
-                        <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2 font-readable text-[12px] font-bold text-ae-ink-2">
-                                <HeartPulse size={13} className="text-ae-life" aria-hidden="true" />
-                                {MSG.EXPEDITION_DEBRIEF_LOWEST_HP}
-                            </div>
-                            <div className="font-fira text-[13px] font-bold tabular-nums text-ae-ink">
-                                {MSG.EXPEDITION_RETURN_HP(summary.lowestHp, summary.lowestHpPercent)}
-                            </div>
-                        </div>
-                        <Gauge
-                            kind="life"
-                            value={Math.max(2, summary.lowestHpPercent)}
-                            max={100}
-                            label={MSG.EXPEDITION_DEBRIEF_LOWEST_HP}
-                            valueText={MSG.EXPEDITION_RETURN_HP(summary.lowestHp, summary.lowestHpPercent)}
-                            className="mt-2"
-                        />
-                    </div>
-
-                    <div className="mt-3 space-y-3 px-1">
-                        <section data-testid="expedition-debrief-items" className="flex items-start gap-3">
-                            <Backpack size={15} className="mt-0.5 shrink-0 text-ae-gold" aria-hidden="true" />
-                            <div className="min-w-0 flex-1">
-                                <div className="ae-eyebrow">{MSG.EXPEDITION_DEBRIEF_NEW_ITEMS}</div>
-                                <div className="mt-0.5 break-keep font-readable text-[13px] text-ae-ink">
-                                    {itemLabels.length > 0 ? itemLabels.slice(0, 3).join(' · ') : MSG.EXPEDITION_DEBRIEF_NO_ITEMS}
-                                    {itemLabels.length > 3 ? MSG.EXPEDITION_DEBRIEF_MORE_ITEMS(itemLabels.length - 3) : ''}
-                                </div>
-                                {summary.lostItemCount > 0 && (
-                                    <div className="mt-0.5 font-readable text-[12px] text-ae-ink-3">{MSG.EXPEDITION_DEBRIEF_USED_ITEMS(summary.lostItemCount)}</div>
-                                )}
-                            </div>
-                        </section>
-
-                        <div className="ae-divider" />
-
-                        <section data-testid="expedition-debrief-quests" className="flex items-start gap-3">
-                            <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-ae-ether" aria-hidden="true" />
-                            <div className="min-w-0 flex-1">
-                                <div className="ae-eyebrow">{MSG.EXPEDITION_DEBRIEF_QUESTS}</div>
-                                <div className="mt-0.5 break-keep font-readable text-[13px] text-ae-ink">
-                                    {summary.completedQuests.length > 0
-                                        ? summary.completedQuests.slice(0, 2).join(' · ')
-                                        : MSG.EXPEDITION_DEBRIEF_NO_QUESTS}
-                                </div>
-                            </div>
-                        </section>
-
-                        {daily && (
-                            <>
-                                <div className="ae-divider" />
-                                <section data-testid="expedition-debrief-daily" className="flex items-start gap-3">
-                                    <ListChecks size={15} className={`mt-0.5 shrink-0 ${daily.done >= daily.total ? 'text-ae-good' : 'text-ae-gold'}`} aria-hidden="true" />
-                                    <div className="min-w-0 flex-1">
-                                        <div className="ae-eyebrow">{MSG.QUEST_TAB_DAILY_TITLE}</div>
-                                        <div className="mt-0.5 font-fira text-[13px] tabular-nums text-ae-ink">
-                                            {MSG.DAILY_MISSION_PROGRESS(daily.done, daily.total)}
-                                        </div>
-                                    </div>
-                                </section>
-                            </>
-                        )}
-                    </div>
-
-                    {journeyJob && (
-                        <ClassJourneySummary
-                            job={journeyJob}
-                            record={journey}
-                            latestSummary={summary}
-                            className="mt-4"
-                        />
-                    )}
+                    <DebriefStats summary={summary} />
+                    <LowestHpGauge summary={summary} />
+                    <DebriefLines summary={summary} daily={daily} />
 
                     {storyBeat && (
-                        <section
-                            data-testid="expedition-debrief-story"
-                            data-story-id={storyBeat.id}
-                            className="ae-well mt-4 px-3.5 py-3"
-                        >
+                        <section data-testid="expedition-debrief-story" data-story-id={storyBeat.id} className="ae-well mt-3 px-3.5 py-3">
                             <div className="flex items-center gap-2 text-ae-gold-text">
                                 <BookOpen size={14} aria-hidden="true" />
                                 <span className="font-readable text-[11px] font-bold">{storyBeat.eyebrow}</span>
@@ -235,13 +221,20 @@ const ExpeditionDebriefCard = ({
                             <p className="mt-1.5 break-keep font-readable text-[13px] leading-relaxed text-ae-ink-2">{storyBeat.body}</p>
                         </section>
                     )}
+
+                    {journeyJob && (
+                        <MomentFold testId="expedition-debrief-journey" label={MSG.EXPEDITION_DEBRIEF_JOURNEY_FOLD} className="mt-3">
+                            <ClassJourneySummary job={journeyJob} record={journey} latestSummary={summary} />
+                        </MomentFold>
+                    )}
                 </div>
 
                 <footer className="ae-moment-foot px-4 pb-4 pt-3">
-                    <div data-testid="expedition-return-recommendation" className="mb-2.5 px-1">
-                        <div className="font-readable text-[11px] font-bold text-ae-ether-hi">{MSG.EXPEDITION_DEBRIEF_NEXT}</div>
-                        <div className="mt-0.5 break-keep font-readable text-[12px] text-ae-ink-2">{recommendation.detail}</div>
-                    </div>
+                    {recommendation.detail && (
+                        <p data-testid="expedition-return-recommendation" className="mb-2.5 break-keep px-1 font-readable text-[12px] text-ae-ink-2">
+                            {recommendation.detail}
+                        </p>
+                    )}
                     {returnSupplyReward?.visible && (
                         <div data-testid="return-supply-reward" className="ae-well mb-2.5 min-w-0 p-2">
                             <button

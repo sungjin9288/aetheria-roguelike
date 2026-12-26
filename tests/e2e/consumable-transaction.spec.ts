@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openTownFacilities, startE2ERun } from './testHelpers';
+import { assignFirstQuickSlot, openTownFacilities, startE2ERun } from './testHelpers';
 
 test('390x844 assignment keeps an effectless potion, then consumes it on a valid combat turn and keeps cure copy readable', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -9,9 +9,7 @@ test('390x844 assignment keeps an effectless potion, then consumes it on a valid
     expect(seeded).toBe(true);
 
     await page.locator('[data-testid$="-tab-inventory"]').first().click();
-    const assign = page.getByTestId('quick-slot-assign-0');
-    await expect(assign).toBeVisible();
-    await assign.click();
+    await assignFirstQuickSlot(page);
     await page.getByRole('button', { name: '닫기', exact: true }).click();
 
     const quickSlot = page.getByTestId('quick-slot-0');

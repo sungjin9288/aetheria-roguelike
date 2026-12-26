@@ -111,6 +111,10 @@ test.describe('Event choice location continuity', () => {
             const firstChoice = page.getByTestId('event-choice-0');
 
             await expect(panel).toBeVisible({ timeout: 8_000 });
+            // 2026-12 화면 정리 C: 이름표는 화면에 없고 카드의 읽기 이름이 말한다. 결과는 칩으로 보인다.
+            await expect(panel).not.toContainText(/지금 상황|예상 결과|선택 \d|탐험 중 마주친 일/);
+            await expect(firstChoice).toHaveAccessibleName(/^선택 1 · 봉인을 조사한다 · 예상 결과 · /);
+            await expect(page.getByTestId('event-choice-preview-0')).toBeVisible();
             await expect(art).toHaveAttribute('data-scene-kind', 'region');
             await expect(art).toHaveAttribute('data-scene-key', 'quiet-forest');
             await expect.poll(() => art.locator('img').evaluate((image) => (

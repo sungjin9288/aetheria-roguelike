@@ -115,8 +115,8 @@ export const readFieldSnapshot = (page: Page): Promise<FieldSnapshot> => page.ev
 const nodeMapNext = (page: Page) => page.locator('[data-field-shape] [data-node-state="next"]:enabled');
 
 /**
- * 노드 단추로 그곳까지 오른다(키보드 Enter) — 길 지도의 노드 단추는 키보드 · 화면 읽기의 것이고, 손가락 · 마우스로 그 자리를 누르면 한 칸만
- * 걷는다(2026-12 한 칸 걷기). 두 지도(길 · 노드)가 같은 단추로 같은 일을 한다.
+ * 노드 단추로 그곳까지 오른다(키보드 Enter) — 길 지도의 노드 단추는 키보드 · 화면 읽기의 것이고, 손가락 · 마우스로 그 자리를 누르면
+ * 길을 찾아 그 칸까지 걷는다(가는 길의 노드도 밟는다). 두 지도(길 · 노드)가 같은 단추로 같은 일을 한다.
  */
 export const selectFieldNode = async (page: Page, nodeId: number | string) => {
     const node = page.getByTestId(`field-node-${nodeId}`);
@@ -259,7 +259,7 @@ export const settleFieldInterruption = async (page: Page, timeout = 20_000) => {
 };
 
 /**
- * 지도의 한 노드까지 오른다 — 그 노드를 고르면 화면이 한 걸음씩(길 지도는 한 칸씩) 오르고(가는 길의 다른 상자는 밟지 않는다), 조우가 끼어들면
+ * 지도의 한 노드까지 오른다 — 그 노드를 고르면 화면이 한 걸음씩(길 지도는 길을 따라 걸어) 오르고(가는 길의 다른 상자는 밟지 않는다), 조우가 끼어들면
  * `settleFieldInterruption`으로 정리하고 다시 누른다. 목표 노드(상자면 그 상자를 연 자리)에 서면 끝난다 — 그 뒤의 화면은 정리하지 않는다.
  */
 export const climbFieldTo = async (page: Page, target: number, options: { maxSteps?: number } = {}) => {
@@ -298,4 +298,14 @@ export const climbFieldToSummit = async (page: Page, options: { maxSteps?: numbe
         await waitForFieldMove(page, snapshot);
     }
     throw new Error(`꼭대기 마당까지 ${maxSteps}번 안에 오르지 못했다`);
+};
+
+/** 가방 탭에서 첫 소모품을 빠른 칸 1에 넣는다 — '빠른 칸' 단추를 누르면 칸 고르기가 열리고, 고르면 닫힌다(2026-12 묶음 B). */
+export const assignFirstQuickSlot = async (page: Page) => {
+    const toggle = page.getByTestId('quick-slot-toggle').first();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    await page.getByTestId('quick-slot-assign-0').click();
+    await expect(page.getByTestId('quick-slot-assign-0')).toHaveCount(0);
+    await expect(toggle).toHaveAttribute('data-slot', '1');
 };

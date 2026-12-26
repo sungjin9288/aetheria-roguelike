@@ -299,6 +299,36 @@ test('뒤집힌 칸은 그 칸만 좌우로 바꾸고 발 자리는 그대로다
     assert.equal(width(plain), width(flipped));
 });
 
+test('얼굴 돌리기는 정한 칸의 상자 안만 바꾼다 — 윤곽 · 몸 · 떨어진 조각 · 다른 칸은 그대로다', () => {
+    const [EYE, BELT, SPARK] = [[200, 60, 60], [60, 60, 200], [200, 200, 60]];
+    // 60x100 몸 셋 — 위 40줄이 머리(눈은 조금 오른쪽), 아래에 허리띠, 몸 밖에 떨어진 불티
+    const source = paint(420, 180, MAGENTA, [30, 170, 310].flatMap((x) => [
+        [x, 40, 60, 100], [x + 32, 54, 8, 8, EYE], [x + 40, 110, 12, 6, BELT], [x + 66, 50, 6, 6, SPARK],
+    ]));
+    const middleOf = ({ art, frame }, rgb) => {
+        const xs = [...frame.pixels, ...frame.extra].filter((i) => rgb.every((value, c) => art.data[i * 4 + c] === value)).map((i) => i % art.width);
+        return xs.reduce((sum, x) => sum + x, 0) / xs.length;
+    };
+    const plain = readFrames(source, SPRITE_SHEETS.monster);
+    for (const turn of [{ by: 0.4 }, { flip: true }]) {
+        const [head, attack] = readFrames(source, SPRITE_SHEETS.monster, { turn: { 0: { box: [0, 0, 1, 0.4], ...turn } } });
+        const line = JSON.stringify(turn);
+        assert.ok(middleOf(head, EYE) < middleOf(plain[0], EYE) - 8, `${line} 눈 ${middleOf(plain[0], EYE)} → ${middleOf(head, EYE)}`);
+        assert.deepEqual([head.frame.box, head.frame.pixels.length], [plain[0].frame.box, plain[0].frame.pixels.length], `${line} 윤곽`);
+        for (const rgb of [BELT, SPARK]) assert.equal(middleOf(head, rgb), middleOf(plain[0], rgb), `${line} 몸 · 조각`);
+        assert.equal(middleOf(attack, EYE), middleOf(plain[1], EYE), `${line} 다른 칸`);
+    }
+});
+
+test('머리를 좌우로 바꾼 자리는 비고, over면 원래 그림이 남아 목이 끊기지 않는다', () => {
+    // 머리가 몸의 오른쪽 36화소에만 있다 — 바꾸면 왼쪽으로 가고 오른쪽 24화소가 빈다
+    const source = paint(420, 180, MAGENTA, [30, 170, 310].flatMap((x) => [[x + 24, 40, 36, 40], [x, 80, 60, 60]]));
+    const count = (flip) => readFrames(source, SPRITE_SHEETS.monster, { turn: { 0: { box: [0, 0, 1, 0.4], flip } } })[0].frame.pixels.length;
+    const plain = readFrames(source, SPRITE_SHEETS.monster)[0].frame.pixels.length;
+    assert.equal(count(true), plain);
+    assert.equal(count('over'), plain + 24 * 40);
+});
+
 test('정지 그림은 지팡이를 들어도 몸통이 가운데 오고, 뒤집힌 칸은 뒤집힌 채로 자른다', () => {
     const [STAFF, FACE] = [[60, 200, 60], [200, 60, 60]];
     const source = paint(480, 180, MAGENTA, [60, 220, 380].flatMap((x) => [[x, 40, 40, 100], [x - 30, 90, 32, 6, STAFF], [x + 2, 50, 8, 8, FACE]]));

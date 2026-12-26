@@ -20,15 +20,21 @@ export const getFieldSceneKind = (player: Player | null | undefined, loc: string
     return player && canBossAppearInMap(loc, map, player) ? 'boss' : 'field';
 };
 
-/** 무대를 세우는 곳 — 대기 중이고 안전지대가 아닌 지역(사냥 지역). 마을은 시설 조작판이 높이를 쓴다. */
+/**
+ * 무대가 서는 상태 — 대기와 이동. 이동(갈림길 고르기)은 있던 무대를 그대로 두고 조작판만 바꾼다.
+ * 이동을 빼 두던 동안 '이동'을 누를 때마다 지도 · 마을 그림이 사라지고 기록 표가 화면 위 절반을 차지했다.
+ */
+const STAGE_MODES: ReadonlySet<GameMode> = new Set<GameMode>([GS.IDLE, GS.MOVING]);
+
+/** 사냥 지역의 무대(지도 · 필드 그림) — 안전지대가 아닌 지역. */
 export const isFieldStageMode = (player: Player | null | undefined, gameState: GameMode | null | undefined): boolean => {
-    if (!player?.loc || gameState !== GS.IDLE) return false;
+    if (!player?.loc || !gameState || !STAGE_MODES.has(gameState)) return false;
     const map = DB.MAPS[player.loc];
     return Boolean(map) && map.type !== 'safe';
 };
 
 /**
- * 2026-11 마을 무대 — 안전지대의 대기 화면도 기록 창 자리의 위쪽이 무대(마을 그림 · 주인공)이고, 기록은 아래 띠다.
+ * 2026-11 마을 무대 — 안전지대의 대기 · 이동 화면도 기록 창 자리의 위쪽이 무대(마을 그림 · 주인공)이고, 기록은 아래 띠다.
  * 표시 판정이다 — 마을 규칙 · 시설 동작은 바꾸지 않는다.
  * 2026-12 글 흔적 걷어내기 V3: 이야기 · 사건 줄이 와도 무대는 비켜서지 않는다 — 그 묶음은 무대 위 이야기 카드(`selectTownStoryLines`)가 보인다.
  *   비켜서던 동안(마지막 줄이 이야기면 기록 창이 열 전체를 썼다) 임무를 받을 때마다 마을이 글 화면으로 바뀌었다.
@@ -37,7 +43,7 @@ export const isTownStageMode = (
     player: Player | null | undefined,
     gameState: GameMode | null | undefined,
 ): boolean => {
-    if (!player?.loc || gameState !== GS.IDLE) return false;
+    if (!player?.loc || !gameState || !STAGE_MODES.has(gameState)) return false;
     return DB.MAPS[player.loc]?.type === 'safe';
 };
 

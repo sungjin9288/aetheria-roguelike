@@ -61,8 +61,8 @@ const insertSorted = (list: readonly number[], value: number): number[] => (
 );
 
 /**
- * 한 걸음 — 지금 노드에서 이어진 바로 위 층 노드로만 간다(되돌아가기 없음). 처리할 일이 남았으면 걷지 않는다(연타해도 갈라지지 않는다).
- * 조우 노드는 처리할 일 `encounter`를 남기고, 상자 노드는 상자 번호를 돌려준다(상자 전이는 리듀서 `openFieldChest`).
+ * 한 걸음 — 밟은 노드이거나 밟은 가장 높은 층 + 1 이하의 노드로 간다(`canStepToFieldNode`). 처리할 일이 남았으면 걷지 않는다(연타해도 갈라지지 않는다).
+ * 이미 밟은 노드는 자리만 바뀐다 — 조우 · 상자는 처음 밟을 때 한 번이다(마당은 다시 고를 수 있다). 조우 노드는 처리할 일 `encounter`를 남기고, 상자 노드는 상자 번호를 돌려준다(상자 전이는 리듀서 `openFieldChest`).
  */
 export const resolveFieldNodeStep = (
     field: FieldMapState,
@@ -71,10 +71,11 @@ export const resolveFieldNodeStep = (
     options: FieldNodeStepOptions = {},
 ): FieldNodeStepResult => {
     const blocked = { state: field, outcome: { kind: 'blocked' as const } };
-    if (field.pending || !Number.isInteger(nodeId) || !canStepToFieldNode(layout, field.pos, nodeId)) return blocked;
+    if (field.pending || !Number.isInteger(nodeId) || !canStepToFieldNode(layout, field, nodeId)) return blocked;
     const node = layout.nodes[nodeId];
     const moved: FieldMapState = { ...field, pos: nodeId, visited: insertSorted(field.visited, nodeId) };
     if (node.kind === 'summit') return { state: moved, outcome: { kind: 'summit' } };
+    if (field.visited.includes(nodeId)) return { state: moved, outcome: { kind: 'moved' } };
     if (node.kind === 'chest' && node.chestId !== undefined) {
         return {
             state: { ...moved, openedChests: insertSorted(field.openedChests, node.chestId) },
@@ -87,13 +88,18 @@ export const resolveFieldNodeStep = (
     return { state: moved, outcome: { kind: 'moved' } };
 };
 
+/** 밟아도 아무 일이 없는 노드인가(이미 밟았거나 빈 길) — 화면은 이런 노드에서 결과를 기다리지 않고 이어 걷는다. 위의 걸음 판정 그대로다. */
+export const isQuietFieldNodeStep = (
+    field: FieldMapState, layout: FieldNodeLayout, nodeId: number, options: FieldNodeStepOptions = {},
+): boolean => resolveFieldNodeStep(field, layout, nodeId, options).outcome.kind === 'moved';
+
 export const isAtFieldNodeSummit = (field: Pick<FieldMapState, 'pos'>, layout: FieldNodeLayout): boolean => (
     field.pos === layout.summit
 );
 
-/** 하루 자동 탐험을 이어 갈 수 있다 — 자동으로 시작한 지도이고 아직 꼭대기 마당에 닿지 않았다(설계 §6). */
+/** 하루 자동 탐험을 이어 갈 수 있다 — 자동으로 시작한 지도이고 아직 꼭대기 마당에 닿은 적이 없다(설계 §6). 마당에서 내려와도 끝난 자동 탐험이다. */
 export const isFieldNodeAutoResumable = (field: FieldMapState | null | undefined, layout: FieldNodeLayout | null): boolean => (
-    Boolean(field?.autoRun && layout && !isAtFieldNodeSummit(field, layout))
+    Boolean(field?.autoRun && layout && !isAtFieldNodeSummit(field, layout) && !field.visited.includes(layout.summit))
 );
 
 /** 하루 자동 탐험의 다음 노드 — 상자 최대 경로(같으면 조우가 많은 길, 같으면 왼쪽). 마당이면 null(끝). */

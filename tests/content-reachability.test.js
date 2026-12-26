@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 
 import { DB } from '../src/data/db.ts';
 import { FIRST_STORY_QUEST_ID } from '../src/data/quests.ts';
+import { isMainStoryQuest } from '../src/data/storyChapters.ts';
 import { buildContentReachabilityReport, canonicalizeContentReachability } from '../src/systems/contentReachability.ts';
 import { getShopCatalog } from '../src/utils/shopRotation.ts';
 import { getAllSignatureDropSourceIndex } from '../src/utils/signatureDropSources.ts';
@@ -495,7 +496,7 @@ test('본편 스토리 사슬의 모든 임무 게이트는 마왕성 경로 게
 
     const chain = [FIRST_STORY_QUEST_ID];
     for (;;) {
-        const next = DB.QUESTS.find((quest) => quest.prerequisiteQuestId === chain.at(-1) && String(quest.title).startsWith('[이야기]'));
+        const next = DB.QUESTS.find((quest) => quest.prerequisiteQuestId === chain.at(-1) && isMainStoryQuest(quest));
         if (!next) break;
         chain.push(next.id);
     }

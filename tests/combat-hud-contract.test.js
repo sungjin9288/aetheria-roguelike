@@ -9,7 +9,7 @@ import { MSG } from '../src/data/messages.ts';
 import { buildCombatView } from '../src/utils/combatView.ts';
 import { castTraySkill, getCombatSkillTray } from '../src/utils/combatSkillTray.ts';
 import { hitsEnemyWeakness } from '../src/systems/skillPower.ts';
-import { getBossThreatChip, getEnemyThreat } from '../src/utils/enemyThreat.ts';
+import { getAppearThreatLine, getCombatThreat, getEnemyThreat } from '../src/utils/enemyThreat.ts';
 import { getEnemyRank } from '../src/utils/enemyRank.ts';
 import { getJobSkills } from '../src/utils/gameUtils.ts';
 import { calculateFullStats } from '../src/utils/statsCalculator.ts';
@@ -21,7 +21,8 @@ import { renderStatic, makePlayerFixture } from './helpers/render.ts';
  *  CL-03  가진 기술이 모두 칸으로 보이고, 칸을 누르면 그 기술을 고르고(selectSkill) 곧바로 쓴다(combat('skill')).
  *         재사용 대기 · 기력 부족 칸은 누를 수 없고 아무것도 보내지 않는다. 이름 없는 순환 단추는 없다.
  *         고르기만 하는 길이 없으므로 약점 표시는 칸마다 있다 — 전투 예고의 '… 약점'과 같은 판정(`hitsEnemyWeakness`).
- *  CL-06  보스와 싸우는 동안에도 위협 칩(가장 센 한 방)이 보인다 — 정예 칩과 같은 추정기 · 같은 모양, 추천 없음.
+ *  CL-06  보스 · 우두머리 · 정예와 싸우는 동안 가장 센 한 방이 내 생명 막대 위에 보인다(2026-12 화면 다듬기 묶음 D — 이전에는 문장 칩) —
+ *         나타날 때의 줄과 같은 추정기, 깎일 구간(빗금 · 눈금) + 숫자, 추천 없음. 적의 무게와 레벨은 이름 옆 배지 하나다.
  *  CL-09  보스 카드의 대응 문구는 '공략 요령'이다 — '권장 대응'은 판단 요약 칸 하나뿐이다.
  *  VD-02 · GF-05  전투 조작판에 내 생명 · 기력 막대가 있고 맞은 순간 번쩍인다. 적 초상은 80px(160px 원본의 정수 배율)이고
  *         적의 무게(보스 · 우두머리 · 정예 · 일반)가 초상 · 교전 카드에 실린다.
@@ -199,40 +200,92 @@ test('CL-03: 칸마다 약점 표시 — 위력 기술이고 그 원소(기술 �
     assert.ok(!assassinWeak.includes('은신'), '위력 없는 기술은 표시가 없다');
 });
 
-// ── CL-06 보스 위협 칩 ────────────────────────────────────────────────
+// ── CL-06 위협은 내 생명 막대 위 ──────────────────────────────────────
 
-test('CL-06: 보스와 싸우는 동안 첫 신호는 보스 위협 칩이다 — 추정기는 나타날 때의 줄과 같다', () => {
+const championEnemy = () => ({ ...eliteEnemy(), name: '녹슨 철의 군주 숲의 정령', huntChampion: '몰락한 전초기지' });
+const plainEnemy = () => ({ ...eliteEnemy(), name: '숲의 정령', isElite: false });
+
+/** 내 생명 줄에서 막대의 읽는 값 · 보이는 숫자 · 깎일 구간(%)을 꺼낸다. */
+const readThreat = (html) => {
+    const span = html.match(/data-testid="combat-player-hp-threat-span"[^>]*style="left:([\d.]+)%;width:([\d.]+)%"/);
+    return {
+        number: html.match(/data-testid="combat-player-hp-threat"[^>]*>([^<]*)</)?.[1] ?? null,
+        spoken: html.match(/aria-valuetext="([^"]*)"[^>]*data-testid="combat-player-hp-fill"/)?.[1] ?? null,
+        left: span ? Number(span[1]) : null,
+        width: span ? Number(span[2]) : null,
+    };
+};
+
+test('CL-06: 보스 · 우두머리 · 정예의 가장 센 한 방이 내 생명 막대에 깎일 구간과 숫자로 보인다 — 값은 나타날 때의 줄과 같은 추정기다', () => {
     const player = paladin();
-    const boss = bossEnemy();
-    const view = buildCombatView({ player, enemy: boss, stats: calculateFullStats(player) });
-    const threat = getEnemyThreat(player, boss);
-    const expected = MSG.BOSS_COMBAT_CHIP(threat.pct, threat.hits);
-    assert.equal(view.mobileCombatSignals[0]?.key, 'boss-threat');
-    assert.equal(view.mobileCombatSignals[0]?.text, expected);
-    assert.equal(getBossThreatChip(player, boss), expected);
+    const stats = calculateFullStats(player);
+    for (const enemy of [bossEnemy(), championEnemy(), eliteEnemy()]) {
+        const threat = getEnemyThreat(player, enemy);
+        assert.deepEqual(getCombatThreat(player, enemy), threat, enemy.name);
+        assert.deepEqual(buildCombatView({ player, enemy, stats }).threat, threat, enemy.name);
+        if (!enemy.huntChampion) {
+            assert.ok(getAppearThreatLine(player, enemy)?.includes(` ${threat.hit} `), `${enemy.name}: 기록 줄과 같은 수`);
+        }
 
-    const html = renderPanel(player, boss);
-    // 2026-10 에테르 유리: 칩 앞에 장식 아이콘(aria-hidden)이 있고 글자는 그 뒤다.
-    assert.match(html, new RegExp(`data-testid="combat-signal-boss-threat"[^>]*>(?:<span class="ae-chip-icon" aria-hidden="true">.*?</span>)?${expected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}<`),
-        '보스 화면에 칩이 그려진다(이전에는 보스에서 신호 줄 전체를 숨겼다)');
-});
-
-test('CL-06: 위협 칩은 정보만이다 — 물약 · 도주 권고가 없다', () => {
-    const player = paladin();
-    const text = getBossThreatChip(player, bossEnemy());
-    assert.ok(text);
-    for (const word of ['권장', '추천', '도주', '물약', '하세요', '하십시오']) {
-        assert.ok(!text.includes(word), `"${word}" 없음: ${text}`);
+        const shown = readThreat(renderPanel(player, enemy));
+        assert.equal(shown.number, MSG.COMBAT_THREAT_HIT(threat.hit), `${enemy.name}: 숫자`);
+        assert.equal(shown.spoken, MSG.COMBAT_THREAT_VALUE_TEXT(`${player.hp}/${stats.maxHp}`, threat.hit, threat.pct, threat.hits), `${enemy.name}: 막대가 읽는 값`);
+        const fill = Math.min(100, (player.hp / stats.maxHp) * 100);
+        const landing = (Math.max(0, player.hp - threat.hit) / stats.maxHp) * 100;
+        assert.ok(Math.abs(shown.left - landing) <= 0.1, `${enemy.name}: 남을 자리 ${shown.left} ≈ ${landing}`);
+        assert.ok(Math.abs(shown.left + shown.width - fill) <= 0.1, `${enemy.name}: 구간의 끝은 지금 생명`);
     }
 });
 
-test('CL-06: 보스가 아닌 적 · 의뢰 우두머리에는 보스 칩이 없다', () => {
+test('CL-06: 한 방이 지금 생명보다 크면 구간이 막대 전부를 덮고, 막대 밖으로 나가지 않는다', () => {
+    const threat = { hit: 90, maxHp: 100, pct: 90, hits: 2 };
+    const html = renderStatic(createElement(CombatVitalsStrip, { hp: 40, maxHp: 100, mp: 10, maxMp: 40, threat }));
+    const shown = readThreat(html);
+    assert.equal(shown.left, 0);
+    assert.equal(shown.width, 40);
+});
+
+test('CL-06: 일반 적 · 적 없음에는 위협 표시가 없고 막대는 값만 읽는다', () => {
     const player = paladin();
-    assert.equal(getBossThreatChip(player, eliteEnemy()), null);
-    assert.equal(getBossThreatChip(player, { ...bossEnemy(), huntChampion: '신성한 호수' }), null);
-    assert.equal(getBossThreatChip(player, null), null);
-    const view = buildCombatView({ player, enemy: eliteEnemy(), stats: calculateFullStats(player) });
-    assert.ok(!view.mobileCombatSignals.some((signal) => signal?.key === 'boss-threat'));
+    assert.equal(getCombatThreat(player, plainEnemy()), null);
+    assert.equal(getCombatThreat(player, null), null);
+    const html = renderPanel(player, plainEnemy());
+    assert.ok(!html.includes('combat-player-hp-threat'));
+    assert.equal(readThreat(html).spoken, `${player.hp}/${calculateFullStats(player).maxHp}`);
+});
+
+test('CL-06: 위협은 정보만이다 — 물약 · 도주 권고가 없고, 같은 말을 하는 칩을 신호 줄에 다시 그리지 않는다', () => {
+    const player = paladin();
+    const shown = readThreat(renderPanel(player, bossEnemy()));
+    for (const text of [shown.number, shown.spoken]) {
+        assert.ok(text);
+        for (const word of ['권장', '추천', '도주', '물약', '하세요', '하십시오']) {
+            assert.ok(!text.includes(word), `"${word}" 없음: ${text}`);
+        }
+    }
+    for (const enemy of [bossEnemy(), championEnemy(), eliteEnemy()]) {
+        const html = renderPanel(player, enemy);
+        assert.ok(!/data-testid="combat-signal-(?:elite|boss-threat)"/.test(html), `${enemy.name}: 위협 칩 없음`);
+    }
+});
+
+test('묶음 D: 적의 무게와 레벨은 이름 옆 배지 하나다 — 이름이 이미 말한 무게는 되풀이하지 않는다', () => {
+    const player = paladin();
+    const badgeOf = (enemy) => {
+        const html = renderStatic(createElement(StatusBar, { player, stats: calculateFullStats(player), enemy, enemyHitCrit: false }));
+        const badges = [...html.matchAll(/data-testid="enemy-level-badge"[^>]*>([^<]*)</g)].map((match) => match[1]);
+        const title = html.slice(html.indexOf('enemy-status-label'), html.indexOf('enemy-health-fill'));
+        assert.equal(title.split('rounded-full font-readable').length - 1, badges.length, `${enemy.name}: 이름 옆 배지는 이것뿐`);
+        return badges;
+    };
+    assert.deepEqual(badgeOf(bossEnemy()), ['보스 레벨 35']);
+    assert.deepEqual(badgeOf(championEnemy()), ['우두머리 레벨 2']);
+    assert.deepEqual(badgeOf({ ...eliteEnemy(), name: '재앙의 숲의 정령', levelBonus: 3 }), ['정예 레벨 5 (+3)']);
+    assert.deepEqual(badgeOf(eliteEnemy()), ['레벨 2'], '이름이 "정예 …"이면 배지는 레벨만');
+    assert.deepEqual(badgeOf({ ...bossEnemy(), name: '[10층 보스] 공허의 군주' }), ['레벨 35']);
+    assert.deepEqual(badgeOf(plainEnemy()), ['레벨 2']);
+    assert.deepEqual(badgeOf({ ...bossEnemy(), level: undefined }), ['보스']);
+    assert.deepEqual(badgeOf({ ...plainEnemy(), level: undefined }), []);
 });
 
 // ── CL-09 보스 카드 이름 ─────────────────────────────────────────────
@@ -248,14 +301,14 @@ test("CL-09 · A4: 보스 화면에 '권장 대응'은 없고 보스 카드는 '
     assert.notEqual(MSG.COMBAT_BOSS_CLUE_LABEL, '권장 대응');
 });
 
-test('CL-09: 보스 카드는 행동 단추 · 기술 칸 아래다 — 보스 위협 칩은 행동 위의 신호 줄에 남는다', () => {
+test('CL-09: 보스 카드는 행동 단추 · 기술 칸 아래다 — 보스의 한 방은 행동 위의 내 생명 막대에 있다', () => {
     const html = renderPanel(paladin(), bossEnemy());
     const at = (testId) => {
         const index = html.indexOf(`data-testid="${testId}"`);
         assert.ok(index >= 0, `${testId}가 그려진다`);
         return index;
     };
-    assert.ok(at('combat-signal-boss-threat') < at('combat-action-attack'), '보스 위협 칩은 행동 단추 위');
+    assert.ok(at('combat-player-hp-threat') < at('combat-action-attack'), '보스의 한 방은 행동 단추 위');
     assert.ok(at('combat-action-escape') < at('combat-skill-tray'), '도주 다음에 기술 칸');
     assert.ok(at('combat-skill-tray') < at('combat-boss-signature'), '보스 기믹 카드는 기술 칸 아래');
     assert.ok(at('combat-skill-tray') < at('combat-boss-counter'), '공략 요령 카드는 기술 칸 아래');
@@ -296,8 +349,9 @@ test('VD-02: 전투 조작판에 내 생명 · 기력 막대가 있고 실효 �
 
 test('D9: 화면 낭독기는 생명 · 기력을 막대(meter)에서 한 번만 읽는다 — 보이는 이름 · 값 글자는 숨긴다', () => {
     // 소유자 결정 D9(2026-10-26). 상태 표시줄의 전투 중 사본은 desktop-game-layout 테스트가 지킨다.
-    const html = renderStatic(createElement(CombatVitalsStrip, { hp: 50, maxHp: 100, mp: 10, maxMp: 40 }));
-    for (const [label, valueText] of [[MSG.COMBAT_VITALS_HP, '50/100'], [MSG.COMBAT_VITALS_MP, '10/40']]) {
+    const threat = { hit: 30, maxHp: 100, pct: 30, hits: 4 };
+    const html = renderStatic(createElement(CombatVitalsStrip, { hp: 50, maxHp: 100, mp: 10, maxMp: 40, threat }));
+    for (const [label, valueText] of [[MSG.COMBAT_VITALS_HP, MSG.COMBAT_THREAT_VALUE_TEXT('50/100', 30, 30, 4)], [MSG.COMBAT_VITALS_MP, '10/40']]) {
         assert.ok(html.includes(`role="meter" aria-label="${label}"`), `${label} 막대가 이름으로 읽힌다`);
         assert.ok(html.includes(`aria-valuetext="${valueText}"`), `${label} 막대가 값을 읽는다`);
     }
@@ -305,7 +359,7 @@ test('D9: 화면 낭독기는 생명 · 기력을 막대(meter)에서 한 번만
     const spoken = html
         .replace(/<span aria-hidden="true"[^>]*>[^<]*<\/span>/g, '')
         .replace(/<[^>]+>/g, ' ');
-    for (const text of [MSG.COMBAT_VITALS_HP, MSG.COMBAT_VITALS_MP, '50/100', '10/40']) {
+    for (const text of [MSG.COMBAT_VITALS_HP, MSG.COMBAT_VITALS_MP, '50/100', '10/40', MSG.COMBAT_THREAT_HIT(30)]) {
         assert.ok(!spoken.includes(text), `막대 밖에서 '${text}'를 다시 읽지 않는다`);
     }
 });

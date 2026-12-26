@@ -106,8 +106,8 @@ const openFieldChest = (state: GameState, { loc, field, opened, chestId, auto, n
 };
 
 /**
- * 노드 지도의 한 걸음(2026-12, 설계 NODE_MAP_RULES §3) — 이어진 바로 위 층 노드로만 간다. 조우 노드는 처리할 일 `encounter`,
- * 상자 노드는 상자 전이다. 꼭대기 마당에 처음 닿으면 이 지역을 클리어한다(정할 사항 5 (a), 시련은 클리어가 없다).
+ * 노드 지도의 한 걸음(2026-12, 설계 NODE_MAP_RULES §3 · FREE_WALK_PLAN §2) — 밟은 노드이거나 밟은 가장 높은 층 + 1 이하의 노드로 간다. 조우 노드는 처리할 일
+ * `encounter`, 상자 노드는 상자 전이고, 이미 밟은 노드는 자리만 바뀐다. 꼭대기 마당에 처음 닿으면 이 지역을 클리어한다(정할 사항 5 (a), 시련은 클리어가 없다).
  */
 const fieldNodeStep = (state: GameState, loc: string, field: FieldMapState, nodeId: number, auto: boolean, now: number): GameState => {
     const layout = getFieldNodeLayout(field, DB.MAPS[loc]);

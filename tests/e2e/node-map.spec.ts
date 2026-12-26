@@ -119,7 +119,6 @@ for (const size of SIZES) {
 
         test('게이지가 찬 지역의 꼭대기에는 보스 문이 열려 있고, 누르면 도전 카드다', async ({ page }) => {
             await seed(page, 'door');
-            await expect(page.getByTestId('field-door-chip')).toBeVisible();
             const door = page.getByTestId('field-summit-door');
             await expect(door).toBeEnabled();
             await door.click();

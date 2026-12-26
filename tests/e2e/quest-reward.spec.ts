@@ -37,8 +37,9 @@ test('첫 이야기 다음에는 짧은 일반 토벌을 먼저 추천한다', a
     await page.getByTestId('control-quests').click();
     await expect(page.getByTestId('quest-board-panel')).toBeVisible({ timeout: 8_000 });
 
-    const firstRecommendation = page.getByTestId('quest-decision-row').first();
-    await expect(firstRecommendation).toContainText('추천');
+    await expect(page.getByTestId('quest-featured-list')).toContainText('추천 임무');
+    const firstRecommendation = page.getByTestId('quest-featured-list').getByTestId('quest-decision-row').first();
+    await expect(firstRecommendation.getByTestId('quest-board-start-operation')).toHaveText('수락');
     await expect(firstRecommendation).toContainText('슬라임 소탕 (0/3)');
     await expect(firstRecommendation).not.toContainText('슬라임 3마리 처치');
     await expect(firstRecommendation).not.toContainText('보스 임무');
@@ -99,7 +100,7 @@ test('진행 중인 긴 임무를 손실 확인 후 포기할 수 있다', async
     })).toBe(0);
 });
 
-test('현상수배는 정확한 보상과 진행 수치를 임무 안내 안에 모은다', async ({ page }) => {
+test('현상수배는 정확한 보상 · 귀환 기준과 진행 수치를 한 줄에 모은다', async ({ page }) => {
     await startE2ERun(page);
     await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedActiveBountyPresentationScenario?.());
 
@@ -110,14 +111,14 @@ test('현상수배는 정확한 보상과 진행 수치를 임무 안내 안에 
     await expect(bounty).toContainText('귀환 기준');
     const progress = bounty.getByTestId('quest-operation-progress');
     await expect(progress).toHaveText('0/8');
-    await expect(progress.locator('xpath=..')).toContainText('귀환 기준');
-    const [returnLabelBox, progressBox] = await Promise.all([
+    // 진행 수는 진행 막대 바로 옆이다.
+    const [barBox, progressBox] = await Promise.all([
         progress.locator('xpath=preceding-sibling::*[1]').boundingBox(),
         progress.boundingBox(),
     ]);
-    expect(returnLabelBox).not.toBeNull();
+    expect(barBox).not.toBeNull();
     expect(progressBox).not.toBeNull();
-    expect(progressBox!.x - (returnLabelBox!.x + returnLabelBox!.width)).toBeLessThanOrEqual(12);
+    expect(progressBox!.x - (barBox!.x + barBox!.width)).toBeLessThanOrEqual(12);
     await expect(bounty).not.toContainText('골드와 경험 획득');
     await bounty.screenshot({ path: 'playtest-artifacts/mobile-quest-expedition/active-bounty-compact.png' });
 });
@@ -136,9 +137,15 @@ test('모바일 게시판 첫 화면에 추천 임무 3개의 핵심 판단 정�
     for (let index = 0; index < 3; index += 1) {
         const row = rows.nth(index);
         await expect(row).toContainText('목적지');
-        await expect(row).toContainText('위험');
         await expect(row).toContainText('보상');
-        await expect(row.getByTestId('quest-board-start-operation')).toBeVisible();
+        // 받을 수 있는 줄은 위험과 수락, 아직 잠긴 미리보기 줄은 이유 하나를 보인다.
+        if ((await row.getAttribute('data-quest-row-kind')) === 'locked-preview') {
+            await expect(row.getByTestId('quest-lock-reason')).toBeVisible();
+            await expect(row.getByRole('button')).toHaveCount(0);
+        } else {
+            await expect(row).toContainText('위험');
+            await expect(row.getByTestId('quest-board-start-operation')).toBeVisible();
+        }
         const bounds = await row.boundingBox();
         expect(bounds, `recommendation ${index + 1} should have geometry`).not.toBeNull();
         expect(bounds!.y).toBeGreaterThanOrEqual(0);

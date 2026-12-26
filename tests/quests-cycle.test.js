@@ -217,8 +217,8 @@ import { syncQuestProgress } from '../src/utils/questProgress.js';
       assert.equal(newIds.length, 2, 'cycle 174 재할당 quest 2건이 존재해야 함');
 
       const titles = newIds.map((q) => q.title).sort();
-      // 재할당 대상: '[심연] 혼돈 속의 생존자' / '세계 탐험가'
-      assert.ok(titles.includes('[심연] 혼돈 속의 생존자'));
+      // 재할당 대상: '혼돈 속의 생존자' / '세계 탐험가'
+      assert.ok(titles.includes('혼돈 속의 생존자'));
       assert.ok(titles.includes('세계 탐험가'));
   });
 }
@@ -1319,19 +1319,16 @@ import { syncQuestProgress } from '../src/utils/questProgress.js';
           'QuestTab getQuestProgressPercent goal default 1 제거');
   });
 
-  test('cycle 541: QuestBoardPanel.tsx 2 defaults 0건', async () => {
-      const source = await readSrc('src/components/tabs/QuestBoardPanel.tsx');
-      const txtSig = source.slice(source.indexOf('const getQuestProgressText'),
-                                    source.indexOf('=>', source.indexOf('const getQuestProgressText')));
-      assert.ok(!/progress:\s*any\s*=\s*0/.test(txtSig),
-          'QuestBoardPanel getQuestProgressText progress default 0 제거');
-
-      const pctSig = source.slice(source.indexOf('const getQuestProgressPercent'),
-                                    source.indexOf('=>', source.indexOf('const getQuestProgressPercent')));
-      assert.ok(!/progress:\s*any\s*=\s*0/.test(pctSig),
-          'QuestBoardPanel getQuestProgressPercent progress default 0 제거');
-      assert.ok(!/goal:\s*any\s*=\s*1/.test(pctSig),
-          'QuestBoardPanel getQuestProgressPercent goal default 1 제거');
+  test('cycle 541: 임무 게시판의 진행 읽기는 인자를 모두 받는다(기본값 0건)', async () => {
+      // 2026-12 묶음 B: 게시판의 두 읽기는 questBoard/missionView가 소유한다 — 값은 그대로다.
+      const { getQuestProgressPercent, getQuestProgressText } = await import('../src/components/tabs/questBoard/missionView.ts');
+      assert.equal(getQuestProgressPercent.length, 2, '기본값이 없으므로 인자 둘');
+      assert.equal(getQuestProgressText.length, 2);
+      assert.equal(getQuestProgressText({ target: '슬라임', goal: 5 }, 3), '3/5');
+      assert.equal(getQuestProgressPercent(3, 5), 60);
+      assert.equal(getQuestProgressPercent(-1, 5), 0, '음수 진행은 0');
+      assert.equal(getQuestProgressPercent(9, 5), 100, '넘친 진행은 100');
+      assert.equal(getQuestProgressPercent(1, 0), 100, '목표 0으로 나누지 않는다');
   });
 
   test('cycle 541: 정합성 가드 — 4 callsite 보존', async () => {
@@ -1345,21 +1342,15 @@ import { syncQuestProgress } from '../src/utils/questProgress.js';
       assert.ok(/getQuestProgressText\(entry\.quest,\s*entry\.progress\)/.test(qt),
           'QuestTab getQuestProgressText callsite 보존');
 
-      const qb = await readSrc('src/components/tabs/QuestBoardPanel.tsx');
-      assert.ok(/getQuestProgressText\(entry\.quest,\s*entry\.progress\)/.test(qb),
-          'QuestBoardPanel getQuestProgressText callsite 보존');
-      assert.ok(/getQuestProgressPercent\(entry\.progress,\s*entry\.quest\.goal!?\)/.test(qb),
-          'QuestBoardPanel getQuestProgressPercent callsite 보존');
+      const row = await readSrc('src/components/tabs/questBoard/ActiveMissionRow.tsx');
+      assert.ok(/getQuestProgressText\(entry\.quest,\s*entry\.progress\)/.test(row), '진행 중 줄 getQuestProgressText callsite 보존');
+      assert.ok(/getQuestProgressPercent\(entry\.progress,\s*entry\.quest\.goal!?\)/.test(row), '진행 중 줄 getQuestProgressPercent callsite 보존');
   });
 
   test('cycle 541: body defensive guards 보존', async () => {
       const qt = await readSrc('src/components/tabs/QuestTab.tsx');
       assert.ok(/Math\.min\(100,\s*\(Math\.max\(0,\s*progress\)\s*\/\s*Math\.max\(1,\s*goal\)\)/.test(qt),
           'QuestTab Math.min/Math.max defensive 보존');
-
-      const qb = await readSrc('src/components/tabs/QuestBoardPanel.tsx');
-      assert.ok(/Math\.min\(100,\s*\(Math\.max\(0,\s*progress\)\s*\/\s*Math\.max\(1,\s*goal\)\)/.test(qb),
-          'QuestBoardPanel Math.min/Math.max defensive 보존');
   });
 
   test('cycle 541: cycle 502-539 회귀 가드 — default 청소 시리즈 보존', async () => {

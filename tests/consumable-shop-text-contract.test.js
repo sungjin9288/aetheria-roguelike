@@ -13,10 +13,9 @@ import { premiumActionMap } from '../src/reducers/handlers/premiumHandlers.ts';
 import { resolveConsumableEffect } from '../src/systems/consumableEffect.ts';
 import { isFullRestoreElixir, isInventoryUseAccepted } from '../src/systems/consumableRules.ts';
 import { calculateFullStats } from '../src/utils/statsCalculator.ts';
-import { getItemStatText } from '../src/utils/equipmentUtils.ts';
+import { getEquipmentDecision, getItemStatText } from '../src/utils/equipmentUtils.ts';
 import { applyItemPrefix } from '../src/utils/itemPrefixUtils.ts';
 import {
-    getConsumableCompactLabel,
     getConsumableDescription,
     getConsumableEffectSummary,
 } from '../src/utils/consumablePresentation.ts';
@@ -85,9 +84,6 @@ test('F2: 모든 문구 생성기가 엘릭서 · 접두어 엘릭서를 완전 
         const statText = getItemStatText(elixir);
         assert.equal(statText, MSG.CONSUMABLE_HP_FULL_RESTORE, `인벤토리 수치 줄: ${elixir.name}`);
 
-        assert.equal(getConsumableCompactLabel(elixir), 'HP∞', `빠른 슬롯: ${elixir.name}`);
-        assertNoElixirNumber(getConsumableCompactLabel(elixir), elixir, '빠른 슬롯');
-
         for (const includeTurnCost of [false, true]) {
             const description = getConsumableDescription(elixir, { includeTurnCost });
             assert.ok(description.includes(MSG.CONSUMABLE_HP_FULL_RESTORE), `툴팁: ${description}`);
@@ -130,7 +126,7 @@ test('F2: 전투 목록 · 인벤토리 · 빠른 슬롯 · 상점이 실제로 
         stats: { atk: 10, def: 5, maxHp: 100, maxMp: 50 }, isAiThinking: false, mobile: false,
     }));
     const inventoryHtml = renderStatic(createElement(SmartInventory, { player, actions: {} }));
-    const quickSlotHtml = renderStatic(createElement(QuickSlot, { slots: variants.slice(0, 3), gameState: GS.IDLE }));
+    const quickSlotHtml = renderStatic(createElement(QuickSlot, { slots: variants.slice(0, 3), gameState: GS.IDLE, inventory: variants }));
 
     // 전투 목록은 데스크톱에서 6종까지 그린다 — 그려진 항목이 모두 엘릭서 사본이다.
     assert.ok(combatView.combatConsumables.length >= 6);
@@ -142,7 +138,7 @@ test('F2: 전투 목록 · 인벤토리 · 빠른 슬롯 · 상점이 실제로 
     }
     for (const [surface, html] of [['전투 목록', combatHtml], ['인벤토리', inventoryHtml], ['빠른 슬롯', quickSlotHtml]]) {
         const visible = `${textOf(html)} ${attrsOf(html)}`;
-        assert.ok(visible.includes(MSG.CONSUMABLE_HP_FULL_RESTORE) || visible.includes('HP∞'), `${surface}: 완전 회복 표시`);
+        assert.ok(visible.includes(MSG.CONSUMABLE_HP_FULL_RESTORE), `${surface}: 완전 회복 표시`);
         for (const elixir of variants) assertNoElixirNumber(visible, elixir, surface);
     }
 
@@ -167,7 +163,6 @@ test('F8: 정화 아이템 문구에 원시 상태 id가 없다 — 데이터의
         getConsumableEffectSummary(item),
         getConsumableDescription(item),
         getConsumableDescription(item, { includeTurnCost: true }),
-        getConsumableCompactLabel(item),
         getItemStatText(item),
     ];
     for (const cure of cures) {
@@ -236,12 +231,14 @@ test('F9: "사용"/"장착" 버튼 판정 = 리듀서(USE_INVENTORY_ITEM) 수락
         }
     }
 
-    // 실제 인벤토리 렌더: 버튼은 판정이 참인 아이템에만 있다.
+    // 실제 인벤토리 렌더: 버튼은 판정이 참이고 지금 이 플레이어가 쓸 수 있는 아이템에만 있다
+    //   (2026-12 묶음 B: 못 쓰는 장비는 누를 수 없는 단추 대신 비교 줄의 이유 하나로 말한다).
     const player = makePlayerFixture({ level: 99, inv: items });
     const html = renderStatic(createElement(SmartInventory, { player, actions: {} }));
     for (const item of items) {
         const rendered = html.includes(`data-testid="inventory-use-${item.id}"`);
-        assert.equal(rendered, isInventoryUseAccepted(item), `${item.name}(${item.type}): 버튼 렌더 ≠ 판정`);
+        const usable = getEquipmentDecision(player, item)?.equipable ?? true;
+        assert.equal(rendered, isInventoryUseAccepted(item) && usable, `${item.name}(${item.type}): 버튼 렌더 ≠ 판정`);
     }
     for (const name of ['강화 재료', '잊혀진 열쇠', '원시의 심장']) {
         const item = items.find((entry) => entry.name === name);
@@ -257,16 +254,10 @@ test('F12: 강화 물약 라벨은 엔진이 실제로 올리는 능력치만 �
         const result = resolveConsumableEffect({ player: makePlayerFixture({ inv: [item] }), item });
         assert.equal(result.ok, true, buff.name);
         const raised = { atk: result.player.tempBuff.atk > 0, def: result.player.tempBuff.def > 0 };
-        // Wave 130: 빠른 칸 배지(40px 칸)는 압축 표기 ATK · DEF를 그대로 쓰고, 설명 줄은 공격력 · 방어력이다.
-        const words = [
-            [getConsumableCompactLabel(item), { atk: 'ATK', def: 'DEF' }],
-            [getConsumableDescription(item), { atk: '공격력', def: '방어력' }],
-        ];
-        for (const [label, names] of words) {
-            assert.ok(!label.includes('ALL'), `${buff.name}: "${label}"`);
-            for (const [stat, isRaised] of Object.entries(raised)) {
-                assert.equal(label.includes(names[stat]), isRaised, `${buff.name}: "${label}"의 ${names[stat]}`);
-            }
+        const label = getConsumableDescription(item);
+        const names = { atk: '공격력', def: '방어력' };
+        for (const [stat, isRaised] of Object.entries(raised)) {
+            assert.equal(label.includes(names[stat]), isRaised, `${buff.name}: "${label}"의 ${names[stat]}`);
         }
     }
     const hero = buffs.find((item) => item.name === '영웅의 물약');

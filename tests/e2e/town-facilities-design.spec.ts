@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openTownFacilities, startE2ERun, townFacilityEntry, waitForModeTransition } from './testHelpers';
+import { assignFirstQuickSlot, openTownFacilities, startE2ERun, townFacilityEntry, waitForModeTransition } from './testHelpers';
 
 /**
  * E2E: 마을 시설 에테르 유리(2026-10 wave 3) — 임무 게시판 · 제작소 · 교환소 · 거울.
@@ -205,7 +205,7 @@ test.describe('살아 있는 마을 · 시설 배지', () => {
             await startE2ERun(page, { openStatusConsole: quickSlot });
             if (quickSlot) {
                 await page.locator('[data-testid$="-tab-inventory"]').first().click();
-                await page.getByTestId('quick-slot-assign-0').click();
+                await assignFirstQuickSlot(page);
                 await page.getByRole('button', { name: '닫기', exact: true }).click();
             }
             let measured = 0;

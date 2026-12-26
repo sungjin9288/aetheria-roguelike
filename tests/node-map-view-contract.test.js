@@ -15,6 +15,9 @@ import { canReachFieldNode, planNodeChestRoute } from '../src/systems/fieldNodeW
 import { getAreaBossName } from '../src/utils/bossGauge.ts';
 import { getMapAccess } from '../src/utils/mapAccess.ts';
 import { getFieldNodeViewModel } from '../src/utils/fieldNodeView.ts';
+import { generateFieldRoad } from '../src/systems/fieldRoad.ts';
+import { getFieldTileNode } from '../src/systems/fieldTileWalk.ts';
+import FieldRoadView from '../src/components/field/FieldRoadView.tsx';
 import NodeMapView from '../src/components/field/NodeMapView.tsx';
 import { renderStatic, sliceElementByTestId } from './helpers/render.ts';
 
@@ -86,6 +89,65 @@ test('누를 수 있는 노드: 위로 닿을 수 있는 노드뿐이고, 걸을
     assert.equal(blocked.nodes.filter((node) => node.tappable).length, 0);
     // 지나온 길은 두 끝을 모두 밟은 길이다
     assert.deepEqual(view.edges.filter((edge) => edge.walked), [{ from: layout.entrance, to: pos, walked: true }]);
+});
+
+test('내려온 뒤에도 단추만 쓰는 사람이 갇히지 않는다 — 위로 이어진 밟은 노드를 다시 고를 수 있고, 본 종류는 다시 가려지지 않는다', () => {
+    const player = climbToSummit(makePlayer());
+    const layout = layoutOf(player);
+    const { visited } = player.fieldMap;
+    for (const pos of visited.filter((id) => id !== layout.summit)) {
+        const view = getFieldNodeViewModel(player, { ...player.fieldMap, pos }, layout, OPTIONS);
+        const up = layout.nodes[pos].next.filter((id) => view.nodes[id].tappable);
+        assert.ok(up.length > 0, `노드 ${pos}에서 위로 갈 단추가 없다`);
+        for (const node of view.nodes) assert.equal(node.tappable, node.id !== pos && canReachFieldNode(layout, pos, node.id), `노드 ${node.id}`);
+        assert.equal(view.nodes.filter((node) => node.kind === 'fog').length, 0, '꼭대기까지 올라 본 지도다');
+    }
+});
+
+test('길 지도: 꼭대기의 고르기는 마당에 서 있는 동안만 뜬다 — 걸어 내려가면 닫힌다. 상자 칩은 지도의 모든 상자를 센다', () => {
+    const player = climbToSummit(makePlayer());
+    const layout = layoutOf(player);
+    const road = generateFieldRoad(layout);
+    const render = (tile, field = player.fieldMap) => renderStatic(createElement(FieldRoadView, {
+        player: { ...player, fieldMap: field }, field, layout, road, canWalk: true, seasonActive: false, tile,
+        onNodeTap: () => undefined, onSummitChoose: () => undefined, onDrive: () => undefined, onRelease: () => undefined,
+    }));
+    const plaza = road.nodeTiles[layout.summit];
+    const side = [plaza - 1, plaza + 1].find((tile) => getFieldTileNode(road, tile) === layout.summit);
+    for (const tile of [null, plaza, side]) assert.match(render(tile), /data-testid="field-summit-card"/, `칸 ${tile}`);
+    const below = render(plaza - road.width);
+    assert.doesNotMatch(below, /data-testid="field-summit-card"/);
+    assert.doesNotMatch(below, /data-field-summit="open"/);
+
+    const chests = layout.nodes.filter((node) => node.kind === 'chest').length;
+    assert.match(below, new RegExp(`data-field-chests="0/${chests}"`));
+    assert.match(below, new RegExp(MSG.FIELD_CHESTS_LEFT(0, chests)));
+    // 조이스틱은 미는 동안만, 목적지 표시는 걸어가는 동안만이다 — 가만히 선 지도에는 아무 조작부도 없다
+    assert.match(below, /data-testid="field-road-stick" data-stick="off"/);
+    assert.doesNotMatch(below, /data-testid="field-road-goal"|field-road-step-/);
+});
+
+test('지도 위에 덮는 줄은 주인공을 가리지 않는다 — 문 칩은 마당 단추가 같은 말을 하는 동안 없고, 걷는 법은 입구에 서 있는 동안만이다', () => {
+    const player = climbToSummit(makePlayer(DOOR_LOC, { stats: { bossGauge: { [DOOR_LOC]: 1 } } }));
+    const layout = layoutOf(player);
+    const road = generateFieldRoad(layout);
+    const props = { layout, canWalk: true, seasonActive: false, onNodeTap: () => undefined, onSummitChoose: () => undefined };
+    const renderRoad = (field, overrides = {}) => renderStatic(createElement(FieldRoadView, {
+        ...props, player: { ...player, fieldMap: field }, field, road, onDrive: () => undefined, onRelease: () => undefined, ...overrides,
+    }));
+    const start = { ...player.fieldMap, pos: layout.entrance, visited: [layout.entrance] };
+
+    const summits = [renderRoad(player.fieldMap), renderStatic(createElement(NodeMapView, { ...props, player, field: player.fieldMap }))];
+    for (const html of summits) {
+        assert.match(html, /data-testid="field-summit-door"/);
+        assert.doesNotMatch(html, /data-testid="field-door-chip"/);
+    }
+    assert.match(renderRoad(player.fieldMap, { tile: road.nodeTiles[layout.summit] - road.width }), /data-testid="field-door-chip"/, '마당에서 내려오면 칩이 문을 알린다');
+
+    const hint = /data-testid="field-map-tap-hint"/;
+    assert.match(renderRoad(start), hint);
+    assert.doesNotMatch(renderRoad(start, { tile: road.nodeTiles[layout.entrance] - road.width }), hint, '걷기 시작했다');
+    assert.doesNotMatch(renderRoad(start, { interrupted: true, choosingRoute: true }), hint, '갈림길을 고르는 동안');
 });
 
 test('꼭대기 마당: 처리할 일이 없을 때만 열리고, 출구 잠금 문구는 이동 규칙과 같다', () => {

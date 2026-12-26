@@ -2286,10 +2286,8 @@ export const useGameTestApi = (
             },
             injectPostCombatResult: () => {
                 // 생산자(combatVictory.ts)가 항상 채우는 필드 중 이 QA 시드가 원래
-                //   생략하던 부분의 기본값 — hpLow/mpLow를 seed가 명시하므로
-                //   getPostCombatAnalysis/Recommendation은 playerHp/playerMaxHp/
-                //   playerMp/playerMaxMp를 읽지 않는다(등급·추천 문구 동일 유지).
-                //   enemyTier/primaryBuild는 분석기의 `|| 기본값` 폴백과 같은 값이다.
+                //   생략하던 부분의 기본값 — hpLow/mpLow를 seed가 명시하므로 추천은
+                //   playerHp/playerMaxHp/playerMp/playerMaxMp를 읽지 않고, 카드의 생명 · 기력 막대가 읽는다.
                 const defaults = {
                     enemyTier: 'NORMAL' as const,
                     isBoss: false,

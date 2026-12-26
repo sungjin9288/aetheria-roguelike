@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ScrollText, X } from 'lucide-react';
+import { BookOpen, X } from 'lucide-react';
 import AmbientMotes from '../ui/AmbientMotes';
 import SceneWeather from '../ui/SceneWeather';
 import Chip from '../ui/Chip';
@@ -109,7 +109,7 @@ const TownStage = ({ player, logs = [], dismissedStoryId = null, onDismissStory 
                         {visual ? (
                             <img src={visual.src} alt="" aria-hidden="true" width={40} height={40} className="ae-town-story-card-art" />
                         ) : (
-                            <ScrollText size={18} aria-hidden="true" className="shrink-0 text-ae-gold-text" />
+                            <BookOpen size={18} aria-hidden="true" className="shrink-0 text-ae-gold-text" />
                         )}
                         <h3 className="min-w-0 flex-1 font-display text-[15px] font-bold leading-tight text-ae-gold-text">{MSG.TOWN_STORY_CARD_TITLE}</h3>
                         <button
@@ -142,7 +142,7 @@ const TownStage = ({ player, logs = [], dismissedStoryId = null, onDismissStory 
 
             {firstJourney && (
                 <p data-testid="town-stage-story" className="ae-town-stage-story">
-                    <ScrollText size={14} aria-hidden="true" className="shrink-0" />
+                    <BookOpen size={14} aria-hidden="true" className="shrink-0" />
                     <span className="min-w-0 break-words">{MSG.FIRST_JOURNEY_TITLE}</span>
                 </p>
             )}

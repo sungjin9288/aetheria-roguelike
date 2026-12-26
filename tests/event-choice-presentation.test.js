@@ -13,7 +13,10 @@ import {
     formatEventText,
     getEventChoicePreview,
     getEventPanelCopy,
+    getEventPreviewPieces,
 } from '../src/utils/eventPresentation.js';
+import { MSG } from '../src/data/messages.js';
+import { STRUCTURED_FALLBACK_HIDDEN_EVENTS, STRUCTURED_FALLBACK_TRANSACTIONS } from '../src/data/structuredFallbackEvents.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
@@ -172,9 +175,6 @@ test('event screen and result log keep the same natural player vocabulary', asyn
         readSrc('src/data/messages.ts'),
     ]);
 
-    for (const label of ['탐험 중 마주친 일', '지금 상황', '어떤 길을 택하시겠습니까?', '예상 결과']) {
-        assert.match(panel, new RegExp(label));
-    }
     assert.match(panel, /getEventChoicePreview/);
     assert.doesNotMatch(panel, /Decision Window|>Event<|>Prompt<|Choice \{idx \+ 1\}|>\s*Commit\s*</);
 
@@ -184,6 +184,77 @@ test('event screen and result log keep the same natural player vocabulary', asyn
     assert.match(messages, /CHAIN_REWARD_STAT_BONUS: \(parts: string\) => `이야기 보상 · \$\{parts\}`/);
     assert.doesNotMatch(actions, /`ATK \+|`DEF \+|`HP \+|`MP \+|\[체인 보상\]/);
     assert.doesNotMatch(smokeInjector, /\[TEST EVENT\]/);
+});
+
+// 2026-12 화면 정리 C(소유자 "더 깔끔하고 명료해야 해"): 이름표를 걷고 선택지 카드 = 결과 아이콘 + 제목 + 칩.
+//   걷은 이름표가 하던 말은 카드의 읽기 이름이 그대로 한다.
+const renderPanel = async (currentEvent, props = {}) => {
+    const [{ default: EventPanel }, { renderStatic }, React] = await Promise.all([
+        import('../src/components/EventPanel.tsx'), import('./helpers/render.ts'), import('react'),
+    ]);
+    return renderStatic(React.createElement(EventPanel, { currentEvent, actions: {}, ...props }));
+};
+const textOf = (html) => html.replace(/<span class="sr-only">[\s\S]*?<\/span>/gu, '').replace(/<[^>]*>/gu, '|').replace(/\|+/gu, '|');
+const cardOf = (html, index) => {
+    const at = html.indexOf(`data-testid="event-choice-${index}"`);
+    return html.slice(html.lastIndexOf('<button', at), html.indexOf('</button>', at));
+};
+const ariaOf = (card) => card.match(/aria-label="([^"]*)"/u)?.[1];
+
+test('화면에는 이름표가 없고, 카드의 읽기 이름이 순서 · 제목 · 예상 결과를 말한다', async () => {
+    const event = {
+        title: '길가의 상자', desc: '수상한 상자가 있다.', choices: ['상자를 연다', '지나간다'],
+        outcomes: [{ choiceIndex: 0, gold: 120, hp: -10, log: '' }, { choiceIndex: 1, log: '' }],
+    };
+    const html = await renderPanel(event);
+    const text = textOf(html);
+    assert.doesNotMatch(text, /탐험 중 마주친 일|지금 상황|어떤 길을|선택 \d|예상 결과/u);
+    assert.ok(text.includes('수상한 상자가 있다.') && text.includes('|상자를 연다|') && text.includes('|지나간다|'), '글은 그대로 있다');
+    event.choices.forEach((title, index) => {
+        const aria = ariaOf(cardOf(html, index));
+        const preview = getEventChoicePreview(event, index);
+        assert.ok(aria.startsWith(`선택 ${index + 1} · ${title} · 예상 결과 · ${preview.text}`), aria);
+    });
+    assert.ok(html.includes(`role="group" aria-label="${MSG.EVENT_CHOICES_ARIA}"`), '선택지 묶음의 읽기 이름');
+});
+
+test('짧은 결과는 칩이고 이어 읽으면 미리보기 문구 그대로다 — 문장은 칩으로 쪼개지 않는다', () => {
+    const preview = { text: '이야기 진행 · 골드 2000 소모 · 상인의 인장 획득', tone: 'danger' };
+    const pieces = getEventPreviewPieces(preview);
+    assert.equal(pieces.map((piece) => piece.text).join(' · '), preview.text);
+    assert.deepEqual(pieces.map((piece) => piece.text), ['이야기 진행', '골드 2000 소모', '상인의 인장 획득']);
+    assert.equal(pieces[1].tone, 'danger', '치르는 것은 위험 색이다');
+    assert.notEqual(pieces[2].tone, 'danger', '얻는 것은 위험 색이 아니다');
+    // 조건이 붙은 결과는 칩으로 떼면 뜻이 바뀐다('이기면 골드 1000'의 판돈이 얻는 것으로 읽힌다).
+    const wager = Object.values(STRUCTURED_FALLBACK_TRANSACTIONS).map((entry) => entry.preview).filter((text) => text.includes('이기면'));
+    assert.ok(wager.length > 0, '실제 내기 문구');
+    for (const text of [...wager, ...STRUCTURED_FALLBACK_HIDDEN_EVENTS.map((entry) => entry.preview), '어떤 결과가 나올지 알 수 없습니다. 골드를 얻거나 잃을 수 있습니다.', '생명이 12 필요하지만 지금은 5뿐입니다. 회복한 뒤 다시 고르세요.']) {
+        assert.equal(getEventPreviewPieces({ text, tone: 'unknown' }), null, text);
+    }
+});
+
+test('거부 안내 · 결과를 숨긴 선택지는 말줄임 없는 온전한 문장으로 보인다', async () => {
+    const refusal = MSG.EVENT_CHOICE_RESOURCE_SHORT('골드', 300, 12);
+    const event = {
+        title: '노점', desc: '노점이 있다.', choices: ['산다', '지나간다'],
+        outcomes: [{ choiceIndex: 0, gold: -300, log: '' }, { choiceIndex: 1, log: '' }],
+        choiceFeedback: { choiceIndex: 0, text: refusal },
+    };
+    const refused = cardOf(await renderPanel(event), 0);
+    assert.ok(textOf(refused).includes(`|${refusal}|`), textOf(refused));
+    assert.doesNotMatch(refused, /\btruncate\b|line-clamp/u);
+    assert.ok(ariaOf(refused).includes(refusal));
+
+    for (const hidden of STRUCTURED_FALLBACK_HIDDEN_EVENTS) {
+        const gamble = { ...hidden.event, source: 'fallback', choices: [...hidden.event.choices], outcomes: [...hidden.event.outcomes] };
+        const html = await renderPanel(gamble);
+        gamble.choices.forEach((_choice, index) => {
+            const card = cardOf(html, index);
+            const { text } = getEventChoicePreview(gamble, index);
+            assert.ok(textOf(card).includes(text), `${hidden.id}: ${text}`);
+            assert.doesNotMatch(card, /\btruncate\b|line-clamp|event-choice-stakes/u);
+        });
+    }
 });
 
 test('사건 화면 위쪽은 큰 삽화다 — 이야기 단계는 그 장면, 그 밖의 사건은 지역 그림 (2026-12 V4)', async () => {

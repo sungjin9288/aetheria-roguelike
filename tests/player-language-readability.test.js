@@ -188,15 +188,19 @@ test('skill growth uses natural labels and hides internal choice codes', async (
 });
 
 test('event decisions use player language from situation through expected outcome', async () => {
-    const [eventPanel, eventPresentation, eventActions] = await Promise.all([
+    const [eventPanel, eventPresentation, eventActions, messages] = await Promise.all([
         readSrc('src/components/EventPanel.tsx'),
         readSrc('src/utils/eventPresentation.ts'),
         readSrc('src/hooks/gameActions/eventActions.ts'),
+        readSrc('src/data/messages.ts'),
     ]);
 
-    for (const label of ['탐험 중 마주친 일', '지금 상황', '어떤 길을 택하시겠습니까?', '예상 결과']) {
-        assert.match(eventPanel, new RegExp(label));
+    // 2026-12 화면 정리 C: 이름표는 화면에서 걷고 읽기 이름(MSG)만 말한다 — 렌더 계약은 tests/event-choice-presentation.test.js.
+    for (const label of ['탐험 중 마주친 일', '지금 상황', '어떤 길을 택하시겠습니까?', '예상 결과 ·']) {
+        assert.ok(!eventPanel.includes(`>${label}`) && !eventPanel.includes(`'${label}'`), label);
     }
+    assert.match(messages, /EVENT_CHOICE_ARIA: [\s\S]{0,240}예상 결과/);
+    assert.match(messages, /EVENT_CHOICES_ARIA: '어떤 길을 택하시겠습니까\?'/);
     for (const label of ['보상 가능', '회복 가능', '생명 손실 위험', '이야기가 다음 단계로 이어짐']) {
         assert.match(eventPresentation, new RegExp(label));
     }

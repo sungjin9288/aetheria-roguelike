@@ -1944,26 +1944,20 @@ import { fileURLToPath } from 'node:url';
   });
 
   test('cycle 336: getPostCombatAnalysis 동작 보존', async () => {
-      const { getPostCombatAnalysis } = await import('../src/utils/outcomeAnalysis.js');
-      const result = getPostCombatAnalysis({
+      // 2026-12 화면 정리 C: 등급 · 분위기 · 설명 판정(getPostCombatAnalysis)은 결과 카드가 막대로 바뀌며 없어졌다.
+      //   비율은 문턱 판정(getPostCombatVitalsLow)만 만들고 비율 값은 밖으로 내지 않는다.
+      const { getPostCombatVitalsLow } = await import('../src/utils/outcomeAnalysis.js');
+      const result = getPostCombatVitalsLow({
           playerHp: 50, playerMaxHp: 100, playerMp: 30, playerMaxMp: 50,
-          enemy: '슬라임', enemyTier: 'NORMAL', primaryBuild: '균형형 런', items: [],
+          enemy: '슬라임', enemyTier: 'NORMAL', items: [],
       });
-      assert.ok(typeof result.grade === 'string', 'grade 보존');
-      assert.ok(typeof result.rewardMood === 'string', 'rewardMood 보존');
-      assert.ok(Array.isArray(result.rewardHighlights), 'rewardHighlights 보존');
-      assert.ok(Array.isArray(result.notes), 'notes 보존');
-      assert.equal(result.actions, undefined, 'dead actions 출력 0건');
-      // dead 필드 0건.
-      assert.equal(result.hpRatio, undefined, 'hpRatio 출력 0건');
-      assert.equal(result.mpRatio, undefined, 'mpRatio 출력 0건');
+      assert.deepEqual(result, { hpLow: false, mpLow: false });
   });
 
   test('cycle 336: PostCombatCard 사용 보존 (회귀 가드)', async () => {
       const source = await readSrc('src/components/PostCombatCard.tsx');
-      assert.ok(/analysis\.grade/.test(source), 'analysis.grade read 보존');
-      assert.ok(/analysis\.notes/.test(source), 'analysis.notes read 보존');
-      assert.ok(!/analysis\.actions/.test(source), 'dead analysis.actions read 0건');
+      assert.ok(!/\banalysis\./.test(source), '없어진 등급 · 설명 판정을 읽지 않는다');
+      assert.ok(/getPostCombatVitalsLow/.test(source), '막대의 위험 표시는 추천과 같은 문턱을 읽는다');
       assert.ok(/getPostCombatRecommendation/.test(source), '실행 추천 helper 사용 보존');
   });
 

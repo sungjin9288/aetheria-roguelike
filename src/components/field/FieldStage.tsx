@@ -86,7 +86,7 @@ const FieldStage = ({ player, logs }: FieldStageProps) => {
                 </h2>
                 <Chip tone={SCENE_KIND_TONE[sceneKind]}>{MSG.FIELD_REGION_KIND[sceneKind]}</Chip>
                 {chapter !== null && (
-                    <Chip data-testid="field-stage-chapter" className="font-fira tabular-nums">{MSG.FIELD_STAGE_CHAPTER_CHIP(chapter)}</Chip>
+                    <Chip data-testid="field-stage-chapter" className="tabular-nums">{MSG.FIELD_STAGE_CHAPTER_CHIP(chapter)}</Chip>
                 )}
             </header>
 
