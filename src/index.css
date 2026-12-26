@@ -193,6 +193,14 @@
   }
 }
 
+/* 숫자 줄맞춤에서는 글자쌍 간격(kerning)도 끈다 — Arial 계열은 숫자 폭이 모두 같아도 "11"만 좁혀 자리가 흔들린다.
+   body의 `"kern" 1`이 상속되므로 `font-kerning: none`으로는 꺼지지 않는다. */
+@layer utilities {
+  .tabular-nums {
+    font-feature-settings: "kern" 0;
+  }
+}
+
 /* ──────────────────────────────────────────────────────────────────────
    2026-10 에테르 유리 — 표면 · 글자 · 칩 · 게이지 · 버튼 부품.
    @layer components라 같은 요소의 Tailwind 유틸(rounded-* · p-* …)이 이긴다 — 화면이 필요한 만큼 덮어 쓴다.
@@ -6703,6 +6711,7 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   padding: 3px 10px;
   border-radius: 999px;
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "kern" 0;
   font-size: var(--aether-type-body);
   font-weight: 700;
   color: var(--aether-ether-hi);
