@@ -6,30 +6,22 @@ import { BALANCE, RARITY_CLASSES } from '../../data/constants';
 import { MSG } from '../../data/messages';
 import { getSynthesisGroups, validateSynthesis } from '../../utils/synthesisUtils';
 import { getItemRarity } from '../../utils/gameUtils';
-import { getCraftingInvestmentPreview, getSynthesisOutcomePreviews } from '../../utils/itemInvestmentPreview';
-import { getRecipeInputEnhanceUsage } from '../../utils/recipeInputSelection';
+import { getSynthesisOutcomePreviews } from '../../utils/itemInvestmentPreview';
 import { getVisibleCraftRecipes } from '../../utils/signatureDiscovery';
 import FocusPanelHeader from '../FocusPanelHeader';
 import ItemIcon from '../icons/ItemIcon';
 import ActionButton from '../ui/ActionButton';
-import Chip, { type ChipTone } from '../ui/Chip';
 import BagCraftingSection from './BagCraftingSection';
+import CraftRecipeList from './crafting/CraftRecipeList';
+import SynthesisOutcomeList from './crafting/SynthesisOutcomeList';
 import type { GameActions } from '../../hooks/actionDeps';
-import type { Item, ItemRecipeDef, ItemType, Player } from '../../types/index.js';
+import type { Item, Player } from '../../types/index.js';
 import type { GameMode } from '../../reducers/gameStates';
 
 const TYPE_LABEL: Record<string, string> = { weapon: '무기', armor: '방어구', shield: '방패' };
 
 /** 등급 글자색 — 등급 색은 한 벌(`RARITY_CLASSES`)이다. */
 const getRarityTextClass = (item: Item): string => RARITY_CLASSES[getItemRarity(item)] || 'text-ae-ink';
-
-/** 장비 판정 점수 → 칩 색. 손해는 위험이 아니라 주의(금)다 — 장착 불가만 위험색이다. */
-const getScoreChipTone = (score: number): ChipTone => (score > 0 ? 'good' : score < 0 ? 'gold' : 'neutral');
-
-const getScoreTextClass = (score: number): string => (score > 0 ? 'text-ae-good' : score < 0 ? 'text-ae-gold-text' : 'text-ae-ink-2');
-
-/** 재료 한 줄 — 충분하면 초록, 모자라면 위험색 칩. */
-const getInputChipTone = (enough: boolean): ChipTone => (enough ? 'good' : 'threat');
 
 /**
  * 합성 재료 고르기 목록 — 같은 타입 · 단계 묶음마다 보유 사본을 보인다. 사본마다 강화 수치(+N)를 함께 보여
@@ -49,7 +41,7 @@ export const SynthesisInputGroups = ({ groups, selectedIds, onToggle }: {
       <div key={`${group.type}_${group.tier}`} className="ae-town-group p-3">
         <div className="mb-2 flex items-center gap-2">
           <span className="aether-type-body font-readable font-bold text-ae-ink">{TYPE_LABEL[group.type]} {group.tier}단계</span>
-          <span className="aether-type-label font-readable text-ae-ink-2"><span className="font-fira tabular-nums">{group.count}</span>개 보유</span>
+          <span className="aether-type-label font-readable text-ae-ink-2"><span className="tabular-nums">{group.count}</span>개 보유</span>
         </div>
         <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
           {group.items.map((item) => {
@@ -66,7 +58,7 @@ export const SynthesisInputGroups = ({ groups, selectedIds, onToggle }: {
                 <ItemIcon item={item} size={30} showBorder className="shrink-0" />
                 <span className={`aether-type-label min-w-0 break-words font-readable font-semibold ${getRarityTextClass(item)}`}>{item.name}</span>
                 {(item.enhance || 0) > 0 && (
-                  <span data-testid={`synthesis-input-enhance-${item.id}`} className="ml-auto shrink-0 font-fira text-[12px] font-bold tabular-nums text-ae-gold-text">
+                  <span data-testid={`synthesis-input-enhance-${item.id}`} className="ml-auto shrink-0 text-[12px] font-bold tabular-nums text-ae-gold-text">
                     {MSG.SYNTHESIS_INPUT_ENHANCE(item.enhance || 0)}
                   </span>
                 )}
@@ -131,82 +123,6 @@ const CraftingPanel = ({ player, actions, setGameState, onOpenArchiveConsole }: 
     setUseProtect(false);
   };
 
-  const renderCraftMode = () => (
-    <div className="flex-1 space-y-2 overflow-y-auto pr-1 custom-scrollbar">
-      {recipes.length === 0 ? (
-        <div className="ae-town-group px-4 py-12 text-center font-readable text-[13px] text-ae-ink-2">
-          아직 발견한 제작법이 없습니다.
-        </div>
-      ) : recipes.map((recipe: ItemRecipeDef) => {
-        const preview = getCraftingInvestmentPreview(player, recipe);
-        // 같은 이름의 사본 중 강화된 것이 있으면 제작에 쓰일 사본의 +N을 보인다(Wave 62 C8 — 낮은 강화부터 쓴다).
-        const enhanceUsage = getRecipeInputEnhanceUsage(player.inv, recipe);
-        const output = preview.output;
-        const decision = output?.equipmentDecision;
-        const canCraft = preview.canCraft;
-        return (
-          <div
-            key={recipe.id}
-            data-testid={`crafting-recipe-${recipe.id}`}
-            data-craft-state={canCraft ? 'ready' : 'locked'}
-            className={`aether-craft-row flex flex-col gap-2 px-3 py-2.5 ${canCraft ? '' : 'aether-locked-row'}`}
-          >
-            <div className="flex items-start gap-3">
-              {output && <ItemIcon item={output.item} size={42} showBorder className="mt-0.5 shrink-0" />}
-              <div data-testid={`crafting-output-${recipe.id}`} className="min-w-0 flex-1">
-                <div className={`break-words font-display text-[14px] font-bold ${output ? getRarityTextClass(output.item) : 'text-ae-ink'}`}>{recipe.name}</div>
-                {output && (
-                  <>
-                    <div className="aether-type-label mt-0.5 font-readable text-ae-ink-2">
-                      {[output.tierLabel, output.typeLabel].filter(Boolean).join(' · ')}
-                    </div>
-                    <div className="aether-type-body mt-1 font-readable leading-snug text-ae-ink">{output.statText}</div>
-                    {decision && (
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        <Chip tone={decision.equipable ? 'good' : 'threat'}>
-                          {decision.equipable ? '장착 가능' : decision.recommendation}
-                        </Chip>
-                        <Chip tone={getScoreChipTone(decision.score)}>
-                          {!decision.equipable && '가정 비교 · '}{decision.primaryDelta.text}
-                        </Chip>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-              <ActionButton
-                data-testid="crafting-recipe-action"
-                onClick={() => recipe.id && actions?.craft(recipe.id)}
-                disabled={!canCraft}
-                label={canCraft ? '제작' : '재료 확인'}
-                className="aether-disabled-action min-h-[44px] shrink-0 whitespace-nowrap px-3.5 text-[13px]"
-              />
-            </div>
-            {/* 모자란 재료는 아래 붉은 칩(가진 수/필요한 수)이 말한다 — 잠금 줄은 재료가 다 있는데도 못 만들 때만(골드 등) 그린다. */}
-            {!canCraft && preview.lockReason && preview.inputs.every((input) => input.enough) && (
-              <div className="aether-lock-note px-2 py-1 font-readable text-[12px] leading-snug">
-                {preview.lockReason}
-              </div>
-            )}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Chip tone="gold">골드 <span className="font-fira tabular-nums">{(recipe.gold ?? 0).toLocaleString('ko-KR')}</span></Chip>
-              {preview.inputs.map((input) => (
-                <Chip key={`${recipe.id}_${input.name}`} tone={getInputChipTone(input.enough)}>
-                  {input.name} <span className="font-fira tabular-nums">{input.owned}/{input.required}</span>
-                  {enhanceUsage[input.name] && (
-                    <span data-testid={`crafting-input-enhance-${recipe.id}-${input.name}`} className="ml-1 font-bold text-ae-gold-text">
-                      · {MSG.CRAFT_INPUT_ENHANCE_USED(enhanceUsage[input.name])}
-                    </span>
-                  )}
-                </Chip>
-              ))}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-
   const renderSynthMode = () => {
     const synthesisPreview = validation && 'outputs' in validation ? validation : null;
     const outputs = synthesisPreview?.outputs ?? [];
@@ -251,7 +167,7 @@ const CraftingPanel = ({ player, actions, setGameState, onOpenArchiveConsole }: 
                       <span className={`aether-type-label mt-1 w-full break-words text-center font-readable font-bold ${getRarityTextClass(item)}`}>
                         {item.name}
                         {(item.enhance || 0) > 0 && (
-                          <span data-testid={`synthesis-slot-enhance-${index}`} className="ml-1 font-fira tabular-nums text-ae-gold-text">{MSG.SYNTHESIS_INPUT_ENHANCE(item.enhance || 0)}</span>
+                          <span data-testid={`synthesis-slot-enhance-${index}`} className="ml-1 tabular-nums text-ae-gold-text">{MSG.SYNTHESIS_INPUT_ENHANCE(item.enhance || 0)}</span>
                         )}
                       </span>
                       <span className={`aether-type-label mt-0.5 text-center ${getRarityTextClass(item)}`}>
@@ -272,12 +188,12 @@ const CraftingPanel = ({ player, actions, setGameState, onOpenArchiveConsole }: 
                 <div className="ae-sunk rounded-ae-sm px-2.5 py-2">
                   <div className="aether-type-label font-readable text-ae-ink-2">비용</div>
                   <div className={`aether-type-body mt-0.5 font-readable font-bold ${(player.gold ?? 0) >= synthesisPreview.goldCost ? 'text-ae-gold-text' : 'text-ae-threat'}`}>
-                    골드 <span className="font-fira tabular-nums">{synthesisPreview.goldCost.toLocaleString('ko-KR')}</span>
+                    골드 <span className="tabular-nums">{synthesisPreview.goldCost.toLocaleString('ko-KR')}</span>
                   </div>
                 </div>
                 <div className="ae-sunk rounded-ae-sm px-2.5 py-2">
                   <div className="aether-type-label font-readable text-ae-ink-2">성공률</div>
-                  <div className={`aether-type-body mt-0.5 font-fira font-bold tabular-nums ${synthesisPreview.successRate >= 0.85 ? 'text-ae-good' : synthesisPreview.successRate >= 0.7 ? 'text-ae-gold-text' : 'text-ae-threat'}`}>
+                  <div className={`aether-type-body mt-0.5 font-bold tabular-nums ${synthesisPreview.successRate >= 0.85 ? 'text-ae-good' : synthesisPreview.successRate >= 0.7 ? 'text-ae-gold-text' : 'text-ae-threat'}`}>
                     {Math.round(synthesisPreview.successRate * 100)}%
                   </div>
                 </div>
@@ -306,35 +222,7 @@ const CraftingPanel = ({ player, actions, setGameState, onOpenArchiveConsole }: 
                 <div className="ae-eyebrow mb-2 font-readable">
                   {(synthesisPreview.tier ?? 0) + 1}단계 결과 후보
                 </div>
-                <div className="ae-town-group">
-                  {outcomePreviews.slice(0, 6).map((outcome) => {
-                    const decision = outcome.equipmentDecision;
-                    return (
-                      <div
-                        key={outcome.item.name}
-                        data-testid="synthesis-output-candidate"
-                        className="ae-town-row flex items-center gap-2 px-2.5 py-2"
-                      >
-                        <ItemIcon item={outcome.item} size={34} showBorder className="shrink-0" />
-                        <div className="min-w-0 flex-1">
-                          <div className={`aether-type-body break-words font-readable font-bold ${getRarityTextClass(outcome.item)}`}>{outcome.item.name}</div>
-                          <div className="aether-type-label mt-0.5 font-readable text-ae-ink-2">{outcome.statText}</div>
-                        </div>
-                        {decision && (
-                          <div className="min-w-0 max-w-[45%] text-right">
-                            {!decision.equipable && <div className="aether-type-label font-readable text-ae-threat">{decision.recommendation}</div>}
-                            <span className={`aether-type-label font-readable font-bold ${getScoreTextClass(decision.score)}`}>
-                              {!decision.equipable && '가정 비교 · '}{decision.primaryDelta.text}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                  {outcomePreviews.length > 6 && (
-                    <div className="ae-town-row aether-type-label px-2.5 py-2 font-readable text-ae-ink-2">그 외 {outcomePreviews.length - 6}개 후보</div>
-                  )}
-                </div>
+                <SynthesisOutcomeList player={player} outcomes={outcomePreviews} />
               </div>
             </div>
           )}
@@ -406,7 +294,9 @@ const CraftingPanel = ({ player, actions, setGameState, onOpenArchiveConsole }: 
 
       {mode === 'bag'
         ? <BagCraftingSection player={player} onCraftBag={() => actions?.craftBag()} />
-        : mode === 'craft' ? renderCraftMode() : renderSynthMode()}
+        : mode === 'craft'
+          ? <CraftRecipeList player={player} recipes={recipes} onCraft={(recipeId) => actions?.craft(recipeId)} />
+          : renderSynthMode()}
     </Motion.div>
   );
 };

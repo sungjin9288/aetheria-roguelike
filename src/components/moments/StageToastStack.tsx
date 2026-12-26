@@ -48,7 +48,7 @@ const StageToastCard = ({ toast }: { toast: StageToastMoment }) => (
             <div className="break-keep font-display text-[14px] font-extrabold leading-tight text-ae-ink">
                 {toast.name}
                 {toast.count && (
-                    <span className="ml-1 font-fira tabular-nums text-ae-ink-2">{MSG.STAGE_TOAST_COUNT(toast.count)}</span>
+                    <span className="ml-1 tabular-nums text-ae-ink-2">{MSG.STAGE_TOAST_COUNT(toast.count)}</span>
                 )}
             </div>
         </div>

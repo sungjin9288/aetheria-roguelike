@@ -166,16 +166,16 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                         <div className="grid grid-cols-2 gap-2">
                             <div className="ae-well px-2.5 py-2">
                                 <div className="ae-eyebrow">공격력</div>
-                                <div className="mt-0.5 font-fira text-[17px] font-bold tabular-nums text-ae-ink">{stats?.atk || 0}</div>
+                                <div className="mt-0.5 text-[17px] font-bold tabular-nums text-ae-ink">{stats?.atk || 0}</div>
                             </div>
                             <div className="ae-well px-2.5 py-2">
                                 <div className="ae-eyebrow">방어력</div>
-                                <div className="mt-0.5 font-fira text-[17px] font-bold tabular-nums text-ae-ink">{stats?.def || 0}</div>
+                                <div className="mt-0.5 text-[17px] font-bold tabular-nums text-ae-ink">{stats?.def || 0}</div>
                             </div>
                         </div>
                         <div className="mt-2 flex items-center justify-between px-1">
                             <span className="text-[12px] font-readable text-ae-ink-3">강화 재료</span>
-                            <span className="text-[13px] font-readable font-bold text-ae-exp"><span className="font-fira tabular-nums">{enhanceMaterialCount}</span>개</span>
+                            <span className="text-[13px] font-readable font-bold text-ae-exp"><span className="tabular-nums">{enhanceMaterialCount}</span>개</span>
                         </div>
                     </div>
                 </div>
@@ -205,7 +205,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                                 <span className="block text-[11px] text-ae-ink-3">{s.label}</span>
                                 <span className={`block text-[14px] font-semibold leading-snug ${s.slot ? 'text-ae-gold-text' : 'text-ae-ink'}`}>
                                     {s.name}
-                                    {(s.item?.enhance || 0) > 0 && <span className="ml-1 font-fira tabular-nums">+{s.item?.enhance}</span>}
+                                    {(s.item?.enhance || 0) > 0 && <span className="ml-1 tabular-nums">+{s.item?.enhance}</span>}
                                 </span>
                                 {!showDetails && s.item && (
                                     <span className="mt-0.5 block text-[12px] leading-snug text-ae-ink-2">
@@ -234,7 +234,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                         >
                             <div className="flex flex-wrap items-center gap-1.5 font-bold">
                                 <span className="tracking-[0.18em]" aria-hidden="true">{dots}</span>
-                                <span>{aff.label || `${player?.job} 세트`} (<span className="font-fira tabular-nums">{matchCount}/3</span>)</span>
+                                <span>{aff.label || `${player?.job} 세트`} (<span className="tabular-nums">{matchCount}/3</span>)</span>
                                 {showDetails && (aff.bonus?.atkMult || 0) > 1 && <span className="text-ae-ink">공격력 +{Math.round(((aff.bonus.atkMult || 0) - 1) * 100)}%</span>}
                                 {showDetails && (aff.bonus?.defMult || 0) > 1 && <span className="text-ae-ink">방어력 +{Math.round(((aff.bonus.defMult || 0) - 1) * 100)}%</span>}
                                 {showDetails && (aff.bonus?.hpBonus || 0) > 0 && <span className="text-ae-ink">생명 +{Math.round((aff.bonus.hpBonus || 0) * 100)}%</span>}
@@ -272,7 +272,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                             </div>
                         </div>
                         <span className="shrink-0 inline-flex items-center gap-1 text-[12px] font-readable text-ae-ink-3">
-                            <span className="font-fira tabular-nums">{setCatalog.weapon.length + setCatalog.armor.length + setCatalog.offhand.length}</span>개
+                            <span className="tabular-nums">{setCatalog.weapon.length + setCatalog.armor.length + setCatalog.offhand.length}</span>개
                             {showSetCatalog ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
                         </span>
                     </button>
@@ -289,7 +289,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                                     <div key={group.key} className="py-2.5">
                                         <div className="mb-1.5 flex items-center justify-between gap-2">
                                             <span className="ae-eyebrow">{group.label}</span>
-                                            <span className="text-[11px] font-readable text-ae-ink-3"><span className="font-fira tabular-nums">{ownedCount}/{group.list.length}</span> 보유</span>
+                                            <span className="text-[11px] font-readable text-ae-ink-3"><span className="tabular-nums">{ownedCount}/{group.list.length}</span> 보유</span>
                                         </div>
                                         <div className="flex flex-wrap gap-1.5">
                                             {group.list.map((it) => {
@@ -314,7 +314,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                                                     >
                                                         <span>{isEquipped ? '장착' : isOwned ? '보유' : isKnown ? MSG.JOB_OUTFIT_SEEN : '미발견'}</span>
                                                         <span className={isKnown ? 'text-ae-ink' : undefined}>{isKnown ? it.name : MSG.JOB_OUTFIT_UNKNOWN_ITEM}</span>
-                                                        <span className="font-normal text-ae-ink-3">등급 <span className="font-fira tabular-nums">{it.tier || 1}</span></span>
+                                                        <span className="font-normal text-ae-ink-3">등급 <span className="tabular-nums">{it.tier || 1}</span></span>
                                                     </span>
                                                 );
                                             })}
@@ -351,7 +351,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                             </span>
                         </div>
                         <span className="shrink-0 text-[12px] font-readable" style={{ color: sigSetTone.text }}>
-                            <span className="font-fira tabular-nums">{activeSignatureSet.tier}</span>세트 활성
+                            <span className="tabular-nums">{activeSignatureSet.tier}</span>세트 활성
                         </span>
                     </div>
                     {showDetails && activeSignatureSet.desc && (
@@ -377,7 +377,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                                 {setProgress.name}
                             </span>
                             <span className="shrink-0 text-[12px] font-readable text-ae-ink-3">
-                                <span className="font-fira tabular-nums">{setProgress.equippedCount}</span>피스 적용
+                                <span className="tabular-nums">{setProgress.equippedCount}</span>피스 적용
                             </span>
                         </div>
                         <span
@@ -454,7 +454,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                                                     {item.name}
                                                 </span>
                                                 {(item.enhance || 0) > 0 && (
-                                                    <span className="font-fira text-[13px] font-bold tabular-nums text-ae-gold-text">+{item.enhance}</span>
+                                                    <span className="text-[13px] font-bold tabular-nums text-ae-gold-text">+{item.enhance}</span>
                                                 )}
                                                 {isSignature && (
                                                     <span
@@ -479,7 +479,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                                             {slot.canEnhance && slot.requirement && (
                                                 <div className="ae-sunk mt-2 space-y-0.5 rounded-ae-sm px-2.5 py-2 text-[12px] font-readable">
                                                     <div className="text-ae-ink-2">
-                                                        골드 <span className="font-fira tabular-nums">{slot.requirement.gold.toLocaleString()}</span> · {slot.requirement.materialName} <span className="font-fira tabular-nums">{slot.requirement.materials}</span>개
+                                                        골드 <span className="tabular-nums">{slot.requirement.gold.toLocaleString()}</span> · {slot.requirement.materialName} <span className="tabular-nums">{slot.requirement.materials}</span>개
                                                     </div>
                                                     <div className={slot.affordable ? 'text-ae-good' : 'text-ae-gold-text'}>
                                                         {slot.enhanceHint}

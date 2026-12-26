@@ -213,7 +213,7 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                             className="ae-chip shrink-0"
                             style={{ color: sigSetTone.text, boxShadow: `inset 0 0 0 1px ${sigSetTone.border}`, background: sigSetTone.glow }}
                         >
-                            <span className="font-fira tabular-nums">{activeSignatureSet.tier}</span>세트 활성
+                            <span className="tabular-nums">{activeSignatureSet.tier}</span>세트 활성
                         </span>
                     </div>
                     {activeSignatureSet.desc && (
@@ -226,7 +226,7 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                             <div className="flex items-center gap-1 text-[11px] font-readable text-ae-ink-3">
                                 <Sword size={11} aria-hidden="true" /> 공격력
                             </div>
-                            <div className="mt-0.5 font-fira text-[13px] font-bold tabular-nums" style={{ color: sigSetTone.text }}>
+                            <div className="mt-0.5 text-[13px] font-bold tabular-nums" style={{ color: sigSetTone.text }}>
                                 {formatMultDelta(activeSignatureSet.atkMult)}
                             </div>
                         </div>
@@ -234,7 +234,7 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                             <div className="flex items-center gap-1 text-[11px] font-readable text-ae-ink-3">
                                 <Shield size={11} aria-hidden="true" /> 방어력
                             </div>
-                            <div className="mt-0.5 font-fira text-[13px] font-bold tabular-nums" style={{ color: sigSetTone.text }}>
+                            <div className="mt-0.5 text-[13px] font-bold tabular-nums" style={{ color: sigSetTone.text }}>
                                 {formatMultDelta(activeSignatureSet.defMult)}
                             </div>
                         </div>
@@ -242,7 +242,7 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                             <div className="flex items-center gap-1 text-[11px] font-readable text-ae-ink-3">
                                 <Heart size={11} aria-hidden="true" /> 생명
                             </div>
-                            <div className="mt-0.5 font-fira text-[13px] font-bold tabular-nums" style={{ color: sigSetTone.text }}>
+                            <div className="mt-0.5 text-[13px] font-bold tabular-nums" style={{ color: sigSetTone.text }}>
                                 {formatMultDelta(activeSignatureSet.hpMult)}
                             </div>
                         </div>
@@ -297,7 +297,7 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                 <section data-testid="stats-relic-section" className="ae-card is-quiet px-3.5 py-3">
                     <div className="mb-1 flex items-center gap-1.5 text-[13px] font-readable font-bold text-ae-ink">
                         <Sparkles size={13} aria-hidden="true" className="text-ae-ether" />
-                        <span data-testid="stats-relic-title" className="font-fira tabular-nums">{MSG.STATS_RELIC_TITLE(countOwnedRelics(relics), relicCapacity)}</span>
+                        <span data-testid="stats-relic-title" className="tabular-nums">{MSG.STATS_RELIC_TITLE(countOwnedRelics(relics), relicCapacity)}</span>
                     </div>
                     <p className="font-readable aether-type-meta leading-snug text-ae-ink-3">{MSG.STATS_RELIC_DESC}</p>
                     <div data-testid="stats-relic-list" className="ae-rows mt-1">
@@ -333,7 +333,7 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                                 <div className="flex items-center gap-1 text-[11px] font-readable text-ae-ink-3">
                                     <Icon size={12} aria-hidden="true" className={entry.color} /> {entry.label}
                                 </div>
-                                <div className="mt-1 font-fira text-[17px] font-bold tabular-nums text-ae-ink">{entry.value}</div>
+                                <div className="mt-1 text-[17px] font-bold tabular-nums text-ae-ink">{entry.value}</div>
                             </div>
                         );
                     })}
@@ -345,7 +345,7 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                     <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 py-2 font-readable [&::-webkit-details-marker]:hidden">
                         <BarChart3 size={14} aria-hidden="true" className="text-ae-gold" />
                         <span className="flex-1 text-[13px] font-bold text-ae-ink">세부 기록</span>
-                        <span className="text-[12px] text-ae-ink-3"><span className="font-fira tabular-nums">{detailRecordEntries.length}</span>개</span>
+                        <span className="text-[12px] text-ae-ink-3"><span className="tabular-nums">{detailRecordEntries.length}</span>개</span>
                         <ChevronDown size={16} aria-hidden="true" className="text-ae-ink-3 transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] group-open:rotate-180 motion-reduce:transition-none" />
                     </summary>
                     <div className="ae-rows pb-2">
@@ -356,7 +356,7 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                                     <div className="flex min-w-0 items-center gap-1.5 text-[12px] font-readable text-ae-ink-2">
                                         <Icon size={13} aria-hidden="true" className={`shrink-0 ${entry.color}`} /> {entry.label}
                                     </div>
-                                    <div className="shrink-0 font-fira text-[13px] font-bold tabular-nums text-ae-ink">{entry.value}</div>
+                                    <div className="shrink-0 text-[13px] font-bold tabular-nums text-ae-ink">{entry.value}</div>
                                 </div>
                             );
                         })}
@@ -367,7 +367,7 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                     <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 py-2 font-readable [&::-webkit-details-marker]:hidden">
                         <Sword size={14} aria-hidden="true" className="text-ae-threat" />
                         <span className="flex-1 text-[13px] font-bold text-ae-ink">처치 분포</span>
-                        <span className="text-[12px] text-ae-ink-3">상위 <span className="font-fira tabular-nums">{topKills.length}</span>종</span>
+                        <span className="text-[12px] text-ae-ink-3">상위 <span className="tabular-nums">{topKills.length}</span>종</span>
                         <ChevronDown size={16} aria-hidden="true" className="text-ae-ink-3 transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] group-open:rotate-180 motion-reduce:transition-none" />
                     </summary>
                     <div className="space-y-2.5 pb-4">
@@ -391,7 +391,7 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                                         className="h-full rounded-full bg-ae-threat/70"
                                     />
                                 </div>
-                                <span className="w-8 text-right font-fira text-[12px] tabular-nums text-ae-ink-2">{count}</span>
+                                <span className="w-8 text-right text-[12px] tabular-nums text-ae-ink-2">{count}</span>
                             </Motion.div>
                         ))}
                     </div>
@@ -409,19 +409,19 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                     <div className="grid grid-cols-2 gap-2 pb-3 text-[12px] font-readable">
                         <div className="ae-well px-3 py-2.5">
                             <div className="text-[11px] text-ae-ink-3">계승 정수</div>
-                            <div className="mt-1 font-fira text-[15px] font-bold tabular-nums text-ae-exp">{player?.meta?.essence || 0}</div>
+                            <div className="mt-1 text-[15px] font-bold tabular-nums text-ae-exp">{player?.meta?.essence || 0}</div>
                         </div>
                         <div className="ae-well px-3 py-2.5">
                             <div className="text-[11px] text-ae-ink-3">{MSG.STATS_ESSENCE_LADDER_LABEL}</div>
-                            <div className="mt-1 font-fira text-[15px] font-bold tabular-nums text-ae-gold-text">{player?.meta?.rank || 0}</div>
+                            <div className="mt-1 text-[15px] font-bold tabular-nums text-ae-gold-text">{player?.meta?.rank || 0}</div>
                         </div>
                         <div className="ae-well px-3 py-2.5">
                             <div className="text-[11px] text-ae-ink-3">추가 공격력</div>
-                            <div className="mt-1 font-fira text-[15px] font-bold tabular-nums text-ae-ink">+{player?.meta?.bonusAtk || 0}</div>
+                            <div className="mt-1 text-[15px] font-bold tabular-nums text-ae-ink">+{player?.meta?.bonusAtk || 0}</div>
                         </div>
                         <div className="ae-well px-3 py-2.5">
                             <div className="text-[11px] text-ae-ink-3">추가 생명</div>
-                            <div className="mt-1 font-fira text-[15px] font-bold tabular-nums text-ae-life">+{player?.meta?.bonusHp || 0}</div>
+                            <div className="mt-1 text-[15px] font-bold tabular-nums text-ae-life">+{player?.meta?.bonusHp || 0}</div>
                         </div>
                         <div data-testid="stats-story-bonus" className="ae-well col-span-2 px-3 py-2.5">
                             <div className="text-[11px] text-ae-ink-3">{MSG.STATS_STORY_BONUS_LABEL}</div>

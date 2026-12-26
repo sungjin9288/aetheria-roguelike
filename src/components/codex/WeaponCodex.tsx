@@ -65,7 +65,7 @@ const WeaponCodex = ({ codex = {}, totalCounts = {}, discoveredCounts = {}, prog
                             className="ab-segment-option px-2"
                         >
                             {MSG.CODEX_EQUIP_KIND_LABELS[tabId]}{' '}
-                            <span className="font-fira tabular-nums">{discoveredCounts[tabId] || 0}/{totalCounts[tabId] || 0}</span>
+                            <span className="tabular-nums">{discoveredCounts[tabId] || 0}/{totalCounts[tabId] || 0}</span>
                         </button>
                     );
                 })}
@@ -78,7 +78,7 @@ const WeaponCodex = ({ codex = {}, totalCounts = {}, discoveredCounts = {}, prog
                             <div className="aether-type-meta text-ae-ink-3">{MSG.CODEX_EQUIP_NEXT_REWARD}</div>
                             <div className="aether-type-body mt-0.5 font-semibold text-ae-ink">{nextMilestone.label}</div>
                         </div>
-                        <span className="aether-type-body shrink-0 font-fira tabular-nums text-ae-ether-hi">
+                        <span className="aether-type-body shrink-0 tabular-nums text-ae-ether-hi">
                             {Math.min(discoveredCounts[category] || 0, nextMilestone.count)}/{nextMilestone.count}
                         </span>
                     </div>
@@ -107,7 +107,7 @@ const WeaponCodex = ({ codex = {}, totalCounts = {}, discoveredCounts = {}, prog
                                         <span className="aether-type-body font-semibold text-ae-ink">
                                             {MSG.CODEX_EQUIP_TIER(tier, tierRarity)}
                                         </span>
-                                        <span className="aether-type-meta shrink-0 font-fira tabular-nums text-ae-ink-3">
+                                        <span className="aether-type-meta shrink-0 tabular-nums text-ae-ink-3">
                                             {discovered}/{tierItems.length}
                                         </span>
                                     </span>

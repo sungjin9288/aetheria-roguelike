@@ -4,12 +4,12 @@ import { startE2ERun } from './testHelpers';
 /**
  * 2026-11 디자인 고도화 A5 — 설정 '전투 속도'. 빠르게(×2)는 연출 시간만 절반이다.
  *   - 설정 칸이 고른 값을 aria-pressed · 알림으로 보이고, 앱 셸이 `data-combat-speed="fast"` · `--ae-combat-time: 0.5`를 든다.
- *   - 처치 박자(`kill-beat-input-guard`가 남아 있는 시간)가 실제로 짧아진다 — 보통은 `KILL_BEAT_MS`(600) 이상,
- *     빠르게는 그 절반(300) 근처다. 타이머는 일찍 울리지 않으므로 보통 쪽 하한은 안정적이고, 빠르게 쪽은 여유를 둔 상한이다.
+ *   - 처치 박자(`kill-beat-input-guard`가 남아 있는 시간)가 실제로 짧아진다 — 보통은 `KILL_BEAT_MS`(660) 이상,
+ *     빠르게는 그 절반(330) 근처다. 타이머는 일찍 울리지 않으므로 보통 쪽 하한은 안정적이고, 빠르게 쪽은 여유를 둔 상한이다.
  *   박자 수치 자체는 tests/combat-speed-contract.test.js가 순수 함수로 잰다.
  */
 
-const KILL_BEAT_NORMAL_MS = 600;
+const KILL_BEAT_NORMAL_MS = 660;
 const KILL_BEAT_FAST_UPPER_MS = 500;
 
 const openSystemSettings = async (page: Page) => {
@@ -66,7 +66,7 @@ test.describe('전투 속도', () => {
         expect(await shell.evaluate((node) => getComputedStyle(node).getPropertyValue('--ae-combat-time').trim())).toBe('');
     });
 
-    test('보통의 처치 박자는 600ms 이상이다', async ({ page }) => {
+    test('보통의 처치 박자는 660ms 이상이다', async ({ page }) => {
         await startE2ERun(page);
         const beat = await measureKillBeat(page);
         expect(beat.sawGuard).toBe(true);

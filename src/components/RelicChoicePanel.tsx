@@ -146,7 +146,7 @@ const RelicChoicePanel = ({ pendingRelics, dispatch, player, stats }: RelicChoic
                                 <span key={slot} className={`ae-relic-slot-pip${filled ? ' is-filled' : ''}`} />
                             ))}
                         </div>
-                        <div className="aether-type-meta font-fira font-semibold tabular-nums text-ae-ink-2">
+                        <div className="aether-type-meta font-semibold tabular-nums text-ae-ink-2">
                             <span className="sr-only">{MSG.RELIC_CHOICE_SLOTS_SR} </span>
                             {ownedRelics.length}/{relicCapacity}
                         </div>

@@ -11,7 +11,7 @@ import type { Player } from '../types/player';
  * 꼭대기 마당)를 숲길 격자로 옮긴다 — 노드는 길 위의 자리이고 연결은 꺾인 오솔길이다(Dead Cells식 개념 그래프 + 길).
  *
  * **표시만 한다.** 걷는 규칙 · 판정은 노드 지도 그대로다(이어진 바로 위 층 노드로만 오른다 — `AT.FIELD_STEP`, 조우 노드 = `explore()` 한 번).
- * 그래서 리듀서 · 세이브 · 난수 소비가 바뀌지 않는다. 다른 것은 한 걸음 사이에 말이 오솔길을 따라 걷는 연출뿐이다(`getFieldRoadWalkMs`).
+ * 그래서 리듀서 · 세이브 · 난수 소비가 바뀌지 않는다. 다른 것은 길로 그린 칸을 어디든 걷는 것뿐이다(화면 상태, `systems/fieldTileWalk.ts`).
  * 순수 함수이고 게임 난수를 쓰지 않는다(지도 씨앗의 도메인 난수만).
  */
 
@@ -135,10 +135,10 @@ export const generateFieldRoad = (layout: FieldNodeLayout): FieldRoadLayout => {
 };
 
 /** 주인공이 보는 쪽(보는 사람 기준) — 정식 초상화 18장은 모두 왼쪽을 본다(생성 지시의 "facing right"는 캐릭터 기준이었다). */
-export type FieldRoadFacing = 'left' | 'right';
+export type FieldRoadFacing = 'left' | 'right' | 'up' | 'down';
 
 /**
- * 한 칸 걸음의 방향(2026-12 걷는 모습, 소유자 결정 "걷는 모습") — 가로로 움직이면 그쪽을 보고, 위아래로만 움직이면 보던 쪽 그대로다.
+ * 한 칸 걸음의 방향(2026-12 걷는 모습) — 움직인 쪽을 본다(2026-12-25부터 위 · 아래 · 옆 걸음 그림이 따로 있다). 제자리면 보던 쪽 그대로다.
  * 표시만이다(판정 · 난수 · 세이브와 무관).
  */
 export const getFieldRoadHeroFacing = (
@@ -150,7 +150,9 @@ export const getFieldRoadHeroFacing = (
     const dx = (toTile % road.width) - (fromTile % road.width);
     if (dx < 0) return 'left';
     if (dx > 0) return 'right';
-    return previous;
+    if (fromTile === toTile) return previous;
+    // 칸 번호는 아래(입구)에서 위로 커진다
+    return toTile > fromTile ? 'up' : 'down';
 };
 
 /** 노드 하나에서 이어진 다음 노드까지 걷는 칸(양 끝 포함). 이어지지 않았으면 빈 목록이다. */
@@ -208,6 +210,22 @@ export const getFieldRoadFocusX = (
     return Math.min(hi, Math.max(lo, best));
 };
 
+/**
+ * 걷는 동안 화면 가로 가운데에 둘 자리(칸 단위) — 노드에 서서 고른 자리(`focusX`, `getFieldRoadFocusX`)에 머물다가, 말이 화면 가장자리로
+ * 다가가면 말과 함께 간다. 말의 자리에만 달린 이어진 함수라 말이 가만히 있는 축으로는 화면도 가만히 있다 — 칸마다 초점을 다시 고르던 동안
+ * 위로 걷는데 땅이 옆으로 두 칸 밀렸다.
+ *
+ * @param anchorX `focusX`를 고를 때 말이 선 자리 — 그때 이미 가장자리에 가까웠으면 그만큼은 봐준다(첫 걸음에 화면이 튀지 않게)
+ */
+export const getFieldRoadCameraX = (
+    road: Pick<FieldRoadLayout, 'width'>, focusX: number, anchorX: number, heroX: number, viewTiles: number,
+): number => {
+    const half = viewTiles / 2;
+    const reach = Math.max(0, half - BALANCE.FIELD_ROAD_FOLLOW_EDGE_TILES, Math.abs(anchorX - focusX));
+    const followed = Math.min(heroX + reach, Math.max(heroX - reach, focusX));
+    return Math.min(Math.max(road.width - half, road.width / 2), Math.max(Math.min(half, road.width / 2), followed));
+};
+
 export interface FieldRoadFocusYInput {
     /** 굴리는 칸의 높이(px) */
     viewHeight: number;
@@ -252,16 +270,4 @@ export const getFieldRoadFocusY = ({
     });
     const screenY = Math.min(hi, Math.max(lo, viewHeight * ratio));
     return Math.max(0, heroY - screenY);
-};
-
-/**
- * 한 걸음(노드 → 다음 노드)을 걷는 연출 시간 — 칸 수 × 한 칸 시간 × 전투 속도 배율. 연결이 없으면 노드 지도의 걸음 간격이다.
- * 움직임 줄이기면 말이 걷지 않고 곧바로 서므로(`FieldRoadView`) 노드 지도의 걸음 간격이다 — 칸 수만큼 기다리던 동안 말은 이미
- * 서 있는데 다음 걸음이 그 연출 시간(한 걸음 420ms 이상)을 기다렸다.
- */
-export const getFieldRoadWalkMs = (road: FieldRoadLayout, from: number, to: number, timeScale = 1, reducedMotion = false): number => {
-    if (reducedMotion) return BALANCE.FIELD_WALK_REPEAT_MS * timeScale;
-    const route = getFieldRoadRoute(road, from, to);
-    const tiles = Math.max(0, route.length - 1);
-    return (tiles > 0 ? tiles * BALANCE.FIELD_ROAD_STEP_MS : BALANCE.FIELD_WALK_REPEAT_MS) * timeScale;
 };

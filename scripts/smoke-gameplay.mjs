@@ -101,7 +101,8 @@ async function waitForVisualAssets(page) {
           window.setTimeout(finish, 2000);
         });
       }
-      await image.decode?.().catch(() => {});
+      // 스크롤 아래의 지연 로딩 그림은 아직 받지 않는다 — decode()를 걸면 끝없이 기다린다
+      if (image.complete) await image.decode?.().catch(() => {});
     }));
 
     const finiteAnimations = document.getAnimations().filter((animation) => {
@@ -322,25 +323,18 @@ async function verifyCombatEnemyStage(page) {
   }
 }
 
-async function verifyPostCombatDecisionStrip(page, options = {}) {
+async function verifyPostCombatCard(page, options = {}) {
   if (options.inject) {
     if (options.openRecommendation) {
       await page.evaluate(() => window.__AETHERIA_TEST_API__?.setSideTab?.('stats'));
     }
     await page.evaluate(() => window.__AETHERIA_TEST_API__?.injectPostCombatResult?.());
   }
-  const strip = page.locator('[data-testid="post-combat-decision-strip"]');
-  await strip.waitFor({ state: 'visible', timeout: 5000 });
-  const text = await strip.innerText();
-  const tone = await strip.getAttribute('data-result-tone');
-  ensure(text.includes('상태'), 'Post-combat decision strip should expose the current state');
-  ensure(text.includes('추천'), 'Post-combat decision strip should expose the recommended action');
-  ensure(['pressure', 'advantage', 'reward', 'steady'].includes(tone), 'Post-combat decision strip should expose a known tone');
-  await verifyActionReachable(strip, 'Post-combat first-scan decision strip', {
-    allowDisabled: true,
-    minHitHeight: 32,
-    minVisibleRatio: 0.6,
-  });
+  const vitals = page.locator('[data-testid="post-combat-vitals"]');
+  await vitals.waitFor({ state: 'visible', timeout: 5000 });
+  const text = await vitals.innerText();
+  ensure(text.includes('생명') && text.includes('기력'), 'Post-combat card should expose life and will bars');
+  ensure(await vitals.locator('[role="meter"]').count() === 2, 'Post-combat card should draw two gauges');
   await verifyActionReachable(page.locator('[data-testid="post-combat-close"]'), 'Post-combat close CTA', {
     minHitHeight: 44,
     minHitWidth: 44,
@@ -366,7 +360,7 @@ async function verifyPostCombatDecisionStrip(page, options = {}) {
       'Post-combat reward recommendation should offer equipment review'
     );
     await primaryAction.click();
-    await strip.waitFor({ state: 'hidden', timeout: 5000 });
+    await vitals.waitFor({ state: 'hidden', timeout: 5000 });
     await page.locator('[data-testid="inventory-equipment-disclosure"]').waitFor({ state: 'visible', timeout: 5000 });
   } else if (options.dismiss) {
     // '계속 탐험'은 이제 탐험을 바로 부르고(안전지대에서는 그리지 않는다) — 닿는지만 보고 닫기 아이콘으로 닫는다.
@@ -378,7 +372,7 @@ async function verifyPostCombatDecisionStrip(page, options = {}) {
       });
     }
     await page.locator('[data-testid="post-combat-close"]').click();
-    await strip.waitFor({ state: 'hidden', timeout: 5000 });
+    await vitals.waitFor({ state: 'hidden', timeout: 5000 });
   }
 }
 
@@ -458,8 +452,7 @@ async function verifyRunSummaryReflectionStrip(page, options = {}) {
   await strip.waitFor({ state: 'visible', timeout: 5000 });
   const text = await strip.innerText();
   const tone = await strip.getAttribute('data-run-tone');
-  ensure(text.includes('결과'), 'Run summary reflection strip should expose the result');
-  ensure(text.includes('배운 점'), 'Run summary reflection strip should expose the lesson');
+  ensure(text.split('\n').filter((line) => line.trim()).length === 2, 'Run summary reflection strip should say the outcome and the next journey in two lines');
   ensure(text.includes('다음 여정'), 'Run summary reflection strip should expose the next journey');
   ensure(['pressure', 'growth', 'breakthrough', 'steady'].includes(tone), 'Run summary reflection strip should expose a known tone');
   await verifyActionReachable(strip, 'Run summary first-scan reflection strip', {
@@ -603,7 +596,7 @@ async function startNewRun(page, { expectFirstStoryMission = false } = {}) {
   const firstPrimaryText = await firstPrimary.innerText();
   if (expectFirstStoryMission) {
     ensure(
-      ['목적지', '고요한 숲', '목표', '탐험 1회 진행'].every((text) => firstPreparation.includes(text)),
+      ['목표', '고요한 숲 탐험 1번'].every((text) => firstPreparation.includes(text)),
       `Fresh run did not connect its first story mission to the forest: ${firstPreparation}`
     );
     ensure(
@@ -685,7 +678,7 @@ async function verifyTerminalStatus(page) {
 async function verifyMobileFirstFold(page) {
   if (!isMobile) return;
 
-  const terminalPanel = page.locator('[data-testid="terminal-panel"]');
+  const townStage = page.locator('[data-testid="town-stage"]');
   const statusBar = page.locator('[data-testid="persistent-status-bar"]');
   const archiveOpenButton = page.locator('[data-testid="mobile-console-open-archive"]');
   const statusCharacterChip = page.locator('[data-testid="status-character-chip"]');
@@ -693,10 +686,10 @@ async function verifyMobileFirstFold(page) {
   const statusLocation = page.locator('[data-testid="status-location"]');
   const statusMetrics = page.locator('[data-testid="status-metrics"]');
   const townPrimary = page.locator('[data-testid="control-town-primary"]');
-  const townFacilities = page.locator('[data-testid="control-town-facilities"]');
+  const townFacilities = page.locator(TOWN_FACILITY_ENTRY);
   const moveButton = page.locator('[data-testid="control-move"]');
 
-  await terminalPanel.waitFor({ state: 'visible', timeout: 10000 });
+  await townStage.waitFor({ state: 'visible', timeout: 10000 });
   await statusBar.waitFor({ state: 'visible', timeout: 10000 });
   await archiveOpenButton.waitFor({ state: 'visible', timeout: 10000 });
   await statusCharacterChip.waitFor({ state: 'visible', timeout: 10000 });
@@ -706,7 +699,6 @@ async function verifyMobileFirstFold(page) {
   await townPrimary.waitFor({ state: 'visible', timeout: 10000 });
   await townFacilities.waitFor({ state: 'visible', timeout: 10000 });
   await moveButton.waitFor({ state: 'visible', timeout: 10000 });
-  ensure(!await page.locator('[data-testid="control-market"]').isVisible(), 'Town facilities should begin collapsed');
   await verifyActionReachable(townPrimary.locator('button'), 'Town primary CTA', {
     minHitHeight: 48,
     minVisibleRatio: 0.85,
@@ -720,8 +712,8 @@ async function verifyMobileFirstFold(page) {
     'Mobile action bar should not render reset after menu consolidation'
   );
 
-  const terminalBox = await terminalPanel.boundingBox();
-  ensure(terminalBox && terminalBox.height >= 240, 'Mobile log panel did not retain the expanded first-fold height');
+  const stageBox = await townStage.boundingBox();
+  ensure(stageBox && stageBox.height >= 240, 'Mobile town stage did not retain the expanded first-fold height');
   const statusText = await statusBar.innerText();
   ensure(['모바일검증', '모험가', '레벨 1', '시작의 마을', '생명', '기력', '경험', '골드'].every((label) => statusText.includes(label)), 'Mobile status bar should expose one readable player summary');
   ensure(!/장비 조화|전설 각인|⚔\s*\d+\/\d+|✦\s*\d+/.test(statusText), 'Mobile status should keep equipment detail in the equipment console');
@@ -746,9 +738,13 @@ async function verifyMobileFirstFold(page) {
   ensure(statusLayout.valueSizes.length === 3 && statusLayout.valueSizes.every((size) => size >= 11), `Mobile status values should be at least 11px: ${JSON.stringify(statusLayout.valueSizes)}`);
 }
 
+// 마을 무대가 보이면 시설은 무대 위의 배지이고, 접힌 칸 · 데스크톱에서는 조작판의 접히는 묶음이다(둘 중 하나만 있다)
+const TOWN_FACILITY_ENTRY = '[data-testid="town-stage-facilities"]:not(:empty), [data-testid="control-town-facilities"]';
+
 async function openTownFacilities(page) {
-  const facilities = page.locator('[data-testid="control-town-facilities"]');
+  const facilities = page.locator(TOWN_FACILITY_ENTRY);
   await facilities.waitFor({ state: 'visible', timeout: 10000 });
+  if (await facilities.getAttribute('data-testid') !== 'control-town-facilities') return;
   if (await facilities.getAttribute('open') === null) {
     await facilities.locator('summary').click();
   }
@@ -772,7 +768,7 @@ async function verifyMobileArchiveConsole(page) {
     minVisibleRatio: 0.85,
   });
   await archiveReturnButton.click();
-  await page.locator('[data-testid="terminal-panel"]').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('[data-testid="terminal-panel"]').waitFor({ state: 'attached', timeout: 10000 });
 
   await archiveOpenButton.click();
   await archiveConsole.waitFor({ state: 'visible', timeout: 10000 });
@@ -958,7 +954,7 @@ async function verifyMobileArchiveConsole(page) {
   });
 
   await archiveReturnButton.click();
-  await page.locator('[data-testid="terminal-panel"]').waitFor({ state: 'visible', timeout: 10000 });
+  await page.locator('[data-testid="terminal-panel"]').waitFor({ state: 'attached', timeout: 10000 });
   await openTownFacilities(page);
   await verifyActionReachable(page.locator('[data-testid="control-class"]'), 'Town class CTA', {
     minHitHeight: 44,
@@ -1146,7 +1142,7 @@ async function verifyMobileFocusPanels(page) {
     decisionSelector: '[data-testid="quest-decision-row"]',
     primarySelector: '[data-testid="quest-board-start-operation"]',
     readabilitySelector: '[data-testid="quest-board-panel"]',
-    requiredText: ['임무 선택', '추천 임무', '임무 안내', '목적지', '위험', '보상', '귀환 기준'],
+    requiredText: ['임무 선택', '추천 임무', '목적지', '위험', '보상', '수락'],
     forbiddenPattern: /MISSION|OPERATION|SCOUT|ROUTE|RISK|PAYOFF|RETURN|Lv\./,
   });
 
@@ -1179,14 +1175,12 @@ async function verifyMobileFocusPanels(page) {
     closePredicate: (nextState) => nextState.gameState === 'idle' && !nextState.currentEvent,
     readabilitySelector: '[data-testid="event-panel"]',
     requiredText: [
-      '탐험 중 마주친 일',
       '뜻밖의 조우',
-      '지금 상황',
-      '어떤 길을 택하시겠습니까?',
-      '예상 결과 · 보상 가능',
-      '예상 결과 · 회복 가능',
+      '봉인을 조사한다',
+      '보상 가능',
+      '회복 가능',
     ],
-    forbiddenPattern: /Decision Window|\bEVENT\b|\bPROMPT\b|\bCHOICE\b|\bCOMMIT\b|TEST EVENT|\d+G\b|\bEXP\b|\bHP\b|\bMP\b/,
+    forbiddenPattern: /탐험 중 마주친 일|지금 상황|예상 결과|선택 \d|Decision Window|\bEVENT\b|\bPROMPT\b|\bCHOICE\b|\bCOMMIT\b|TEST EVENT|\d+G\b|\bEXP\b|\bHP\b|\bMP\b/,
     artifactScreenshotSelector: null,
     screenshotFullPage: false,
   });
@@ -1682,7 +1676,7 @@ async function verifyTabs(page) {
   const statsState = await waitForState(page, (state) => state.sideTab === 'stats', 'stats tab activation');
   await verifySurfaceLanguage(page, {
     selector: '[data-testid="stats-panel"]',
-    requiredText: ['모험 기록', '현재 성장', '다음 성장', '추천 임무', '총 처치', '보스 처치'],
+    requiredText: ['현재 성장', '다음 성장', '추천 임무', '총 처치', '보스 처치'],
     forbiddenPattern: /Statistics|TOTAL KILLS|DEATHS|K\/D RATIO|LEGACY ESSENCE/,
     label: 'stats tab',
   });
@@ -1928,10 +1922,10 @@ async function main() {
     await verifyShopFlow(page);
     await verifyMobileFocusPanels(page);
     await verifyTerminalStatus(page);
-    await verifyPostCombatDecisionStrip(page, {
+    await verifyPostCombatCard(page, {
       inject: true,
       openRecommendation: true,
-      artifactName: '02d-post-combat-decision-strip',
+      artifactName: '02d-post-combat-card',
     });
     await verifyRelicChoiceDecisionStrip(page, {
       inject: true,

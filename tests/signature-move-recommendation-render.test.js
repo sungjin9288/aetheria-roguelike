@@ -56,7 +56,7 @@ test('ControlPanel: 이동 화면(GS.MOVING)의 각인 지역 경로에 미발�
         actions: { move: () => {} },
         gameState: GS.MOVING,
     }));
-    assert.ok(html.includes('data-testid="control-route-topology"'), 'ControlPanel이 RouteTopology를 실제로 렌더한다');
+    assert.ok(html.includes('data-testid="control-route-topology"'), 'ControlPanel이 갈림길 판을 실제로 렌더한다');
     assert.ok(html.includes(fixture.exitName), `${fixture.exitName} 경로 카드가 있다`);
     assert.ok(!html.includes('move-recommendation-signature'));
     assert.ok(!html.includes('미발견 전설'));

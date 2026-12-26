@@ -10,7 +10,6 @@ import { usePlatformBackHandler } from '../platform/platformBackRegistry';
 import { useOverlayDialog } from '../hooks/useOverlayDialog';
 import {
     ENDING_LINES,
-    TRUE_ENDING_STARS,
     getNextTrueEndingTimedStep,
     resolveTrueEndingBackAction,
     type TrueEndingRevealState,
@@ -18,6 +17,7 @@ import {
 import { getClaimableQuestEntries } from '../utils/questProgress';
 import type { Player } from '../types/index.js';
 import PendingQuestRewardList from './PendingQuestRewardList';
+import TrueEndingScene from './TrueEndingScene';
 import AscensionCycleSummary from './AscensionCycleSummary';
 import ChallengeModifierPicker from './ChallengeModifierPicker';
 import { MSG } from '../data/messages';
@@ -149,19 +149,7 @@ const TrueEndingScreen = ({ player, actions }: TrueEndingScreenProps) => {
             data-reveal-state={revealState}
             className="ae-true-ending fixed inset-0 z-50 h-[100dvh] overflow-x-hidden overflow-y-auto px-4 pt-[max(var(--aether-safe-area-top),1rem)] pb-[max(var(--aether-safe-area-bottom),1rem)]"
         >
-            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-                {TRUE_ENDING_STARS.map((star) => (
-                    <Motion.div
-                        key={`${star.top}-${star.left}`}
-                        className="absolute rounded-full bg-ae-ink"
-                        style={{ width: star.w, height: star.w, top: star.top, left: star.left }}
-                        animate={prefersReducedMotion ? { opacity: 0.45 } : { opacity: [0.2, 1, 0.2] }}
-                        transition={prefersReducedMotion
-                            ? { duration: 0 }
-                            : { duration: star.dur, repeat: Infinity, delay: star.delay }}
-                    />
-                ))}
-            </div>
+            <TrueEndingScene shownLines={lineIndex} />
 
             <div className="relative z-10 mx-auto flex min-h-full w-full max-w-xl min-w-0 flex-col">
                 <div className="flex min-h-[44px] w-full justify-end">
@@ -176,7 +164,7 @@ const TrueEndingScreen = ({ player, actions }: TrueEndingScreenProps) => {
                     )}
                 </div>
 
-                <main className="flex min-w-0 flex-1 flex-col items-center justify-center py-5 text-center">
+                <main className="ae-ending-body flex min-w-0 flex-1 flex-col items-center pb-5 text-center">
                     <Motion.div
                         initial={prefersReducedMotion ? false : { opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -219,7 +207,7 @@ const TrueEndingScreen = ({ player, actions }: TrueEndingScreenProps) => {
                             <div className="ae-well grid grid-cols-2 gap-3 p-4 sm:grid-cols-3">
                                 {stats.map(({ label, value }) => (
                                     <div key={label} className="flex min-w-0 flex-col items-center gap-1">
-                                        <span className="aether-type-heading font-fira font-bold tabular-nums text-ae-gold-hi">{value}</span>
+                                        <span className="aether-type-heading font-bold tabular-nums text-ae-gold-hi">{value}</span>
                                         <span className="aether-type-label break-words font-readable text-ae-ink-3">{label}</span>
                                     </div>
                                 ))}

@@ -1530,9 +1530,12 @@ import { readControlPanelSource } from './helpers/controlPanelSource.mjs';
   test("cycle 428 후속: 반복 reward chip helper를 제거하고 정확한 보상 요약을 재사용", async () => {
       const source = await readSrc('src/components/tabs/QuestBoardPanel.tsx');
       assert.doesNotMatch(source, /RewardChips|accent = 'blue'/);
-      assert.match(source, /const getRewardSummary/);
+      // 2026-12 묶음 B: 요약은 임무 줄 전용 읽기(questBoard/missionView)가 소유하고 추천 · 진행 중 · 잠긴 줄이 같이 쓴다.
       // 2026-10 Wave 62 (원장 §61.4 C16): 요약은 받을 플레이어도 받는다 — 골드가 실제로 받는 금액('빈손의 시작'이면 절반)이다.
-      assert.match(source, /getRewardSummary\(reward, player\)/);
+      const { getRewardSummary } = await import('../src/components/tabs/questBoard/missionView.ts');
+      assert.equal(getRewardSummary({ exp: 150, gold: 100 }, { challengeModifiers: [] }), '경험 150 · 골드 100');
+      assert.equal(getRewardSummary({ exp: 150, gold: 100 }, { challengeModifiers: ['noGold'] }), '경험 150 · 골드 50');
+      assert.equal(getRewardSummary({}, { challengeModifiers: [] }), '', '없는 보상은 빈 글 — 칩을 그리지 않는다');
   });
 
   test('cycle 427 회귀 가드: SignatureBadge TONE_COLORS rust 보존', async () => {
@@ -3443,9 +3446,13 @@ import { readControlPanelSource } from './helpers/controlPanelSource.mjs';
       assert.ok(!/archiveLabel\s*=\s*'인벤토리'/.test(sig), "archiveLabel = '인벤토리' 제거");
   });
 
-  test('cycle 467: 정합성 가드 — 5 callsite eyebrow 명시 전달', async () => {
+  test('cycle 467: 정합성 가드 — eyebrow를 쓰는 callsite는 명시 전달하고, 사건 화면은 쓰지 않는다', async () => {
+      // 2026-12 화면 정리 C: 사건 화면의 '탐험 중 마주친 일' 이름표는 제목과 겹쳐 걷었다 — 나머지 화면은 그대로 명시 전달한다.
+      const eventSource = await readSrc('src/components/EventPanel.tsx');
+      const eventIdx = eventSource.indexOf('<FocusPanelHeader');
+      assert.ok(eventIdx >= 0);
+      assert.ok(!/eyebrow=/.test(eventSource.slice(eventIdx, eventSource.indexOf('/>', eventIdx))), '사건 화면에는 이름표가 없다');
       const callerFiles = [
-          'src/components/EventPanel.tsx',
           'src/components/ShopPanel.tsx',
           'src/components/tabs/JobChangePanel.tsx',
           'src/components/tabs/CraftingPanel.tsx',
@@ -4154,7 +4161,7 @@ import { readControlPanelSource } from './helpers/controlPanelSource.mjs';
   test('cycle 482: player / actions / quickSlots 핵심 로직 보존', async () => {
       const source = await readSrc('src/components/SmartInventory.tsx');
       assert.ok(/FILTERS/.test(source), 'FILTERS 보존');
-      assert.ok(/QuickSlotAssigner/.test(source), 'QuickSlotAssigner 보존');
+      assert.ok(/onAssignQuickSlot=\{onAssignQuickSlot\}/.test(source), '빠른 칸 지정이 가방 줄로 이어진다');
       const fnIdx = source.indexOf('const SmartInventory =');
       const fnEnd = source.indexOf('=>', fnIdx);
       const sig = source.slice(fnIdx, fnEnd);

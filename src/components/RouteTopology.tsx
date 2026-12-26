@@ -1,45 +1,25 @@
-import { LockKeyhole, MapPin, Route, ScrollText, ShieldAlert, Sparkles } from 'lucide-react';
+import { MapPin } from 'lucide-react';
+import { MSG } from '../data/messages';
 import { getLocationVisual } from '../utils/locationVisuals';
-
-export interface RouteTopologyEntry {
-    name: string;
-    levelLabel?: string;
-    badge?: string;
-    isRecommended?: boolean;
-    isMissionRoute?: boolean;
-    isBoss?: boolean;
-    isLocked?: boolean;
-}
+import { getRouteMarker, getRouteMeta, type RouteEntry } from './control/routeMarker';
 
 interface RouteTopologyProps {
     currentName: string;
-    routes: RouteTopologyEntry[];
+    routes: RouteEntry[];
     selectedName?: string | null;
     blindMap?: boolean;
-    compact?: boolean;
-    disableLockedRoutes?: boolean;
-    onSelect?: (route: RouteTopologyEntry) => void;
+    onSelect?: (route: RouteEntry) => void;
     testId?: string;
     currentTestId?: string;
     connectorTestId?: string;
-    routeTestId?: (route: RouteTopologyEntry, index: number) => string | undefined;
+    routeTestId?: (route: RouteEntry, index: number) => string | undefined;
 }
-
-const getRouteMarker = (route: RouteTopologyEntry) => {
-    if (route.isLocked) return { Icon: LockKeyhole, label: '잠김' };
-    if (route.isMissionRoute) return { Icon: ScrollText, label: '임무 경로' };
-    if (route.isBoss) return { Icon: ShieldAlert, label: '보스' };
-    if (route.isRecommended) return { Icon: Route, label: '추천' };
-    return null;
-};
 
 const RouteTopology = ({
     currentName,
     routes,
     selectedName,
     blindMap = false,
-    compact = false,
-    disableLockedRoutes = false,
     onSelect,
     testId,
     currentTestId,
@@ -52,7 +32,7 @@ const RouteTopology = ({
         <div
             data-testid={testId}
             data-route-count={routes.length}
-            className={`aether-route-topology ${compact ? 'is-compact' : ''}`}
+            className="aether-route-topology"
         >
             <div className="flex justify-center">
                 <div
@@ -69,7 +49,7 @@ const RouteTopology = ({
                             className="aether-route-region-art"
                         />
                     ) : (
-                        <MapPin size={compact ? 13 : 15} aria-hidden="true" />
+                        <MapPin size={15} aria-hidden="true" />
                     )}
                     <span className="min-w-0 break-words">{blindMap ? '현재 위치' : currentName}</span>
                 </div>
@@ -83,8 +63,7 @@ const RouteTopology = ({
                 {routes.map((route, index) => {
                     const marker = getRouteMarker(route);
                     const locationVisual = blindMap ? null : getLocationVisual(route.name);
-                    const displayName = blindMap ? `미확인 경로 ${index + 1}` : route.name;
-                    const disabled = Boolean(route.isLocked && disableLockedRoutes);
+                    const displayName = blindMap ? MSG.BLIND_MAP_ROUTE_CHOICE(index + 1) : route.name;
 
                     return (
                         <div key={route.name} className="aether-route-topology-branch">
@@ -95,7 +74,6 @@ const RouteTopology = ({
                                 data-location-visual={locationVisual?.key}
                                 aria-pressed={selectedName === route.name}
                                 aria-label={`${displayName}${marker ? `, ${marker.label}` : ''}`}
-                                disabled={disabled}
                                 onClick={() => onSelect?.(route)}
                                 className={`aether-route-topology-node ${selectedName === route.name ? 'is-selected' : ''} ${route.isRecommended ? 'is-recommended' : ''} ${route.isMissionRoute ? 'is-mission' : ''} ${route.isBoss ? 'is-boss' : ''} ${route.isLocked ? 'is-locked' : ''}`}
                             >
@@ -125,7 +103,7 @@ const RouteTopology = ({
                                         </span>
                                         <span className="aether-type-meta mt-1 flex min-w-0 items-center justify-between gap-1.5 font-readable text-ae-ink-3">
                                             <span className="break-words">
-                                                {blindMap ? '정보 없음' : [route.levelLabel, route.badge].filter(Boolean).join(' · ')}
+                                                {blindMap ? MSG.BLIND_MAP_ROUTE_UNKNOWN : getRouteMeta(route, marker)}
                                             </span>
                                         </span>
                                     </span>

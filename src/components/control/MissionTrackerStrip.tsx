@@ -1,24 +1,37 @@
 import { Gift, MapPin, Undo2 } from 'lucide-react';
 import type { QuestTracker } from '../../utils/adventureGuide';
 import { MAX_EXPEDITION_FOCUS_QUESTS } from '../../utils/expeditionMissionFocus';
+import QuestMark from '../QuestMark';
 
 /**
  * 원정 임무 카드 — 호박빛 카드 하나(2026-10 에테르 유리, 시안 mock-expedition).
  *   보상 대기는 금빛 림, 현상수배는 장밋빛 림이 더해진다(`data-tracker-kind`). 진행 막대는 장식이고 숫자는 칩이 말한다.
- *   장소 · 귀환 칸과 보상 단추의 규칙은 그대로다 — 보상은 마을에서만 받는다(`canClaimReward`).
+ *   다 한 임무는 선물 그림과 한 줄이다 — 원정 중에는 받을 수 없으므로 단추가 없다(받는 단추는 마을의 주 행동이다).
  */
 interface MissionTrackerStripProps {
   tracker: QuestTracker;
-  canClaimReward: boolean;
-  onClaimReward?: () => void;
   /** 2026-11 화면 B안: 지도 위에서는 한 장의 얇은 띠다 — 제목 · 다음 걸음 · 진행 수만(막대 · 장소 · 귀환 · 원정 목록은 임무 탭에 있다). */
   compact?: boolean;
 }
 
-const MissionTrackerStrip = ({ tracker, canClaimReward, onClaimReward, compact = false }: MissionTrackerStripProps) => {
+const MissionTrackerStrip = ({ tracker, compact = false }: MissionTrackerStripProps) => {
   const focusQuests = tracker.focusQuests || [];
   const showFocusOverview = !compact && tracker.focusQuests?.length > 1;
-  const isClaimable = tracker.kind === 'claimable';
+  if (tracker.kind === 'claimable') {
+    return (
+      <section
+        data-testid="control-mission-tracker"
+        data-tracker-kind={tracker.kind}
+        data-compact={compact ? 'true' : undefined}
+        aria-label="현재 임무"
+        className="aether-mission-strip ae-mission-card flex items-center gap-2.5 px-3 py-2.5 font-readable"
+      >
+        <Gift size={18} aria-hidden="true" className="shrink-0 text-ae-gold" />
+        <span className="min-w-0 flex-1 aether-type-body font-bold text-ae-ink"><QuestMark mark={tracker.mark} />{tracker.title}</span>
+        <span className="shrink-0 aether-type-meta font-semibold text-ae-gold-text">{tracker.nextStep}</span>
+      </section>
+    );
+  }
   const progress = Math.max(0, Math.min(100, tracker.progressPercent || 0));
 
   return (
@@ -31,15 +44,15 @@ const MissionTrackerStrip = ({ tracker, canClaimReward, onClaimReward, compact =
     >
       <div className={`flex justify-between gap-3 ${compact ? 'items-center' : 'items-start'}`}>
         <div className="min-w-0">
-          {!compact && <div className="ae-eyebrow font-fira tabular-nums">이번 원정 · {tracker.focusCount}/{MAX_EXPEDITION_FOCUS_QUESTS}</div>}
+          {!compact && <div className="ae-eyebrow tabular-nums">이번 원정 · {tracker.focusCount}/{MAX_EXPEDITION_FOCUS_QUESTS}</div>}
           <div className={`${compact ? '' : 'mt-1 '}aether-type-title font-extrabold text-ae-ink`}>
-            {tracker.title}
+            <QuestMark mark={tracker.mark} />{tracker.title}
           </div>
           <div className="mt-0.5 aether-type-body text-ae-ink-2">
             {tracker.nextStep}
           </div>
         </div>
-        <div className="ae-mission-count shrink-0 font-fira tabular-nums">
+        <div className="ae-mission-count shrink-0 tabular-nums">
           {tracker.progressLabel}
         </div>
       </div>
@@ -52,8 +65,8 @@ const MissionTrackerStrip = ({ tracker, canClaimReward, onClaimReward, compact =
         <div className="mt-2.5 grid grid-cols-2 gap-1.5 min-[401px]:grid-cols-3" data-testid="control-expedition-focus-list">
           {focusQuests.map((quest) => (
             <div key={quest.questId} className="ae-well flex min-h-[40px] min-w-0 items-center justify-between gap-2 rounded-ae-sm px-2.5 py-1.5">
-              <div className="min-w-0 break-words aether-type-meta font-semibold text-ae-ink">{quest.title}</div>
-              <div className="shrink-0 font-fira aether-type-label tabular-nums text-ae-ink-3">{quest.progressLabel}</div>
+              <div className="min-w-0 break-words aether-type-meta font-semibold text-ae-ink"><QuestMark mark={quest.mark} />{quest.title}</div>
+              <div className="shrink-0 aether-type-label tabular-nums text-ae-ink-3">{quest.progressLabel}</div>
             </div>
           ))}
         </div>
@@ -74,23 +87,6 @@ const MissionTrackerStrip = ({ tracker, canClaimReward, onClaimReward, compact =
           {tracker.returnLabel || '계속 진행'}
         </div>
       </div>}
-      {isClaimable && (
-        <button
-          type="button"
-          data-testid="control-claim-quest-reward"
-          disabled={!canClaimReward || !onClaimReward}
-          onClick={onClaimReward}
-          className="ae-mission-claim mt-2.5 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-ae-sm px-3 text-left"
-        >
-          <span className="inline-flex items-center gap-1.5 aether-type-meta font-bold text-ae-gold-text">
-            <Gift size={14} aria-hidden="true" />
-            임무 완료
-          </span>
-          <span className="aether-type-body font-bold text-ae-ink">
-            {canClaimReward ? '보상 받기' : '마을에서 받기'}
-          </span>
-        </button>
-      )}
     </section>
   );
 };

@@ -55,6 +55,10 @@ export const FIELD_ROAD_PALETTE = {
     stoneLight: [160, 170, 184],
     firefly: [255, 240, 170],
     fireflyGlow: [150, 150, 70],
+    // 제국 돌기둥의 에테르 — 화면의 에테르 색(`--aether-ether-rgb`)이다. 어느 바이옴에서나 같은 빛이라 바꿔 끼우지 않는다.
+    aetherDeep: [34, 116, 128],
+    aether: [125, 212, 216],
+    aetherLight: [214, 250, 248],
     void: [8, 12, 20],
 } as const satisfies Record<string, FieldRoadColor>;
 
@@ -63,7 +67,7 @@ export type FieldRoadPalette = Readonly<Record<FieldRoadColorKey, FieldRoadColor
 
 /**
  * 바이옴마다 숲 팔레트의 같은 key를 다른 색으로 읽는다(팔레트 바꿔 끼우기) — 그림(배치 · 조각 · 붓질)은 숲과 같고 색 세계만 지역을 따른다.
- * 바위 · 나무 상자 · 금빛 · 돌문 · 외곽선은 어느 지역에서나 같은 물건이라 숲의 색 그대로다. 바닥(grass · tall · dirt) · 수관(leaf · pine) · 줄기 · 물 · 꽃 · 반딧불만 바꾼다.
+ * 바위 · 나무 상자 · 금빛 · 돌문 · 에테르 · 외곽선은 어느 지역에서나 같은 물건이라 숲의 색 그대로다. 바닥(grass · tall · dirt) · 수관(leaf · pine) · 줄기 · 물 · 꽃 · 반딧불만 바꾼다.
  * key 이름은 숲 기준이다: 설원의 `grass*`는 눈밭, 화염 지대의 `water*`는 용암, 폐허의 `leaf*`는 마른 잎이다.
  */
 type BiomeOverride = Partial<Record<FieldRoadColorKey, FieldRoadColor>>;

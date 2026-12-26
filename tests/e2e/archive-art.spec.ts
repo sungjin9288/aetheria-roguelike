@@ -23,7 +23,7 @@ for (const [width, height] of [[375, 667], [390, 844], [430, 932]] as const) {
         await expect(thumb).toBeVisible();
         await expect.poll(() => imageLoaded(thumb)).toBe(true);
         const box = await thumb.boundingBox();
-        expect(box!.width).toBeGreaterThanOrEqual(36);
+        expect(box!.width).toBeGreaterThanOrEqual(60);
         // 수락 단추는 44px 그대로다.
         const accept = board.getByTestId('quest-board-start-operation').first();
         expect((await accept.boundingBox())!.height).toBeGreaterThanOrEqual(44);

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import SmartInventory from '../src/components/SmartInventory.tsx';
+import CraftingPanel from '../src/components/tabs/CraftingPanel.tsx';
 import EquipmentPanel from '../src/components/EquipmentPanel.tsx';
 import { INITIAL_STATE, gameReducer } from '../src/reducers/gameReducer.ts';
 import { findItemByName } from '../src/utils/gameUtils.ts';
@@ -142,13 +143,38 @@ test('rendered set panel distinguishes standalone gear from reachable duplicate 
 
 test('equipment surfaces consume shared restrictions and actionable signature guidance', () => {
     const panel = readFileSync(new URL('../src/components/EquipmentPanel.tsx', import.meta.url), 'utf8');
-    const inventory = readFileSync(new URL('../src/components/SmartInventory.tsx', import.meta.url), 'utf8');
-    const crafting = readFileSync(new URL('../src/components/tabs/CraftingPanel.tsx', import.meta.url), 'utf8');
     assert.match(panel, /getSignatureSetGuidance\(player\)/);
     assert.match(panel, /getJobOutfitNextHint\(aff, player\.job\)/);
     assert.doesNotMatch(panel, /setProgress\.missingMembers/);
-    assert.match(inventory, /decision\.recommendation/);
-    assert.doesNotMatch(inventory, /!canEquip.*>직업 제한</);
-    assert.ok(!crafting.includes("decision.equipable ? '장착 가능' : '직업 제한'"), 'craft preview must use the shared rejection reason');
-    assert.ok(crafting.includes('가정 비교'), 'unavailable craft results need an explicit hypothetical comparison');
+});
+
+// 2026-12 묶음 B: 못 쓰는 이유는 비교 줄에서 한 번만 말하고, 누를 수 없는 단추 · '장착 가능' 같은 당연한 말은 그리지 않는다.
+const countOf = (html, text) => html.split(text).length - 1;
+
+test('가방: 못 쓰는 장비는 공용 판정의 이유를 한 번만 말하고 단추를 그리지 않으며, 증감은 한 번만 적는다', () => {
+    const p = player('전사', { weapon: item('롱소드') }, 5);
+    const blocked = { ...item('시간 파편 소드'), id: 'blocked' };
+    const usable = { ...item('강철 롱소드'), id: 'usable' };
+    p.level = 10;
+    p.inv = [blocked, usable];
+    const decision = getEquipmentDecision(p, blocked);
+    assert.equal(decision.equipable, false);
+    const html = renderToStaticMarkup(React.createElement(SmartInventory, { player: p, actions: {} }));
+    assert.equal(countOf(html, decision.recommendation), 1, `이유 하나: ${decision.recommendation}`);
+    assert.equal(countOf(html, `>${decision.primaryDelta.text}<`), 1, `증감 한 번: ${decision.primaryDelta.text}`);
+    assert.ok(!html.includes('data-testid="inventory-use-blocked"'), '못 쓰는 장비에는 단추가 없다');
+    assert.ok(html.includes('data-testid="inventory-use-usable"'), '쓸 수 있는 장비에는 장착 단추가 있다');
+    assert.doesNotMatch(html, />(제한|장착 불가|장착 가능|세트 기여 없음)</);
+});
+
+test('제작소: 결과가 지금 장비보다 어떤지 · 왜 못 쓰는지를 가방과 같은 한 줄로 말한다', () => {
+    const recipe = DB.ITEMS.recipes.find((entry) => entry.name === '강철 롱소드');
+    const p = player('전사', { weapon: item('롱소드') }, 5);
+    p.inv = [];
+    const decision = getEquipmentDecision(p, item(recipe.name));
+    const html = renderToStaticMarkup(React.createElement(CraftingPanel, { player: p, actions: {} }));
+    const line = html.slice(html.indexOf(`data-testid="crafting-comparison-${recipe.id}"`)).split('</div>')[0];
+    assert.equal(countOf(line, decision.recommendation), 1, `이유 하나: ${decision.recommendation}`);
+    assert.ok(line.includes(decision.primaryDelta.text), `증감: ${decision.primaryDelta.text}`);
+    assert.doesNotMatch(html, /가정 비교|>장착 가능</);
 });

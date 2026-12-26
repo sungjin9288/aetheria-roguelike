@@ -2,42 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-    getPostCombatAnalysis,
     getPostCombatRecommendation,
+    getPostCombatVitalsLow,
     getRunSummaryAnalysis,
 } from '../src/utils/outcomeAnalysis.js';
 
-test('post combat analysis flags risky wins and recovery actions', () => {
-    const analysis = getPostCombatAnalysis({
+test('post combat vitals and recommendation flag risky wins and recovery actions', () => {
+    const result = {
         enemy: '재앙의 망령',
         enemyTier: 'ELITE',
-        difficultyLabel: '열세',
-        primaryBuild: '광전 도박',
         playerHp: 28,
         playerMaxHp: 180,
         playerMp: 12,
         playerMaxMp: 80,
         invFull: true,
         items: ['검은 수정'],
-    });
-    const recommendation = getPostCombatRecommendation({
-        playerHp: 28,
-        playerMaxHp: 180,
-        playerMp: 12,
-        playerMaxMp: 80,
-        invFull: true,
-        items: ['검은 수정'],
-    });
-
-    assert.equal(analysis.grade, '붕괴 직전');
-    assert.equal(analysis.rewardMood, '강적 제압');
-    assert.ok(analysis.notes.some((note) => note.includes('정예')));
-    assert.deepEqual(recommendation, { target: 'inventory', label: '회복 아이템 확인', inventoryFilter: 'hp' });
-    assert.ok(analysis.rewardHighlights.some((entry) => entry.includes('정예 격파')));
+    };
+    assert.deepEqual(getPostCombatVitalsLow(result), { hpLow: true, mpLow: true });
+    assert.deepEqual(getPostCombatRecommendation(result), { target: 'inventory', label: '회복 아이템 확인', inventoryFilter: 'hp' });
 });
 
-test('post combat analysis respects explicit hp/mp flags when ratios are absent', () => {
-    const analysis = getPostCombatAnalysis({
+test('post combat vitals respect explicit hp/mp flags when ratios are absent', () => {
+    const vitals = getPostCombatVitalsLow({
         enemy: '테스트 골렘',
         exp: 22,
         gold: 18,
@@ -54,7 +40,7 @@ test('post combat analysis respects explicit hp/mp flags when ratios are absent'
         mpLow: false,
     });
 
-    assert.equal(analysis.grade, '완승');
+    assert.deepEqual(vitals, { hpLow: false, mpLow: false });
     assert.deepEqual(recommendation, { target: 'continue', label: '계속 탐험' });
 });
 

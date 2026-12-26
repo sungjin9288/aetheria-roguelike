@@ -1,5 +1,6 @@
 // 2026-12 길 필드 시제품(소유자 결정 "C안 숲 시제품", docs/recon/FIELD_ADVENTURE_BENCHMARK_2026-12.md) — 숲길은 노드 지도를 그리는 모양일 뿐이다.
-// 이 파일은 (1) 숲길 격자가 노드 그래프를 빠짐없이 · 끊김 없이 옮기는지 (2) 켜지는 조건 (3) 걷는 연출 시간을 실제 지역 데이터 × 씨앗 × 성격으로 잡는다.
+// 이 파일은 (1) 숲길 격자가 노드 그래프를 빠짐없이 · 끊김 없이 옮기는지 (2) 켜지는 조건 (3) 그림을 실제 지역 데이터 × 씨앗 × 성격으로 잡는다.
+// 걷기(걸을 수 있는 칸 · 조향 · 도착)는 field-tile-walk-contract · field-steer-contract · field-walk-drivers-contract가 지킨다.
 // 걷는 규칙 · 판정은 노드 지도 계약(field-node-map-core · node-map-game-path-contract)이 그대로 지킨다 — 숲길은 리듀서를 바꾸지 않는다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,10 +18,12 @@ import {
     getFieldRoadFocusY,
     getFieldRoadHeroFacing,
     getFieldRoadRoute,
-    getFieldRoadWalkMs,
     isFieldRoadActive,
 } from '../src/systems/fieldRoad.ts';
+import { getFieldRoadPalette } from '../src/data/fieldRoadPalette.ts';
+import { FIELD_BIOME_ART } from '../src/systems/fieldBiome.ts';
 import { FIELD_ROAD_TILE_PX } from '../src/utils/fieldRoadPaint.ts';
+import { getFieldRoadMarkLayers, paintFieldRoadMark } from '../src/utils/fieldRoadMarks.ts';
 import { deriveSeed } from '../src/utils/seededRandom.ts';
 
 // 휴대폰 화면 폭에 보이는 칸 수(375 ~ 390px ÷ 칸 48px 남짓) — 지도 크기를 '화면 몇 장'으로 재는 기준이다
@@ -237,25 +240,16 @@ test('길 지도: 세로 초점 — 칸이 짧으면 말을 내려 다음 층 �
     assert.ok(ringBottom(shrunk) - 2 * FIELD_ROAD_NODE_HALF_PX < 178, `178px: 지금 노드 고리 위끝 ${ringBottom(shrunk) - 2 * FIELD_ROAD_NODE_HALF_PX}`);
 });
 
-test('숲길: 걷는 연출 시간 = 칸 수 × 한 칸 시간 × 전투 속도, 연결이 없으면 노드 지도 간격', () => {
-    const layout = forestLayouts()[0];
-    const road = generateFieldRoad(layout);
-    const to = layout.nodes[layout.entrance].next[0];
-    const tiles = getFieldRoadRoute(road, layout.entrance, to).length - 1;
-    assert.ok(tiles >= BALANCE.FIELD_ROAD_ROW_STRIDE);
-    assert.equal(getFieldRoadWalkMs(road, layout.entrance, to), tiles * BALANCE.FIELD_ROAD_STEP_MS);
-    assert.equal(getFieldRoadWalkMs(road, layout.entrance, to, 0.5), tiles * BALANCE.FIELD_ROAD_STEP_MS * 0.5);
-    assert.equal(getFieldRoadWalkMs(road, layout.summit, layout.entrance), BALANCE.FIELD_WALK_REPEAT_MS);
+test('길 지도: 노드의 칸마다 다음 노드까지 적어도 층 간격만큼 걷는다 — 노드 하나가 한 칸 걸음이 되지 않는다', () => {
+    for (const layout of forestLayouts()) {
+        const road = generateFieldRoad(layout);
+        layout.nodes.forEach((node) => node.next.forEach((to) => {
+            const tiles = getFieldRoadRoute(road, node.id, to).length - 1;
+            assert.ok(tiles >= BALANCE.FIELD_ROAD_ROW_STRIDE, `${node.id}→${to} ${tiles}칸`);
+        }));
+        assert.deepEqual(getFieldRoadRoute(road, layout.summit, layout.entrance), [], '이어지지 않은 두 노드');
+    }
     assert.equal(fieldRoadEdgeKey(1, 4), '1-4');
-});
-
-test('숲길: 움직임 줄이기면 말이 곧바로 서므로 칸 수를 기다리지 않는다 — 노드 지도 걸음 간격 × 전투 속도', () => {
-    const layout = forestLayouts()[0];
-    const road = generateFieldRoad(layout);
-    const to = layout.nodes[layout.entrance].next[0];
-    assert.ok(getFieldRoadWalkMs(road, layout.entrance, to) > BALANCE.FIELD_WALK_REPEAT_MS, '걷는 연출이 노드 지도 간격보다 길다(비교가 공허하지 않다)');
-    assert.equal(getFieldRoadWalkMs(road, layout.entrance, to, 1, true), BALANCE.FIELD_WALK_REPEAT_MS);
-    assert.equal(getFieldRoadWalkMs(road, layout.entrance, to, 0.5, true), BALANCE.FIELD_WALK_REPEAT_MS * 0.5);
 });
 
 test('길 지도: 기본 켬이고(원장 §202) 노드 지도 지역 전부 · 오늘의 시련에서도 그린다 — 끈 플레이어(false)만 끔', () => {
@@ -301,7 +295,7 @@ test('길 지도 팔레트: 바이옴 8종이 같은 key를 모두 갖고, 바�
     const { FIELD_ROAD_PALETTE, FIELD_ROAD_PALETTES, getFieldRoadPalette } = await import('../src/data/fieldRoadPalette.ts');
     const { FIELD_BIOMES } = await import('../src/systems/fieldBiome.ts');
     const keys = Object.keys(FIELD_ROAD_PALETTE).sort();
-    const shared = ['outline', 'rockDeep', 'rockDark', 'rockMid', 'rockLight', 'rockGlint', 'wood', 'woodLight', 'woodDark', 'gold', 'goldLight', 'stone', 'stoneLight', 'void'];
+    const shared = ['outline', 'rockDeep', 'rockDark', 'rockMid', 'rockLight', 'rockGlint', 'wood', 'woodLight', 'woodDark', 'gold', 'goldLight', 'stone', 'stoneLight', 'aetherDeep', 'aether', 'aetherLight', 'void'];
     assert.deepEqual(Object.keys(FIELD_ROAD_PALETTES).sort(), [...FIELD_BIOMES].sort());
     assert.equal(getFieldRoadPalette('forest'), FIELD_ROAD_PALETTE, '숲은 원래 팔레트 그대로다');
     FIELD_BIOMES.forEach((biome) => {
@@ -363,8 +357,8 @@ test('길 지도 그림: 바이옴마다 서 있는 조각이 다르다 — 숲�
     const { FIELD_ROAD_PALETTE } = await import('../src/data/fieldRoadPalette.ts');
     const { FIELD_BIOMES } = await import('../src/systems/fieldBiome.ts');
     const kinds = ['oak', 'pine', 'bush', 'rock', 'stump', 'sign', 'gate'];
-    // 바이옴 조각(landmark)은 소품 그림이 아니라 따로 그린다(tests/field-road-landmarks.test.js)
-    const tallFloor = Math.min(...TALL_PROP_KINDS.filter((kind) => kind !== 'landmark').map((kind) => getFieldRoadPropSprite(kind, 0).h)) * 0.6;
+    // 바이옴 조각(landmark) · 제국 돌기둥(pillar)은 소품 그림이 아니라 따로 그린다(tests/field-road-landmarks.test.js)
+    const tallFloor = Math.min(...TALL_PROP_KINDS.filter((kind) => kind !== 'landmark' && kind !== 'pillar').map((kind) => getFieldRoadPropSprite(kind, 0).h)) * 0.6;
     const same = (a, b) => a.w === b.w && a.h === b.h && a.px.every((key, i) => key === b.px[i]);
     for (const biome of FIELD_BIOMES) {
         let swappedTall = 0;
@@ -393,6 +387,36 @@ test('길 지도: 조우 노드는 종을 그리지 않는다 — 결과는 닿�
     // 부재 불변식: 지도 씨앗으로 종을 고르던 함수 · 몬스터 그림 조회가 되돌아오지 않는다.
     assert.doesNotMatch(road, /getFieldRoadShadowMonster/);
     assert.doesNotMatch(view, /getFieldRoadShadowMonster|getMonsterVisual/);
+    const node = await readFile(new URL('../src/components/field/RoadNode.tsx', import.meta.url), 'utf8');
+    const marks = await readFile(new URL('../src/utils/fieldRoadMarks.ts', import.meta.url), 'utf8');
+    assert.doesNotMatch(`${node}${marks}`, /getMonsterVisual|assets\/monsters/);
+});
+
+test('길 위의 표식: 조우 자리는 흔들리는 풀숲이고 기척은 그 풀숲에 놓인 물건이다 — 밟으면 풀이 눕고 물건만 남는다', () => {
+    assert.deepEqual(getFieldRoadMarkLayers(null), ['grassBack', 'grassFront']);
+    assert.deepEqual(getFieldRoadMarkLayers(null, true), [], '밟은 풀숲은 지도 그림의 맨바닥이다');
+    for (const omen of ['elite', 'campfire', 'event']) {
+        const layers = getFieldRoadMarkLayers(omen);
+        assert.ok(layers.includes(omen), `${omen} 물건`);
+        assert.equal(layers[0], 'grassBack');
+        assert.equal(layers.at(-1), 'grassLow', '물건을 가리지 않는 아랫줄 풀');
+        assert.deepEqual(getFieldRoadMarkLayers(omen, true), [omen]);
+    }
+    // 겹마다 칸 하나 크기이고, 바이옴 팔레트의 색만 쓴다(빈 곳은 비친다)
+    for (const biome of Object.keys(FIELD_BIOME_ART)) {
+        const colors = new Set(Object.values(getFieldRoadPalette(biome)).map((rgb) => rgb.join(',')));
+        for (const layer of ['grassBack', 'grassFront', 'grassLow', 'elite', 'campfire', 'flame', 'event']) {
+            const pixels = paintFieldRoadMark(layer, biome);
+            assert.deepEqual([pixels.width, pixels.height], [FIELD_ROAD_TILE_PX, FIELD_ROAD_TILE_PX]);
+            let filled = 0;
+            for (let i = 0; i < pixels.data.length; i += 4) {
+                if (pixels.data[i + 3] === 0) continue;
+                filled += 1;
+                assert.ok(colors.has(`${pixels.data[i]},${pixels.data[i + 1]},${pixels.data[i + 2]}`), `${biome} ${layer} 팔레트 밖의 색`);
+            }
+            assert.ok(filled > 80 && filled < FIELD_ROAD_TILE_PX ** 2 * 0.8, `${biome} ${layer} 칠한 픽셀 ${filled}`);
+        }
+    }
 });
 
 // 숲길 지도(utils/fieldRoadScene.ts 배치 + utils/fieldRoadPaint.ts 그림) — 칸 격자를 픽셀 타일 지도로 옮긴다. 표시만 하므로
@@ -525,12 +549,13 @@ test('숲길 그림: 발자국 · 상자는 그 칸만 바꾸고, 연 상자는 
     assert.notDeepEqual(closed.data, open.data);
 });
 
-test('걷는 모습: 주인공은 가로로 움직인 쪽을 보고, 위아래로만 움직이면 보던 쪽 그대로다 — 실제 오솔길 전수', () => {
+test('걷는 모습: 주인공은 네 방향 모두 움직인 쪽을 보고, 제자리면 보던 쪽 그대로다 — 실제 오솔길 전수', () => {
     const road = { width: 10 };
     assert.equal(getFieldRoadHeroFacing(road, 15, 14, 'right'), 'left');
     assert.equal(getFieldRoadHeroFacing(road, 14, 15, 'left'), 'right');
-    assert.equal(getFieldRoadHeroFacing(road, 15, 25, 'left'), 'left', '위아래만 — 그대로');
-    assert.equal(getFieldRoadHeroFacing(road, 15, 5, 'right'), 'right');
+    assert.equal(getFieldRoadHeroFacing(road, 15, 25, 'left'), 'up', '칸 번호는 입구(아래)에서 위로 커진다');
+    assert.equal(getFieldRoadHeroFacing(road, 15, 5, 'right'), 'down');
+    assert.equal(getFieldRoadHeroFacing(road, 15, 15, 'left'), 'left', '제자리 — 그대로');
     assert.equal(getFieldRoadHeroFacing(road, 19, 20, 'right'), 'left', '줄 끝에서 다음 줄 첫 칸은 왼쪽으로 간 것이다(칸 번호가 아니라 열로 잰다)');
     let horizontal = 0;
     for (const layout of forestLayouts().slice(0, 12)) {
@@ -543,7 +568,7 @@ test('걷는 모습: 주인공은 가로로 움직인 쪽을 보고, 위아래�
                 if (dx !== 0) {
                     horizontal += 1;
                     assert.equal(next, dx < 0 ? 'left' : 'right');
-                } else assert.equal(next, facing);
+                } else assert.equal(next, route[i] > route[i - 1] ? 'up' : 'down');
                 facing = next;
             }
         }

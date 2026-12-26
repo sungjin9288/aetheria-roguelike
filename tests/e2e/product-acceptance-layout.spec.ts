@@ -11,7 +11,7 @@ import { openTownFacilities, startE2ERun } from './testHelpers';
 //   ⑥ 기록 탭 조작이 44px보다 작았다(가방 분류 30 · 빠른 칸 24 · 사용 · 강화 보기 38 · 장비 강화 보기 31 · 상세 보기 38 · 세트 목록 32 · 성장 조언 36 · 임무 게시판 42)
 //   ⑦ 375px에서 기술 탭 제목이 "나이트 전투 …", 보조 장비 칸이 "양손 무기가 …", 가방 카드 설명 줄이 "한손 무기 · 공…"으로 잘렸다
 // 2026-10 Wave 68: ⑧ 375 · 390px 가방 카드에서 버튼 열이 설명 칸을 115px까지 좁혀 무기 설명이 네 줄로 꺾였다
-// 2026-10 Wave 69(소유자 결정 B): ⑨ 코드 글꼴(`font-fira`)의 고정폭 공백 0.6em이 한국어 낱말 사이를 벌렸다 — 숫자 · 영문만 Fira Code
+// 2026-10 Wave 69(소유자 결정 B): ⑨ 코드 글꼴의 고정폭 공백 0.6em이 한국어 낱말 사이를 벌렸다 — 2026-12-26부터 코드 글꼴 자체가 없다
 // 2026-10 통합 수용 3차(원장 §135): ⑩ 375px 사망 화면 회고 줄이 말줄임으로 "최근 승률: 4…"를 숨겼다
 //   ⑪ 겹친 회차 카드의 카드별 미리보기(Wave 126 — 출처 줄이 가장 길다)는 세 폭 어디서도 그려 본 적이 없었다
 // 2026-10 통합 수용 4차(원장 §138): ⑫ 게시판 추천 줄이 기본 토벌의 목표를 모두 숨겨, 제목이 대상을 말하지 않는 임무
@@ -176,7 +176,7 @@ const openArchiveTab = async (page: Page, tab: string) => {
     return content;
 };
 
-// 상세 보기를 켠 상태로 맞춘다(강화 보기 · 세트 목록은 상세 보기에서만 그린다).
+// 상세 보기를 켠 상태로 맞춘다(장비 탭의 강화 보기 · 세트 목록은 상세 보기에서만 그린다).
 const showDetails = async (toggle: Locator) => {
     if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -200,7 +200,9 @@ const isClipped = (target: Locator) => target.evaluate((element) => (
 // 경로 노드 이름의 폭과 줄 수 — 줄 수는 이름 글자가 놓인 줄 상자의 서로 다른 높이 수다(UX-02).
 const ROUTE_NAME_MIN_WIDTH = 64;
 const ROUTE_NAME_MAX_LINES = 2;
-const measureRouteNames = (root: Locator) => root.locator('.aether-route-topology-name').evaluateAll((names) => names.map((name) => {
+// 이동 판은 지역 그림 카드(`.ae-route-choice-name`), 지도 탭은 갈림길 그림(`.aether-route-topology-name`)이다 — 같은 기준으로 잰다.
+const ROUTE_NAME_SELECTOR = '.ae-route-choice-name, .aether-route-topology-name';
+const measureRouteNames = (root: Locator) => root.locator(ROUTE_NAME_SELECTOR).evaluateAll((names) => names.map((name) => {
     const range = document.createRange();
     range.selectNodeContents(name);
     const tops = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
@@ -212,16 +214,14 @@ const expectReadableRouteNames = async (root: Locator) => {
     const names = await measureRouteNames(root);
     expect(names.length).toBeGreaterThan(0);
     expect(names.filter((name) => name.width < ROUTE_NAME_MIN_WIDTH || name.lines > ROUTE_NAME_MAX_LINES)).toEqual([]);
-    const nameNodes = root.locator('.aether-route-topology-name');
+    const nameNodes = root.locator(ROUTE_NAME_SELECTOR);
     for (let index = 0; index < names.length; index += 1) {
         expect(await countMidWordBreaks(nameNodes.nth(index))).toBe(0);
     }
 };
 
-// 2026-10 Wave 69(소유자 결정 B): 코드 글꼴(`font-fira`)의 고정폭 공백 0.6em이 한국어 낱말 사이를 벌렸다 — 숫자 · 영문만 Fira Code.
-// 같은 글을 코드 글꼴과 본문 글꼴로 그려 폭을 잰다. 코드 글꼴(저장소의 Fira Code)은 미리 내려받아 둔다.
-const measureFonts = (page: Page) => page.evaluate(async () => {
-    await document.fonts.load('16px "Aether Fira Code"', 'M0');
+// 2026-12-26 소유자 결정: 숫자도 본문 글꼴이다(Wave 69의 Fira Code를 걷었다). 자릿수는 `tabular-nums`로 맞춘다.
+const measureFonts = (page: Page) => page.evaluate(() => {
     const width = (className: string, text: string) => {
         const span = document.createElement('span');
         span.className = className;
@@ -232,15 +232,16 @@ const measureFonts = (page: Page) => page.evaluate(async () => {
         span.remove();
         return value;
     };
-    const korean = '세트 기여 없음 · 강화 재료 1개';
+    const bodyFont = getComputedStyle(document.body).fontFamily;
     return {
-        firaLoaded: [...document.fonts].some((face) => face.family.replace(/["']/g, '') === 'Aether Fira Code' && face.status === 'loaded'),
-        koreanCode: width('font-fira', korean),
-        koreanReadable: width('font-readable', korean),
-        spaceCode: width('font-fira', 'a          b') - width('font-fira', 'ab'),
-        spaceReadable: width('font-readable', 'a          b') - width('font-readable', 'ab'),
-        narrowCode: width('font-fira', 'iiiiiiiiii'),
-        wideCode: width('font-fira', 'MMMMMMMMMM'),
+        webFonts: [...document.fonts].map((face) => face.family),
+        // 화면에 실제로 그려진 요소 가운데 본문과 다른 글꼴을 쓰는 것
+        otherFonts: [...new Set([...document.querySelectorAll<HTMLElement>('body *')]
+            .filter((element) => element.getClientRects().length > 0)
+            .map((element) => getComputedStyle(element).fontFamily)
+            .filter((family) => family !== bodyFont))],
+        ones: width('tabular-nums', '1111111111'),
+        eights: width('tabular-nums', '8888888888'),
     };
 });
 
@@ -261,18 +262,15 @@ for (const viewport of VIEWPORTS) {
         }
     });
 
-    test(`${viewport.width}px 코드 글꼴은 숫자 · 영문만 고정폭이고, 공백과 한글은 본문 글꼴로 그린다`, async ({ browser, baseURL }) => {
+    test(`${viewport.width}px 화면의 글과 숫자는 모두 본문 글꼴이고, 숫자는 자릿수마다 폭이 같다`, async ({ browser, baseURL }) => {
         const { context, page } = await newMobilePage(browser, baseURL, viewport);
         try {
             await startE2ERun(page);
             const fonts = await measureFonts(page);
-            expect(fonts.firaLoaded).toBe(true);
-            // 영문은 고정폭이다(Fira Code가 실제로 쓰인다).
-            expect(Math.abs(fonts.narrowCode - fonts.wideCode)).toBeLessThanOrEqual(0.5);
-            // 공백은 본문 글꼴의 공백이다(고정폭 0.6em이 아니다).
-            expect(Math.abs(fonts.spaceCode - fonts.spaceReadable)).toBeLessThanOrEqual(0.5);
-            // 공백 · 한글이 섞인 한국어 문장의 폭은 숫자 · 기호 몫만큼만 본문과 다르다.
-            expect(Math.abs(fonts.koreanCode - fonts.koreanReadable)).toBeLessThan(fonts.koreanReadable * 0.1);
+            expect(fonts.webFonts).toEqual([]);
+            expect(fonts.otherFonts).toEqual([]);
+            // 숫자가 바뀌어도 자리가 흔들리지 않는다.
+            expect(Math.abs(fonts.ones - fonts.eights)).toBeLessThanOrEqual(0.5);
         } finally {
             await context.close();
         }
@@ -346,8 +344,11 @@ for (const viewport of VIEWPORTS) {
             await startE2ERun(page);
             await page.evaluate(() => window.__AETHERIA_TEST_API__?.injectRunSummary?.());
             // ⑩ 성장 방향 · 난이도 · 최근 승률은 줄을 넘긴다 — 말줄임으로 마지막 값을 숨기지 않는다.
+            //   2026-12 화면 정리 C: 이 줄은 '자세한 기록' 안이다 — 펼쳐서 잰다.
+            await expect(page.getByTestId('run-summary-card')).toBeVisible({ timeout: 8_000 });
+            await page.getByTestId('run-summary-details').locator('summary').click();
             const notes = page.getByTestId('run-summary-notes');
-            await expect(notes).toBeVisible({ timeout: 8_000 });
+            await expect(notes).toBeVisible();
             await expect(notes).toContainText('최근 승률');
             expect(await isClipped(notes)).toBe(false);
             expect(await countMidWordBreaks(notes)).toBe(0);
@@ -447,10 +448,11 @@ for (const viewport of VIEWPORTS) {
             expect(await isClipped(twoHandSlot)).toBe(false);
             expect(await countMidWordBreaks(twoHandSlot)).toBe(0);
 
-            // 가방: 분류 · 빠른 칸 · 사용 · 강화 보기가 44px이고, 무기 설명 줄이 잘리지 않는다.
+            // 가방: 분류 · 빠른 칸(단추와 펼친 칸 고르기) · 사용 · 강화가 44px이고, 무기 설명 줄이 잘리지 않는다.
             content = await openArchiveTab(page, 'inventory');
             await showDetails(page.getByTestId('inventory-detail-toggle'));
-            await expect(page.getByTestId('quick-slot-assign-0').first()).toBeVisible();
+            await page.getByTestId('quick-slot-toggle').first().click();
+            await expect(page.getByTestId('quick-slot-assign-0')).toBeVisible();
             await expect(page.getByTestId('inventory-enhance-e2e_w67_worldtree')).toBeVisible();
             expect(await findUndersizedButtons(content)).toEqual([]);
             const statLine = content.getByText(/^한손 무기 · 공격력/).first();
@@ -489,6 +491,11 @@ for (const viewport of VIEWPORTS) {
             const routeBoard = page.getByTestId('control-route-topology');
             await expect(routeBoard).toBeVisible();
             await expectReadableRouteNames(routeBoard);
+            for (const choice of await routeBoard.locator('.ae-route-choice').all()) await expectTouchTarget(choice);
+            // 이동을 눌러도 서 있던 마을 무대는 그대로다 — 다만 무대 위의 누르기는 받지 않는다. 뒤로 단추는 화면 안이다.
+            await expect(page.getByTestId('town-stage')).toBeVisible();
+            expect(await page.getByTestId('town-stage').evaluate((stage) => Boolean(stage.closest('[inert]')))).toBe(true);
+            await expect(page.getByTestId('control-move-cancel')).toBeInViewport({ ratio: 1 });
             await page.getByTestId('control-move-cancel').click();
             await expect(routeBoard).toHaveCount(0);
 

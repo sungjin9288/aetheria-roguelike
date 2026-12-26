@@ -7,8 +7,11 @@ import type { FieldRoadLayout } from '../types/fieldRoad';
  */
 
 export type FieldRoadGround = 'grass' | 'path' | 'tall' | 'water';
-/** `landmark` = 바이옴 조각(원장 §206) — 지도마다 길가의 키 큰 나무 자리 한두 곳에 그 지역다운 큰 조각을 세운다. */
-export type FieldRoadPropKind = 'oak' | 'pine' | 'bush' | 'rock' | 'flowers' | 'stump' | 'sign' | 'gate' | 'landmark';
+/**
+ * `landmark` = 바이옴 조각(원장 §206) — 지도마다 길가의 키 큰 나무 자리 한두 곳에 그 지역다운 큰 조각을 세운다.
+ * `pillar` = 제국 돌기둥(`utils/fieldRoadPillar.ts`) — 어느 지역에서나 입구 곁에 하나 선다.
+ */
+export type FieldRoadPropKind = 'oak' | 'pine' | 'bush' | 'rock' | 'flowers' | 'stump' | 'sign' | 'gate' | 'landmark' | 'pillar';
 
 export interface FieldRoadProp {
     kind: FieldRoadPropKind;
@@ -36,7 +39,7 @@ export interface FieldRoadTilemap {
 }
 
 /** 위로 솟아 윗칸을 가리는 것 — 윗칸이 길이면 세우지 않는다(길 위의 상자 · 말이 가려진다) */
-export const TALL_PROP_KINDS: readonly FieldRoadPropKind[] = ['oak', 'pine', 'landmark'];
+export const TALL_PROP_KINDS: readonly FieldRoadPropKind[] = ['oak', 'pine', 'landmark', 'pillar'];
 
 // 길에 붙은 칸은 이 확률로 비워 둔다(길가 풀밭)
 const ROADSIDE_EMPTY_CHANCE = 0.28;
@@ -110,6 +113,24 @@ const pickPonds = (width: number, height: number, blocked: ReadonlySet<number>):
     return water;
 };
 
+/**
+ * 제국 돌기둥이 설 칸 — 입구 노드에서 가장 가까운 잔디 칸. 키 큰 것의 규칙(윗칸이 길 · 물이면 세우지 않는다)을 지키고 푯말의 칸은 비켜 간다.
+ * 같은 거리면 아랫줄(들어오는 길 쪽), 그다음은 푯말의 맞은편이다 — 푯말과 기둥이 길 양쪽에 선다. 난수를 쓰지 않는다. 설 곳이 없으면(길뿐인 격자) undefined.
+ */
+const pickPillarCell = (width: number, ground: readonly FieldRoadGround[], entrance: number, signCell: number | undefined): number | undefined => {
+    const entranceCol = entrance % width;
+    const entranceRow = Math.floor(entrance / width);
+    const signSide = signCell === undefined ? 0 : Math.sign((signCell % width) - entranceCol);
+    const spots = ground.flatMap((kind, cell) => {
+        if (kind !== 'grass' || cell === signCell || cell < width || ground[cell - width] !== 'grass') return [];
+        const dx = (cell % width) - entranceCol;
+        const dy = Math.floor(cell / width) - entranceRow;
+        return [{ cell, distance: dx * dx + dy * dy, dy, signward: Math.sign(dx) * signSide }];
+    });
+    spots.sort((a, b) => a.distance - b.distance || b.dy - a.dy || a.signward - b.signward || a.cell - b.cell);
+    return spots[0]?.cell;
+};
+
 // 숲길 객체는 `generateFieldRoad`가 캐시한다 — 그 객체가 살아 있는 동안만 지도를 붙들어 둔다
 const tilemapCache = new WeakMap<FieldRoadLayout, FieldRoadTilemap>();
 
@@ -148,6 +169,7 @@ export const buildFieldRoadTilemap = (road: FieldRoadLayout): FieldRoadTilemap =
     const entrance = nodeCells[0] ?? 0;
     const entry = rowOf(entrance) + 1 < height ? entrance + width : entrance;
     const signCell = [entry + 1, entry - 1].find((cell) => rowOf(cell) === rowOf(entry) && ground[cell] === 'grass');
+    const pillarCell = pickPillarCell(width, ground, entrance, signCell);
 
     const props: FieldRoadProp[] = [];
     const place = (kind: FieldRoadPropKind, cell: number, jitter: boolean) => props.push({
@@ -167,13 +189,18 @@ export const buildFieldRoadTilemap = (road: FieldRoadLayout): FieldRoadTilemap =
             place('sign', cell, false);
             return;
         }
+        if (cell === pillarCell) {
+            // 뒤집지 않는다 — 어느 지도에서나 같은 기둥이고, 빛은 왼쪽 위에서 온다
+            props.push({ kind: 'pillar', col: colOf(cell), row: rowOf(cell), variant: 0, flip: false, dx: 0 });
+            return;
+        }
         const around = neighbors8(width, height, cell);
         const roadside = around.some(isWalk);
         const lakeside = around.some((n) => ground[n] === 'water');
         const border = colOf(cell) === 0 || colOf(cell) === width - 1;
-        // 윗칸이 길 · 물이면 키 큰 나무를 세우지 않는다(길 위의 것 · 연못을 가린다)
+        // 윗칸이 길 · 물이면 키 큰 나무를 세우지 않는다(길 위의 것 · 연못을 가린다) — 돌기둥의 앞도 낮은 것만 둔다
         const above = cell - width;
-        const lowOnly = above >= 0 && ground[above] !== 'grass';
+        const lowOnly = above >= 0 && (ground[above] !== 'grass' || above === pillarCell);
         const tree = (pineChance: number): FieldRoadPropKind => (hash01(cell, 7) < pineChance ? 'pine' : 'oak');
         if (!roadside && !lakeside) {
             place(lowOnly ? 'bush' : tree(DEEP_PINE_CHANCE), cell, false);

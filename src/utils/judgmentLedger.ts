@@ -31,7 +31,7 @@ export const readJudgmentLedger = (value: unknown): JudgmentLedger => {
     return { faced: count(candidate.faced), ready: count(candidate.ready), escaped: count(candidate.escaped) };
 };
 
-/** 위협 줄 · 위협 칩을 받는 적 — 정예 또는 보스(의뢰 우두머리는 정예다). */
+/** 위협 줄 · 생명 막대의 깎일 구간을 받는 적 — 정예 또는 보스(의뢰 우두머리는 정예다). */
 export const isThreatEnemy = (enemy: Monster | null | undefined): enemy is Monster => Boolean(enemy?.isBoss || enemy?.isElite);
 
 const withLedger = (player: Player, patch: Partial<JudgmentLedger>): Player => {

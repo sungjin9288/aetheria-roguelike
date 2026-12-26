@@ -104,7 +104,7 @@ const JobChangePanel = ({ player, actions, setGameState, onOpenArchiveConsole }:
             <div className="aether-type-title break-keep font-readable font-semibold text-ae-ink">{currentJob}</div>
           </div>
           <div className="ml-auto shrink-0 text-right">
-            <div className="aether-type-meta font-readable text-ae-ink-3">레벨 <span className="font-fira tabular-nums">{level}</span></div>
+            <div className="aether-type-meta font-readable text-ae-ink-3">레벨 <span className="tabular-nums">{level}</span></div>
             <div className={`aether-type-body mt-0.5 font-readable font-semibold ${readyCount > 0 ? 'text-ae-good' : 'text-ae-ether-hi'}`}>
               {growthStatus}
             </div>
@@ -193,7 +193,7 @@ const JobChangePanel = ({ player, actions, setGameState, onOpenArchiveConsole }:
                       <div className="aether-type-body mt-0.5 text-ae-ink">
                         {featuredSkills.join(' · ') || '사용 기술 없음'}
                       </div>
-                      <div className="aether-type-meta mt-0.5 text-ae-ink-3">사용 기술 <span className="font-fira tabular-nums">{getActiveClassSkillNames(selected, Number.POSITIVE_INFINITY).length}</span>개</div>
+                      <div className="aether-type-meta mt-0.5 text-ae-ink-3">사용 기술 <span className="tabular-nums">{getActiveClassSkillNames(selected, Number.POSITIVE_INFINITY).length}</span>개</div>
                     </div>
                     <ClassJourneySummary
                       job={selectedName}

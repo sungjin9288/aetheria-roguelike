@@ -118,7 +118,7 @@ const SeasonChapter = ({ chapter, reachedTier, claimedTiers, isPremium, ownedTit
                 </span>
                 <span className="min-w-0 flex-1">
                     <span className="aether-type-body block font-semibold text-ae-ink">{chapter.title}</span>
-                    <span className="aether-type-meta mt-0.5 block font-fira tabular-nums text-ae-ink-3">
+                    <span className="aether-type-meta mt-0.5 block tabular-nums text-ae-ink-3">
                         {MSG.SEASON_PANEL_CHAPTER_META(chapter.from, chapter.to, reachedCount, claimedCount, CHAPTER_SIZE)}
                     </span>
                 </span>
@@ -195,7 +195,7 @@ const SeasonPassPanel = ({ player, dispatch, onClaimSeasonReward }: SeasonPassPa
                         </p>
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
-                        <Chip tone={progress.completed ? 'good' : 'ether'} className="font-fira tabular-nums">
+                        <Chip tone={progress.completed ? 'good' : 'ether'} className="tabular-nums">
                             {MSG.SEASON_PANEL_TIER(progress.tier, SEASON_MAX_TIER)}
                         </Chip>
                         {activeSeason.rewardScale > 1 && (
@@ -211,7 +211,7 @@ const SeasonPassPanel = ({ player, dispatch, onClaimSeasonReward }: SeasonPassPa
                         <span className="aether-type-body font-semibold text-ae-ink">
                             {progress.completed ? MSG.SEASON_PANEL_DONE : MSG.SEASON_PANEL_TO_NEXT(progress.remainingXp)}
                         </span>
-                        <span id={xpLabelId} className="aether-type-meta shrink-0 font-fira tabular-nums text-ae-ink-3">
+                        <span id={xpLabelId} className="aether-type-meta shrink-0 tabular-nums text-ae-ink-3">
                             {MSG.SEASON_PANEL_XP(progress.currentXp, SEASON_TIER_XP)}
                         </span>
                     </div>
@@ -232,7 +232,7 @@ const SeasonPassPanel = ({ player, dispatch, onClaimSeasonReward }: SeasonPassPa
                     <SectionHead
                         icon={<Gift size={16} className="text-ae-gold-text" aria-hidden="true" />}
                         title={MSG.SEASON_PANEL_CLAIMABLE_TITLE}
-                        aside={<span className="font-fira tabular-nums text-ae-gold-text">{MSG.SEASON_PANEL_COUNT(claimableRewards.length)}</span>}
+                        aside={<span className="tabular-nums text-ae-gold-text">{MSG.SEASON_PANEL_COUNT(claimableRewards.length)}</span>}
                     />
                     <div className="ab-rows mt-2">
                         {claimableRewards.map((row) => (
@@ -271,7 +271,7 @@ const SeasonPassPanel = ({ player, dispatch, onClaimSeasonReward }: SeasonPassPa
                                 data-testid={`season-next-reward-${row.tier}`}
                                 className="flex min-h-[58px] items-center gap-3 py-2"
                             >
-                                <span className="ab-icon-well font-fira tabular-nums text-ae-ink-2" aria-hidden="true">
+                                <span className="ab-icon-well tabular-nums text-ae-ink-2" aria-hidden="true">
                                     {row.tier}
                                 </span>
                                 <div className="min-w-0 flex-1">
@@ -299,7 +299,7 @@ const SeasonPassPanel = ({ player, dispatch, onClaimSeasonReward }: SeasonPassPa
                     {SEASON_ACTIVITY_SOURCES.map((source) => (
                         <div key={source.id} className="flex min-h-8 items-center justify-between gap-2 border-b border-ae-ink/7 pb-2">
                             <span className="aether-type-meta text-ae-ink-2">{source.label}</span>
-                            <span className="aether-type-meta shrink-0 font-fira font-semibold tabular-nums text-ae-ether-hi">+{source.xp}</span>
+                            <span className="aether-type-meta shrink-0 font-semibold tabular-nums text-ae-ether-hi">+{source.xp}</span>
                         </div>
                     ))}
                 </div>

@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Backpack, ChevronsUp, Crown, Package, Sparkles, Sword, X } from 'lucide-react';
-import {
-    getPostCombatAnalysis,
-    getPostCombatDecisionStrip,
-    getPostCombatRecommendation,
-    isSwiftPostCombat,
-} from '../utils/outcomeAnalysis';
+import { getPostCombatRecommendation, getPostCombatVitalsLow, isSwiftPostCombat } from '../utils/outcomeAnalysis';
 import { isSignatureItem } from '../data/signatureItems.js';
 import { MSG } from '../data/messages';
 import { formatLootStacks, getLootChips, summarizeLoot } from '../utils/lootSummary';
@@ -23,6 +18,7 @@ import type { PostCombatResult } from '../types';
 import ActionButton from './ui/ActionButton';
 import { getItemIconAssetSrc } from '../utils/itemVisuals';
 import Chip from './ui/Chip';
+import Gauge from './ui/Gauge';
 import MomentCloseButton from './moments/MomentCloseButton';
 import { MOMENT_EASE } from './moments/momentMotion';
 import { usePlatformBackHandler } from '../platform/platformBackRegistry';
@@ -64,6 +60,34 @@ const POST_COMBAT_EXIT_MS = 280;
 const shouldAnimateReveal = (): boolean => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
     return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+};
+
+/** 승리 뒤 생명 · 기력 막대 — 낮으면(추천과 같은 문턱) 수치가 위험 색이다. 수치가 없는 결과에는 그리지 않는다. */
+const PostCombatVitals = ({ result }: { result: PostCombatResult }) => {
+    const { hpLow, mpLow } = getPostCombatVitalsLow(result);
+    const vitals = [
+        { key: 'hp', kind: 'life', value: result.playerHp, max: result.playerMaxHp, low: hpLow },
+        { key: 'mp', kind: 'will', value: result.playerMp, max: result.playerMaxMp, low: mpLow },
+    ] as const;
+    const shown = vitals.filter((vital) => Number(vital.max) > 0 && Number.isFinite(vital.value));
+    if (shown.length === 0) return null;
+    return (
+        <section data-testid="post-combat-vitals" className="grid grid-cols-2 gap-x-4">
+            {shown.map(({ key, kind, value, max, low }) => {
+                const label = MSG.POST_COMBAT_VITAL_LABELS[key];
+                const valueText = MSG.POST_COMBAT_VITAL_VALUE(Number(value), Number(max));
+                return (
+                    <div key={key} data-testid={`post-combat-vital-${key}`} data-low={low ? 'true' : undefined} className="ae-moment-vital min-w-0 text-ae-ink-2">
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-2 font-readable text-[12px] font-bold">
+                            <span>{label}</span>
+                            <span className="tabular-nums">{valueText}</span>
+                        </div>
+                        <Gauge kind={kind} value={Number(value)} max={Number(max)} label={label} valueText={valueText} className="mt-1" />
+                    </div>
+                );
+            })}
+        </section>
+    );
 };
 
 // 2026-10 Wave 127(소유자 결정): 승리 뒤 "밀어붙인다 / 숨을 고른다" 선택은 없다 — 회복 · 강화는 낮은 확률의 이벤트(모닥불 등)로만 나온다.
@@ -137,9 +161,7 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
         typeof name === 'string' && isSignatureItem({ name })
     ));
     const hasLevelUp = Boolean(result.leveledUp);
-    const analysis = getPostCombatAnalysis(result);
     const enemyName = result.enemy || MSG.POST_COMBAT_ENEMY_FALLBACK;
-    const compactNote = analysis.notes[0] || MSG.POST_COMBAT_NOTE_FALLBACK(enemyName);
     const upgradeHint = result.upgradeHint || null;
     const traitHint = result.traitHint || null;
     const bossRewardHint = result.bossRewardHint || null;
@@ -176,9 +198,7 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
         signatureLootCount: signatureLoot.length,
         nonSignatureLootCount: nonSignatureLoot.length,
     };
-    const decisionStrip = getPostCombatDecisionStrip(result, decisionContext);
     const recommendation = getPostCombatRecommendation(result, decisionContext);
-    const decisionState = decisionStrip.cells[0]?.value || MSG.POST_COMBAT_STATE_FALLBACK;
 
     const handleClose = () => {
         if (closingRef.current) return;
@@ -226,12 +246,12 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
     );
     const canExplore = typeof onExplore === 'function';
     const primaryIsContinue = recommendation.target !== 'inventory';
-    // 감사 UX-10: 판단 칸의 '추천'도 주 행동 단추와 같은 이름이다 — 탐험할 수 없는 곳에서 '계속 탐험'을 약속하지 않는다.
+    // 감사 UX-10: 탐험할 수 없는 곳에서는 주 행동이 '계속 탐험'을 약속하지 않는다.
     const primaryLabel = primaryIsContinue && !canExplore ? MSG.POST_COMBAT_CLOSE_LABEL : recommendation.label;
     const isBossKill = Boolean(result.isBoss);
     const sheetClassName = `ae-sheet ae-moment-sheet fixed inset-x-3 bottom-[calc(var(--aether-safe-area-bottom)+0.8rem)] z-40 mx-auto max-h-[calc(100dvh-var(--aether-safe-area-top)-1.6rem)] max-w-[36rem] overflow-y-auto overscroll-contain ${isBossKill ? 'aether-post-combat-boss' : ''}`;
 
-    // 소유자 결정 2026-10-26 D1: 한 행동에 끝난 일반 전투는 조우 · 처치 · 전리품 한 장이다 — 판단 칸 · 순서 공개 · 등급 줄 없이
+    // 소유자 결정 2026-10-26 D1: 한 행동에 끝난 일반 전투는 조우 · 처치 · 전리품 한 장이다 — 생명 · 기력 막대 · 순서 공개 없이
     //   끝값을 바로 보이고 주 행동은 '계속 탐험'(탐험할 수 없는 곳이면 '닫기')이다. 입력 보호(350ms)는 그대로다.
     if (isSwiftPostCombat(result, decisionContext)) {
         const swiftKind = canExplore ? 'explore' : 'close';
@@ -273,8 +293,8 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
                                 aria-label={MSG.POST_COMBAT_REWARDS_ARIA}
                                 className="flex flex-wrap items-center gap-2"
                             >
-                                <span data-testid="post-combat-reward-exp" className="ae-moment-stat is-exp inline-flex min-h-8 items-center rounded-ae-sm px-3 font-fira text-[13px] font-bold tabular-nums">{MSG.POST_COMBAT_EXP(result.exp)}</span>
-                                <span data-testid="post-combat-reward-gold" className="ae-moment-stat is-gold inline-flex min-h-8 items-center rounded-ae-sm px-3 font-fira text-[13px] font-bold tabular-nums">{MSG.POST_COMBAT_GOLD(result.gold)}</span>
+                                <span data-testid="post-combat-reward-exp" className="ae-moment-stat is-exp inline-flex min-h-8 items-center rounded-ae-sm px-3 text-[13px] font-bold tabular-nums">{MSG.POST_COMBAT_EXP(result.exp)}</span>
+                                <span data-testid="post-combat-reward-gold" className="ae-moment-stat is-gold inline-flex min-h-8 items-center rounded-ae-sm px-3 text-[13px] font-bold tabular-nums">{MSG.POST_COMBAT_GOLD(result.gold)}</span>
                             </section>
 
                             {lootSummary && (
@@ -323,30 +343,26 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
                     transition={{ duration: 0.2 * revealScale, ease: MOMENT_EASE }}
                     className={sheetClassName}
                 >
-                    <div className="space-y-3 px-4 pb-4 pt-4">
-                        <header className="flex items-start justify-between gap-3">
+                    <div className="space-y-3 px-4 pb-4 pt-3.5">
+                        <header className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-readable text-[11px] font-bold">
-                                    {isBossKill ? (
-                                        <span data-testid="post-combat-boss-label" className="inline-flex items-center gap-1.5 text-ae-gold-text">
-                                            <Crown size={13} aria-hidden="true" />
-                                            {MSG.POST_COMBAT_BOSS_LABEL}
-                                        </span>
-                                    ) : (
-                                        <span className="inline-flex items-center gap-1.5 text-ae-ether-hi">
-                                            <Sword size={13} aria-hidden="true" />
-                                            {MSG.POST_COMBAT_EYEBROW}
-                                        </span>
-                                    )}
-                                    <span className="text-ae-ink-3">{analysis.rewardMood}</span>
-                                    {hasLevelUp && (
-                                        <Chip tone="gold" icon={<ChevronsUp size={12} />}>{MSG.POST_COMBAT_LEVEL_UP}</Chip>
-                                    )}
-                                    {hasLevelUp && result.classChangeReady && (
-                                        <Chip tone="ether" data-testid="post-combat-class-change-ready">{MSG.POST_COMBAT_CLASS_CHANGE_READY}</Chip>
-                                    )}
-                                </div>
-                                <h2 className="mt-1 break-keep font-display text-[17px] font-extrabold leading-snug text-ae-ink">
+                                {(isBossKill || hasLevelUp) && (
+                                    <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-readable text-[11px] font-bold">
+                                        {isBossKill && (
+                                            <span data-testid="post-combat-boss-label" className="inline-flex items-center gap-1.5 text-ae-gold-text">
+                                                <Crown size={13} aria-hidden="true" />
+                                                {MSG.POST_COMBAT_BOSS_LABEL}
+                                            </span>
+                                        )}
+                                        {hasLevelUp && (
+                                            <Chip tone="gold" icon={<ChevronsUp size={12} />}>{MSG.POST_COMBAT_LEVEL_UP}</Chip>
+                                        )}
+                                        {hasLevelUp && result.classChangeReady && (
+                                            <Chip tone="ether" data-testid="post-combat-class-change-ready">{MSG.POST_COMBAT_CLASS_CHANGE_READY}</Chip>
+                                        )}
+                                    </div>
+                                )}
+                                <h2 className="break-keep font-display text-[18px] font-extrabold leading-snug text-ae-ink">
                                     {MSG.POST_COMBAT_TITLE(enemyName)}
                                 </h2>
                             </div>
@@ -354,43 +370,19 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
                                 data-testid="post-combat-close"
                                 aria-label={MSG.POST_COMBAT_CLOSE_ARIA}
                                 onClick={handleClose}
-                                className="-mr-1 -mt-1"
+                                className="-mr-1"
                             />
                         </header>
 
-                        <section
-                            data-testid="post-combat-decision-strip"
-                            data-result-tone={decisionStrip.tone}
-                            aria-label="전투 결과 판단 요약"
-                            className="aether-result-strip ae-moment-advice grid grid-cols-2 px-1 py-2.5"
-                        >
-                            <div className="ae-moment-advice-cell min-w-0 px-3">
-                                <div className="ae-moment-advice-label font-readable text-[11px] font-bold">{MSG.POST_COMBAT_STATE_LABEL}</div>
-                                <div className="mt-0.5 break-keep font-readable text-[13px] font-extrabold text-ae-ink">
-                                    {decisionState}
-                                </div>
-                            </div>
-                            <div className="ae-moment-advice-cell min-w-0 px-3">
-                                <div className="ae-moment-advice-label font-readable text-[11px] font-bold">{MSG.POST_COMBAT_RECOMMEND_LABEL}</div>
-                                <div className="mt-0.5 break-keep font-readable text-[13px] font-extrabold text-ae-ink">
-                                    {primaryLabel}
-                                </div>
-                            </div>
-                        </section>
+                        <PostCombatVitals result={result} />
 
                         <section
                             data-testid="post-combat-reward-summary"
                             aria-label={MSG.POST_COMBAT_REWARDS_ARIA}
                             className="flex flex-wrap items-center gap-2"
                         >
-                            <span data-testid="post-combat-reward-exp" className="ae-moment-stat is-exp inline-flex min-h-8 items-center rounded-ae-sm px-3 font-fira text-[13px] font-bold tabular-nums">{MSG.POST_COMBAT_EXP(shownExp)}</span>
-                            <span data-testid="post-combat-reward-gold" className="ae-moment-stat is-gold inline-flex min-h-8 items-center rounded-ae-sm px-3 font-fira text-[13px] font-bold tabular-nums">{MSG.POST_COMBAT_GOLD(shownGold)}</span>
-                            {droppedItems.length > 0 && (
-                                <span className="ae-moment-stat inline-flex min-h-8 items-center gap-1.5 rounded-ae-sm px-3 font-readable text-[13px] font-bold">
-                                    <Package size={13} className="text-ae-gold" aria-hidden="true" />
-                                    <span className="font-fira tabular-nums">{MSG.POST_COMBAT_LOOT_COUNT(droppedItems.length)}</span>
-                                </span>
-                            )}
+                            <span data-testid="post-combat-reward-exp" className="ae-moment-stat is-exp inline-flex min-h-8 items-center rounded-ae-sm px-3 text-[13px] font-bold tabular-nums">{MSG.POST_COMBAT_EXP(shownExp)}</span>
+                            <span data-testid="post-combat-reward-gold" className="ae-moment-stat is-gold inline-flex min-h-8 items-center rounded-ae-sm px-3 text-[13px] font-bold tabular-nums">{MSG.POST_COMBAT_GOLD(shownGold)}</span>
                         </section>
 
                         {(signatureLoot.length > 0 || lootChipCount > 0 || primarySignal) && (
@@ -467,11 +459,6 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
                                 )}
                             </section>
                         )}
-
-                        <div className="flex items-baseline gap-2 px-1 font-readable text-[12px]">
-                            <span className="shrink-0 font-bold text-ae-gold-text">{analysis.grade}</span>
-                            <span className="min-w-0 break-keep text-ae-ink-2">{compactNote}</span>
-                        </div>
 
                         <div className={showContinue ? 'grid grid-cols-[1.25fr_0.75fr] gap-2' : ''}>
                             <ActionButton

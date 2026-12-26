@@ -360,7 +360,7 @@ test('MonsterPattern: pattern에 statusEffect/statusChance를 정의한 항목�
 // --- types/quest.ts ---
 
 const QUEST_FIELDS = [
-    'id', 'title', 'desc', 'target', 'goal', 'reward', 'minLv', 'location',
+    'id', 'title', 'mark', 'desc', 'target', 'goal', 'reward', 'minLv', 'location',
     'prerequisiteQuestId', 'type', 'buildTag', 'buildLabel', 'objective', 'threshold',
 ];
 
@@ -379,6 +379,7 @@ const ACHIEVEMENT_TARGETS = [
 test('Quest: 필드/타입/빌드태그 유니온이 types/quest.ts 선언과 일치한다', () => {
     assertDeclared('QUESTS', QUESTS, QUEST_FIELDS);
     assertUnionExact('QUESTS', QUESTS, 'type', QUEST_TYPES);
+    assertUnionExact('QUESTS', QUESTS, 'mark', ['abyss', 'boss']);
     assertUnionExact('QUESTS', QUESTS, 'buildTag', ['arcane', 'crusher', 'dual', 'explorer', 'fortress']);
 });
 

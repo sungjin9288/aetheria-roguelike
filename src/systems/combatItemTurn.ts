@@ -82,6 +82,7 @@ export const resolveCombatItemTurn = ({
         enemyHeavy: Boolean(counterResult.isCrit),
         enemyActed: true,
         enemyHpAfter: counterResult.updatedEnemy?.hp ?? 0,
+        enemyHpAfterAction: enemy.hp ?? 0,
     };
 
     if (counterResult.isEnemyDead) {

@@ -1,21 +1,16 @@
 import React, { useCallback, useMemo } from 'react';
 import { motion as Motion } from 'framer-motion';
-import { ArrowUp, ArrowDown, Minus, Star, Package, AlertCircle, ListTree, Sparkles, Swords } from 'lucide-react';
-import { QuickSlotAssigner } from './QuickSlot';
-import { getEquipmentDecision, getEquipmentDisclosure, getEquipmentIdentity, getItemStatText, getWeaponStyleLabel, isWeapon, pickBestEquippable } from '../utils/equipmentUtils';
-import { getEnhanceAvailability, getEnhancePreview, type EnhanceItemSlot } from '../utils/enhancementUtils';
-import { getEnhanceBranchStages, getEnhanceBranchSummary } from '../utils/enhanceBranchView';
-import { getTraitItemResonance, getTraitProfile } from '../utils/runProfileUtils';
+import { Star, Package, AlertCircle, ListTree } from 'lucide-react';
+import { getEquipmentDecision, getEquipmentDisclosure, pickBestEquippable } from '../utils/equipmentUtils';
+import { getEnhancePreview, type EnhanceItemSlot } from '../utils/enhancementUtils';
+import { getEnhanceBranchStages } from '../utils/enhanceBranchView';
+import { getTraitProfile } from '../utils/runProfileUtils';
 import { MSG } from '../data/messages';
-import { BALANCE, RARITY_CLASSES } from '../data/constants';
-import { getItemRarity } from '../utils/gameUtils';
+import { BALANCE } from '../data/constants';
 import { getInventoryCapacity } from '../utils/inventoryCapacity';
 import { getAutoSellMaterialTargets } from '../utils/bagCrafting';
-import { isSignatureItem } from '../data/signatureItems.js';
-import { isEquipmentUseItem, isInventoryUseAccepted } from '../systems/consumableRules';
-import SignalChip from './archive/SignalChip';
 import ActionButton from './ui/ActionButton';
-import ItemIcon from './icons/ItemIcon';
+import InventoryItemRow from './inventory/InventoryItemRow';
 import EnhanceDecisionCard from './EnhanceDecisionCard';
 import type { GameActions } from '../hooks/actionDeps';
 import type { Item, Player } from '../types/index.js';
@@ -24,8 +19,9 @@ import type { InventoryFilterId, InventoryFilterRequest } from '../utils/invento
 /** SmartInventory가 실제로 호출하는 액션만 좁혀 받는다 (장착/강화/일괄 판매). */
 type SmartInventoryActions = Pick<GameActions, 'useItem' | 'enhanceItem' | 'autoSell'>;
 
-/** 인벤토리 그룹 1건 — 이름(+강화 단계) 기준으로 묶인 아이템과 개수. */
+/** 인벤토리 그룹 1건 — 이름(+강화 단계) 기준으로 묶인 아이템과 개수. `key`가 줄의 정체다(목록이 줄어도 열어 둔 칸 고르기가 옆 줄로 옮겨 가지 않는다). */
 interface GroupedInventoryEntry {
+    key: string;
     item: Item;
     count: number;
 }
@@ -41,20 +37,6 @@ interface SmartInventoryProps {
     /** 이 분류로 열어 달라는 요청 — 요청 번호가 바뀔 때마다 분류를 그쪽으로 옮긴다(그 뒤는 플레이어가 고른다). */
     filterRequest?: InventoryFilterRequest | null;
 }
-
-/**
- * 장비 교체 시 달라지는 능력치를 보여준다.
- */
-const StatDiff = ({ val, label, suffix }: { val: number; label: string; suffix: string }) => {
-    if (val === 0) return <span className="text-[12px] font-readable text-ae-ink-3">{label} <span className="font-fira tabular-nums">±0{suffix}</span></span>;
-    const up = val > 0;
-    return (
-        <span className={`flex items-center gap-0.5 text-[12px] font-readable font-bold ${up ? 'text-ae-good' : 'text-ae-threat'}`}>
-            {up ? <ArrowUp size={12} aria-hidden="true" /> : <ArrowDown size={12} aria-hidden="true" />}
-            {label} <span className="font-fira tabular-nums">{up ? '+' : ''}{val}{suffix}</span>
-        </span>
-    );
-};
 
 /**
  * SmartInventory — 인벤토리 스마트 필터 + 장비 비교 (시나리오 2)
@@ -79,12 +61,6 @@ const ITEM_TYPE_TO_FILTER: Record<string, string> = {
     mat: 'material',
 };
 
-const getItemTags = (item: Item): string[] => {
-    const tags: string[] = [];
-    if (isWeapon(item) || item?.type === 'shield') tags.push(getWeaponStyleLabel(item));
-    return tags;
-};
-
 // cycle 452: 컴팩트 default 제거 — Dashboard 호출자가 명시 전달이라 도달 불가.
 const SmartInventory = ({ player, actions, quickSlots, onAssignQuickSlot, filterRequest = null }: SmartInventoryProps) => {
     const [activeFilter, setActiveFilter] = React.useState<InventoryFilterId>(filterRequest?.filter ?? 'all');
@@ -96,7 +72,8 @@ const SmartInventory = ({ player, actions, quickSlots, onAssignQuickSlot, filter
     const [detailOverride, setDetailOverride] = React.useState<boolean | null>(null);
     const [enhanceTarget, setEnhanceTarget] = React.useState<{ item: Item; slot: EnhanceItemSlot } | null>(null);
     const disclosure = getEquipmentDisclosure(player);
-    const showDetails = detailOverride ?? disclosure.showDetails;
+    // 목록은 비교 한 줄이 기본이다 — 능력치 문장은 상세 보기(또는 설정 '상세')에서 편다.
+    const showDetails = detailOverride ?? disclosure.mode === 'full';
     const enhancePreview = useMemo(() => (
         enhanceTarget
             ? getEnhancePreview(enhanceTarget.item, player.gold ?? 0, player.inv || [], enhanceTarget.slot)
@@ -114,7 +91,7 @@ const SmartInventory = ({ player, actions, quickSlots, onAssignQuickSlot, filter
             const enhance = item.enhance || 0;
             const isEquipType = ['weapon', 'armor', 'shield'].includes(item.type as string);
             const key = (isEquipType ? `${item.name}__+${enhance}__${item.id}` : item.name) as string;
-            if (!map[key]) map[key] = { item, count: 0 };
+            if (!map[key]) map[key] = { key, item, count: 0 };
             map[key].count++;
         }
         return Object.values(map);
@@ -243,164 +220,21 @@ const SmartInventory = ({ player, actions, quickSlots, onAssignQuickSlot, filter
                         이 분류에 아이템이 없습니다
                     </div>
                 )}
-                {filtered.map(({ item, count }, i) => {
-                    const decision = getEquipmentDecision(player, item);
-                    const diff = decision?.diff || null;
-                    const isEquipment = Boolean(decision);
-                    const canEquip = decision?.equipable ?? true;
-                    const itemIdentity = getEquipmentIdentity(item);
-                    const isCurrentEquip =
-                        getEquipmentIdentity(player.equip?.weapon) === itemIdentity ||
-                        getEquipmentIdentity(player.equip?.armor) === itemIdentity ||
-                        getEquipmentIdentity(player.equip?.offhand) === itemIdentity;
-                    const isSignature = isSignatureItem(item);
-                    const resonance = getTraitItemResonance(item, traitProfile, player);
-                    const enhanceState = getEnhanceAvailability(item, player.gold ?? 0, (player.inv || []));
-                    const enhanceRequirement = enhanceState.requirement;
-
-                    const rowClass = isSignature
-                        ? 'ae-equip-slot is-signature -mx-1.5 my-1 rounded-ae-md px-1.5'
-                        : isCurrentEquip
-                            ? 'ae-inventory-equipped -mx-1.5 my-1 rounded-ae-md px-1.5'
-                            : '';
-
-                    return (
-                        <Motion.div
-                            key={i}
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ delay: Math.min(i, 8) * 0.03, duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
-                            data-is-signature={isSignature ? 'true' : 'false'}
-                            className={`flex min-h-[54px] flex-wrap items-center justify-between gap-y-2 py-3 ${rowClass}`}
-                        >
-                            <ItemIcon item={item} size={40} showBorder className="mr-2.5" />
-                            {/* 2026-10 Wave 68: 설명 칸이 10rem보다 좁아지면 버튼 열이 다음 줄(오른쪽)로 내려간다 — 버튼 열이 옆에 남아 있던 동안
-                                375px에서 무기 설명이 115px 칸에 네 줄로 꺾였다(원장 §69.5). */}
-                            <div data-testid="inventory-item-body" className="min-w-0 flex-[1_1_10rem]">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                    <span
-                                        className={`text-[14px] font-readable font-bold ${isSignature ? 'text-ae-gold-hi' : RARITY_CLASSES[getItemRarity(item)] || 'text-ae-ink'}`}
-                                    >
-                                        {item.name}
-                                    </span>
-                                    {(item.enhance || 0) > 0 && (
-                                        <span className="font-fira text-[13px] font-bold tabular-nums text-ae-gold-text">+{item.enhance}</span>
-                                    )}
-                                    {count > 1 && <span className="font-fira text-[13px] tabular-nums text-ae-ink-3">x{count}</span>}
-                                    {isSignature && (
-                                        <span
-                                            data-testid={`inventory-signature-chip-${item.id || item.name}`}
-                                            className="ae-chip ae-chip-gold"
-                                        >
-                                            <Sparkles size={11} aria-hidden="true" />
-                                            전설 각인
-                                        </span>
-                                    )}
-                                    {isCurrentEquip && <SignalChip tone="equipped">장착 중</SignalChip>}
-                                    {showDetails && resonance.label && <SignalChip tone={resonance.score >= 6 ? 'recommended' : 'resonance'}>{resonance.label}</SignalChip>}
-                                    {showDetails && canEquip && Array.isArray(item.jobs) && item.jobs.includes(player.job ?? '') && ['weapon', 'armor', 'shield'].includes(item.type ?? '') && (
-                                        <span
-                                            data-testid={`inventory-job-affinity-${item.id || item.name}`}
-                                            title={`${player.job} 세트 매치 — 같은 직업 호환 장비를 모으면 세트 효과 발동`}
-                                            className="ae-chip ae-chip-gold"
-                                        >
-                                            <Swords size={11} aria-hidden="true" />
-                                            {player.job} 세트
-                                        </span>
-                                    )}
-                                </div>
-
-                                {decision && (
-                                    <div
-                                        data-testid={`inventory-equipment-decision-${item.id || item.name}`}
-                                        className="mt-1.5 flex flex-wrap items-center gap-1.5"
-                                    >
-                                        <SignalChip tone={isCurrentEquip ? 'equipped' : decision.tone === 'positive' ? 'recommended' : decision.tone === 'negative' ? 'warning' : decision.tone === 'blocked' ? 'danger' : 'neutral'}>
-                                            {isCurrentEquip ? '장착 중' : decision.recommendation}
-                                        </SignalChip>
-                                        <span className={`text-[12px] font-readable font-bold ${decision.primaryDelta.value > 0 ? 'text-ae-good' : decision.primaryDelta.value < 0 ? 'text-ae-threat' : 'text-ae-ink-2'}`}>
-                                            {!decision.equipable && '가정 비교 · '}{decision.primaryDelta.text}
-                                        </span>
-                                        <SignalChip tone={decision.equipable ? 'success' : 'danger'}>
-                                            {decision.equipable ? '장착 가능' : '장착 불가'}
-                                        </SignalChip>
-                                        <SignalChip
-                                            data-testid={`inventory-set-contribution-${item.id || item.name}`}
-                                            tone={decision.setContribution > 0 ? 'upgrade' : 'neutral'}
-                                        >
-                                            {decision.setContributionText}
-                                        </SignalChip>
-                                    </div>
-                                )}
-
-                                {showDetails && diff && (
-                                    <div className="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1">
-                                        {diff.atk !== 0 && <StatDiff val={diff.atk} label="공격력" suffix="" />}
-                                        {diff.def !== 0 && <StatDiff val={diff.def} label="방어력" suffix="" />}
-                                        {diff.crit !== 0 && <StatDiff val={diff.crit} label="치명타" suffix="%" />}
-                                        {diff.mp !== 0 && <StatDiff val={diff.mp} label="기력" suffix="" />}
-                                        {diff.atk === 0 && diff.def === 0 && diff.crit === 0 && diff.mp === 0 && <Minus size={12} aria-hidden="true" className="text-ae-ink-3" />}
-                                    </div>
-                                )}
-                                {(!isEquipment || showDetails) && (getItemStatText(item) || item.desc_stat) && (
-                                    <div className="mt-1 text-[12px] font-readable leading-relaxed text-ae-ink-2">{getItemStatText(item) || item.desc_stat}</div>
-                                )}
-                                {showDetails && getEnhanceBranchSummary(item) && (
-                                    <div data-testid={`inventory-enhance-branches-${item.id || item.name}`} className="mt-1 text-[12px] font-readable leading-relaxed text-ae-gold-text">{getEnhanceBranchSummary(item)}</div>
-                                )}
-                                {showDetails && enhanceRequirement && (
-                                    <div className="mt-1 space-y-0.5 text-[12px] font-readable">
-                                        <div className="text-ae-ink-3">
-                                            강화 비용: 골드 {enhanceRequirement.gold.toLocaleString()} · 강화 재료 {enhanceRequirement.materials}개
-                                        </div>
-                                        <div className={enhanceState.affordable ? 'text-ae-good' : 'text-ae-gold-text'}>
-                                            {enhanceState.hint}
-                                        </div>
-                                    </div>
-                                )}
-                                {showDetails && getItemTags(item).length > 0 && (
-                                    <div className="mt-1.5 flex flex-wrap gap-1">
-                                        {getItemTags(item).map((tag) => (
-                                            <SignalChip key={`${item.name}_${tag}`} tone="neutral">{tag}</SignalChip>
-                                        ))}
-                                    </div>
-                                )}
-                                {onAssignQuickSlot && (
-                                    <QuickSlotAssigner
-                                        item={item}
-                                        currentSlots={quickSlots}
-                                        onAssign={onAssignQuickSlot}
-                                    />
-                                )}
-                            </div>
-                            <div className="ml-auto flex shrink-0 items-center gap-1.5 pl-2">
-                                {showDetails && enhanceState.canEnhance && actions?.enhanceItem && (
-                                    <ActionButton
-                                        variant="glass"
-                                        data-testid={`inventory-enhance-${item.id || item.name}`}
-                                        onClick={() => setEnhanceTarget({ item, slot: null })}
-                                        aria-label={`${item.name} 강화 결과와 비용 보기`}
-                                        className="min-h-11 px-3 text-[12px]"
-                                        title="강화 결과와 비용 보기"
-                                        label="강화 보기"
-                                    />
-                                )}
-                                {/* Wave 61 (원장 §61.3 소모품 · 상점): 리듀서(USE_INVENTORY_ITEM)가 받는 종류에만 버튼을 그린다 — 재료 · 열쇠의
-                                    "사용"은 눌러도 아무 일이 없었다. 판정은 리듀서와 같은 isInventoryUseAccepted 하나다. */}
-                                {isInventoryUseAccepted(item) && (
-                                    <ActionButton
-                                        variant="glass"
-                                        data-testid={`inventory-use-${item.id || item.name}`}
-                                        disabled={!canEquip}
-                                        onClick={() => actions?.useItem(item)}
-                                        className="min-h-11 px-3.5 text-[13px]"
-                                        label={!canEquip ? '제한' : isEquipmentUseItem(item) ? (isCurrentEquip ? '장착됨' : '장착') : '사용'}
-                                    />
-                                )}
-                            </div>
-                        </Motion.div>
-                    );
-                })}
+                {filtered.map(({ key, item, count }, i) => (
+                    <InventoryItemRow
+                        key={key}
+                        item={item}
+                        count={count}
+                        index={i}
+                        player={player}
+                        traitProfile={traitProfile}
+                        showDetails={showDetails}
+                        quickSlots={quickSlots}
+                        onAssignQuickSlot={onAssignQuickSlot}
+                        onUse={actions?.useItem}
+                        onEnhance={actions?.enhanceItem && (showDetails || !disclosure.isEarlyJourney) ? (target) => setEnhanceTarget({ item: target, slot: null }) : undefined}
+                    />
+                ))}
             </div>
 
             {enhancePreview && (

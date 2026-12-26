@@ -100,7 +100,7 @@ test('early route pacing keeps first visits and beginner quests below runaway le
     // slice 52: 첫 방문 감속 + 전투 EXP 60% + 퀘스트 상한을 함께 반영한다.
     // 2026-11 E4: Lv1 · 2 임무 상한을 150 · 300으로 올려 첫 전직이 빨라졌다 — 수령 한 번에 한 레벨은 그대로다(원장 §185).
     player = applyExp(player, 25); // 고요한 숲 first-visit discovery.
-    player = claimQuest(player, 80); // [이야기] 첫 번째 여정.
+    player = claimQuest(player, 80); // 첫 번째 여정.
     player = applyExp(player, getPacedCombatExp(player, 60)); // 슬라임 3회 처치.
     player = claimQuest(player, 1); // 슬라임 소탕.
     player = applyExp(player, 30); // 서쪽 평원 first-visit discovery.

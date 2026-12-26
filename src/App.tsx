@@ -264,7 +264,7 @@ function App() {
         return withExitConfirm(
             <MotionConfig reducedMotion="user">
                 <MainLayout visualEffect={null} immersive>
-                    <IntroScreen onStart={engine.actions.start} prestigeRank={engine.player.meta?.prestigeRank} meta={engine.player.meta} />
+                    <IntroScreen onStart={engine.actions.start} prestigeRank={engine.player.meta?.prestigeRank} deaths={engine.player.stats?.deaths} meta={engine.player.meta} />
                 </MainLayout>
             </MotionConfig>
         );

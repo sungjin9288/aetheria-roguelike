@@ -102,7 +102,9 @@ test('가방: 상태 칩은 SignalChip이고 장식 글리프를 쓰지 않는�
     const signature = { ...DB.ITEMS.weapons.find((item) => item.name === '성검 에테르니아'), id: 'sig-1' };
     const player = makePlayerFixture({ inv: [weapon, potion, signature] });
     const html = renderStatic(createElement(SmartInventory, { player, actions: { useItem: () => {}, enhanceItem: () => {}, autoSell: () => {} } }));
-    assert.ok(html.includes('data-signal-tone='), '판단 칩은 SignalChip');
+    const equipped = { ...weapon, id: 'w-2', name: '녹슨 단검' };
+    const wearing = renderStatic(createElement(SmartInventory, { player: makePlayerFixture({ inv: [equipped], equip: { weapon: equipped } }), actions: { useItem: () => {} } }));
+    assert.ok(/data-signal-tone="equipped"[^>]*>(?:<[^>]+>)*장착 중/.test(wearing), '장착 중은 SignalChip');
     assert.ok(html.includes('data-testid="inventory-signature-chip-sig-1"'), '전설 각인 칩이 그려진다');
     for (const glyph of ['✦', '⚔', '◈']) assert.ok(!html.includes(glyph), `장식 글리프 ${glyph} 없음`);
     assert.ok(/aria-pressed="true"[^>]*>전체<|>전체</.test(html), '분류 단추가 그려진다');

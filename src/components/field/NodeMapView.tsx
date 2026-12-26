@@ -8,6 +8,7 @@ import { MSG } from '../../data/messages';
 import { FIELD_BIOME_ART, getFieldBiome } from '../../systems/fieldBiome';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
+import { getStillSrc } from '../../utils/spriteArt';
 import { getVisibleLocationName, isBlindMap } from '../../utils/challengeRules';
 import { getChapterOf } from '../../utils/chapters';
 import { getFieldNodeViewModel, type FieldNodeViewNode, type FieldNodeVisibleKind, type FieldSummitView } from '../../utils/fieldNodeView';
@@ -146,7 +147,8 @@ const NodeMapView = ({ player, field, layout, canWalk, seasonActive, onNodeTap, 
     const mapData = DB.MAPS[layout.loc];
     const biome = getFieldBiome(layout.loc, mapData, blind);
     const backdropSrc = FIELD_BIOME_ART[biome];
-    const heroSrc = useMemo(() => getAvatarSpriteCandidates(deriveCharacterAppearance(player))[0], [player]);
+    const portraitSrc = useMemo(() => getAvatarSpriteCandidates(deriveCharacterAppearance(player))[0], [player]);
+    const heroSrc = getStillSrc('hero', portraitSrc);
     const locationName = getVisibleLocationName(player, player.loc) ?? '';
     const chapter = blind || isTrialPlayer(player) ? null : getChapterOf(player.loc);
 
@@ -197,7 +199,8 @@ const NodeMapView = ({ player, field, layout, canWalk, seasonActive, onNodeTap, 
 
     const showTapHint = Boolean(onNodeTap) && field.visited.length <= 1 && !field.pending && !summitOpen;
     const encounterFlash = field.pending?.kind === 'encounter' || field.pending?.kind === 'mimic';
-    const doorBoss = view.summit.door.state === 'open' ? view.summit.door.bossName : null;
+    // 마당 카드가 열리면 '…의 문 열기' 단추가 같은 말을 한다
+    const doorBoss = !summitOpen && view.summit.door.state === 'open' ? view.summit.door.bossName : null;
 
     return (
         <section
@@ -262,7 +265,7 @@ const NodeMapView = ({ player, field, layout, canWalk, seasonActive, onNodeTap, 
                     <Chip tone="ether" data-testid="field-map-chests">{MSG.FIELD_CHESTS_LEFT(view.chestsOpened, view.chestsMax)}</Chip>
                     {doorBoss && <Chip tone="threat" data-testid="field-door-chip">{MSG.FIELD_DOOR_CHIP(doorBoss)}</Chip>}
                     {chapter !== null && (
-                        <Chip data-testid="field-stage-chapter" className="font-fira tabular-nums">{MSG.FIELD_STAGE_CHAPTER_CHIP(chapter)}</Chip>
+                        <Chip data-testid="field-stage-chapter" className="tabular-nums">{MSG.FIELD_STAGE_CHAPTER_CHIP(chapter)}</Chip>
                     )}
                 </div>
             </div>

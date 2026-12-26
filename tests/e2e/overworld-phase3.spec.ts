@@ -20,7 +20,7 @@ type Device = (typeof DEVICES)[number];
 
 const readState = (page: Page) => page.evaluate(() => JSON.parse(window.render_game_to_text?.() || '{}'));
 
-const seed = async (page: Page, kind: 'biome' | 'door') => {
+const seed = async (page: Page, kind: 'biome' | 'door' | 'weary') => {
     const ok = await page.evaluate((value) => window.__AETHERIA_TEST_API__?.seedFieldMapScenario?.(value), kind);
     expect(ok, `${kind} 씨앗`).toBe(true);
     await expect(page.getByTestId('field-map')).toBeVisible({ timeout: 8_000 });
@@ -91,9 +91,6 @@ for (const device of DEVICES) {
 
         test('꼭대기 마당의 보스 문을 고르면 도전 카드가 열리고, 도전하면 그 구역 보스와 싸운다', async ({ page }) => {
             await seed(page, 'door');
-            const chip = page.getByTestId('field-door-chip');
-            await expect(chip).toBeVisible();
-            const chipText = (await chip.textContent()) ?? '';
             await expect(page.getByTestId('field-summit-card')).toBeVisible();
             await expectFieldFits(page, device, '마당');
 
@@ -103,6 +100,7 @@ for (const device of DEVICES) {
             expect(fieldMap.pos, '꼭대기 마당에 섰다').toBe(layout.summit);
             const door = page.getByTestId('field-summit-door');
             await expect(door).toBeEnabled();
+            const doorText = (await door.textContent()) ?? '';
             await door.click();
 
             await expect(page.getByTestId('event-panel')).toBeVisible({ timeout: 8_000 });
@@ -111,7 +109,7 @@ for (const device of DEVICES) {
             await expect(page.getByTestId('combat-action-attack')).toBeVisible({ timeout: 8_000 });
             const combat = await readState(page);
             expect(combat.gameState).toBe('combat');
-            expect(chipText, '칩이 말한 보스와 싸운다').toContain(combat.enemy.baseName ?? combat.enemy.name);
+            expect(doorText, '문이 말한 보스와 싸운다').toContain(combat.enemy.baseName ?? combat.enemy.name);
             const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
             expect(overflow, '전투 화면 가로 넘침 없음').toBeLessThanOrEqual(0);
         });
@@ -132,7 +130,10 @@ for (const device of DEVICES) {
             await start.click();
             const deadline = Date.now() + 60_000;
             while (!(await stopLine())) {
-                if (Date.now() > deadline) throw new Error('자동 걷기가 지도 쪽 이유로 멈추지 않았다');
+                if (Date.now() > deadline) {
+                    const last = ((await readState(page)).logTail as Array<{ text: string }>).at(-1)?.text;
+                    throw new Error(`자동 걷기가 지도 쪽 이유로 멈추지 않았다 — 마지막 기록: ${last}`);
+                }
                 if (!(await page.getByTestId('field-walk-stop').isVisible())) {
                     await settleFieldInterruption(page);
                     if (await stopLine()) break;
@@ -155,6 +156,19 @@ for (const device of DEVICES) {
                 expect(after.pos, '꼭대기 마당').toBe(after.layout!.summit);
             }
             await expectFieldFits(page, device, '자동 걷기 뒤');
+        });
+
+        // 휴대폰 무대 아래에는 기록 줄이 없다(2026-12 V2) — 이유가 기록에만 남으면 눌러도 아무 일이 없는 것처럼 보인다.
+        test('자동 걷기가 곧바로 멈추면 이유가 화면에 뜬다', async ({ page }) => {
+            await seed(page, 'weary');
+            const before = await readFieldSnapshot(page);
+            await page.getByTestId('field-walk-start').click();
+            const notice = page.getByTestId('log-notice');
+            await expect(notice).toHaveText('생명이 50% 이하라 자동 걷기를 멈췄습니다.', { timeout: 4_000 });
+            await expect(notice).toBeInViewport();
+            await expect(page.getByTestId('field-walk-start')).toBeEnabled();
+            expect((await readFieldSnapshot(page)).pos, '걷지 않았다').toBe(before.pos);
+            await expect(notice).toHaveCount(0, { timeout: 5_000 });
         });
     });
 }

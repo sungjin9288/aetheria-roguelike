@@ -1558,9 +1558,9 @@ import { readFile } from 'node:fs/promises';
       const sp = await readSrc('src/components/ShopPanel.tsx');
       assert.ok(/getTraitItemResonance\(item,\s*traitProfile,\s*\{\s*job:\s*currentJob\s*\}\)/.test(sp),
           'ShopPanel callsite 명시 보존');
-      const si = await readSrc('src/components/SmartInventory.tsx');
+      const si = await readSrc('src/components/inventory/InventoryItemRow.tsx');
       assert.ok(/getTraitItemResonance\(item,\s*traitProfile,\s*player\)/.test(si),
-          'SmartInventory callsite 명시 보존');
+          '가방 줄 callsite 명시 보존');
   });
 
   test('cycle 632: body switch 처리 보존', async () => {

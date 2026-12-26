@@ -70,7 +70,7 @@ const MonsterCodexDetail = ({ monster }: { monster: MonsterCodexEntry }) => (
                 <MonsterIcon name={monster.name} discovered isBoss={monster.isBoss} size={32} />
                 <div className="aether-type-body min-w-0 font-semibold text-ae-ink">{monster.name}</div>
             </div>
-            <span className="aether-type-meta shrink-0 font-fira tabular-nums text-ae-ink-3">{MSG.MONSTER_KILL_COUNT(monster.kills)}</span>
+            <span className="aether-type-meta shrink-0 tabular-nums text-ae-ink-3">{MSG.MONSTER_KILL_COUNT(monster.kills)}</span>
         </div>
 
         <div className="aether-type-meta mt-3 text-ae-ink-2">{MSG.CODEX_MONSTER_LOCATION(monster.location || MSG.CODEX_MONSTER_LOCATION_UNKNOWN)}</div>
@@ -192,7 +192,7 @@ const MonsterCodex = ({ player, initialSelectedMonster = null }: MonsterCodexPro
                         <Icon size={16} />
                     </span>
                     <span className="aether-type-body flex-1 font-semibold text-ae-ink">{label}</span>
-                    <span className="aether-type-meta font-fira tabular-nums text-ae-ink-3">{MSG.CODEX_MONSTER_GROUP_COUNT(monsters.length)}</span>
+                    <span className="aether-type-meta tabular-nums text-ae-ink-3">{MSG.CODEX_MONSTER_GROUP_COUNT(monsters.length)}</span>
                     <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
                 </summary>
                 <div className="ab-rows pb-2">
@@ -209,7 +209,7 @@ const MonsterCodex = ({ player, initialSelectedMonster = null }: MonsterCodexPro
                                     <MonsterIcon name={monster.name} discovered isBoss={monster.isBoss} size={28} />
                                     <span className="aether-type-body min-w-0 flex-1 font-semibold text-ae-ink">{monster.name}</span>
                                     {monster.weakness && <SkillTypeIcon type={monster.weakness} size={13} />}
-                                    <span className="aether-type-meta shrink-0 font-fira tabular-nums text-ae-ink-3">{MSG.CODEX_MONSTER_LIST_KILLS(monster.kills)}</span>
+                                    <span className="aether-type-meta shrink-0 tabular-nums text-ae-ink-3">{MSG.CODEX_MONSTER_LIST_KILLS(monster.kills)}</span>
                                 </button>
                                 {selected && <MonsterCodexDetail monster={monster} />}
                             </div>
@@ -227,13 +227,13 @@ const MonsterCodex = ({ player, initialSelectedMonster = null }: MonsterCodexPro
                     <h3 className="ab-section-title">{MSG.CODEX_MONSTER_TITLE}</h3>
                     <p className="aether-type-meta mt-0.5 text-ae-ink-3">{MSG.CODEX_MONSTER_HEADER_HINT}</p>
                 </div>
-                <span className="aether-type-body shrink-0 font-fira tabular-nums text-ae-ether-hi">{encountered.length}/{total}</span>
+                <span className="aether-type-body shrink-0 tabular-nums text-ae-ether-hi">{encountered.length}/{total}</span>
             </div>
 
             <div className="ae-well grid grid-cols-3 py-2 text-center">
-                <div><div className="aether-type-meta text-ae-ink-3">{MSG.CODEX_MONSTER_BONUS_LABELS.hp}</div><div className="aether-type-body font-fira font-semibold tabular-nums text-ae-life">+{earnedBonuses.hp}</div></div>
-                <div className="border-x border-ae-ink/7"><div className="aether-type-meta text-ae-ink-3">{MSG.CODEX_MONSTER_BONUS_LABELS.atk}</div><div className="aether-type-body font-fira font-semibold tabular-nums text-ae-threat">+{earnedBonuses.atk}</div></div>
-                <div><div className="aether-type-meta text-ae-ink-3">{MSG.CODEX_MONSTER_BONUS_LABELS.def}</div><div className="aether-type-body font-fira font-semibold tabular-nums text-ae-will">+{earnedBonuses.def}</div></div>
+                <div><div className="aether-type-meta text-ae-ink-3">{MSG.CODEX_MONSTER_BONUS_LABELS.hp}</div><div className="aether-type-body font-semibold tabular-nums text-ae-life">+{earnedBonuses.hp}</div></div>
+                <div className="border-x border-ae-ink/7"><div className="aether-type-meta text-ae-ink-3">{MSG.CODEX_MONSTER_BONUS_LABELS.atk}</div><div className="aether-type-body font-semibold tabular-nums text-ae-threat">+{earnedBonuses.atk}</div></div>
+                <div><div className="aether-type-meta text-ae-ink-3">{MSG.CODEX_MONSTER_BONUS_LABELS.def}</div><div className="aether-type-body font-semibold tabular-nums text-ae-will">+{earnedBonuses.def}</div></div>
             </div>
 
             {researchGoals.length > 0 ? (
@@ -247,7 +247,7 @@ const MonsterCodex = ({ player, initialSelectedMonster = null }: MonsterCodexPro
                             <div key={monster.name} className="py-2.5">
                                 <div className="flex items-baseline justify-between gap-3">
                                     <span className="aether-type-body font-semibold text-ae-ink">{monster.name}</span>
-                                    <span className="aether-type-body shrink-0 font-fira tabular-nums text-ae-ether-hi">{monster.kills}/{step.target}</span>
+                                    <span className="aether-type-body shrink-0 tabular-nums text-ae-ether-hi">{monster.kills}/{step.target}</span>
                                 </div>
                                 <div className="aether-type-meta mt-1 text-ae-ink-3">{MSG.CODEX_MONSTER_RESEARCH_REMAINING(step.label, remaining)}</div>
                             </div>

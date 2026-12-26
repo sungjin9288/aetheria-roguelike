@@ -5,8 +5,9 @@ import { DB } from '../data/db';
 import { MSG } from '../data/messages';
 import { GS } from '../reducers/gameStates';
 import { isFieldMapRegion } from '../systems/fieldMapWalk';
-import { getFieldNodeLayout, planFieldNodeAutoRunStep } from '../systems/fieldNodeState';
-import { generateFieldRoad, getFieldRoadWalkMs, isFieldRoadActive } from '../systems/fieldRoad';
+import { getFieldNodeLayout, isQuietFieldNodeStep, planFieldNodeAutoRunStep } from '../systems/fieldNodeState';
+import { generateFieldRoad, isFieldRoadActive } from '../systems/fieldRoad';
+import { createTapDriver, type FieldWalkDriver } from '../systems/fieldWalkDrivers';
 import { planNodeAutoClimb, planNodeRouteTo } from '../systems/fieldNodeWalk';
 import { isModalFocusScopeOpen } from '../platform/modalFocus';
 import { getAutoExploreStep, type AutoExploreState } from '../utils/autoExplore';
@@ -14,23 +15,29 @@ import {
     getFieldAutoAvailability, getFieldAutoStopText, getFieldNodeWalkStopReason, getFieldWalkStopText, isFieldAutoWalkUnlocked,
     type FieldAutoAvailability,
 } from '../utils/fieldAuto';
+import { getFieldWalkGate } from '../utils/fieldWalkGate';
+import { isTrialPlayer } from '../utils/trialPlayer';
 import type { FieldMapState, FieldSummitChoice } from '../types/fieldMap';
 import type { FieldNodeLayout } from '../types/fieldNodeMap';
 import type { FieldRoadLayout } from '../types/fieldRoad';
 import type { AddLog } from './actionDeps';
+import { useFieldTileWalk } from './useFieldTileWalk';
 
 /**
  * 사냥 지역 지도(2026-12 노드 지도, 설계 docs/design/overhaul-2026-12/NODE_MAP_RULES.md §3 · §6)의 화면 쪽 배선. 걷기 · 상자 · 클리어는
  * 리듀서가 소유하고 이 훅은 (1) 지도 지역에 지도가 없으면 만들고 (2) 리듀서가 남긴 처리할 일(조우 · 출구 · 미믹 · 문)을 기존 액션으로
  * 넘기며 (3) 노드를 눌러 오르기 · 자동 탐험 · 자동 걷기(자동 오르기) 걸음을 박자마다 부른다. 켜짐은 화면 상태다(세이브 봉투 밖 —
  * 리로드하면 멈춰 있다, 이어 가기는 횟수를 쓰지 않는다). 자동 걷기(하루 횟수 없음 · 첫 전직 뒤)의 조우는 연속 탐험(H1) 판정 그대로다.
+ * 길 지도(기본 켬)에서는 길로 그린 칸을 어디든 걷는다 — 노드 사이의 칸은 `useFieldTileWalk`가 화면 상태로 들고, 노드의 칸을 밟은 순간만 걸음이다.
+ * 자동 걷기 · 자동 탐험도 길 지도에서는 다음 노드까지 한 칸씩(더 빠르게) 걷고, 밟은 순간 걸음을 보낸다 — 노드가 먼저 바뀌던 동안 주인공은 조우
+ * 자리에 닿기도 전에 전투로 넘어갔다.
  */
 
 type AutoMode = 'run' | 'walk';
 
 export interface FieldMapActions {
     fieldEnter: () => unknown;
-    /** 노드 지도의 한 걸음 — 이어진 바로 위 층 노드 */
+    /** 노드 지도의 한 걸음 — 밟을 수 있는 노드인지는 리듀서가 정한다 */
     fieldStepNode: (nodeId: number, auto?: boolean) => unknown;
     /** 노드 지도 꼭대기 마당의 고르기 — `seq`는 화면이 본 지도 순번 */
     fieldSummit: (seq: number, choice: FieldSummitChoice) => unknown;
@@ -57,7 +64,7 @@ export interface UseFieldMapInput {
 export interface FieldNodeControl {
     field: FieldMapState;
     layout: FieldNodeLayout;
-    /** 노드를 눌렀다 — 바로 위 층이면 한 걸음, 멀면 그곳까지 한 걸음씩 오른다. 지금 자리면 목표를 지운다. */
+    /** 노드를 골랐다 — 바로 위 층이면 한 걸음, 멀면 그곳까지 한 걸음씩 오른다(길 지도에서는 길을 따라 걷는다). 지금 자리면 목표를 지운다. */
     walkTo: (nodeId: number) => void;
     /** 지금 오르는 목표 노드 — 없으면 null */
     target: number | null;
@@ -67,8 +74,14 @@ export interface FieldNodeControl {
     seasonActive: boolean;
     /** 2026-12 길 필드 시제품 — 숲길 모양(켠 플레이어의 시제품 지역만, 아니면 null). 표시만 한다. */
     road: FieldRoadLayout | null;
-    /** 손으로 오르는 다음 걸음의 노드 — 숲길은 그 오솔길을 다 걸은 뒤에 걸음을 보낸다(없으면 null) */
-    stepping: number | null;
+    /** 길 지도에서 주인공이 선 칸(노드 사이일 수 있다, 화면 상태) — 길 지도가 아니면 null */
+    tile: number | null;
+    /** 길 지도에서 이제부터 이것이 주인공을 몬다(누른 자리 · 조이스틱 · 방향키) — 노드의 칸을 밟으면 그 노드로 오른다. 고른 목표는 지운다. */
+    drive: (driver: FieldWalkDriver) => void;
+    /** 모는 것을 놓는다 — 다음 칸에서 선다 */
+    release: (driver?: FieldWalkDriver) => void;
+    /** 길 지도에서 한 칸 걷는 시간(자동 진행이면 더 빠르다) */
+    stepMs: number;
 }
 
 export interface FieldMapControl {
@@ -78,6 +91,8 @@ export interface FieldMapControl {
     node: FieldNodeControl | null;
     /** 지금 손으로 걸을 수 있다(대기 상태 · 처리할 일 없음 · 자동 탐험 꺼짐) */
     canWalk: boolean;
+    /** 다른 것이 열렸다(대기 상태가 아님 · 덮은 화면 · 자동 진행) — 누르고 있던 입력은 무효다 */
+    interrupted: boolean;
     auto: FieldAutoAvailability & { running: boolean; canStart: boolean };
     startAuto: () => void;
     stopAuto: () => void;
@@ -133,20 +148,29 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     const running = mode === 'run' && inRegion && Boolean(regionField?.autoRun);
     const walking = mode === 'walk' && inRegion && Boolean(regionField) && regionField?.seq === walkSeq;
     const looping = running || walking;
+    // 길 지도의 자동 진행이 걸어가는 다음 노드 — 밟거나 더 걸을 수 없으면 null
+    const [autoGoal, setAutoGoal] = useState<number | null>(null);
+    if (!looping && autoGoal !== null) setAutoGoal(null);
+    // 방금 노드를 밟았다 — 처리할 일이 없으면 박자를 기다리지 않고 이어 걷는다
+    const arrivedRef = useRef(false);
     const [tick, setTick] = useState(0);
     const busyRef = useRef(false);
-    const halt = useCallback((text: string | null) => {
+    // 스스로 멈춘 이유는 `warn`이다 — 휴대폰 무대 아래에는 기록 줄이 없어(2026-12 V2) `system`으로만 남기면 눌러도 무반응으로 보인다.
+    //   직접 멈춘 것은 방금 누른 단추가 답이라 기록에만 남긴다.
+    const halt = useCallback((text: string | null, logType: 'warn' | 'system' = 'warn') => {
         setMode(null);
-        if (text) addLog?.('system', text);
+        if (text) addLog?.(logType, text);
     }, [addLog]);
     const stopText = useCallback((reason: Parameters<typeof getFieldAutoStopText>[0]) => (
         mode === 'walk' ? getFieldWalkStopText(reason, stateRef.current.player) : getFieldAutoStopText(reason, stateRef.current.player)
     ), [mode]);
 
     useEffect(() => {
-        if (!looping || paused || busyRef.current) return undefined;
+        if (!looping || paused || busyRef.current || (autoGoal !== null && !blocked)) return undefined;
         const walkMode = mode === 'walk';
+        const beat = (walkMode ? BALANCE.FIELD_AUTO_WALK_STEP_MS : BALANCE.FIELD_AUTO_STEP_MS) * timeScale;
         const timer = window.setTimeout(() => {
+            arrivedRef.current = false;
             if (blocked) {
                 halt(stopText('mode'));
                 return;
@@ -180,12 +204,13 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
                         // 자동 걷기는 자동 오르기(조우 최다 길, 상자 앞 · 꼭대기에서 멈춤), 자동 탐험은 상자 최대 경로(설계 §6).
                         const nodeMap = getFieldNodeLayout(current, currentMap);
                         if (walkMode) {
-                            const climb = planNodeAutoClimb(nodeMap, current.pos);
+                            const climb = planNodeAutoClimb(nodeMap, current.pos, current.visited);
                             if (climb.kind === 'stop') {
                                 halt(getFieldWalkStopText(getFieldNodeWalkStopReason(climb.reason), latest.player));
                                 return;
                             }
-                            actionsRef.current.fieldStepNode(climb.nodeId, false);
+                            if (road) setAutoGoal(climb.nodeId);
+                            else actionsRef.current.fieldStepNode(climb.nodeId, false);
                             return;
                         }
                         const nodeId = planFieldNodeAutoRunStep(current, nodeMap);
@@ -193,7 +218,8 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
                             halt(MSG.FIELD_AUTO_DONE_NODE);
                             return;
                         }
-                        actionsRef.current.fieldStepNode(nodeId, true);
+                        if (road) setAutoGoal(nodeId);
+                        else actionsRef.current.fieldStepNode(nodeId, true);
                     } else {
                         actionsRef.current.combat(step.kind);
                     }
@@ -205,9 +231,9 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
                 }
             };
             void run();
-        }, blocked ? 0 : (walkMode ? BALANCE.FIELD_AUTO_WALK_STEP_MS : BALANCE.FIELD_AUTO_STEP_MS) * timeScale);
+        }, blocked || (arrivedRef.current && !pending) ? 0 : beat);
         return () => window.clearTimeout(timer);
-    }, [looping, mode, paused, blocked, tick, timeScale, halt, stopText, gameState, player, state.enemy, postCombatResult, pendingRelics, currentEvent, state.isAiThinking]);
+    }, [looping, mode, paused, blocked, pending, road, autoGoal, tick, timeScale, halt, stopText, gameState, player, state.enemy, postCombatResult, pendingRelics, currentEvent, state.isAiThinking]);
 
     useEffect(() => {
         if (!looping || typeof document === 'undefined') return undefined;
@@ -218,8 +244,7 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         return () => document.removeEventListener('visibilitychange', onVisibility);
     }, [looping, halt, stopText]);
 
-    const idle = gameState === GS.IDLE && !postCombatResult && !pendingRelics && !currentEvent;
-    const canWalk = Boolean(regionField && nodeLayout && idle && !pending && !looping && !blocked);
+    const { idle, canWalk, interrupted } = getFieldWalkGate(state, { hasMap: Boolean(regionField && nodeLayout), pending: Boolean(pending), looping, blocked });
     // 노드를 누르면 그곳까지 오른다 — 한 걸음은 `fieldStepNode(…, false)`(판정은 리듀서)이고, 다음 노드는 `planNodeRouteTo`다
     //   (가는 길의 상자는 밟지 않고 목표인 상자만 연다). 도착 · 길 없음 · 조우 · 자동 진행 · 대기 상태가 아님이면 목표를 지우고
     //   (렌더 중 상태 조정 — 다시 걷지 않는다), 대화상자(지난 소식 시트 · 나가기 확인)가 열리면 그 뒤에서 걷지 않는다.
@@ -234,27 +259,58 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         setNodeTarget(nodeId);
     }, []);
     const nodeStep = useMemo(() => (
-        nodeTarget === null || !regionField || !nodeLayout ? null : planNodeRouteTo(nodeLayout, regionField.pos, nodeTarget)
+        nodeTarget === null || !regionField || !nodeLayout ? null : planNodeRouteTo(nodeLayout, regionField.pos, nodeTarget, regionField.visited)
     ), [nodeTarget, regionField, nodeLayout]);
     const nodeCleared = nodeTarget !== null && (!nodeStep || nodeStep.kind === 'stop' || Boolean(pending) || looping || !idle);
     if (nodeCleared) setNodeTarget(null);
     const nodeFrom = regionField?.pos ?? null;
-    const stepping = nodeStep && nodeStep.kind === 'step' && !nodeCleared && canWalk && nodeFrom !== null ? nodeStep.nodeId : null;
-    // 숲길(시제품)은 말이 오솔길을 다 걸은 뒤에 걸음을 보낸다 — 조우는 노드에 닿을 때 일어난다(판정 · 걸음 수는 같다).
-    //   움직임 줄이기면 말이 곧바로 서므로 노드 지도의 걸음 간격이다(말을 그리는 `FieldRoadView`와 같은 미디어 조건).
-    const reducedMotion = useReducedMotion() === true;
-    const stepDelayMs = road && stepping !== null && nodeFrom !== null
-        ? getFieldRoadWalkMs(road, nodeFrom, stepping, timeScale, reducedMotion)
-        : BALANCE.FIELD_WALK_REPEAT_MS * timeScale;
+    const goal = nodeStep && nodeStep.kind === 'step' && !nodeCleared && canWalk ? nodeStep.nodeId : null;
     useEffect(() => {
-        if (!nodeStep || nodeStep.kind !== 'step' || nodeCleared || !canWalk || nodeFrom === null) return undefined;
+        if (road || goal === null || nodeFrom === null) return undefined;
         const timer = window.setTimeout(() => {
             const covered = isModalFocusScopeOpen();
-            if (covered || nodeStep.nodeId === nodeTarget) setNodeTarget(null);
-            if (!covered) actionsRef.current.fieldStepNode(nodeStep.nodeId, false);
-        }, stepDelayMs);
+            if (covered || goal === nodeTarget) setNodeTarget(null);
+            if (!covered) actionsRef.current.fieldStepNode(goal, false);
+        }, BALANCE.FIELD_WALK_REPEAT_MS * timeScale);
         return () => window.clearTimeout(timer);
-    }, [nodeStep, nodeCleared, canWalk, stepDelayMs, nodeFrom, nodeTarget]);
+    }, [road, goal, timeScale, nodeFrom, nodeTarget]);
+    // 길 지도 — 노드의 칸을 밟은 순간이 위와 같은 걸음이다(조우 · 상자는 그때다). 노드를 고르면 그곳까지 걷고, 손으로 몰면 길 칸 어디든 걷는다.
+    const stepMs = (running ? BALANCE.FIELD_ROAD_AUTO_RUN_STEP_MS : walking ? BALANCE.FIELD_ROAD_AUTO_STEP_MS : BALANCE.FIELD_ROAD_STEP_MS) * timeScale;
+    const pathIsEncounter = isTrialPlayer(player);
+    const { tile, drive: driveTile, release } = useFieldTileWalk({
+        road,
+        layout: nodeLayout,
+        field: regionField,
+        canWalk: canWalk || (looping && idle && !pending && !blocked && !paused),
+        interrupted,
+        stepMs,
+        reducedMotion: useReducedMotion() === true,
+        goal: !road ? null : looping ? autoGoal : goal,
+        isQuiet: (nodeId) => Boolean(regionField && nodeLayout && isQuietFieldNodeStep(regionField, nodeLayout, nodeId, { pathIsEncounter })),
+        onArrive: (nodeId) => {
+            setNodeTarget((current) => (current === nodeId ? null : current));
+            arrivedRef.current = looping;
+            setAutoGoal(null);
+            actionsRef.current.fieldStepNode(nodeId, running);
+        },
+        onGoalLost: () => {
+            setNodeTarget(null);
+            setAutoGoal(null);
+        },
+    });
+    const walkTo = useCallback((nodeId: number) => {
+        release();
+        nodeWalkTo(nodeId);
+    }, [release, nodeWalkTo]);
+    const drive = useCallback((driver: FieldWalkDriver) => {
+        setNodeTarget(null);
+        driveTile(driver);
+    }, [driveTile]);
+    // 아무것도 대지 않고 놓는 것(주인공을 누름 · 마당의 고르기)은 '그만 걷기'다 — 노드 단추로 고른 목표도 지운다
+    const letGo = useCallback((driver?: FieldWalkDriver) => {
+        if (!driver) setNodeTarget(null);
+        release(driver);
+    }, [release]);
     const chooseSummit = useCallback((choice: FieldSummitChoice) => {
         const current = stateRef.current.player?.fieldMap;
         if (!current) return;
@@ -286,7 +342,7 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         setMode('run');
     }, [addLog]);
     const stopAuto = useCallback(() => {
-        if (running) halt(getFieldAutoStopText('manual', stateRef.current.player));
+        if (running) halt(getFieldAutoStopText('manual', stateRef.current.player), 'system');
     }, [running, halt]);
 
     const walkUnlocked = isFieldAutoWalkUnlocked(player);
@@ -295,18 +351,25 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         const latestPlayer = stateRef.current.player;
         const current = latestPlayer?.fieldMap;
         if (!latestPlayer || !current || current.loc !== latestPlayer.loc || !isFieldAutoWalkUnlocked(latestPlayer)) return;
+        // 마당에서 걸어 내려와 있다 — 더 오를 곳은 없으니 마당으로 돌아가 고르기를 다시 연다
+        const summit = road && nodeLayout?.nodes[current.pos]?.kind === 'summit' ? road.nodeTiles[current.pos] : null;
+        if (road && nodeLayout && summit !== null && tile !== summit) {
+            drive(createTapDriver(() => ({ road, layout: nodeLayout, visited: current.visited }), summit, () => undefined));
+            return;
+        }
         setWalkSeq(current.seq);
         setMode('walk');
-    }, []);
+    }, [road, nodeLayout, tile, drive]);
     const stopAutoWalk = useCallback(() => {
-        if (walking) halt(getFieldWalkStopText('manual', stateRef.current.player));
+        if (walking) halt(getFieldWalkStopText('manual', stateRef.current.player), 'system');
     }, [walking, halt]);
     return {
         active: Boolean(regionField && nodeLayout),
         node: regionField && nodeLayout
-            ? { field: regionField, layout: nodeLayout, walkTo: nodeWalkTo, target: nodeTarget, chooseSummit, seasonActive, road, stepping }
+            ? { field: regionField, layout: nodeLayout, walkTo, target: nodeTarget, chooseSummit, seasonActive, road, tile, drive, release: letGo, stepMs }
             : null,
         canWalk,
+        interrupted,
         auto: { ...availability, running, canStart },
         startAuto,
         stopAuto,

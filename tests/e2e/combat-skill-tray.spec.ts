@@ -5,7 +5,7 @@ import { startE2ERun, waitForModeTransition } from './testHelpers';
  * 2026-10 감사 CL-03 · CL-06 · VD-02 · GF-05 — 전투 화면을 실제 폭에서 잰다.
  *
  * 팔라딘(기술 8개 이상)으로 보스와 싸우는 화면: 기술 칸은 모두 44px 이상으로 한 줄에 늘어서고 넘치면 그 줄만 가로로 민다
- * (화면은 가로로 넘치지 않는다). 칸을 누르면 그 기술을 고르고 곧바로 쓴다. 보스 위협 칩 · 내 생명 · 기력 막대가 보이고,
+ * (화면은 가로로 넘치지 않는다). 칸을 누르면 그 기술을 고르고 곧바로 쓴다. 내 생명 · 기력 막대와 그 위의 보스 위협 구간이 보이고,
  * 보스 초상은 일반 적과 다른 테두리다. 주 행동 네 개는 375 × 667 보스전에서도 첫 화면 안이다 — 칸을 줄 넘겨 쌓던 첫 구현은
  * 기술 칸이 247px라 '도주'와 기술 칸 전체가 첫 화면 밖이었다.
  */
@@ -35,7 +35,7 @@ for (const viewport of VIEWPORTS) {
             await startE2ERun(page);
         });
 
-        test('보스전: 기술 칸 전부 44px · 한 줄 가로 밀기 · 화면 넘침 없음 · 위협 칩 · 내 생명 막대', async ({ page }) => {
+        test('보스전: 기술 칸 전부 44px · 한 줄 가로 밀기 · 화면 넘침 없음 · 내 생명 막대의 위협 구간', async ({ page }) => {
             await seedPaladinCombat(page, true);
             const chips = page.getByTestId('combat-skill-chip');
             await expect(chips.first()).toBeVisible();
@@ -111,11 +111,30 @@ for (const viewport of VIEWPORTS) {
             expect(after.docOverflow).toBeLessThanOrEqual(1);
             await expect(chips.last()).toBeVisible();
 
-            // CL-06: 보스와 싸우는 동안 위협 칩 — 추천 문구 없음.
-            const bossChip = page.getByTestId('combat-signal-boss-threat');
-            await expect(bossChip).toBeVisible();
-            await expect(bossChip).toContainText('보스 · 한 방 최대 생명의');
-            await expect(bossChip).not.toContainText('권장');
+            // CL-06 → 2026-12 화면 다듬기 묶음 D: 보스의 가장 센 한 방은 내 생명 막대 위의 구간 · 눈금과 숫자다 — 추천 문구 없음, 같은 말을 하는 칩 없음.
+            const threat = page.getByTestId('combat-player-hp-threat');
+            await expect(threat).toBeVisible();
+            await expect(threat).toHaveText(/^한 방 최대 \d+$/);
+            await expect(page.getByTestId('combat-signal-boss-threat')).toHaveCount(0);
+            await expect(page.getByTestId('combat-player-hp-fill')).toHaveAttribute('aria-valuetext', /가장 센 한 방 예상 최대 \d+, 최대 생명의 \d+%, \d+번에 쓰러짐$/);
+            const bar = await page.getByTestId('combat-player-hp').evaluate((node) => {
+                const box = (testId: string) => (node.querySelector(`[data-testid="${testId}"]`) as HTMLElement).getBoundingClientRect();
+                const track = box('combat-player-hp-fill');
+                const fill = (node.querySelector('[data-gauge-part="fill"]') as HTMLElement).getBoundingClientRect();
+                const span = box('combat-player-hp-threat-span');
+                const texts = ['combat-player-hp-value', 'combat-player-hp-threat'].map((testId) => node.querySelector(`[data-testid="${testId}"]`) as HTMLElement);
+                return {
+                    column: node.getBoundingClientRect(), track, fill, span, value: box('combat-player-hp-value'), number: box('combat-player-hp-threat'),
+                    minFont: Math.min(...texts.map((text) => Number.parseFloat(getComputedStyle(text).fontSize))),
+                };
+            });
+            expect(bar.minFont).toBeGreaterThanOrEqual(11);
+            expect(bar.span.left).toBeGreaterThanOrEqual(bar.track.left - 1);
+            expect(Math.abs(bar.span.right - bar.fill.right), '구간의 끝은 지금 생명이다').toBeLessThanOrEqual(2);
+            expect(bar.span.width).toBeGreaterThan(0);
+            expect(bar.number.right).toBeLessThanOrEqual(bar.column.right + 1);
+            const apart = bar.value.right <= bar.number.left + 1 || bar.value.bottom <= bar.number.top + 1;
+            expect(apart, '값과 한 방의 숫자가 겹치지 않는다').toBe(true);
             // CL-09: 보스 카드는 '공략 요령'이다. 2026-11 A4: 판단 요약 칸('권장 대응')은 없앴고 적 무대의 의도 칩이 다음 행동을 보인다.
             await expect(page.getByTestId('combat-boss-counter')).toContainText('공략 요령');
             await expect(page.getByText('권장 대응', { exact: true })).toHaveCount(0);
@@ -125,25 +144,24 @@ for (const viewport of VIEWPORTS) {
             await expect(page.getByTestId('combat-player-vitals')).toBeVisible();
             await expect(page.getByTestId('combat-player-hp-value')).toHaveText(/^\d+\/\d+$/);
 
-            // VD-02: 보스 초상은 일반 적과 다른 테두리(금빛 2px). 2026-11 A1: 휴대폰 전투의 초상은 무대이고 그림은 160px 원본의
-            //   정수 배율(160 또는 무대가 낮으면 80)이다. 숨쉬기 장식(scale)이 경계 상자를 흔들므로 레이아웃 폭(offsetWidth)을 잰다.
+            // VD-02: 보스는 일반 적과 다르게 보인다. 2026-12 조우 무대: 휴대폰 전투의 적은 땅과 같은 격자로 옮긴 캔버스이고 한 칸이 기기 화소의
+            //   정수배다. 보스의 무게는 테두리가 아니라 크기와 발밑 빛이 말한다. 경계 상자는 연출에 흔들리므로 레이아웃 폭을 잰다.
+            await expect.poll(() => page.getByTestId('combat-stage-foe-pixels').evaluate((node) => (node as HTMLCanvasElement).width)).toBeGreaterThan(40);
             const portrait = await page.getByTestId('enemy-portrait').evaluate((node) => {
-                const art = node.querySelector('[data-monster-art]') as HTMLElement | null;
-                const img = node.querySelector('img');
+                const canvas = node.querySelector('[data-testid="combat-stage-foe-pixels"]') as HTMLCanvasElement;
                 return {
                     rank: (node as HTMLElement).dataset.enemyRank,
-                    borderWidth: getComputedStyle(node).borderTopWidth,
-                    artWidth: art?.offsetWidth ?? 0,
-                    rendering: img ? getComputedStyle(img).imageRendering : 'none',
+                    cell: (Number.parseFloat(getComputedStyle(canvas).width) * window.devicePixelRatio) / canvas.width,
+                    rendering: getComputedStyle(canvas).imageRendering,
                 };
             });
             expect(portrait.rank).toBe('boss');
-            expect(portrait.borderWidth).toBe('2px');
-            expect([80, 160]).toContain(portrait.artWidth);
+            expect(portrait.cell).toBeGreaterThanOrEqual(1);
+            expect(Math.abs(portrait.cell - Math.round(portrait.cell)), `한 칸 ${portrait.cell}px`).toBeLessThan(0.02);
             expect(portrait.rendering).toBe('pixelated');
 
             // 주 행동 네 개는 맨 위로 올렸을 때 첫 화면 안이고 기술 칸은 그 바로 아래에서 시작한다. 보스 카드는 처음 한 번
-            //   읽는 것이라 그 아래다(375 × 667에서는 첫 화면 밖 — 보스 위협 칩은 위의 신호 줄에 있다).
+            //   읽는 것이라 그 아래다(보스의 가장 센 한 방은 맨 위 내 생명 막대에 있다).
             await page.locator('[data-app-shell]').evaluate((shell) => { shell.scrollTop = 0; });
             const escape = await page.getByTestId('combat-action-escape').boundingBox();
             const railBox = await page.getByTestId('combat-skill-rail').boundingBox();

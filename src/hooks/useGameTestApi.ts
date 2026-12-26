@@ -375,7 +375,7 @@ export interface CanonicalEventChanceRelicChoiceSnapshot {
  * 다 쓴 상태(다음 한 번은 골드) · 골드 넉넉 · biome: 숲이 아닌 바이옴의 새 지도 · door: 그 지역의 꼭대기 마당, 게이지 가득(문이 열린다) ·
  * trait: 지도 갈래 카드가 셋인 지역 · firstChest: 첫 여정, 열지 않은 상자 바로 아래 노드
  */
-export type FieldMapSeedKind = 'walk' | 'mimic' | 'opened' | 'cleared' | 'paid' | 'biome' | 'door' | 'trait' | 'firstChest';
+export type FieldMapSeedKind = 'walk' | 'mimic' | 'opened' | 'cleared' | 'paid' | 'biome' | 'door' | 'trait' | 'firstChest' | 'weary';
 
 /**
  * 2026-12 노드 지도 화면(작업 단위 4) — `walk`: 입구에 선 새 지도 · `summit`: 상자가 가장 많은 길로 올라 꼭대기에 선 지도 ·
@@ -424,6 +424,8 @@ export interface AetheriaTestApi {
     seedClaimableQuestScenario: () => void;
     seedPostFirstStoryScenario: () => void;
     seedTownRecoveryScenario: () => void;
+    /** 2026-12-25: 안전지대 `loc`에서 탐험 `explores`번 한 대기 상태 — 마을 하늘(`utils/visibleSky`)이 그 둘로 정해진다. */
+    seedTownSkyScenario: (loc: string, explores: number) => boolean;
     seedDailyMissionRewardScenario: () => boolean;
     seedExpeditionDebriefScenario: () => boolean | undefined;
     /**
@@ -468,6 +470,8 @@ export interface AetheriaTestApi {
     seedBossChargeScenario: (bossName: string, mapName: string, partialDamage?: number) => boolean;
     /** 2026-11 B5: 장 보스 규칙이 있는 보스와 싸우는 전투 — 규칙 칩 · 거부 줄 검증용. 규칙 없는 보스면 false. */
     seedChapterBossRuleScenario: (bossName: string, mapName: string) => boolean;
+    /** 2026-12-25 동작 시트: 고른 직업 · 몬스터를 그 지역 무대에 세운다(여러 번 때려 볼 수 있는 생명). 모르는 이름이면 false. */
+    seedStageMatchupScenario: (job: string, monsterName: string, mapName: string, rank?: 'normal' | 'elite' | 'boss', enemyHp?: number) => boolean;
     seedCombatSkillReadinessScenario: (mp: number) => boolean;
     /**
      * 2026-11 H4: 행동 조합 하나의 유물 두 조각을 든 채 일반 적과 전투를 시작한다 — `enemyHpRatio`는 적의 남은 생명 비율,
@@ -886,6 +890,7 @@ export const useGameTestApi = (
             killer: { name: Object.keys(DB.MONSTERS)[0] ?? '', hpPercent: 38 },
             essenceGained: 1240,
             previousBestLevel: 21,
+            weather: 'snow',
             // 2026-11 B6: 가장 긴 증언 줄 — 좁은 폭에서 잘리지 않는지 보는 값이다.
             deathLore: (() => {
                 const longest = [...DEATH_LORE].sort((a, b) => b.text.length - a.text.length)[0];
@@ -1628,6 +1633,13 @@ export const useGameTestApi = (
                 });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
             },
+            seedTownSkyScenario: (loc: string, explores: number) => {
+                if (DB.MAPS[loc]?.type !== 'safe') return false;
+                const er = engineRef.current;
+                er.dispatch({ type: AT.SET_PLAYER, payload: (p: Player) => ({ ...p, loc, stats: { ...p.stats, explores } }) });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return true;
+            },
             seedDailyMissionRewardScenario: () => {
                 const er = engineRef.current;
                 const dailyProtocol = createDailyProtocol(er.player, new Date());
@@ -1987,6 +1999,22 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.COMBAT });
                 return true;
             },
+            seedStageMatchupScenario: (job: string, monsterName: string, mapName: string, rank = 'normal', enemyHp = 400) => {
+                const er = engineRef.current;
+                if (!DB.CLASSES[job] || !DB.MONSTERS[monsterName] || !DB.MAPS[mapName]) return false;
+                const scenarioPlayer = { ...er.player, job, loc: mapName, level: 20 };
+                const { maxHp, maxMp } = calculateFullStats(scenarioPlayer)!;
+                er.dispatch({ type: AT.SET_PLAYER, payload: { job, loc: mapName, level: 20, hp: maxHp, mp: maxMp } });
+                er.dispatch({
+                    type: AT.SET_ENEMY,
+                    payload: {
+                        name: monsterName, baseName: monsterName, level: 20, hp: enemyHp, maxHp: 400, atk: 24, def: 5, exp: 24, gold: 18,
+                        isElite: rank === 'elite', isBoss: rank === 'boss', pattern: { heavyChance: 0.2, guardChance: 0 },
+                    },
+                });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.COMBAT });
+                return true;
+            },
             seedChapterBossRuleScenario: (bossName: string, mapName: string) => {
                 const er = engineRef.current;
                 if (!isChapterRuleBossName(bossName) || !DB.MAPS[mapName]) return false;
@@ -2109,7 +2137,8 @@ export const useGameTestApi = (
                     },
                     ...(kind === 'paid' ? { gold: 100_000 } : {}),
                     // 미믹 시드는 처치 보상을 보는 시험이다 — 미믹은 초반 구간 밖(신성한 호수 Lv7, 공격력 ×2.5)이라 기본 생명으로는 진다.
-                    ...(kind === 'mimic' ? { maxHp: 5_000 } : {}),
+                    // 바이옴 시드는 지도 쪽 멈춤을 보는 시험이다 — 조우 한 번에 생명이 자동 걷기 문턱(50%) 아래로 내려가면 다시 켜도 곧바로 멈춘다.
+                    ...(kind === 'mimic' || kind === 'biome' ? { maxHp: 5_000 } : {}),
                 };
                 const fullStats = calculateFullStats({ ...er.player, ...patch })!;
                 er.dispatch({ type: AT.SET_PENDING_RELICS, payload: null });
@@ -2117,7 +2146,8 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_ENEMY, payload: null });
                 er.dispatch({
                     type: AT.SET_PLAYER,
-                    payload: { ...patch, hp: fullStats.maxHp, mp: fullStats.maxMp },
+                    // weary — 자동 걷기의 생명 문턱(기본 50%) 아래에서 시작한다.
+                    payload: { ...patch, hp: kind === 'weary' ? Math.floor(fullStats.maxHp * 0.4) : fullStats.maxHp, mp: fullStats.maxMp },
                 });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                 return true;
@@ -2256,10 +2286,8 @@ export const useGameTestApi = (
             },
             injectPostCombatResult: () => {
                 // 생산자(combatVictory.ts)가 항상 채우는 필드 중 이 QA 시드가 원래
-                //   생략하던 부분의 기본값 — hpLow/mpLow를 seed가 명시하므로
-                //   getPostCombatAnalysis/Recommendation은 playerHp/playerMaxHp/
-                //   playerMp/playerMaxMp를 읽지 않는다(등급·추천 문구 동일 유지).
-                //   enemyTier/primaryBuild는 분석기의 `|| 기본값` 폴백과 같은 값이다.
+                //   생략하던 부분의 기본값 — hpLow/mpLow를 seed가 명시하므로 추천은
+                //   playerHp/playerMaxHp/playerMp/playerMaxMp를 읽지 않고, 카드의 생명 · 기력 막대가 읽는다.
                 const defaults = {
                     enemyTier: 'NORMAL' as const,
                     isBoss: false,

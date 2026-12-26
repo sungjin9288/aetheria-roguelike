@@ -64,6 +64,7 @@ export const buildTossAssetCatalog = async ({ repoRoot }) => {
     // 노드 지도 바이옴 배경(src/systems/fieldBiome.ts FIELD_BIOME_ART) · 전투 표식 아이콘(src/data/combatMarks.ts, 2026-12 V5)
     //   · 사건 화면 삽화(src/utils/sceneArt.ts, 2026-12 V4) — 매니페스트가 없는 그림이라 폴더째 담는다.
     const staticDirectories = [
+        'public/assets/avatars/combat',
         'public/assets/combat-marks',
         'public/assets/locations',
         'public/assets/node-map',
@@ -71,6 +72,12 @@ export const buildTossAssetCatalog = async ({ repoRoot }) => {
         'public/assets/scenes/region',
         'public/assets/scenes/story',
         'public/assets/scenes/town',
+        'public/assets/sprites/battle',
+        'public/assets/sprites/monster',
+        'public/assets/sprites/still/hero',
+        'public/assets/sprites/still/monster',
+        'public/assets/sprites/still/stance',
+        'public/assets/sprites/walk',
     ];
     const staticFiles = (await Promise.all(
         staticDirectories.map((directory) => listFiles(directory, repoRoot)),

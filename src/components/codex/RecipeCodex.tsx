@@ -43,7 +43,7 @@ const RecipeCodex = ({ codex = {}, player }: RecipeCodexProps) => {
                         <Hammer size={16} />
                     </span>
                     <span className="aether-type-body flex-1 font-semibold text-ae-ink">{label}</span>
-                    <span className="aether-type-meta font-fira tabular-nums text-ae-ink-3">{MSG.CODEX_PANEL_COUNT(entries.length)}</span>
+                    <span className="aether-type-meta tabular-nums text-ae-ink-3">{MSG.CODEX_PANEL_COUNT(entries.length)}</span>
                     <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
                 </summary>
                 <div className="ab-rows pb-2">
@@ -73,7 +73,7 @@ const RecipeCodex = ({ codex = {}, player }: RecipeCodexProps) => {
                                                 </div>
                                             ))}
                                         </div>
-                                        <div className={`mt-2 font-fira tabular-nums ${hasGold ? 'text-ae-gold-text' : 'text-ae-threat'}`}>
+                                        <div className={`mt-2 tabular-nums ${hasGold ? 'text-ae-gold-text' : 'text-ae-threat'}`}>
                                             비용: 골드 {recipe.gold} · 보유 골드 {player?.gold || 0}
                                         </div>
                                     </div>
@@ -93,7 +93,7 @@ const RecipeCodex = ({ codex = {}, player }: RecipeCodexProps) => {
                     <h3 className="ab-section-title">{MSG.CODEX_RECIPE_TITLE}</h3>
                     <p className="aether-type-meta mt-0.5 text-ae-ink-3">{MSG.CODEX_RECIPE_DESC}</p>
                 </div>
-                <span className="aether-type-body shrink-0 font-fira tabular-nums text-ae-ether-hi">{discoveredRecipes.length}/{recipes.length}</span>
+                <span className="aether-type-body shrink-0 tabular-nums text-ae-ether-hi">{discoveredRecipes.length}/{recipes.length}</span>
             </div>
 
             {discoveredRecipes.length === 0 && (

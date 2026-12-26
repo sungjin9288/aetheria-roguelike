@@ -37,11 +37,15 @@ export const visitNewScreens = async (page: Page, check: Check) => {
     await seedField(page, 'biome');
     await check('오버월드 지도');
     if (await page.getByTestId('field-auto-start').count()) await check('오버월드 지도 · 자동 탐험 단추');
+    if (await page.getByTestId('field-auto-locked').count()) {
+        await page.getByTestId('field-auto-locked').click();
+        await check('오버월드 지도 · 잠긴 자동 탐험의 이유');
+        await page.getByTestId('field-auto-locked').click();
+    }
     await checkLogSheet(page, check, '지난 소식 시트 · 지도');
 
     // 꼭대기 마당의 보스 문 → 구역 보스 도전 카드 → 전투.
     await seedField(page, 'door');
-    await expect(page.getByTestId('field-door-chip')).toBeVisible();
     await expect(page.getByTestId('field-summit-door')).toBeEnabled();
     await check('오버월드 지도 · 꼭대기 마당 · 보스 문');
     await page.getByTestId('field-summit-door').click();

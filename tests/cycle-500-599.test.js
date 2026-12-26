@@ -36,7 +36,7 @@ import { getQuestBoardRecommendations } from '../src/utils/questOperations.ts';
 import { CombatEngine } from '../src/systems/CombatEngine.ts';
 import { resolveDailyProtocolProgress, getDailyProtocolRewardLogs, sanitizeQuickSlots } from '../src/reducers/handlers/helpers.ts';
 import { formatRewardParts } from '../src/utils/gameUtils.ts';
-import { getPostCombatAnalysis, getRunSummaryAnalysis } from '../src/utils/outcomeAnalysis.ts';
+import { getPostCombatVitalsLow, getRunSummaryAnalysis } from '../src/utils/outcomeAnalysis.ts';
 import { buildClassVitals } from '../src/hooks/gameActions/_shared.ts';
 import { createCharacterActions } from '../src/hooks/gameActions/characterActions.ts';
 import { CLASSES } from '../src/data/classes.ts';
@@ -2644,9 +2644,11 @@ import { DB } from '../src/data/db.ts';
       assert.ok(/formatEquipmentDelta\(primaryKey,\s*value\)/.test(source),
           'getPrimaryEquipmentDelta callsite 보존');
       // 상점/루팅 두 표면이 자체 계산 대신 공용 비교에 위임하는지 (G4 중복 제거의 핵심)
-      const shop = await readSrc('src/components/ShopPanel.tsx');
-      assert.ok(/getEquipmentComparison\(player,\s*item\)/.test(shop), 'ShopPanel 위임 보존');
-      assert.ok(!/const signedDelta/.test(shop), 'ShopPanel 자체 델타 포맷 재도입 금지');
+      for (const file of ['src/components/shop/ShopOfferRow.tsx', 'src/components/shop/ShopSellList.tsx', 'src/components/inventory/InventoryItemRow.tsx']) {
+          const surface = await readSrc(file);
+          assert.ok(/getEquipmentComparison\(player,\s*item\)/.test(surface), `${file} 위임 보존`);
+          assert.ok(!/const signedDelta/.test(surface), `${file} 자체 델타 포맷 재도입 금지`);
+      }
       const helpers = await readSrc('src/hooks/combatActions/_helpers.ts');
       assert.ok(/getEquipmentComparison\(player,\s*item\)/.test(helpers), '_helpers 위임 보존');
       // W11 C4: getEquipmentComparison을 실제로 호출해 segments/primaryDelta 텍스트가
@@ -3496,10 +3498,12 @@ import { DB } from '../src/data/db.ts';
 
   test('cycle 557: 2 defaults 0건', async () => {
       const source = await readSrc('src/utils/outcomeAnalysis.ts');
-      const postSig = source.slice(source.indexOf('export const getPostCombatAnalysis'),
-                                     source.indexOf('=>', source.indexOf('export const getPostCombatAnalysis')));
-      assert.ok(!/result:\s*any\s*=\s*\{\}/.test(postSig),
-          'getPostCombatAnalysis result default {} 제거');
+      // 2026-12 화면 정리 C: getPostCombatAnalysis는 없어졌다 — 같은 모듈의 결과 판정 셋 모두 기본값이 없어야 한다.
+      for (const name of ['getPostCombatVitalsLow', 'getPostCombatRecommendation', 'isSwiftPostCombat']) {
+          const start = source.indexOf(`export const ${name}`);
+          assert.ok(start >= 0, name);
+          assert.ok(!/result:\s*\w+\s*=\s*\{\}/.test(source.slice(start, source.indexOf('=>', start))), `${name} result default {} 제거`);
+      }
 
       const runSig = source.slice(source.indexOf('export const getRunSummaryAnalysis'),
                                     source.indexOf('=>', source.indexOf('export const getRunSummaryAnalysis')));
@@ -3509,8 +3513,8 @@ import { DB } from '../src/data/db.ts';
 
   test('cycle 557: 정합성 가드 — production callsite 보존', async () => {
       const pcc = await readSrc('src/components/PostCombatCard.tsx');
-      assert.ok(/getPostCombatAnalysis\(result\)/.test(pcc),
-          'PostCombatCard getPostCombatAnalysis 보존');
+      assert.ok(/getPostCombatVitalsLow\(result\)/.test(pcc),
+          'PostCombatCard getPostCombatVitalsLow 보존');
 
       const rsc = await readSrc('src/components/RunSummaryCard.tsx');
       assert.ok(/getRunSummaryAnalysis\(s\)/.test(rsc),
@@ -3530,7 +3534,7 @@ import { DB } from '../src/data/db.ts';
       assert.ok(/summary\.bossKills \|\| 0\) > 0/.test(source), 'bossKills 분기 보존');
       // W11 C4: result/summary default {}가 사라져도, 명시 전달 호출로 실제 등급/headline이
       // 정확히 계산되는지.
-      assert.equal(getPostCombatAnalysis({ hpLow: true }).grade, '붕괴 직전', 'hpLow flag가 grade에 실제 반영된다');
+      assert.equal(getPostCombatVitalsLow({ hpLow: true, playerHp: 10, playerMaxHp: 10 }).hpLow, true, 'hpLow flag가 비율보다 먼저다');
       assert.equal(getRunSummaryAnalysis({ bossKills: 1 }).headline, '보스 구간까지 닿은 여정', 'bossKills가 headline에 실제 반영된다');
   });
 
@@ -4264,7 +4268,11 @@ import { DB } from '../src/data/db.ts';
       const html = renderStatic(createElement(SmartInventory, {
           player, quickSlots: [null, null, null], onAssignQuickSlot: () => {},
       }));
-      assert.ok(html.includes('quick-slot-assign-0'), 'quickSlots + onAssignQuickSlot이 실제로 QuickSlotAssigner를 렌더한다');
+      // 2026-12 묶음 B: 물약마다 세 칸을 늘어놓지 않는다 — 단추 하나를 누르면 칸 고르기가 열린다.
+      assert.ok(html.includes('data-testid="quick-slot-toggle"'), 'quickSlots + onAssignQuickSlot이 빠른 칸 단추를 렌더한다');
+      assert.ok(!html.includes('quick-slot-assign-'), '누르기 전에는 칸을 늘어놓지 않는다');
+      const without = renderStatic(createElement(SmartInventory, { player, quickSlots: [null, null, null] }));
+      assert.ok(!without.includes('quick-slot-toggle'), '지정할 수 없는 화면에는 단추가 없다');
   });
 
   test('release core: SmartInventory dead spotlight body is absent', async () => {
@@ -4889,11 +4897,11 @@ import { DB } from '../src/data/db.ts';
       assert.ok(/<ItemIcon item=\{item\} size=\{28\} \/>/.test(wc),
           'WeaponCodex callsite 보존 (size only)');
 
-      const sp = await readSrc('src/components/ShopPanel.tsx');
-      assert.ok(/<ItemIcon item=\{item\} size=\{34\} showBorder/.test(sp),
-          'ShopPanel callsite 보존');
+      const sp = await readSrc('src/components/shop/ShopOfferRow.tsx');
+      assert.ok(/<ItemIcon item=\{item\} size=\{42\} showBorder/.test(sp),
+          '상점 줄 callsite 보존');
       // 두 callsite 형태(size only vs size+showBorder)로 직접 렌더해 size가 실제로
-      // 반영되는지(WeaponCodex 28px vs ShopPanel 34px).
+      // 반영되는지(WeaponCodex 28px vs 더 큰 테두리 그림).
       const item = { type: 'weapon', name: '녹슨 단검', val: 10 };
       const small = renderStatic(createElement(ItemIcon, { item, size: 28 }));
       const large = renderStatic(createElement(ItemIcon, { item, size: 34, showBorder: true }));

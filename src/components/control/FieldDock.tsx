@@ -19,6 +19,8 @@ interface FieldDockProps {
   onScout?: () => void;
   /** 안내가 고른 행동(`ACTION_KIND_TO_BUTTON`) — 유리 단추에 에테르 림 하나를 더한다. */
   recommendedKey: string | null;
+  /** 도크 끝의 작은 칸 — 아직 쓸 수 없는 자동 탐험의 자물쇠 단추. */
+  trailing?: ReactNode;
   /** 연속 탐험 토글(2026-11 H1) — 첫 전직 뒤에만 넘어온다. */
   autoExplore?: ReactNode;
   /** 묘비 회수처럼 그 자리에서만 생기는 행동. */
@@ -46,6 +48,7 @@ const FieldDock = ({
   scoutAvailability,
   onScout,
   recommendedKey,
+  trailing,
   autoExplore,
   auxiliary,
   walking = false,
@@ -101,7 +104,7 @@ const FieldDock = ({
           icon={<Binoculars size={18} />}
           label={MSG.SCOUT_ACTION_LABEL}
           sublabel={(
-            <span data-testid="control-scout-cost" className="font-fira tabular-nums">
+            <span data-testid="control-scout-cost" className="tabular-nums">
               {getScoutSublabel(scoutAvailability)}
             </span>
           )}
@@ -117,6 +120,7 @@ const FieldDock = ({
           onClick={bag.onClick}
           className={glassClass(bag.key)}
         />
+        {trailing}
       </div>
       {scoutReason && (
         <p data-testid="control-scout-reason" className="mt-1.5 px-1 aether-type-meta text-ae-ink-3">

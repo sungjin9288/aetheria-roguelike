@@ -183,17 +183,44 @@ test('[렌더] 원정 정리는 지나온 지역 그림을 그리고, 사망 기
     assert.ok(!blind.includes('run-summary-stage'), '가려진 위치(길 잃은 여행)는 그림을 그리지 않는다');
 
     const run = CARDS.RunSummaryCard();
-    const eyebrowAt = run.indexOf(`>${MSG.RUN_SUMMARY_EYEBROW}<`) + 1;
-    assert.ok(eyebrowAt > 0);
-    assert.match(run.slice(run.lastIndexOf('<div', eyebrowAt), eyebrowAt), /text-ae-ink-2/u, '이번 여정 기록 머리말');
-    const nextAt = run.indexOf(MSG.RUN_SUMMARY_NEXT_JOURNEY_LABEL);
+    // 2026-12 화면 정리 C: '이번 여정 기록'은 대화상자의 읽기 이름이고, 화면은 종료 줄 · 돌아보기 두 줄이 말한다.
+    assert.ok(run.includes(`aria-label="${MSG.RUN_SUMMARY_EYEBROW}"`) && !run.includes(`>${MSG.RUN_SUMMARY_EYEBROW}<`));
+    const endedAt = run.indexOf('data-testid="run-summary-ended-at"');
+    assert.ok(endedAt > 0);
+    assert.match(run.slice(run.lastIndexOf('<div', endedAt), endedAt), /text-ae-ink-2/u, '종료 줄');
+    const nextAt = run.indexOf(MSG.RUN_REFLECTION_NEXT('').trim());
     assert.ok(nextAt > 0);
-    assert.match(run.slice(run.lastIndexOf('<span', nextAt), nextAt), /text-ae-ether-hi/u, '다음 여정 머리말');
+    assert.match(run.slice(run.lastIndexOf('<p', nextAt), nextAt), /text-ae-ink-2/u, '다음 여정 줄');
 
     const brief = CARDS.ReturnBriefingCard();
     const greetAt = brief.indexOf('다시 만난 모험가에게');
     assert.match(brief.slice(brief.lastIndexOf('<div', greetAt), greetAt), /\bae-eyebrow\b/u);
     assert.ok(brief.includes(MSG.RETURN_BRIEFING_OPEN_REWARDS), '받을 보상이 있으면 주 행동이 보상 열기');
+});
+
+// 2026-12 화면 정리 C: 원정 정리는 있었던 일만 말한다 — '0회' · '없음'을 늘어놓지 않는다.
+test('[렌더] 원정 정리는 0이거나 없는 칸을 그리지 않고, 직업 여정은 접어 둔다', () => {
+    const render = (overrides, props = {}) => renderStatic(createElement(ExpeditionDebriefCard, {
+        summary: { ...debrief, ...overrides }, recommendation: { detail: '다음 원정', kind: 'continue', label: '계속하기' },
+        onClose: () => {}, onPrimaryAction: () => {}, ...props,
+    }));
+    const optional = ['stats', 'lowest-hp', 'items', 'quests', 'daily'].map((id) => `expedition-debrief-${id}`);
+    const shown = (html) => optional.filter((id) => html.includes(`data-testid="${id}"`));
+    const quiet = render({ battles: 0, explores: 0, expGained: 0, goldDelta: 0, lowestHp: 100, lowestHpPercent: 100, lostItemCount: 0 });
+    assert.deepEqual(shown(quiet), []);
+    assert.doesNotMatch(quiet.replace(/<[^>]*>/gu, '|'), /0회|\+0|없음|없습니다|이어서 할 일/u);
+    assert.ok(quiet.includes('고요한 숲') && quiet.includes('다음 원정'), '어디를 다녀왔고 무엇이 기다리는지는 남는다');
+
+    const full = render({ newItems: ['룬 마도서', '룬 마도서'], completedQuests: ['첫 번째 여정'] }, { daily: { done: 1, total: 3 }, journeyJob: '전사' });
+    assert.deepEqual(shown(full), optional);
+    for (const text of ['룬 마도서 x2', MSG.EXPEDITION_DEBRIEF_USED_ITEMS(2), '첫 번째 여정', MSG.DAILY_MISSION_PROGRESS(1, 3)]) {
+        assert.ok(full.includes(text), text);
+    }
+    const spent = render({ battles: 0, goldDelta: -30 });
+    assert.ok(spent.includes('-30') && !spent.includes(`${MSG.EXPEDITION_DEBRIEF_BATTLES} `), '준 골드는 말하고 없던 전투는 말하지 않는다');
+    const fold = full.match(/<details[^>]*data-testid="expedition-debrief-journey"[^>]*>/u)?.[0] || '';
+    assert.ok(fold, '직업 여정은 접는 칸이다');
+    assert.doesNotMatch(fold, /\bopen\b/u);
 });
 
 test('[렌더] 레벨 상승은 금빛 불투명 알약 · 단발 광채이고, 쓰러진 순간은 토큰 바탕이다', () => {

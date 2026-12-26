@@ -141,6 +141,53 @@ const assertProductionSavesUntouched = async (page: Page) => {
     expect(values).toEqual(PRODUCTION_SAVE_SENTINELS);
 };
 
+/** 진 엔딩 배경의 지금 — 돌문이 제목 칸 위에 온전히 보이는지, 줄이 늘 때 제목 칸이 움직이는지, 불빛이 꺼졌는지 */
+const readEndingScene = (page: Page) => page.getByTestId('true-ending-scene').evaluate((scene) => {
+    const title = document.querySelector('[data-testid="true-ending-screen"] h1')!.parentElement!.getBoundingClientRect();
+    const glow = scene.querySelector('.ae-town-gate-glow')!.getBoundingClientRect();
+    const { endingPillars, endingSky, endingGate } = (scene as HTMLElement).dataset;
+    return {
+        state: `${endingPillars} ${endingSky} ${endingGate}`,
+        lines: document.querySelectorAll('[data-testid="true-ending-narrative"] p').length,
+        titleTop: Math.round(title.top),
+        gateCenter: { x: glow.left + glow.width / 2, y: glow.top + glow.height / 2 },
+        litPillars: [...scene.querySelectorAll('.ae-ending-pillar')].filter((light) => Number(getComputedStyle(light).opacity) > 0.05).length,
+        dawn: Number(getComputedStyle(scene.querySelector('.ae-ending-dawn')!).opacity),
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+    };
+});
+
+test.describe('진 엔딩의 배경은 글과 함께 간다', () => {
+    for (const viewport of [{ width: 375, height: 667 }, { width: 430, height: 932 }, { width: 1440, height: 900 }]) {
+        test(`먼 돌기둥이 꺼지고 날이 밝고 언덕의 돌문만 남는다 (${viewport.width}px)`, async ({ page }) => {
+            await page.setViewportSize(viewport);
+            await bootTrueEndingJourney(page);
+            await defeatDemonKing(page);
+            await defeatTrueBoss(page);
+            await expect.poll(async () => (await readEndingScene(page)).lines, { timeout: 6_000 }).toBe(1);
+            // 제목 칸의 등장 움직임(1.5초)이 끝난 자리 — 다음 줄(1.8초 뒤) 앞이다.
+            await page.waitForTimeout(1_500);
+            const first = await readEndingScene(page);
+            expect(first.state).toBe('lit night still');
+            expect(first.litPillars).toBeGreaterThan(0);
+            expect(first.dawn).toBe(0);
+
+            await expect.poll(async () => (await readEndingScene(page)).state, { timeout: 12_000 }).toBe('out dawn calling');
+            await expect(page.getByTestId('true-ending-screen')).toHaveAttribute('data-reveal-state', 'complete', { timeout: 6_000 });
+            await expect.poll(async () => (await readEndingScene(page)).dawn, { timeout: 6_000 }).toBe(1);
+            const last = await readEndingScene(page);
+            expect(last.litPillars).toBe(0);
+            expect(Math.abs(last.titleTop - first.titleTop), '줄이 늘어도 제목 칸은 제자리다').toBeLessThanOrEqual(2);
+            expect(last.gateCenter.x).toBeGreaterThan(0);
+            expect(last.gateCenter.x).toBeLessThan(viewport.width);
+            expect(last.gateCenter.y).toBeGreaterThan(0);
+            expect(last.gateCenter.y, '돌문은 제목 칸 위나 옆에서 보인다').toBeLessThan(viewport.width < 1024 ? last.titleTop : viewport.height / 2);
+            expect(last.overflow).toBeLessThanOrEqual(0);
+            await page.screenshot({ path: `output/playwright/visual-first/true-ending-${viewport.width}.png` });
+        });
+    }
+});
+
 test.describe('True Ending → New Game+ production journey', () => {
     test('completed quests have distinct accessible reward actions', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
@@ -159,8 +206,8 @@ test.describe('True Ending → New Game+ production journey', () => {
         await page.evaluate(() => window.__AETHERIA_TEST_API__?.triggerPlatformBack?.());
         await expect(page.getByTestId('true-ending-pending-quest-86')).toBeVisible();
         await expect(page.getByTestId('true-ending-pending-quest-87')).toBeVisible();
-        const finalQuest = page.getByRole('button', { name: '[이야기] 세계의 끝 보상 받기', exact: true });
-        const riftQuest = page.getByRole('button', { name: '[이야기] 에테르의 균열 보상 받기', exact: true });
+        const finalQuest = page.getByRole('button', { name: '세계의 끝 보상 받기', exact: true });
+        const riftQuest = page.getByRole('button', { name: '에테르의 균열 보상 받기', exact: true });
         await expect(finalQuest).toBeVisible();
         await expect(riftQuest).toBeVisible();
         await finalQuest.click();

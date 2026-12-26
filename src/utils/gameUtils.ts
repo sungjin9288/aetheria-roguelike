@@ -25,6 +25,7 @@ import { countDiscoveredMaps } from './discoveredMaps.js';
 import { getJourneyCounter, getJourneyMaxKillStreak } from './journeyScope.js';
 import { getCodexEntryName } from './codexIdentity.js';
 import { getGoldIncome, getVisibleLocationName, type ChallengeHolder } from './challengeRules.js';
+import { getVisibleSky } from './visibleSky.js';
 import { getEliteTitleName, getEliteTitlePassiveLabel } from './eliteTitles.js';
 import { syncQuestProgress } from './questProgress.js';
 import { ASCENSION_RULES } from '../data/ascensionRules.js';
@@ -455,12 +456,17 @@ export interface RunSummaryKiller {
     hpPercent: number | null;
     /** 종 — 사망 화면 무대의 초상을 찾는다(표시 이름 "…의 망령"으로 찾으면 묘비 주인 이름의 그림이 나온다). 2026-12 V6. */
     baseName?: string;
+    /** 보스에게 쓰러졌을 때만 있다 — 사망 화면의 돌아보기 문장이 "보스 앞에서 멈춤"을 말해도 되는지의 근거. */
+    isBoss?: true;
 }
 
 const getRunSummaryKiller = (enemy: Monster | null | undefined): RunSummaryKiller | null => {
     const name = typeof enemy?.name === 'string' ? enemy.name : '';
     if (!enemy || !name) return null;
-    const species = typeof enemy.baseName === 'string' && enemy.baseName ? { baseName: enemy.baseName } : {};
+    const species = {
+        ...(typeof enemy.baseName === 'string' && enemy.baseName ? { baseName: enemy.baseName } : {}),
+        ...(enemy.isBoss ? { isBoss: true as const } : {}),
+    };
     const maxHp = Number(enemy.maxHp);
     const hp = Math.max(0, Number(enemy.hp) || 0);
     if (!Number.isFinite(maxHp) || maxHp <= 0) return { name, hpPercent: null, ...species };
@@ -527,6 +533,8 @@ export const buildRunSummary = (player: Player, loc: string | undefined, context
         // 사망 화면: 무엇에 쓰러졌는지 · 그 적이 얼마나 남았는지 · 이번 여정에 모은 계승 정수 · 이번 회차의 이전 최고 레벨.
         //   기준점이 없는 값(이전 세이브)은 null — 화면이 그 줄을 그리지 않는다.
         killer: getRunSummaryKiller(context.enemy),
+        // 쓰러진 자리의 날씨 — 사망 화면의 그림이 방금 싸우던 하늘을 이어 그린다(표시만).
+        weather: getVisibleSky(player).weather,
         essenceGained: getJourneyEssenceGain(player),
         previousBestLevel: getCycleBestLevel(player.meta),
     };

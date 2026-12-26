@@ -23,8 +23,6 @@ export default {
         readable: ['var(--aether-readable-font)'],
         // 표제 글꼴 — 지금은 본문 한글 묶음(굵기는 쓰는 곳이 정한다). 표제 전용 글꼴을 들일 때 변수 하나만 바꾼다.
         display: ['var(--aether-display-font)'],
-        // Wave 69: 숫자 · 영문 · 기호만 Fira Code, 공백 · 한글은 본문 글꼴(src/index.css의 @font-face)
-        fira: ['var(--aether-code-font)'],
       },
       colors: {
         ae: {

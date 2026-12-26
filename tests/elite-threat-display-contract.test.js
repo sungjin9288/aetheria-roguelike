@@ -14,13 +14,14 @@ import { INITIAL_STATE, gameReducer } from '../src/reducers/gameReducer.js';
 import { GS } from '../src/reducers/gameStates.js';
 import { buildCombatView } from '../src/utils/combatView.js';
 import { getLogBadgeKind } from '../src/data/logBadge.js';
-import { estimateEnemyMaxHit, getAppearThreatLine, getEliteThreatChip, getEnemyThreat } from '../src/utils/enemyThreat.js';
+import { estimateEnemyMaxHit, getAppearThreatLine, getCombatThreat, getEnemyThreat } from '../src/utils/enemyThreat.js';
 import { spawnEnemy } from '../src/utils/exploreUtils.js';
 import { calculateFullStats } from '../src/utils/statsCalculator.js';
 
 /**
  * Wave 111 (1회차 초반 사망 감사 원장 §117 · 소유자 결정 (b) "정보는 주고 반응은 플레이어 몫"): 정예(보스 · 의뢰 우두머리 제외)도
- * 나타날 때 격노 강타를 포함한 가장 센 한 방을 전투 기록에 남기고, 싸우는 동안 전투 화면 칩으로 보인다. 수치는 바꾸지 않는다.
+ * 나타날 때 격노 강타를 포함한 가장 센 한 방을 전투 기록에 남기고, 싸우는 동안 전투 화면에 보인다(Wave 111 칩 → 2026-12 화면 다듬기 묶음 D
+ * 내 생명 막대의 깎일 구간 · 숫자). 수치는 바꾸지 않는다.
  *
  * - 1회차 Lv20 이하 사망의 89%가 완전 정예였고, 정예전 한 번의 사망률이 18.5%였다(일반 몬스터 0%). 전투 화면에는 정예 표시가 없었다.
  * - 예상치는 보스와 같은 추정기(utils/enemyThreat.ts — 실제 엔진 · 고정 굴림)다. 게임 난수를 쓰지 않는다.
@@ -164,24 +165,26 @@ test('정찰의 정예 카드로 시작한 전투도 같은 줄이 붙는다', (
     assert.ok(logTexts(fought).includes(eliteLine(getEnemyThreat(player, fought.enemy))));
 });
 
-// ── 전투 화면 칩 ────────────────────────────────────────────────────
+// ── 전투 화면의 위협 ────────────────────────────────────────────────────
 
-test('전투 화면: 정예와 싸우는 동안 첫 칩이 정예 위협이고, 일반 개체 · 보스에는 없다', () => {
+test('전투 화면: 정예와 싸우는 동안 내 생명 막대가 나타날 때의 줄과 같은 한 방을 보이고, 일반 개체에는 없다', () => {
     const { player, elite } = eliteAt(LOC, 8);
     const stats = calculateFullStats(player);
     const view = buildCombatView({ player, enemy: elite, stats });
     const threat = getEnemyThreat(player, elite);
-    assert.equal(view.mobileCombatSignals[0]?.key, 'elite');
-    assert.equal(view.mobileCombatSignals[0]?.text, MSG.ELITE_COMBAT_CHIP(threat.pct, threat.hits));
-    assert.equal(getEliteThreatChip(player, elite), MSG.ELITE_COMBAT_CHIP(threat.pct, threat.hits));
+    assert.deepEqual(view.threat, threat);
+    assert.equal(getAppearThreatLine(player, elite), eliteLine(view.threat));
+    assert.deepEqual(view.mobileCombatSignals, [], '같은 말을 하는 칩은 없다');
 
     const { plain } = plainAt(LOC, 8);
-    assert.ok(!buildCombatView({ player, enemy: plain, stats }).mobileCombatSignals.some((s) => s?.key === 'elite'));
-    assert.ok(!buildCombatView({ player, enemy: { ...elite, isBoss: true }, stats }).mobileCombatSignals.some((s) => s?.key === 'elite'));
-    assert.equal(getEliteThreatChip(player, { ...elite, huntChampion: LOC }), null);
+    assert.equal(buildCombatView({ player, enemy: plain, stats }).threat, null);
+    // 보스 · 의뢰 우두머리도 같은 자리다 — 우두머리는 출현 안내(HUNT_CHAMPION_THREAT)와 같은 추정기를 읽는다.
+    for (const foe of [{ ...elite, isBoss: true }, { ...elite, huntChampion: LOC }]) {
+        assert.equal(getCombatThreat(player, foe)?.hit, estimateEnemyMaxHit(player, foe));
+    }
 });
 
-test('칩은 표시 기준 값이다 — 방어가 높으면 비율이 줄고 버티는 횟수가 는다', () => {
+test('위협은 표시 기준 값이다 — 방어가 높으면 비율이 줄고 버티는 횟수가 는다', () => {
     const { player, elite } = eliteAt(LOC, 8);
     const sturdy = { ...player, def: player.def * 6 };
     const a = getEnemyThreat(player, elite);

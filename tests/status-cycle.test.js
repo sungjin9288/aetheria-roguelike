@@ -131,7 +131,7 @@ test('characterActions.rest: 안전지대가 아니면 아무것도 바꾸지 �
 });
 
 // ─── cycle 459/492: EnemyStatus 시각 결과 (compact/mobile prop 제거 후에도 동일 출력) ───
-test('StatusBar(EnemyStatus): 전투 중 적 카드는 "교전 대상" 라벨 + 컴팩트 padding으로 고정 렌더된다', () => {
+test('StatusBar(EnemyStatus): 전투 중 적 카드는 "교전 대상" 제목(화면 낭독기) + 컴팩트 padding으로 고정 렌더된다', () => {
     const player = makePlayerFixture({ name: '테스트' });
     const enemy = { name: '슬라임', hp: 30, maxHp: 60, isBoss: false };
     const html = renderStatic(createElement(StatusBar, { player, enemy, stats: { maxHp: 150, maxMp: 40 } }));

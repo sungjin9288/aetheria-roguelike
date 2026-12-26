@@ -117,6 +117,6 @@ export const useCombatFeedbackBeats = (
         announcement: getCombatAnnouncement(fresh),
         announcementKey: freshKey,
         marks: fresh?.marks?.length && !current.marksOver ? fresh.marks : NO_COMBAT_MARKS,
-        heroAttack: !reducedMotion && Boolean(fresh && fresh.enemyDamage > 0) && !current.attackOver,
+        heroAttack: !reducedMotion && Boolean(fresh && fresh.strikeDamage > 0) && !current.attackOver,
     };
 };

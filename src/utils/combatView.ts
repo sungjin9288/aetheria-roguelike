@@ -2,7 +2,7 @@ import { getEnemyTacticalProfile } from './runProfileUtils';
 import { CombatEngine } from '../systems/CombatEngine';
 import { getDiscoveredBossSignatureDrops } from './bossSignatureHint.js';
 import { getCombatSkillReadiness } from './combatSkillReadiness';
-import { getBossThreatChip, getEliteThreatChip } from './enemyThreat';
+import { getCombatThreat } from './enemyThreat';
 import { getBehaviorComboChip } from '../systems/relicBehaviorCombos';
 import { getChapterRuleChip } from '../systems/chapterBossRule';
 import { getCombatSkillTray } from './combatSkillTray';
@@ -40,9 +40,9 @@ type CombatConsumableEntry = Item & { count: number; label: string };
 
 /**
  * 전투 신호 칩의 의미 — 색은 화면(CombatPanel)이 토큰으로 정한다(2026-10 에테르 유리: 뷰모델에 색 클래스를 싣지 않는다).
- * threat = 정예 위협 · boss = 보스 위협(금빛 테두리) · ready / building = 연속 공격이 찼는지.
+ * ready / building = 행동 조합 · 연속 공격의 조건이 찼는지. 적의 위협은 칩이 아니라 내 생명 막대가 보인다(`threat`).
  */
-export type CombatSignalTone = 'threat' | 'boss' | 'ready' | 'building';
+export type CombatSignalTone = 'ready' | 'building';
 
 /** `combo_stack`(연격의 반지) 유물만 골라 쓰는 실제 모양 — `val`이 `{stack, bonus}`로 닫힌다. */
 type ComboStackRelic = Extract<DictRelic, { effect: 'combo_stack' }>;
@@ -91,27 +91,9 @@ export const buildCombatView = ({ player, enemy, stats, selectedSkill, skillCool
     // 2026-11 디자인 고도화 A4 (소유자 결정 Q2): 판단 요약 세 칸(위협 · 권장 대응 · 예상 흐름)은 지웠다 — 적의 다음 행동 · 예상 피해는
     //   적 무대의 의도 표시(`utils/enemyIntent.ts`)가 보이고, 무엇을 하라고 권하지 않는다(Wave 88). 약점은 기술 칸이 보인다.
 
-    // 2026-10 Wave 111: 정예와 싸우는 동안 가장 센 한 방(격노 포함)을 칩으로 보인다 — 나타날 때의 기록 줄은 밀려 올라간다.
-    // 2026-10 감사 CL-06: 보스도 같은 칩이다(페이즈 · 하수인 · 브레스 포함). 위협 칩이 언제나 첫 신호다.
-    const eliteThreatChip = enemy ? getEliteThreatChip(player, enemy) : null;
-    const bossThreatChip = enemy ? getBossThreatChip(player, enemy) : null;
     const behaviorChip = getBehaviorComboChip(player, enemy);
     const mobileCombatSignals = [
-        eliteThreatChip
-            ? {
-                key: 'elite',
-                text: eliteThreatChip,
-                tone: 'threat' as CombatSignalTone,
-            }
-            : null,
-        bossThreatChip
-            ? {
-                key: 'boss-threat',
-                text: bossThreatChip,
-                tone: 'boss' as CombatSignalTone,
-            }
-            : null,
-        // 2026-11 H4: 걸린 행동 조합 조건 하나(엔진 판정 그대로) — 위협 칩 다음이다.
+        // 2026-11 H4: 걸린 행동 조합 조건 하나(엔진 판정 그대로).
         behaviorChip
             ? {
                 key: `behavior-${behaviorChip.effect}`,
@@ -126,7 +108,7 @@ export const buildCombatView = ({ player, enemy, stats, selectedSkill, skillCool
                 tone: (comboCount >= comboStack ? 'ready' : 'building') as CombatSignalTone,
             }
             : null,
-    ].filter(Boolean).slice(0, 2);
+    ].filter(Boolean);
 
     return {
         tacticalProfile,
@@ -137,9 +119,11 @@ export const buildCombatView = ({ player, enemy, stats, selectedSkill, skillCool
         comboCount,
         comboStack,
         mobileCombatSignals,
+        // 2026-12 화면 다듬기 묶음 D: 정예 · 보스 · 우두머리의 가장 센 한 방 — 내 생명 막대가 깎일 구간과 숫자로 그린다(정보만, Wave 88 · 111).
+        threat: getCombatThreat(player, enemy),
         skillReadiness,
         skillTray,
-        // 2026-11 B5: 장 보스 규칙 칩 — 위협 칩과 따로 늘 보인다(신호 두 칸 상한 밖). 규칙만 말한다.
+        // 2026-11 B5: 장 보스 규칙 칩 — 싸우는 동안 늘 보인다. 규칙만 말한다.
         chapterRuleChip: getChapterRuleChip(enemy),
     };
 };

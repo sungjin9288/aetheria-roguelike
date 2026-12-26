@@ -1,8 +1,10 @@
+import type { Ref } from 'react';
 import { motion as Motion } from 'framer-motion';
-import { Zap, X } from 'lucide-react';
+import { X, Zap } from 'lucide-react';
 import { GS } from '../reducers/gameStates';
 import type { GameMode } from '../reducers/gameStates';
-import { getConsumableCompactLabel, getConsumableDescription } from '../utils/consumablePresentation';
+import { getConsumableDescription } from '../utils/consumablePresentation';
+import { getItemIconAssetSrc } from '../utils/itemVisuals';
 import type { Item } from '../types/index.js';
 import { MSG } from '../data/messages';
 
@@ -12,6 +14,7 @@ import { MSG } from '../data/messages';
  *   slots: [item | null, item | null, item | null]
  *   onUse: (item: Item) => void
  *   gameState: GameMode
+ *   inventory: 가방 — 칸에 넣은 물건과 같은 이름이 몇 개 남았는지 센다
  *
  * cycle 399: onAssign / onUnassign dead props 정리 — QuickSlot 본체
  *   destructure 미사용 + 외부 pass 0건. QuickSlotAssigner는 별개 컴포넌트로 onAssign 사용.
@@ -22,59 +25,84 @@ interface QuickSlotProps {
     slots: Array<Item | null>;
     onUse?: (item: Item, idx: number) => void;
     gameState?: GameMode;
+    inventory?: readonly Item[];
 }
 
 // cycle 581: slots default [null, null, null] 제거 — 1 production caller
 //   (TerminalView:287 <QuickSlot slots={quickSlots} ... />) 명시 전달이라
 //   default 도달 불가. 청소 메가 시리즈 72번째.
-const QuickSlot = ({ slots, onUse, gameState }: QuickSlotProps) => {
+const QuickSlot = ({ slots, onUse, gameState, inventory }: QuickSlotProps) => {
     const canUse = gameState === GS.COMBAT || gameState === GS.IDLE;
 
-    // 2026-10 에테르 유리: 빈 칸 · 쓸 수 없는 칸 · 쓸 수 있는 칸을 톤으로만 가른다(회색 테두리 대신 층과 림). 칸은 44px 터치 하한.
+    // 칸은 아이템 그림과 남은 개수뿐이다 — 회복량 · 효과는 이름과 함께 낭독기와 길게 누른 설명이 말한다. 빈 칸은 옅은 윤곽이다.
     return (
         <div className="flex items-center gap-2">
-            <div className="ae-sunk flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ae-gold">
-                <Zap size={14} aria-hidden="true" />
-            </div>
-            <div className="flex gap-2">
-                {slots.map((item, i) => (
+            {slots.map((item, i) => {
+                const left = item ? inventory?.filter((entry) => entry.name === item.name).length : undefined;
+                const label = item
+                    ? MSG.QUICK_SLOT_USE_ARIA(item.name, getConsumableDescription(item, { includeTurnCost: true }), i + 1, left)
+                    : MSG.QUICK_SLOT_EMPTY_LABEL(i + 1);
+                return (
                     <Motion.button
                         key={i}
                         data-testid={`quick-slot-${i}`}
                         whileTap={item && canUse ? { scale: 0.94 } : {}}
                         onClick={() => item && canUse && onUse?.(item, i)}
-                        title={item ? `${item.name} — ${getConsumableDescription(item, { includeTurnCost: true })} · 빠른 사용 (칸 ${i + 1})` : MSG.QUICK_SLOT_EMPTY_LABEL(i + 1)}
-                        aria-label={item ? `${item.name} — ${getConsumableDescription(item, { includeTurnCost: true })} · 칸 ${i + 1}` : MSG.QUICK_SLOT_EMPTY_LABEL(i + 1)}
-                        className={`ae-quick-slot relative flex h-11 w-11 items-center justify-center rounded-ae-sm text-center font-fira tabular-nums
-                            ${item
-                                ? canUse
-                                    ? 'is-ready cursor-pointer text-ae-ink'
-                                    : 'is-idle cursor-default text-ae-ink-3'
-                                : 'is-empty cursor-default text-ae-ink-3'
-                            }`}
+                        title={label}
+                        aria-label={label}
+                        className={`ae-quick-slot relative flex h-11 w-11 items-center justify-center rounded-ae-sm ${item
+                            ? canUse ? 'is-ready cursor-pointer' : 'is-idle cursor-default'
+                            : 'is-empty cursor-default'}`}
                     >
-                        {item ? (
-                            <>
-                                <span className="text-[11px] font-bold leading-tight text-center">
-                                    {getConsumableCompactLabel(item)}
-                                </span>
-                                {/* Slot number badge */}
-                                <span className="ae-quick-slot-index absolute -left-1 -top-1 rounded-full px-1 text-[11px] font-bold leading-[1.35] text-ae-ink-2">
-                                    {i + 1}
-                                </span>
-                            </>
-                        ) : (
-                            <span className="text-[12px]">{i + 1}</span>
+                        {item && <img src={getItemIconAssetSrc(item)} alt="" draggable={false} className="ae-quick-slot-art pixelated" />}
+                        {left !== undefined && (
+                            <span data-testid={`quick-slot-count-${i}`} className="ae-quick-slot-count text-[11px] tabular-nums">{left}</span>
                         )}
                     </Motion.button>
-                ))}
-            </div>
+                );
+            })}
         </div>
     );
 };
 
+/** 빠른 칸에 넣을 수 있는 물건 — 전투 · 대기에서 바로 쓰는 소모품. */
+const isQuickSlotItem = (item: Item | null | undefined): item is Item & { name: string } => (
+    Boolean(item?.name && item.type && ['hp', 'mp', 'buff', 'cure'].includes(item.type))
+);
+
 /** QuickSlotAssigner가 실제로 다루는 인벤토리 아이템 → 빠른 칸 배치 콜백. */
 type OnAssignQuickSlot = (idx: number, item: Item | null) => void;
+
+interface QuickSlotToggleProps {
+    item?: Item | null;
+    currentSlots?: Array<Item | null>;
+    open: boolean;
+    onToggle: () => void;
+    ref?: Ref<HTMLButtonElement>;
+}
+
+/** 가방 줄의 '빠른 칸' 단추 하나 — 누르면 칸 고르기(QuickSlotAssigner)가 열린다. 넣어 둔 칸이 있으면 그 번호를 든다. */
+export const QuickSlotToggle = ({ item, currentSlots, open, onToggle, ref }: QuickSlotToggleProps) => {
+    if (!isQuickSlotItem(item)) return null;
+    const slot = (currentSlots?.findIndex((entry) => entry?.id === item.id) ?? -1) + 1;
+    const label = slot > 0 ? MSG.QUICK_SLOT_CHANGE_ARIA(item.name, slot) : MSG.QUICK_SLOT_CHOOSE_ARIA(item.name);
+    return (
+        <button
+            ref={ref}
+            type="button"
+            data-testid="quick-slot-toggle"
+            data-slot={slot > 0 ? slot : undefined}
+            aria-expanded={open}
+            aria-label={label}
+            title={label}
+            onClick={onToggle}
+            className={`ae-quick-slot flex h-11 w-11 flex-col items-center justify-center gap-0.5 rounded-ae-sm font-readable text-[11px] font-bold leading-none ${slot > 0 || open ? 'is-ready text-ae-ether-hi' : 'is-empty text-ae-ink-2'}`}
+        >
+            {slot > 0 ? <span className="text-[13px] tabular-nums">{slot}</span> : <Zap size={13} aria-hidden="true" />}
+            {MSG.QUICK_SLOT_LABEL}
+        </button>
+    );
+};
 
 interface QuickSlotAssignerProps {
     item?: Item | null;
@@ -83,20 +111,13 @@ interface QuickSlotAssignerProps {
     currentSlots?: Array<Item | null>;
 }
 
-/**
- * QuickSlotAssigner — 인벤토리 아이템에서 빠른 칸 할당 UI
- *
- * cycle 494: 컴팩트 prop cascade — cycle 482가 SmartInventory callsite에서
- *   compact 전달 제거 후 caller 0건. 본체 5 ternary 모두 false 가지 선택.
- */
+/** QuickSlotAssigner — 어느 칸에 넣을지 고르는 줄. 칸마다 지금 든 물건의 그림을 보인다. */
 export const QuickSlotAssigner = ({ item, slotCount = 3, onAssign, currentSlots }: QuickSlotAssignerProps) => {
-    const isAssigned = currentSlots?.some((s) => s?.id === item?.id);
-
-    if (!item || !item.type || !['hp', 'mp', 'buff', 'cure'].includes(item.type)) return null;
+    if (!isQuickSlotItem(item)) return null;
+    const assignedIndex = currentSlots?.findIndex((entry) => entry?.id === item.id) ?? -1;
 
     return (
-        <div className="mt-1 flex flex-wrap items-center gap-1">
-            <span className="text-[12px] font-semibold text-ae-ink-3">빠른 칸:</span>
+        <div role="group" aria-label={MSG.QUICK_SLOT_CHOOSE_ARIA(item.name)} className="flex items-center justify-end gap-2">
             {Array.from({ length: slotCount }, (_, i) => {
                 const occupied = currentSlots?.[i];
                 return (
@@ -105,30 +126,26 @@ export const QuickSlotAssigner = ({ item, slotCount = 3, onAssign, currentSlots 
                         type="button"
                         data-testid={`quick-slot-assign-${i}`}
                         aria-label={MSG.QUICK_SLOT_ASSIGN_ARIA(i + 1, occupied?.name)}
-                        aria-pressed={Boolean(occupied && occupied.id === item?.id)}
+                        aria-pressed={assignedIndex === i}
                         onClick={() => onAssign(i, item)}
-                        className={`ae-quick-slot h-11 w-11 rounded-ae-sm font-fira text-[12px] font-bold tabular-nums
-                            ${occupied?.id === item?.id
-                                ? 'is-ready text-ae-ether-hi'
-                                : occupied
-                                    ? 'is-idle text-ae-ink-3'
-                                    : 'is-empty text-ae-ink-2'
-                            }`}
+                        className={`ae-quick-slot relative flex h-11 w-11 items-center justify-center rounded-ae-sm text-[13px] font-bold tabular-nums ${assignedIndex === i ? 'is-ready text-ae-ether-hi' : occupied ? 'text-ae-ink' : 'is-empty text-ae-ink-2'}`}
                         title={MSG.QUICK_SLOT_ASSIGN_ARIA(i + 1, occupied?.name)}
                     >
-                        {i + 1}
+                        {occupied ? (
+                            <>
+                                <img src={getItemIconAssetSrc(occupied)} alt="" draggable={false} className="ae-quick-slot-art pixelated" />
+                                <span className="ae-quick-slot-count text-[11px]">{i + 1}</span>
+                            </>
+                        ) : i + 1}
                     </button>
                 );
             })}
-            {isAssigned && (
+            {assignedIndex >= 0 && (
                 <button
                     type="button"
                     data-testid="quick-slot-unassign"
                     aria-label={MSG.QUICK_SLOT_UNASSIGN}
-                    onClick={() => {
-                        const idx = currentSlots?.findIndex((s) => s?.id === item?.id) ?? -1;
-                        if (idx >= 0) onAssign(idx, null);
-                    }}
+                    onClick={() => onAssign(assignedIndex, null)}
                     className="inline-flex h-11 w-11 items-center justify-center rounded-ae-sm text-ae-ink-3 hover:text-ae-ink"
                     title={MSG.QUICK_SLOT_UNASSIGN}
                 >

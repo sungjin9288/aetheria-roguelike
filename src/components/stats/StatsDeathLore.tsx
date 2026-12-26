@@ -24,7 +24,7 @@ const StatsDeathLore = ({ player }: StatsDeathLoreProps) => {
             >
                 <Landmark size={14} aria-hidden="true" className="text-ae-ether" />
                 <span className="flex-1 text-[13px] font-bold text-ae-ink">{MSG.STATS_DEATH_LORE_HEADING}</span>
-                <span data-testid="stats-death-lore-count" className="font-fira text-[12px] tabular-nums text-ae-ink-3">
+                <span data-testid="stats-death-lore-count" className="text-[12px] tabular-nums text-ae-ink-3">
                     {MSG.DEATH_LORE_COUNT(heard.length, DEATH_LORE_TOTAL)}
                 </span>
                 <ChevronDown size={16} aria-hidden="true" className="text-ae-ink-3 transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] group-open:rotate-180 motion-reduce:transition-none" />

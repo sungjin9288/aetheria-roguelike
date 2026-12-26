@@ -27,7 +27,7 @@ const ChapterRecapCard = ({ card, testIdPrefix }: ChapterRecapCardProps) => (
         <h3 className="mt-1 font-display text-[16px] font-extrabold leading-snug text-ae-ink">{card.title}</h3>
         <div className="mt-2 flex flex-wrap gap-1.5">
             {card.chips.map((chip) => (
-                <Chip key={chip} className="font-fira tabular-nums">{chip}</Chip>
+                <Chip key={chip} className="tabular-nums">{chip}</Chip>
             ))}
         </div>
         {card.moments.length > 0 && (

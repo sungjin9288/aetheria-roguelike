@@ -85,7 +85,7 @@ export const getCombatAnnouncement = (feedback: CombatFeedback | null | undefine
 /** 상태 표시줄이 그릴 적 — 싸우는 중이면 살아 있는 적, 처치 순간이면 쓰러진 적(GF-02). */
 export interface CombatStageView {
     enemy: Monster | null;
-    /** `enemy`가 쓰러진 적이다 — '처치' 도장을 그리고 '전투 중' 표시를 내린다. */
+    /** `enemy`가 쓰러진 적이다 — '처치' 도장을 그린다. */
     enemyDefeated: boolean;
     /** 처치 순간 동안 결과 카드 · 유물 선택을 미룬다. */
     holdResultCards: boolean;

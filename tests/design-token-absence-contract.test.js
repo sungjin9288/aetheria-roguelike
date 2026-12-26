@@ -104,7 +104,18 @@ test('[부재 불변식] 외부 글꼴을 불러오지 않는다 — index.html�
     assert.equal(display[1].trim(), 'var(--aether-readable-font)');
 });
 
-test('앱 셸은 고정폭 글꼴을 쓰지 않는다 — 숫자만 font-fira (VD-05)', () => {
+// 2026-12-26 소유자 결정(숫자도 본문 글꼴): 코드 글꼴이 남아 있으면 화면이 터미널처럼 보인다. 자릿수 줄맞춤은 `tabular-nums`다.
+test('화면에는 고정폭(코드) 글꼴이 없다 — 숫자도 본문 글꼴이다', () => {
+    const css = stripCssComments(fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8'));
+    assert.doesNotMatch(css, /@font-face|fira|monospace|--aether-code-font/iu);
+    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'tailwind.config.js'), 'utf8'), /fira|monospace/iu);
+    const offenders = fs.readdirSync(path.join(ROOT, 'src'), { recursive: true })
+        .filter((file) => /\.tsx?$/u.test(file))
+        .filter((file) => /\bfont-(?:fira|mono)\b/u.test(fs.readFileSync(path.join(ROOT, 'src', file), 'utf8').replace(/^\s*(?:\/\/|\*).*$/gmu, '')));
+    assert.deepEqual(offenders, []);
+});
+
+test('앱 셸은 고정폭 글꼴을 쓰지 않는다 (VD-05)', () => {
     for (const immersive of [false, true]) {
         const html = renderStatic(createElement(MainLayout, { immersive }, createElement('p', null, '본문')));
         const shell = html.match(/<div data-app-shell="[^"]*"[^>]*class="([^"]*)"/u);

@@ -163,7 +163,7 @@ test('GF-02: 처치 순간 — 쓰러진 적 · 마지막 일격 숫자 · 처�
     assert.equal(beat.dom.defeated, 'true');
     assert.equal(beat.dom.stamp, MSG.COMBAT_DEFEATED_STAMP);
     assert.ok(beat.dom.enemyNumber?.endsWith(`-${kill.combatFeedback.enemyDamage}`), '마지막 일격 숫자');
-    assert.ok(!beat.dom.statusText.includes('전투 중'), '끝난 전투는 전투 중이 아니다');
+    assert.ok(beat.dom.statusText.includes(MSG.SHELL_WILL), '조작판이 내려간 처치 순간에는 상태 표시줄이 내 생명 · 기력을 보인다');
     assert.equal(beat.snapshot.holdResultCards, true, '결과 카드 · 유물 선택은 처치 순간 뒤');
 
     await h.tick(BALANCE.KILL_BEAT_MS - 1);

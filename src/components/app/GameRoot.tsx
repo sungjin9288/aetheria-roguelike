@@ -470,8 +470,8 @@ const GameRoot = ({
                                 {MSG.SHELL_SEASON_EVENT_DAYS_LEFT(seasonEventDaysLeft)}
                             </span>
                         )}
-                        {seasonGoldBonus > 0 && <span className="ae-chip ae-chip-gold font-fira tabular-nums">{MSG.SEASON_EVENT_GOLD_BONUS(seasonGoldBonus)}</span>}
-                        {seasonExpBonus > 0 && <span className="ae-chip ae-chip-ether font-fira tabular-nums">{MSG.SEASON_EVENT_EXP_BONUS(seasonExpBonus)}</span>}
+                        {seasonGoldBonus > 0 && <span className="ae-chip ae-chip-gold tabular-nums">{MSG.SEASON_EVENT_GOLD_BONUS(seasonGoldBonus)}</span>}
+                        {seasonExpBonus > 0 && <span className="ae-chip ae-chip-ether tabular-nums">{MSG.SEASON_EVENT_EXP_BONUS(seasonExpBonus)}</span>}
                     </div>
                     {seasonEvent.bonusMap && (
                         <ActionButton

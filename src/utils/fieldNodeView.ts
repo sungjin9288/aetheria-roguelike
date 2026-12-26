@@ -15,13 +15,13 @@ import type { Player } from '../types/player';
 /**
  * 2026-12 노드 지도 화면의 뷰모델(docs/design/overhaul-2026-12/NODE_MAP_RULES.md §2 · §3 · §4 · §7, 작업 단위 4). 표시만 한다 —
  * 걸음 · 마당의 고르기 판정은 리듀서(`FIELD_STEP` · `FIELD_SUMMIT`)가 소유하고, 여기서는 같은 판정 함수를 읽어 무엇을 그리고
- * 무엇을 누를 수 있는지만 정한다. 안개(정할 사항 3 (a)): 위치 · 길은 늘 보이고 종류는 지금 층 + 안개 층 수 · 밟은 노드만 보인다.
+ * 무엇을 누를 수 있는지만 정한다. 안개(정할 사항 3 (a)): 위치 · 길은 늘 보이고 종류는 밟은 가장 높은 층 + 안개 층 수 · 밟은 노드만 보인다.
  */
 
 /** 보이는 종류 — 안개 속이면 `fog`(종류를 새지 않는다) */
 export type FieldNodeVisibleKind = FieldNodeKind | 'fog';
 
-/** current = 지금 자리 · visited = 지나온 곳 · next = 바로 갈 수 있음 · ahead = 위로 닿을 수 있음 · closed = 닿을 수 없음 */
+/** current = 지금 자리 · visited = 지나온 곳 · next = 바로 갈 수 있음 · ahead = 위로 닿을 수 있음 · closed = 위로 이어지지 않음(길 지도에서는 걸어서 돌아간다) */
 export type FieldNodeViewState = 'current' | 'visited' | 'next' | 'ahead' | 'closed';
 
 export interface FieldNodeViewNode {
@@ -70,7 +70,10 @@ export interface FieldNodeViewModel {
     nodes: FieldNodeViewNode[];
     edges: FieldNodeViewEdge[];
     chestsOpened: number;
+    /** 위로만 오를 때 한 번에 닿을 수 있는 상자 수 */
     chestsMax: number;
+    /** 지도에 있는 상자 수 — 길 지도에서는 옆 갈래로 걸어가 모두 열 수 있다 */
+    chestsTotal: number;
     summit: FieldSummitView;
 }
 
@@ -128,6 +131,8 @@ export const getFieldNodeViewModel = (
         const kind: FieldNodeVisibleKind = isFieldNodeKindVisible(layout, field.pos, node.id, field.visited) ? node.kind : 'fog';
         const isEdgeRow = node.kind === 'entrance' || node.kind === 'summit';
         const omen = kind === 'encounter' ? omens.get(node.id) ?? null : null;
+        // 내려온 뒤에는 밟은 노드도 위쪽이면 고른다 — 막히면 단추만 쓰는 사람이 제자리에 갇힌다
+        const above = state === 'visited' && canReachFieldNode(layout, field.pos, node.id);
         return {
             id: node.id,
             row: node.row,
@@ -135,7 +140,7 @@ export const getFieldNodeViewModel = (
             kind,
             state,
             omen,
-            tappable: options.canWalk && (state === 'next' || state === 'ahead'),
+            tappable: options.canWalk && (state === 'next' || state === 'ahead' || above),
             label: getNodeLabel(node.row, kind, state, isEdgeRow, omen),
         };
     });
@@ -152,7 +157,8 @@ export const getFieldNodeViewModel = (
         nodes,
         edges,
         chestsOpened: field.openedChests.length,
-        chestsMax: layout.targets.chests,
+        chestsMax: Math.max(layout.targets.chests, field.openedChests.length),
+        chestsTotal: layout.nodes.filter((node) => node.kind === 'chest').length,
         summit: {
             open: atSummit && !field.pending,
             door: getSummitDoor(player, field.loc),

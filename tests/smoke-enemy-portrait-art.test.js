@@ -8,6 +8,7 @@ import StatusBar from '../src/components/StatusBar.tsx';
 import MonsterIcon from '../src/components/icons/MonsterIcon.tsx';
 import { DB } from '../src/data/db.js';
 import { getMonsterVisual } from '../src/utils/monsterVisuals.js';
+import { getStillSrc } from '../src/utils/spriteArt.js';
 import { makePlayerFixture, renderStatic } from './helpers/render.ts';
 
 /**
@@ -52,7 +53,7 @@ test('스모크 초반 경로의 몬스터 초상은 실루엣이 아니라 카�
             isBoss: false,
             size: 46,
         }));
-        assert.match(markup, /<img[^>]+src="\/assets\/monsters\//, `${name} 초상이 <img>가 아니다`);
+        assert.ok(markup.includes(`<img src="${getStillSrc('monster', visual.src)}"`), `${name} 초상이 <img>가 아니다`);
         assert.ok(!markup.includes('<svg'), `${name} 초상이 실루엣 SVG로 렌더됐다`);
     }
 });
@@ -67,7 +68,8 @@ test('전투 HUD의 enemy-portrait는 몬스터 아트 <img>를 담는다', () =
 
     assert.ok(markup.includes('data-testid="enemy-portrait"'), 'enemy-portrait 컨테이너가 없다');
     assert.match(markup, /data-monster-art="exact"/, '초상이 exact 아트 모드가 아니다');
-    assert.match(markup, /<img[^>]+src="\/assets\/monsters\/catalog\//, '초상이 카탈로그 PNG를 참조하지 않는다');
+    const { src } = getMonsterVisual(DB.MAPS[SMOKE_FIRST_FIELD].monsters[0]);
+    assert.ok(markup.includes(`<img src="${getStillSrc('monster', src)}"`), '초상이 그 종의 정지 그림을 참조하지 않는다');
 });
 
 test('카탈로그에 없는 이름은 d 속성을 가진 실루엣 SVG로 떨어진다', () => {

@@ -14,7 +14,8 @@ import { getMapProgressState } from '../utils/mapProgress';
 import { getMapRouteGate, type MapRouteGate } from '../utils/mapRouteGate';
 import { getMapDiscoveredSignatureDrops } from '../utils/mapSignatureHints';
 import { getDefaultMapSelection, getMapRequiredLevel, getNextMapTowardTarget } from '../utils/mapTopology';
-import RouteTopology, { type RouteTopologyEntry } from './RouteTopology';
+import RouteTopology from './RouteTopology';
+import type { RouteEntry } from './control/routeMarker';
 import SignalChip from './archive/SignalChip';
 import ActionButton from './ui/ActionButton';
 import { getExpeditionFocusRouteTargets, getFocusedExpeditionQuestEntries } from '../utils/expeditionMissionFocus';
@@ -280,7 +281,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
         [mapEntries],
     );
 
-    const topologyRoutes: RouteTopologyEntry[] = moveRecommendations.map((route) => {
+    const topologyRoutes: RouteEntry[] = moveRecommendations.map((route) => {
         const entry = entriesByName.get(route.name);
         return {
             ...route,
@@ -349,7 +350,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                     ].map((item) => (
                         <div key={item.label} className="min-w-[44px] px-2 py-1 text-center font-readable">
                             <div className="text-[11px] text-ae-ink-3">{item.label}</div>
-                            <strong className="font-fira text-[15px] tabular-nums text-ae-ink">{item.value}</strong>
+                            <strong className="text-[15px] tabular-nums text-ae-ink">{item.value}</strong>
                         </div>
                     ))}
                 </div>
@@ -391,7 +392,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                                     </SignalChip>
                                 )}
                                 {!blindMap && selectedMissionCount > 0 && (
-                                    <SignalChip tone="recommended">집중 임무 <span className="font-fira tabular-nums">{selectedMissionCount}</span></SignalChip>
+                                    <SignalChip tone="recommended">집중 임무 <span className="tabular-nums">{selectedMissionCount}</span></SignalChip>
                                 )}
                             </div>
                             <p className="aether-type-body mt-1 font-readable text-ae-ink-2">
@@ -472,12 +473,12 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                         <details className="mt-2 border-t border-ae-ink/10 pt-1">
                             <summary className="aether-type-body flex min-h-[44px] cursor-pointer items-center justify-between gap-2 font-readable text-ae-gold-hi">
                                 <span className="flex items-center gap-1.5"><Sparkles size={12} aria-hidden="true" />전설 각인</span>
-                                <span className="font-fira tabular-nums">{selectedEntry.signatureDrops.length}</span>
+                                <span className="tabular-nums">{selectedEntry.signatureDrops.length}</span>
                             </summary>
                             <div className="flex flex-wrap gap-1.5 pb-1 pt-2">
                                 {selectedEntry.signatureDrops.map(({ name, rate }) => (
                                     <span key={name} className="ae-chip ae-chip-gold max-w-full whitespace-normal">
-                                        {name} · <span className="font-fira tabular-nums">{Math.max(1, Math.round(rate * 100))}%</span>
+                                        {name} · <span className="tabular-nums">{Math.max(1, Math.round(rate * 100))}%</span>
                                     </span>
                                 ))}
                             </div>

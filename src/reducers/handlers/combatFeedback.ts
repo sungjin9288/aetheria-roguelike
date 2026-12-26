@@ -106,6 +106,7 @@ export const buildCombatFeedback = ({
         key,
         kind,
         enemyDamage: Math.max(0, enemyHpBefore - enemyHpAfter),
+        strikeDamage: Math.max(0, enemyHpBefore - (signals?.enemyHpAfterAction ?? enemyHpAfter)),
         playerHpDelta: playerHpAfter - (playerBefore.hp ?? 0),
         playerCrit: Boolean(signals?.playerCrit),
         enemyHeavy: Boolean(signals?.enemyHeavy),

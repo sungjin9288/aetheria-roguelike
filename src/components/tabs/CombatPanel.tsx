@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sword, Zap, ArrowRight, Sparkles, Backpack, TriangleAlert, Skull, ChevronsDown, ChevronDown, Flame, ScrollText } from 'lucide-react';
+import { Sword, Zap, ArrowRight, Sparkles, Backpack, ChevronsDown, ChevronDown, Flame, ScrollText } from 'lucide-react';
 import { motion as Motion } from 'framer-motion';
 import { buildCombatView, type CombatSignalTone } from '../../utils/combatView';
 import CombatSkillTray from '../combat/CombatSkillTray';
@@ -86,13 +86,8 @@ const ACTION_BUTTONS: CombatActionButton[] = [
   },
 ];
 
-/** 신호 칩의 의미 → 칩 색 · 아이콘. 위협 칩은 정보만이다(추천 없음 — Wave 88 · 111). */
-const SIGNAL_PRESENTATION: Record<CombatSignalTone, { tone: ChipTone; icon: LucideIcon; className: string }> = {
-  threat: { tone: 'threat', icon: TriangleAlert, className: '' },
-  boss: { tone: 'threat', icon: Skull, className: 'ae-combat-signal-boss' },
-  ready: { tone: 'gold', icon: Flame, className: '' },
-  building: { tone: 'neutral', icon: Flame, className: '' },
-};
+/** 신호 칩(행동 조합 · 연속 공격)의 의미 → 칩 색. */
+const SIGNAL_TONE: Record<CombatSignalTone, ChipTone> = { ready: 'gold', building: 'neutral' };
 
 /** 소모품 종류 → 이름 글자색(토큰). 바탕은 모두 같은 우물 층이다. */
 const CONSUMABLE_TONE: Record<string, string> = {
@@ -128,7 +123,7 @@ const getEnemyDebuffs = (enemy: Monster): string[] => {
 // cycle 575: enemy / stats / mobile 3 defaults batch 제거 — 1 production caller
 //   (ControlPanel) 6 props 모두 명시 전달이라 도달 불가.
 /**
- * 전투 조작판(2026-10 에테르 유리) — 한 장의 유리 카드 안에 내 생명 · 기력 → 신호 칩(위협 · 약화 · 전설 각인) →
+ * 전투 조작판(2026-10 에테르 유리) — 한 장의 유리 카드 안에 내 생명(적의 가장 센 한 방 구간) · 기력 → 신호 칩(조합 · 규칙 · 약화 · 전설 각인) →
  * 행동 2 × 2(공격 = 금빛 주 행동) → 기술 칸 → 보스 카드 순서다(판단 요약 세 칸은 2026-11 A4가 지웠다 — 적의 다음 행동은 적 무대가 보인다). 넓은 칸(데스크톱 가운데 열)에서는
  * 행동이 한 줄 독(dock)으로 늘어선다(index.css `w3:combat`의 컨테이너 쿼리).
  */
@@ -147,6 +142,7 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
     signatureDropCandidates,
     primarySignatureDrop,
     mobileCombatSignals,
+    threat,
     skillReadiness,
     skillTray,
     combatConsumables,
@@ -190,23 +186,22 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
         damageFlash={damageFlash}
         healFlash={healFlash}
         damageAmount={damageAmount}
+        threat={threat}
       />
 
-      {/* 2026-10 감사 CL-06: 보스에서도 그린다 — 위협 칩(가장 센 한 방)이 첫 신호다. 정보만이다(Wave 88 · 111).
-          적 약화(cycle 113)와 전설 각인(도감에 오른 것만 — Wave 103)이 같은 줄에 칩으로 이어진다. */}
+      {/* 행동 조합 · 연속 공격 · 장 보스 규칙 · 적 약화(cycle 113) · 전설 각인(도감에 오른 것만 — Wave 103)이 한 줄에 칩으로 이어진다.
+          적의 위협(가장 센 한 방)은 문장 칩이 아니라 위의 내 생명 막대가 보인다(2026-12 화면 다듬기 묶음 D). */}
       {hasSignals && (
         <div className="flex flex-wrap items-center gap-1.5" aria-label={MSG.COMBAT_SIGNALS_ARIA} role="group">
           {mobileCombatSignals.map((signal) => {
             if (!signal) return null;
-            const presentation = SIGNAL_PRESENTATION[signal.tone];
-            const Icon = presentation.icon;
             return (
               <Chip
                 key={signal.key}
                 data-testid={`combat-signal-${signal.key}`}
-                tone={presentation.tone}
-                icon={<Icon size={13} strokeWidth={2.2} />}
-                className={`ae-combat-signal ${presentation.className}`}
+                tone={SIGNAL_TONE[signal.tone]}
+                icon={<Flame size={13} strokeWidth={2.2} />}
+                className="ae-combat-signal"
               >
                 {signal.text}
               </Chip>
@@ -306,12 +301,12 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
                 <div className="flex items-start justify-between gap-2">
                   <span className={`aether-type-body font-readable font-bold ${CONSUMABLE_TONE[item.type ?? ''] || 'text-ae-ink'}`}>{item.name}</span>
                   {item.count > 1 && (
-                    <span className="ae-chip shrink-0 font-fira tabular-nums">
+                    <span className="ae-chip shrink-0 tabular-nums">
                       x{item.count}
                     </span>
                   )}
                 </div>
-                <div className="aether-type-meta mt-0.5 font-fira text-ae-ink-2">
+                <div className="aether-type-meta mt-0.5 tabular-nums text-ae-ink-2">
                   {item.label}
                 </div>
               </Motion.button>
@@ -323,7 +318,7 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
       <CombatSkillTray entries={skillTray} actions={actions} isAiThinking={isAiThinking} />
 
       {/* 2026-10 감사 검토: 보스 기믹 · 공략 요령 카드는 행동 단추 · 기술 칸 아래다 — 위에 두면 375 × 667 보스전에서 '도주'와
-          기술 칸이 첫 화면 밖으로 밀렸다(행동은 매 차례, 카드는 처음 한 번 읽는다). 보스 위협 칩은 위의 신호 줄에 그대로 있다.
+          기술 칸이 첫 화면 밖으로 밀렸다(행동은 매 차례, 카드는 처음 한 번 읽는다). 보스의 가장 센 한 방은 맨 위 내 생명 막대가 보인다.
           cycle 269: tacticalProfile.signature(보스 mechanic) / counterHint(대응). */}
       {/* 휴대폰에서는 두 카드를 한 줄 단추로 접는다 — 접힌 줄이 기믹 문장을 보이고, 누르면 그 전투 동안 펼친다(원장 §184의 접기를
           모든 휴대폰 높이로 넓혔다). 데스크톱은 단추 없이 언제나 펼친다(index.css `.ae-combat-boss-toggle`). */}

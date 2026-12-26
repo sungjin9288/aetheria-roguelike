@@ -116,10 +116,10 @@ const ChallengeModifierPicker = ({ testIdPrefix, selected, slots, onToggle, rule
                     {rule.outlook && (
                         // 2026-10 Wave 92: 두 선택의 측정 차이를 숫자로만 보인다 — 지금 고른 쪽을 밝게, 판단은 플레이어 몫(Wave 88 위협 줄과 같은 원칙).
                         <div data-testid={`${testIdPrefix}-ascension-rule-outlook`} className="ae-choice-outlook aether-type-label mt-2 pt-2 leading-snug">
-                            <span data-testid={`${testIdPrefix}-ascension-rule-outlook-accepted`} data-selected={declined ? 'false' : 'true'} className={`block font-fira tabular-nums ${declined ? 'text-ae-ink-3' : 'font-semibold text-ae-ink'}`}>
+                            <span data-testid={`${testIdPrefix}-ascension-rule-outlook-accepted`} data-selected={declined ? 'false' : 'true'} className={`block tabular-nums ${declined ? 'text-ae-ink-3' : 'font-semibold text-ae-ink'}`}>
                                 {rule.outlook.accepted}
                             </span>
-                            <span data-testid={`${testIdPrefix}-ascension-rule-outlook-declined`} data-selected={declined ? 'true' : 'false'} className={`block font-fira tabular-nums ${declined ? 'font-semibold text-ae-ink' : 'text-ae-ink-3'}`}>
+                            <span data-testid={`${testIdPrefix}-ascension-rule-outlook-declined`} data-selected={declined ? 'true' : 'false'} className={`block tabular-nums ${declined ? 'font-semibold text-ae-ink' : 'text-ae-ink-3'}`}>
                                 {rule.outlook.declined}
                             </span>
                             <span className="mt-0.5 block text-ae-ink-3">{rule.outlook.source}</span>
@@ -136,7 +136,7 @@ const ChallengeModifierPicker = ({ testIdPrefix, selected, slots, onToggle, rule
                         {MSG.CHALLENGE_PICKER_TITLE} <span className="text-ae-ink-3">{MSG.CHALLENGE_PICKER_SELECT}</span>
                     </span>
                     <span className="aether-type-meta flex items-center gap-2 text-ae-ink-2">
-                        <span aria-live="polite" className="font-fira tabular-nums">{picked.length}/{slots}</span>
+                        <span aria-live="polite" className="tabular-nums">{picked.length}/{slots}</span>
                         <ChevronDown size={16} className="ae-choice-settings-caret" aria-hidden="true" />
                     </span>
                 </summary>

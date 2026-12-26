@@ -341,11 +341,11 @@ export const handleVictoryOutcome = ({
     });
     // 2026-09 D3: 전투 결과 카드(PostCombatCard)를 실제 승리 흐름에 연결한다.
     //   기존엔 payload: null을 넣어 카드가 QA 주입(useGameTestApi.injectPostCombatResult)에서만
-    //   열렸고, 카드에 붙은 판단 요약·전리품 신호가 모두
+    //   열렸고, 카드에 붙은 상태·전리품 신호가 모두
     //   프로덕션에서 보이지 않았다. 필드는 injectPostCombatResult 픽스처와 같은 스키마이며,
     //   값은 모두 위에서 이미 계산한 것만 재사용한다(신규 계산 없음).
-    //   hpLow/mpLow 불리언 대신 실제 생명/기력 수치를 넘긴다 — outcomeAnalysis가 비율로
-    //   승리 등급(완승/안정/아슬아슬/붕괴 직전)을 나누므로 불리언보다 정확하다.
+    //   hpLow/mpLow 불리언 대신 실제 생명/기력 수치를 넘긴다 — 카드가 막대로 그리고 outcomeAnalysis가
+    //   비율로 낮음 · 추천을 가른다.
     //   카드를 띄울지 말지의 최종 판단은 reducer(settleVictory)가 전투 트랜잭션이 끝난
     //   상태(유물 선택 대기 / 승천 / 진엔딩 / 진보스)를 보고 한 곳에서 결정한다.
     const inventoryCap = getInventoryCapacity(updatedPlayer);

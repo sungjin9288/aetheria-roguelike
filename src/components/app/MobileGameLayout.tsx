@@ -11,8 +11,12 @@ import TownStage from '../town/TownStage';
 import { TownFacilitySlotContext } from '../town/townFacilitySlot';
 import { useFieldMapControl } from '../field/fieldMapContext';
 import { isFieldStageMode, isTownStageMode } from '../../utils/fieldStage';
-import { getVisibleLocationName } from '../../utils/challengeRules';
-import { getRegionSceneArt } from '../../utils/sceneArt';
+import { getCombatTimeScale } from '../../utils/playerSettings';
+import { getEnemyRank } from '../../utils/enemyRank';
+import { useHeldHeight } from '../../hooks/useHeldHeight';
+import { useStageGround } from '../../hooks/useStageGround';
+import { useStageMeeting } from '../../hooks/useStageMeeting';
+import { useStageSheetPreload } from '../../hooks/useStageSheetPreload';
 import { getEnemyIntent } from '../../utils/enemyIntent';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
@@ -76,15 +80,28 @@ const MobileGameLayout = ({
     // 2026-11 디자인 고도화 A1: 전투(와 처치 순간)에는 기록 창 자리의 위쪽이 적 무대이고, 기록은 아래 두세 줄 띠다.
     //   전체 기록을 펼치면 띠가 무대 쪽으로 커진다(무대는 최소 높이까지 줄어든다).
     const stageEnemy = !isPanelFocusState ? combatStage?.enemy ?? null : null;
-    // 배경은 지역의 큰 그림(사건 삽화와 같은 그림)이다 — 길 잃은 여행이면 없다(가린 이름은 그림 키가 없다).
-    const stageBackdrop = stageEnemy ? getRegionSceneArt(getVisibleLocationName(engine.player, engine.player?.loc))?.src ?? null : null;
+    // 2026-12 조우 무대: 땅은 걷던 지도의 바이옴 · 하늘 그대로다(길 잃은 여행이면 어디인지 말하지 않는 땅).
+    const stageLive = Boolean(stageEnemy && !combatStage?.enemyDefeated);
+    const stageSetting = useStageGround({ present: Boolean(stageEnemy), live: stageLive, epoch: engine.presentationEpoch }, engine.player);
+    // 처치 순간 조작판의 높이가 달라져도 무대는 그대로다 — 쓰러지는 적과 주인공이 함께 내려앉지 않는다.
+    const dockRef = useHeldHeight(stageLive, Boolean(stageEnemy) && !stageLive);
+    const combatTimeScale = getCombatTimeScale(engine.player);
+    // 만나는 순간 — 적이 없던 무대에 적이 나타난 그 한 번만(복원 · 첫 그림은 아니다).
+    const stageMeeting = useStageMeeting({
+        live: stageLive,
+        heavy: getEnemyRank(stageEnemy) !== 'normal',
+        epoch: engine.presentationEpoch,
+        turnKey: engine.combatFeedback?.key ?? null,
+        timeScale: combatTimeScale,
+    });
     // A4: 적의 다음 행동 · 예상 피해는 무대가 보인다(조작판의 판단 요약 세 칸을 대신한다). 처치 순간에는 없다.
-    const stageIntent = stageEnemy && !combatStage?.enemyDefeated ? getEnemyIntent(engine.player, stageEnemy) : null;
+    const stageIntent = stageEnemy && stageLive ? getEnemyIntent(engine.player, stageEnemy) : null;
     // 2026-12 전투 무대 옆 시점(컨셉 D) — 무대 왼쪽의 주인공은 필드 · 길 지도와 같은 정식 초상화다.
     const stageHeroSrc = useMemo(
-        () => (stageEnemy ? getAvatarSpriteCandidates(deriveCharacterAppearance(engine.player))[0] ?? null : null),
-        [stageEnemy, engine.player],
+        () => getAvatarSpriteCandidates(deriveCharacterAppearance(engine.player))[0] ?? null,
+        [engine.player],
     );
+    useStageSheetPreload(engine.player.loc, stageHeroSrc);
     // A2: 사냥 지역의 대기 화면은 기록 창 자리의 위쪽이 필드 무대(지역 · 주인공 · 방금의 발견)이고, 기록은 아래 띠다.
     const showFieldStage = !isPanelFocusState && !stageEnemy && isFieldStageMode(engine.player, engine.gameState);
     // 2026-11 지역 지도 걷기: 지도 지역의 대기 화면은 무대 대신 지도다(기록 띠는 아래에 그대로).
@@ -93,6 +110,8 @@ const MobileGameLayout = ({
     // 2026-11 마을 무대: 안전지대의 대기 화면도 위쪽이 마을 그림 · 주인공이고, 기록은 아래 띠다(필드 무대와 같은 칸 · 같은 접힘 규칙).
     const showTownStage = !isPanelFocusState && !stageEnemy && !showFieldStage && isTownStageMode(engine.player, engine.gameState);
     const showScene = showFieldStage || showTownStage;
+    // 이동(갈림길 고르기) 중의 무대는 보기만 한다 — 걷기 · 출구 · 이야기 카드 단추가 눌리지 않고 초점도 받지 않는다.
+    const stageInert = engine.gameState === GS.MOVING;
     const archiveAvailable = !isPanelFocusState && mobileArchiveDockVisible;
     const modeEnterClass = useStageEnterClass(engine.gameState);
     usePreloadPostCombatCard(isCombat);
@@ -176,7 +195,14 @@ const MobileGameLayout = ({
                                     enemyHitCrit={enemyHitCrit}
                                     defeated={Boolean(combatStage?.enemyDefeated)}
                                     layout="stage"
-                                    backdropSrc={stageBackdrop}
+                                    scene={stageSetting && {
+                                        setting: stageSetting,
+                                        meeting: stageMeeting,
+                                        feedback: engine.combatFeedback,
+                                        epoch: engine.presentationEpoch,
+                                        timeScale: combatTimeScale,
+                                        playerMaxHp: fullStats?.maxHp ?? engine.player?.maxHp ?? 1,
+                                    }}
                                     intent={stageIntent}
                                     hero={stageHeroSrc ? { src: stageHeroSrc, hit: damageFlash, attack: Boolean(combatStage?.heroAttack) } : null}
                                     marks={combatStage?.marks ?? []}
@@ -184,17 +210,17 @@ const MobileGameLayout = ({
                             </div>
                         )}
                         {showFieldMap && fieldMap?.node ? (
-                            <div className="ae-field-map-slot flex min-h-0 min-w-0 flex-1">
+                            <div inert={stageInert} className="ae-field-map-slot flex min-h-0 min-w-0 flex-1">
                                 {fieldMap.node.road
-                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} stepping={fieldMap.node.stepping} />
+                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} interrupted={fieldMap.interrupted} choosingRoute={stageInert} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} tile={fieldMap.node.tile} onDrive={fieldMap.node.drive} onRelease={fieldMap.node.release} stepMs={fieldMap.node.stepMs} />
                                     : <NodeMapView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} />}
                             </div>
                         ) : showFieldStage ? (
-                            <div className="ae-field-stage-slot flex min-h-0 min-w-0 flex-1">
+                            <div inert={stageInert} className="ae-field-stage-slot flex min-h-0 min-w-0 flex-1">
                                 <FieldStage player={engine.player} logs={engine.logs} />
                             </div>
                         ) : showTownStage && (
-                            <div className="ae-field-stage-slot is-town flex min-h-0 min-w-0 flex-1">
+                            <div inert={stageInert} className="ae-field-stage-slot is-town flex min-h-0 min-w-0 flex-1">
                                 <TownStage player={engine.player} logs={engine.logs} dismissedStoryId={dismissedTownStoryId} onDismissStory={setDismissedTownStoryId} />
                             </div>
                         )}
@@ -235,7 +261,8 @@ const MobileGameLayout = ({
                     />
                 </div>
             ) : !showArchiveConsole ? (
-                <div key="field-panel" className={`${isCombat ? 'order-2 shrink-0' : 'shrink-0'} ${modeEnterClass}`}>
+                // 처치 순간에는 상태가 먼저 대기로 바뀌고 무대는 남는다 — 무대가 보이는 동안 조작판은 언제나 무대 아래다(순서가 빠지면 화면이 뒤집혔다).
+                <div key="field-panel" ref={dockRef} className={`${isCombat || stageEnemy ? 'order-2 flex shrink-0 flex-col justify-end' : 'shrink-0'} ${modeEnterClass}`}>
                     <ControlPanel
                         gameState={engine.gameState}
                         player={engine.player}

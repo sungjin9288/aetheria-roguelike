@@ -1,10 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { startE2ERun } from './testHelpers';
+import { assignFirstQuickSlot, startE2ERun } from './testHelpers';
 
 /**
- * E2E: 인벤토리 패널 + 직업 친화 칩 노출.
- *
- * cycle 58a: jobs[]에 player.job 포함된 장비에 ⚔ 칩이 보여야 함.
+ * E2E: 가방 화면 — 장비 한 줄(그림 · 이름 · 지금 장비와의 비교 · 장착)과 빠른 칸 고르기.
  */
 test.describe('가방 화면', () => {
     test.beforeEach(async ({ page }) => {
@@ -28,8 +26,12 @@ test.describe('가방 화면', () => {
         const decision = page.locator('[data-testid^="inventory-equipment-decision-"]').first();
         await expect(decision).toBeVisible({ timeout: 5_000 });
         await expect(decision).toContainText('추천 교체');
-        await expect(decision).toContainText('장착 가능');
         await expect(decision).toContainText('모험가 세트 +2');
+        // 2026-12 묶음 B: 쓸 수 있다는 말은 단추가 한다 — 비교 줄은 한 줄이고 증감은 부호가 붙은 수치다.
+        await expect(decision).toContainText(/(공격력|방어력) \+\d+/);
+        await expect(decision).not.toContainText('장착 가능');
+        const row = page.getByTestId('inventory-item-row').filter({ has: page.locator('[data-testid^="inventory-equipment-decision-"]') }).first();
+        await expect(row.getByRole('button', { name: '장착', exact: true })).toBeEnabled();
 
         const widthMetrics = await page.evaluate(() => ({
             viewport: window.innerWidth,
@@ -56,6 +58,7 @@ test.describe('가방 화면', () => {
         await page.getByTestId('inventory-detail-toggle').click();
 
         const previewButton = page.getByTestId('inventory-enhance-smoke-early-bow');
+        await expect(page.getByTestId('inventory-item-row').filter({ has: previewButton })).not.toContainText('강화 비용');
         await expect(previewButton).toBeVisible();
         await expect(previewButton).toBeEnabled();
         await previewButton.click();
@@ -67,5 +70,22 @@ test.describe('가방 화면', () => {
 
         await page.getByTestId('enhance-decision-cancel').click();
         await expect(decision).toBeHidden();
+    });
+
+    test('빠른 칸은 단추 하나를 눌러 고르고, 넣으면 닫힌 채 칸 번호를 보인다', async ({ page }) => {
+        expect(await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedAvatarScenario?.('early-gear-choice'))).toBe(true);
+        await page.locator('[data-testid$="-tab-inventory"]').first().click();
+
+        const toggle = page.getByTestId('quick-slot-toggle').first();
+        await expect(toggle).toHaveAccessibleName(/빠른 칸 고르기/);
+        await expect(page.getByTestId('quick-slot-assign-0')).toHaveCount(0);
+        await assignFirstQuickSlot(page);
+        await expect(toggle).toBeFocused();
+        await expect(toggle).toHaveAccessibleName(/빠른 칸 1에 있음/);
+
+        // 다시 열어 뺀다.
+        await toggle.click();
+        await page.getByTestId('quick-slot-unassign').click();
+        await expect(toggle).not.toHaveAttribute('data-slot', '1');
     });
 });

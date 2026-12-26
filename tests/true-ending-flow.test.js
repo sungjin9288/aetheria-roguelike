@@ -1,6 +1,9 @@
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderStatic } from './helpers/render.ts';
+import TrueEndingScene from '../src/components/TrueEndingScene.tsx';
+import { CONSTANTS } from '../src/data/constants.ts';
+import { getTownPanorama } from '../src/data/townPanoramas.ts';
 import PendingQuestRewardList from '../src/components/PendingQuestRewardList.tsx';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -13,9 +16,13 @@ import { AT } from '../src/reducers/actionTypes.ts';
 import { gameReducer, INITIAL_STATE } from '../src/reducers/gameReducer.ts';
 import { GS } from '../src/reducers/gameStates.ts';
 import {
+    DISTANT_PILLARS,
     ENDING_LINES,
-    buildTrueEndingStars,
+    ENDING_LINE_DAWN,
+    ENDING_LINE_GATE_CALLS,
+    ENDING_LINE_PILLARS_OUT,
     getNextTrueEndingTimedStep,
+    getTrueEndingSceneState,
     resolveTrueEndingBackAction,
 } from '../src/utils/trueEndingPresentation.ts';
 
@@ -71,12 +78,30 @@ test('true ending timed narrative advances deterministically into a complete sur
     });
 });
 
-test('true ending star field is byte-stable and does not require global randomness', () => {
-    const first = buildTrueEndingStars(60);
-    const second = buildTrueEndingStars(60);
-    assert.deepEqual(first, second);
-    assert.equal(first.length, 60);
-    assert.equal(new Set(first.map((star) => JSON.stringify(star))).size, 60);
+test('진 엔딩 배경은 글과 함께 간다 — 돌기둥이 꺼지는 줄 · 날이 밝는 줄 · 돌문이 부르는 줄이 그 문장이다', () => {
+    assert.match(ENDING_LINES[ENDING_LINE_PILLARS_OUT], /돌기둥이 하나씩 빛을 거둡니다/);
+    assert.match(ENDING_LINES[ENDING_LINE_DAWN], /죽음은 다시 한 번뿐/);
+    assert.match(ENDING_LINES[ENDING_LINE_GATE_CALLS], /언덕의 돌기둥 하나가, 아직/);
+    const states = Array.from({ length: ENDING_LINES.length + 1 }, (_, shown) => Object.values(getTrueEndingSceneState(shown)).join(' '));
+    assert.deepEqual(states, [
+        'lit night still', 'lit night still', 'lit night still', 'out night still', 'out dawn still', 'out dawn calling',
+    ]);
+});
+
+test('진 엔딩 배경은 시작의 마을 전경이다 — 먼 돌기둥은 그림 안 · 휴대폰에 보이는 쪽에도 있고, 풀려난 빛은 꺼진 뒤에만 떠오른다', () => {
+    const phoneLeftEdge = 43;
+    assert.ok(DISTANT_PILLARS.every(({ x, y }) => x > 0 && x < 100 && y > 8 && y < 24), '산과 숲의 자리');
+    assert.ok(DISTANT_PILLARS.filter(({ x }) => x > phoneLeftEdge).length >= 5);
+    const render = (shownLines) => renderStatic(createElement(TrueEndingScene, { shownLines }));
+    const before = render(0);
+    const after = render(ENDING_LINES.length);
+    assert.ok(before.includes(getTownPanorama(CONSTANTS.START_LOCATION)));
+    assert.equal(before.split('data-testid="true-ending-pillar"').length - 1, DISTANT_PILLARS.length);
+    assert.ok(before.includes('data-testid="town-gate-glow"'));
+    assert.match(before, /<div data-testid="true-ending-scene"[^>]*aria-hidden="true"/);
+    assert.ok(!before.includes('ambient-motes') && after.includes('ambient-motes'));
+    // 새벽 층은 전경과 한 칸 안에 있다 — 칸이 갈라지면 그림과 섞이지 않고 덮기만 해서 화면이 뿌옇다.
+    assert.match(before, /<div class="ae-town-gate-art"[^>]*><img [^>]*class="ae-ending-scene-art"[^>]*\/?>(?:<span data-dawn="\w+" class="ae-ending-dawn"><\/span>){3}<\/div>/);
 });
 
 test('platform back reveals an incomplete ending and consumes a completed ending', () => {
@@ -176,7 +201,7 @@ test('true ending source exposes immediate skip, reduced-motion, safe-area and o
         entries: questProgress.getClaimableQuestEntries(makeTrueEndingQuestState().player), testIdPrefix: 'true-ending',
     }));
     assert.match(rewards, /data-testid="true-ending-claim-quest-87"/);
-    assert.match(rewards, /\[이야기\] 세계의 끝 보상 받기/);
+    assert.match(rewards, /aria-label="세계의 끝 보상 받기"/);
     assert.match(source, /true-ending-continue/);
     assert.match(source, /completeQuest/);
     assert.match(source, /cancelAscension/);

@@ -81,15 +81,15 @@ const GravePanel = ({
                         <div data-testid="grave-recovery-summary" className="ae-card is-quiet ae-cols grid grid-cols-3 py-3">
                             <div className="px-2 text-center">
                                 <div className="ae-eyebrow">회수 지역</div>
-                                <strong className="mt-1 block font-fira text-[17px] tabular-nums text-ae-ink">{recoveryGroups.length}</strong>
+                                <strong className="mt-1 block text-[17px] tabular-nums text-ae-ink">{recoveryGroups.length}</strong>
                             </div>
                             <div className="px-2 text-center">
                                 <div className="ae-eyebrow">골드</div>
-                                <strong className="mt-1 block font-fira text-[17px] tabular-nums text-ae-gold-text">{recoveryGold.toLocaleString('ko-KR')}</strong>
+                                <strong className="mt-1 block text-[17px] tabular-nums text-ae-gold-text">{recoveryGold.toLocaleString('ko-KR')}</strong>
                             </div>
                             <div className="px-2 text-center">
                                 <div className="ae-eyebrow">{MSG.GRAVE_RECOVERY_ITEMS_LABEL}</div>
-                                <strong className="mt-1 block font-fira text-[17px] tabular-nums text-ae-ether-hi">{recoveryItems}</strong>
+                                <strong className="mt-1 block text-[17px] tabular-nums text-ae-ether-hi">{recoveryItems}</strong>
                             </div>
                         </div>
 
@@ -121,10 +121,10 @@ const GravePanel = ({
 
                                     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] font-readable">
                                         <span className="inline-flex items-center gap-1.5 text-ae-gold-text">
-                                            <Coins size={13} aria-hidden="true" /> <span className="font-fira tabular-nums">{group.gold.toLocaleString('ko-KR')}</span> 골드
+                                            <Coins size={13} aria-hidden="true" /> <span className="tabular-nums">{group.gold.toLocaleString('ko-KR')}</span> 골드
                                         </span>
                                         <span className="inline-flex items-center gap-1.5 text-ae-ether-hi">
-                                            <PackageOpen size={13} aria-hidden="true" /> <span className="font-fira tabular-nums">{group.items.length}</span>개
+                                            <PackageOpen size={13} aria-hidden="true" /> <span className="tabular-nums">{group.items.length}</span>개
                                         </span>
                                     </div>
 
@@ -139,7 +139,7 @@ const GravePanel = ({
                                                 </span>
                                             ))}
                                             {group.items.length > 3 && (
-                                                <span className="ae-chip font-fira tabular-nums text-ae-ink-3">
+                                                <span className="ae-chip tabular-nums text-ae-ink-3">
                                                     +{group.items.length - 3}
                                                 </span>
                                             )}

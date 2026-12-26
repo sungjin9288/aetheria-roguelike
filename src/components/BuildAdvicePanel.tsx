@@ -67,7 +67,7 @@ const BuildAdvicePanel = ({ player, stats }: BuildAdvicePanelProps) => {
                             <div className="ae-well px-3 py-2.5">
                                 <div className="mb-0.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                                     <span className="text-sm font-bold text-ae-ink">{trait.skill.name}</span>
-                                    <span className="text-[12px] text-ae-ink-3">기력 <span className="font-fira tabular-nums">{trait.skill.mp}</span> · 재사용 <span className="font-fira tabular-nums">{trait.skill.cooldown}</span>턴</span>
+                                    <span className="text-[12px] text-ae-ink-3">기력 <span className="tabular-nums">{trait.skill.mp}</span> · 재사용 <span className="tabular-nums">{trait.skill.cooldown}</span>턴</span>
                                 </div>
                                 <div className="text-[12px] text-ae-ink-2">{trait.skill.desc}</div>
                             </div>

@@ -9,6 +9,7 @@ import FieldRoadView from '../../field/FieldRoadView';
 import { useFieldMapControl } from '../../field/fieldMapContext';
 import { DashboardFallback } from '../MobileGameLayout';
 import { usePreloadPostCombatCard, useStageEnterClass } from '../stageLayoutHooks';
+import { isFieldStageMode } from '../../../utils/fieldStage';
 import DesktopCharacterSheet from './DesktopCharacterSheet';
 import type { FullStats, Item } from '../../../types/index.js';
 import type { useGameEngine } from '../../../hooks/useGameEngine';
@@ -69,9 +70,9 @@ const DesktopGameLayout = ({
     inventoryFilterRequest = null,
 }: DesktopGameLayoutProps) => {
     const isCombat = engine.gameState === GS.COMBAT;
-    // 2026-11 지역 지도 걷기: 지도 지역의 대기 화면은 기록 위에 지도를 둔다(전투 · 집중 화면 동안은 그리지 않는다).
+    // 2026-11 지역 지도 걷기: 지도 지역의 대기 · 이동 화면은 기록 위에 지도를 둔다(전투 · 집중 화면 동안은 그리지 않는다). 이동 중에는 보기만 한다.
     const fieldMap = useFieldMapControl();
-    const showFieldMap = !isPanelFocusState && engine.gameState === GS.IDLE && Boolean(fieldMap?.active);
+    const showFieldMap = !isPanelFocusState && isFieldStageMode(engine.player, engine.gameState) && Boolean(fieldMap?.active);
     const archiveAvailable = !isPanelFocusState && mobileArchiveDockVisible;
     const modeEnterClass = useStageEnterClass(engine.gameState);
     usePreloadPostCombatCard(isCombat);
@@ -138,9 +139,9 @@ const DesktopGameLayout = ({
                 ) : (
                     <>
                         {showFieldMap && fieldMap?.node && engine.player && (
-                            <div className="ae-field-map-slot is-desktop flex min-w-0">
+                            <div inert={engine.gameState === GS.MOVING} className="ae-field-map-slot is-desktop flex min-w-0">
                                 {fieldMap.node.road
-                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} stepping={fieldMap.node.stepping} />
+                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} interrupted={fieldMap.interrupted} choosingRoute={engine.gameState === GS.MOVING} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} tile={fieldMap.node.tile} onDrive={fieldMap.node.drive} onRelease={fieldMap.node.release} stepMs={fieldMap.node.stepMs} />
                                     : <NodeMapView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} />}
                             </div>
                         )}

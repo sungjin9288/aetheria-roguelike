@@ -69,9 +69,10 @@ export function useAutoExplore({ state, actions, addLog, blocked, paused, timeSc
         actionsRef.current = actions;
     });
 
-    const halt = useCallback((text: string | null) => {
+    // 스스로 멈춘 이유는 `warn`이다(휴대폰 띠 위 알림 — useFieldMap의 halt와 같은 규칙). 직접 멈춘 것은 기록에만 남긴다.
+    const halt = useCallback((text: string | null, logType: 'warn' | 'system' = 'warn') => {
         setRunning(false);
-        if (text) addLog?.('system', text);
+        if (text) addLog?.(logType, text);
     }, [addLog]);
 
     const { gameState, player, enemy, currentEvent, pendingRelics, postCombatResult, isAiThinking } = state;
@@ -143,7 +144,7 @@ export function useAutoExplore({ state, actions, addLog, blocked, paused, timeSc
         setRunning(true);
     }, []);
     const stop = useCallback(() => {
-        if (running) halt(MSG.AUTO_EXPLORE_STOP.manual);
+        if (running) halt(MSG.AUTO_EXPLORE_STOP.manual, 'system');
     }, [running, halt]);
 
     return { unlocked: isAutoExploreUnlocked(player), canStart, running, steps, start, stop };
