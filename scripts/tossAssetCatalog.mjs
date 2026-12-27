@@ -72,11 +72,14 @@ export const buildTossAssetCatalog = async ({ repoRoot }) => {
         'public/assets/scenes/region',
         'public/assets/scenes/story',
         'public/assets/scenes/town',
+        'public/assets/sprites/actor',
         'public/assets/sprites/battle',
         'public/assets/sprites/monster',
+        'public/assets/sprites/prop',
         'public/assets/sprites/still/hero',
         'public/assets/sprites/still/monster',
         'public/assets/sprites/still/stance',
+        'public/assets/sprites/town',
         'public/assets/sprites/walk',
     ];
     const staticFiles = (await Promise.all(

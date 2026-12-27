@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { startE2ERun } from './testHelpers';
 
 // 2026-10 감사 UX-10: 전투 결과 카드의 '계속 탐험'은 카드만 닫아서 승리할 때마다 닫기 · 탐험을 따로 눌러야 했다.
@@ -11,6 +12,7 @@ const FIELD = '혼돈의 심연';
 const readGame = (page: Page) => page.evaluate(() => JSON.parse(window.render_game_to_text?.() || '{}'));
 
 const loadFieldFixture = async (page: Page) => {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=system-settings', { waitUntil: 'domcontentloaded' });
     await expect.poll(() => page.evaluate((key) => Boolean(localStorage.getItem(key)), SETTINGS_KEY), { timeout: 20_000 }).toBe(true);
     const fixture = await page.evaluate(({ key, loc }) => {

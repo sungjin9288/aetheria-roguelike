@@ -405,6 +405,8 @@ export interface AetheriaTestApi {
     setSideTab: (tab: string) => void;
     /** 길 지도 설정(기본 켬, 원장 §202) — 노드 지도 화면을 보는 스펙은 끈다. */
     setFieldRoadEnabled: (on: boolean) => void;
+    /** 넓은 지도 화면 설정(기본 켬) — 옛 화면을 보는 스펙은 끈다(`tests/e2e/classicScreen.ts`). */
+    setWorldShellEnabled: (on: boolean) => void;
     seedEnhanceScenario: (params: { gold: number; materialCount: number; weaponEnhance: number }) => void;
     seedItemInvestmentScenario: () => void;
     seedSeasonJourneyScenario: () => void;
@@ -450,6 +452,10 @@ export interface AetheriaTestApi {
      * 경험은 0(레벨이 오르지 않는다), 가방은 앞의 다섯 칸만 남긴다(가득 차지 않는다). 첫 공격의 승리가 접힌 결과 카드다.
      */
     seedSwiftVictoryScenario: () => boolean;
+    /** 2026-12: 넓은 지도 화면의 위 표시가 가장 붐비는 상태 — 긴 지역 이름 · 큰 골드 · 긴 임무 제목 · 연속 처치 · 상태이상. 모르는 이름이면 false. */
+    seedWorldHudScenario: (loc: string, questTitle: string, gold: number) => boolean;
+    /** 2026-12: 혼돈의 심연의 이 층(싸울 층)에 세운다 — 한 번 치면 쓰러뜨리는 강한 캐릭터다 */
+    seedAbyssScenario: (floor: number) => string | null;
     /**
      * 2026-11 H1: 연속 탐험을 켤 수 있는 상태로 만든다 — 첫 전직(전사) 뒤 · 처음 숲 대기 · Lv10 경험 0(숲의 처치로 레벨이 오르지 않는다) ·
      * 공격력 500(숲의 일반 적은 최소 피해 한 방) · 생명 · 기력 실효 최대 · 가방 앞 다섯 칸. 연속 탐험 토글이 그려지고 켤 수 있다.
@@ -508,7 +514,8 @@ export interface AetheriaTestApi {
     injectRunSummary: (lore?: unknown) => void;
     /** 2026-11 B6 P1: 들은 증언 장부에 가장 긴 줄부터 `count`개를 넣는다(능력치 탭 '돌기둥의 증언' e2e 시드). 넣은 수를 돌려준다. */
     seedDeathLoreLedger: (count: number) => number;
-    injectEvent: () => void;
+    /** `desc`를 저작 사건의 글로 넘기면 그 사건의 배우가 지도에 선다(`utils/worldEvent.ts`) */
+    injectEvent: (desc?: string) => void;
     seedFallbackWagerScenario: (mode: unknown) => boolean;
     seedBoundedEncounterScenario: (region: string, encounterId: string) => boolean;
     resolveBoundedEncounterChoice: (
@@ -1100,6 +1107,7 @@ export const useGameTestApi = (
             sendCommand: (command: string) => engineRef.current.handleCommand(command),
             setSideTab: (tab: string) => engineRef.current.actions.setSideTab?.(tab),
             setFieldRoadEnabled: (on: boolean) => engineRef.current.actions.setFieldRoadEnabled?.(on),
+            setWorldShellEnabled: (on: boolean) => engineRef.current.actions.setWorldShellEnabled?.(on),
             // cycle 605: 4 defaults batch 제거 (gold/materialCount/weaponEnhance
             //   inner + outer {}) — 3 production caller (smoke-gameplay:275/279/
             //   283) 모두 완전 object 명시 (3 fields 모두 전달)이라 outer/inner
@@ -1639,6 +1647,27 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_PLAYER, payload: (p: Player) => ({ ...p, loc, stats: { ...p.stats, explores } }) });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                 return true;
+            },
+            seedWorldHudScenario: (loc: string, questTitle: string, gold: number) => {
+                const er = engineRef.current;
+                const quest = DB.QUESTS.find(({ title }) => title === questTitle);
+                const questId = quest?.id;
+                if (!DB.MAPS[loc] || questId === undefined) return false;
+                er.dispatch({
+                    type: AT.SET_PLAYER,
+                    payload: (p: Player) => ({ ...p, loc, gold, fieldMap: null, killStreak: 7, status: ['poison', 'curse'], quests: [{ id: questId, progress: 0 }] }),
+                });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return true;
+            },
+            seedAbyssScenario: (floor: number) => {
+                const er = engineRef.current;
+                er.dispatch({
+                    type: AT.SET_PLAYER,
+                    payload: (p: Player) => ({ ...p, loc: CONSTANTS.ABYSS_MAP_NAME, level: 60, atk: 9000, maxHp: 90000, hp: 90000, stats: { ...p.stats, abyssFloor: floor - 1 } }),
+                });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return er.player.loc ?? null;
             },
             seedDailyMissionRewardScenario: () => {
                 const er = engineRef.current;
@@ -2654,12 +2683,12 @@ export const useGameTestApi = (
                 });
                 return ids.length;
             },
-            injectEvent: () => {
+            injectEvent: (desc = '낡은 봉인이 흔들립니다. 틈 사이로 희미한 빛이 새어 나옵니다.') => {
                 const er = engineRef.current;
                 er.dispatch({
                     type: AT.SET_EVENT,
                     payload: {
-                        desc: '낡은 봉인이 흔들립니다. 틈 사이로 희미한 빛이 새어 나옵니다.',
+                        desc,
                         choices: ['봉인을 조사한다', '안전하게 후퇴한다'],
                         outcomes: [
                             { choiceIndex: 0, gold: 40, log: '봉인 조각에서 골드 40을 회수했습니다.' },

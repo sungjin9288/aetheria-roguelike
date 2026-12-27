@@ -14,10 +14,12 @@ interface LevelUpBannerProps {
     level: number | null;
     /** 이 레벨업으로 전직이 새로 열렸다(`isClassChangeNewlyReady`). */
     classChangeReady?: boolean;
+    /** 넓은 지도 화면의 위 표시 아래에 뜬다 */
+    belowHud?: boolean;
 }
 
 // 감사 A11Y-03: 늘 있는 상태 알림 칸 안에 그린다 — 배너가 나타나면 화면 낭독기가 읽는다(배치 밖 · 빈 칸).
-const LevelUpBanner = ({ level, classChangeReady = false }: LevelUpBannerProps) => (
+const LevelUpBanner = ({ level, classChangeReady = false, belowHud = false }: LevelUpBannerProps) => (
     <div role="status" className="pointer-events-none absolute">
     <AnimatePresence>
         {level != null && (
@@ -29,7 +31,7 @@ const LevelUpBanner = ({ level, classChangeReady = false }: LevelUpBannerProps) 
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
                 transition={{ duration: MOMENT_DUR_UI, ease: MOMENT_EASE }}
-                className="pointer-events-none fixed inset-x-0 top-[calc(var(--aether-safe-area-top)+0.5rem)] z-[60] flex justify-center px-4"
+                className={`pointer-events-none fixed ae-over-world inset-x-0 z-[60] flex justify-center px-4 ${belowHud ? 'top-[calc(var(--aether-safe-area-top)+7.5rem)]' : 'top-[calc(var(--aether-safe-area-top)+0.5rem)]'}`}
             >
                 {/* 2026-10 화면 디자인 3차: 금빛 불투명 유리 알약 — 광채는 한 번(이전 1.5초 × 3회 반복) */}
                 <div className="ae-moment-pill is-gold ae-moment-glow-once flex max-w-full items-center gap-3 rounded-ae-lg py-2 pl-2 pr-5">

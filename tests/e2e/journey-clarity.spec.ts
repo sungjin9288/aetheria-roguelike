@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { startE2ERun, exploreOnce } from './testHelpers';
 
 const expectReadableHud = async (page: Page) => {
@@ -88,6 +89,7 @@ test('계승 화면과 임무 기록은 첫 파편 전에는 마왕성 봉인 ·
 });
 
 test('긴 수치와 저장된 종장 진행은 재실행 뒤에도 읽을 수 있다', async ({ page }) => {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=system-settings');
     const key = 'aetheria.device-qa.system-settings.snapshot.v1';
     await expect.poll(() => page.evaluate((saveKey) => JSON.parse(localStorage.getItem(saveKey) || '{}').player?.level, key)).toBe(18);

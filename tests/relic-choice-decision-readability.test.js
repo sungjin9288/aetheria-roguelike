@@ -155,14 +155,17 @@ test('relic language remains natural for current data and legacy saves', () => {
 
 test('RelicChoicePanel renders Korean decision labels and recommended marker', async () => {
     const source = await readSrc('src/components/RelicChoicePanel.tsx');
-    assert.match(source, /getRelicChoiceDecisionStrip/);
-    assert.match(source, /getRunBuildProfile/);
-    assert.match(source, /stats\?\.buildProfile \|\| getRunBuildProfile\(player \|\| \{\}, stats \|\| \{\}\)/);
+    // 2026-12: 판단은 지도 위 받침돌 선택과 같이 쓰는 `utils/relicOffer.ts`가 만든다
+    const offerSource = await readSrc('src/utils/relicOffer.ts');
+    assert.match(source, /getRelicOffer\(pendingRelics, player, stats\)/);
+    assert.match(offerSource, /getRelicChoiceDecisionStrip/);
+    assert.match(offerSource, /getRunBuildProfile/);
+    assert.match(offerSource, /stats\?\.buildProfile \|\| getRunBuildProfile\(player \|\| \{\}, stats \|\| \{\}\)/);
     assert.match(source, /data-testid="relic-choice-decision-strip"/);
     assert.match(source, /data-testid="relic-choice-panel"/);
     assert.match(source, /data-testid="relic-choice-options"/);
     assert.match(source, /aria-label="유물 선택 추천 요약"/);
-    assert.match(source, /data-relic-recommended=\{isRecommended \? 'true' : 'false'\}/);
+    assert.match(source, /data-relic-recommended=\{recommended \? 'true' : 'false'\}/);
     assert.match(source, /추천/);
     assert.match(source, /유물 선택/);
     assert.match(source, /getRelicDisplayName/);

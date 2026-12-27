@@ -64,6 +64,12 @@ export const selectTownStoryLines = (logs: readonly LogEntry[]): LogEntry[] => {
     return lines;
 };
 
+/** 지금 보일 마을 이야기 — 이미 닫은 묶음이면 비어 있다. 마을 무대와 걷는 마을이 같이 읽는다. */
+export const getOpenTownStory = (logs: readonly LogEntry[], dismissedId: string | null): readonly LogEntry[] => {
+    const lines = selectTownStoryLines(logs);
+    return lines.length > 0 && lines[lines.length - 1].id !== dismissedId ? lines : [];
+};
+
 /** 한 묶음이 기록 창에 다 들어가지 않을 때 처음부터 읽혀야 하는 기록 종류 — 기록 창의 묶음 맞춤과 마을 무대의 비켜서기가 같이 읽는다. */
 export const READ_FIRST_LOG_TYPES: ReadonlySet<string> = new Set(['story', 'event']);
 

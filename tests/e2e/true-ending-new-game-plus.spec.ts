@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import type { TrueEndingJourneySnapshot } from '../../src/hooks/useGameTestApi';
 
 const TRUE_ENDING_URL = '/?e2e=1&deviceQa=true-ending-journey';
@@ -22,6 +23,7 @@ const bootTrueEndingJourney = async (page: Page) => {
             window.localStorage.setItem(key, value);
         }
     }, PRODUCTION_SAVE_SENTINELS);
+    await stayOnClassicScreen(page);
     await page.goto(TRUE_ENDING_URL, { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('combat-action-attack')).toBeVisible({ timeout: 20_000 });
     await expect.poll(async () => (await snapshot(page))?.enemy?.baseName).toBe('마왕');

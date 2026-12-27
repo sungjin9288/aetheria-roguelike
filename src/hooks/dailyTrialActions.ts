@@ -33,6 +33,7 @@ const TRIAL_ACTION_ACCESS: Record<keyof GameActions, 'allow' | 'block'> = {
     setHapticsEnabled: 'allow',
     setKeyboardShortcutsEnabled: 'allow',
     setFieldRoadEnabled: 'allow',
+    setWorldShellEnabled: 'allow',
     setCombatSpeed: 'allow',
     setAutoExploreHpStop: 'allow',
     dismissEvent: 'allow',

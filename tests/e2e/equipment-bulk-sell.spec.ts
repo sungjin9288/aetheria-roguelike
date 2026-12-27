@@ -1,4 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { openTownFacilities } from './testHelpers';
 
 // 2026-11 재미 분석 G4: 쓰지 않는 장비 한 번에 팔기 — 상점 판매 탭의 띠, 두 번 눌러 확인, 강화 · 경로 안 장비는 남긴다.
@@ -25,6 +26,7 @@ const WARRIOR = {
 };
 
 const loadWarrior = async (page: Page) => {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=system-settings', { waitUntil: 'domcontentloaded' });
     await expect.poll(() => page.evaluate((key) => Boolean(localStorage.getItem(key)), SETTINGS_KEY), { timeout: 20_000 }).toBe(true);
     const fixture = await page.evaluate(({ key, warrior }) => {

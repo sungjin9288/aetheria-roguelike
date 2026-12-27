@@ -17,6 +17,15 @@ export interface FieldRoadPoint {
     y: number;
 }
 
+/** 꼭대기 마당에서 걸어 나가는 길의 끝 */
+export interface FieldRoadExit {
+    readonly to: string;
+    /** 밟으면 떠나는 칸 */
+    readonly tile: number;
+    /** 푯말이 서는 칸 */
+    readonly signTile: number;
+}
+
 export interface FieldRoadLayout {
     width: number;
     height: number;
@@ -26,4 +35,11 @@ export interface FieldRoadLayout {
     nodeTiles: number[];
     /** `${from}-${to}` → 노드 칸에서 다음 노드 칸까지 걷는 칸 번호(양 끝 포함, 순서대로) */
     edgeRoutes: Readonly<Record<string, readonly number[]>>;
+    /**
+     * 손으로 짠 땅(걷는 마을, `systems/townWalk.ts`)의 걸을 수 있는 칸 — 있으면 이 칸들을 걷고, 없으면 길 지도의 그림이 길로 칠한 칸을 읽는다
+     * (`systems/fieldTileWalk.ts`의 `readGround`). 씨앗에서 만드는 길 지도에는 없다.
+     */
+    walkTiles?: readonly number[];
+    /** 마당 위로 이은 출구의 길(`systems/fieldRoadExits.ts`) — 넓은 지도 화면의 길 지도에만 있다 */
+    exits?: readonly FieldRoadExit[];
 }

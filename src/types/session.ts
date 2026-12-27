@@ -46,6 +46,8 @@ export interface GameEvent {
     isBoundedEncounter?: boolean;
     boundedEncounterId?: string;
     boundedOccurrenceSequence?: number;
+    /** 모닥불 전용(`utils/campfireEvent.ts`). */
+    isCampfire?: boolean;
     /** 정찰 카드 전용. */
     isScout?: boolean;
     /** 원정 보스 게이지 조우 전용. */

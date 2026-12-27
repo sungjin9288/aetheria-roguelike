@@ -59,7 +59,8 @@ const UNCONFIRMED_MS = 500;
 export function useFieldTileWalk(input: FieldTileWalkInput): FieldTileWalk {
     const { road, layout, field, canWalk, interrupted, goal } = input;
     const pos = field?.pos ?? null;
-    const key = road && layout && field ? getFieldTileWalkKey(layout, field.seq) : null;
+    // 출구의 길이 생기거나 없어지면(넓은 지도 화면을 켜고 끔) 마지막 노드에서 다시 선다 — 없어진 길 위에 남지 않는다
+    const key = road && layout && field ? `${getFieldTileWalkKey(layout, field.seq)}${road.exits ? ':open' : ''}` : null;
     const [walk, setWalk] = useState<FieldTileWalkState | null>(null);
     const walkRef = useRef<FieldTileWalkState | null>(null);
     const latestRef = useRef({ input, key });

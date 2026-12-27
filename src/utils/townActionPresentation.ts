@@ -224,6 +224,8 @@ export const getTownActionPresentation = ({
         quickKeys,
         exploreIntent,
         facilityKeys,
+        /** 지금 그 시설에서 할 일이 있는가 — 걷는 마을의 사람이 하는 말이 읽는다(`utils/townPeople.ts`) */
+        ready: { class: canChangeClass, craft: canCraft },
         facilityStatus: {
             rest: needsRest ? '회복 가능' : '정비 완료',
             quests: preparation?.isClaimable

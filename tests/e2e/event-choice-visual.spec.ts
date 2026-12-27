@@ -1,4 +1,5 @@
 import { test, expect, type Locator } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { startE2ERun, exploreOnce } from './testHelpers';
 
 // 이야기 카드의 줄은 카드 본문(스크롤 칸) 안에서 온전히 보여야 한다. chromium DPR3 에뮬레이션은 분수 레이아웃을 만들어
@@ -69,6 +70,7 @@ test.describe('Event choice location continuity', () => {
     });
 
     test('저장된 이야기 기록은 재실행 후에도 유지되고 좁은 화면에서 읽을 수 있다', async ({ page }) => {
+        await stayOnClassicScreen(page);
         await page.goto('/?e2e=1&deviceQa=system-settings');
         await expect.poll(() => page.evaluate(() => JSON.parse(window.render_game_to_text?.() || '{}').player?.level), { timeout: 20_000 }).toBe(18);
         await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedPostFirstStoryScenario());

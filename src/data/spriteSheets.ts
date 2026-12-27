@@ -15,6 +15,8 @@ export interface SpriteSheetSpec {
     bodyCols?: number;
     /** 줄마다 머리 꼭대기까지를 `bodyRows`로 맞춘다 — 머리 위로 솟은 지팡이 · 창은 키가 아니다 */
     headRows?: boolean;
+    /** 칸마다 따로 정한 키 — 물건은 사람과 견준 크기가 저마다 다르다(배낭은 무릎, 석상은 사람 키). 있으면 `bodyRows` 대신 쓴다 */
+    frameRows?: readonly number[];
     /** 배율을 정하는 자세(칸 번호) */
     reference: readonly number[];
 }
@@ -23,6 +25,13 @@ export const SPRITE_SHEETS = {
     walk: { cols: 4, rows: 3, cell: [64, 80], anchor: [32, 76], bodyRows: 60, headRows: true, reference: [1, 3, 5, 7, 9, 11] },
     battle: { cols: 3, rows: 2, cell: [136, 92], anchor: [60, 86], bodyRows: 60, reference: [0] },
     monster: { cols: 3, rows: 1, cell: [296, 216], anchor: [150, 206], bodyRows: 150, bodyCols: 160, reference: [0] },
+    // 2026-12 지도 위의 사람과 물건(ONE_WORLD_PLAN §6) — 주인공의 걷기 시트와 같은 화소 · 같은 키(60)로 서 있는 한 자세씩이다
+    town: { cols: 3, rows: 3, cell: [64, 84], anchor: [32, 80], bodyRows: 60, headRows: true, reference: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+    actor: { cols: 4, rows: 3, cell: [96, 84], anchor: [48, 80], bodyRows: 60, reference: [5, 6, 10] },
+    prop: {
+        cols: 4, rows: 3, cell: [96, 84], anchor: [48, 80], bodyRows: 60,
+        frameRows: [32, 62, 44, 58, 46, 40, 44, 36, 44, 46, 66, 54], reference: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    },
 } as const satisfies Record<string, SpriteSheetSpec>;
 
 export type SpriteSheetKind = keyof typeof SPRITE_SHEETS;

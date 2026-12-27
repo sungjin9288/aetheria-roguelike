@@ -150,6 +150,8 @@ export interface EngineStableActions {
     setKeyboardShortcutsEnabled: (val: boolean) => void;
     /** 2026-12 길 필드 시제품: 숲길 지도 켬/끔(표시만). */
     setFieldRoadEnabled: (val: boolean) => void;
+    /** 2026-12 넓은 지도 화면 켬/끔(표시만). */
+    setWorldShellEnabled: (val: boolean) => void;
     setCombatSpeed: (val: string) => void;
     /** 2026-11 H1: 연속 탐험의 생명 멈춤 문턱(0.3 · 0.5 · 0.7, 목록 밖이면 기본값). */
     setAutoExploreHpStop: (val: number) => void;

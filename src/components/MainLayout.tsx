@@ -7,6 +7,8 @@ interface MainLayoutProps {
   readabilityMode?: string;
   regionTheme?: RegionTheme | null;
   immersive?: boolean;
+  /** 넓은 지도 화면(2026-12) — 지도가 안전 영역까지 화면을 다 쓰도록 셸의 여백만 걷는다. 바탕은 그대로다. */
+  bleed?: boolean;
   /** 2026-11 A5: 설정 '전투 속도'가 빠르게 — `data-combat-speed="fast"`가 CSS 연출 시간 변수(`--ae-combat-time`)를 절반으로 둔다. */
   combatSpeedFast?: boolean;
 }
@@ -22,16 +24,16 @@ type RegionAmbientStyle = CSSProperties & {
 //   시맨틱 컬러(행동/위험/보상)는 불변 — ambient 전용.
 // 2026-10 에테르 유리(VD-14): 바탕은 세 겹 — 앱 바탕(금 · 에테르 원광) · 지역 빛 · 비네트. 격자 · 빛 덩어리 셋 · 고리는 지웠다.
 //   셸의 고정폭 글꼴(font-mono)도 지웠다(VD-05) — 숫자도 본문 글꼴이고 줄맞춤은 `tabular-nums`다.
-const MainLayout = ({ children, visualEffect, readabilityMode, regionTheme, immersive = false, combatSpeedFast = false }: MainLayoutProps) => {
+const MainLayout = ({ children, visualEffect, readabilityMode, regionTheme, immersive = false, bleed = false, combatSpeedFast = false }: MainLayoutProps) => {
   const normalizedReadabilityMode = readabilityMode === 'high' ? 'high' : 'standard';
-  const shellSpacing = immersive
+  const shellSpacing = immersive || bleed
     ? ''
     : 'p-2 pt-[calc(var(--aether-safe-area-top)+0.1rem)] pb-[calc(var(--aether-safe-area-bottom)+0.5rem)]';
 
   return (
     <div
       data-app-shell
-      data-layout-mode={immersive ? 'immersive' : 'standard'}
+      data-layout-mode={immersive ? 'immersive' : bleed ? 'world' : 'standard'}
       data-readability-mode={normalizedReadabilityMode}
       data-combat-speed={combatSpeedFast ? 'fast' : 'normal'}
       data-region-theme={regionTheme?.key || 'haven'}

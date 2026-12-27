@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Binoculars, Compass, Map as MapIcon } from 'lucide-react';
 import ActionButton from '../ui/ActionButton';
 import { MSG } from '../../data/messages';
-import type { getScoutAvailability } from '../../utils/scoutEvents';
+import { getScoutCostText, type getScoutAvailability } from '../../utils/scoutEvents';
 import type { ControlButton } from './types';
 
 type ScoutAvailability = ReturnType<typeof getScoutAvailability>;
@@ -28,11 +28,6 @@ interface FieldDockProps {
   /** 지도 지역인가 — 참이면 탐험 주 행동 대신 걷기 배치다(조우는 지도의 노드에서 나온다). */
   walking?: boolean;
 }
-
-const getScoutSublabel = (scout: ScoutAvailability) => {
-  if (!scout.available) return MSG.SCOUT_ACTION_COST_LABEL(scout.cost);
-  return scout.isFree ? MSG.SCOUT_ACTION_FREE_LABEL(scout.remainingFree) : MSG.SCOUT_ACTION_COST_LABEL(scout.cost);
-};
 
 /**
  * 원정 도크(2026-10 에테르 유리, 시안 mock-expedition) — 탐험 하나가 금빛 주 행동(폭 전체, 둘째 줄 = 지역 이름)이고
@@ -105,7 +100,7 @@ const FieldDock = ({
           label={MSG.SCOUT_ACTION_LABEL}
           sublabel={(
             <span data-testid="control-scout-cost" className="tabular-nums">
-              {getScoutSublabel(scoutAvailability)}
+              {getScoutCostText(scoutAvailability)}
             </span>
           )}
           onClick={onScout}

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { startE2ERun, exploreOnce } from './testHelpers';
 
 /**
@@ -9,6 +10,7 @@ import { startE2ERun, exploreOnce } from './testHelpers';
  */
 test.describe('Intro flow', () => {
     test('페이지 로드 시 Intro 화면 노출', async ({ page }) => {
+        await stayOnClassicScreen(page);
         await page.goto('/?e2e=1');
         const introInput = page.getByTestId('intro-name-input');
         await expect(introInput).toBeVisible({ timeout: 15_000 });
@@ -50,6 +52,7 @@ test.describe('Intro flow', () => {
     });
 
     test('도전 설정은 선택 사항으로 접혀 있고 필요할 때만 펼친다', async ({ page }) => {
+        await stayOnClassicScreen(page);
         await page.goto('/?e2e=1');
 
         const challengeSettings = page.getByTestId('intro-challenge-settings');
@@ -64,6 +67,7 @@ test.describe('Intro flow', () => {
     });
 
     test('Intro에서 시작 버튼 클릭 → Dashboard 진입', async ({ page }) => {
+        await stayOnClassicScreen(page);
         await page.goto('/?e2e=1');
 
         const introInput = page.getByTestId('intro-name-input');

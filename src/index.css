@@ -7142,3 +7142,739 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   pointer-events: auto;
 }
 /* === /w3:shell === */
+
+/* === w4:world === */
+/* 2026-12 넓은 지도 화면(ONE_WORLD_PLAN §4.1 1단계) — 길 지도가 화면 전체(안전 영역 포함)를 쓰고, 그 위에 표시 · 아이콘 몇 개만 뜬다.
+ *   덮는 것의 바탕은 어두운 유리이고 글자 뒤에만 깐다. 바탕이 없는 자리는 손가락이 그대로 지도를 걷는다(pointer-events). */
+.ae-world-column { position: relative; }
+
+.ae-world-shell {
+  --ae-world-edge: 8px;
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ae-world-map { position: absolute; inset: 0; }
+
+/* 지도 — 틀(둥근 모서리 · 림)이 없다. 위쪽 숲만큼 내려서 시작하고, 아래쪽 숲은 캔버스가 넘친 만큼 굴러 나온다(utils/worldRoadScene.ts). */
+.ae-field-map.is-world,
+.ae-road-map.is-world > .ae-road-vignette { box-shadow: none; }
+
+.ae-road-map.is-world .ae-road-track {
+  margin-top: calc(max(100%, var(--ae-road-cols, 8) * 48px) / var(--ae-road-cols, 8) * var(--ae-world-skirt-top, 0));
+}
+
+/* 위 · 아래 가장자리의 어둠은 표시 · 아이콘이 읽힐 만큼만 */
+.ae-road-map.is-world > .ae-road-vignette {
+  background:
+    linear-gradient(to bottom, rgb(var(--aether-void-rgb) / 0.62) 0, rgb(var(--aether-void-rgb) / 0) calc(var(--aether-safe-area-top) + 7.5rem)),
+    linear-gradient(to top, rgb(var(--aether-void-rgb) / 0.5) 0, rgb(var(--aether-void-rgb) / 0) calc(var(--aether-safe-area-bottom) + 6rem));
+}
+
+/* 아래 아이콘 위에 서는 것 — 첫 걸음 안내 한 줄, 꼭대기 마당의 고르기 카드 */
+.ae-world-floor {
+  position: absolute;
+  z-index: 3;
+  right: var(--ae-world-edge);
+  bottom: var(--ae-world-covered, 0);
+  left: var(--ae-world-edge);
+  max-height: 46%;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+.ae-world-floor > .ae-field-map-news { position: static; margin: 0; }
+
+.ae-road-map.is-world[data-field-summit="open"] { display: block; }
+
+/* 마당에서 걸어 나가는 길의 이름표(ONE_WORLD_PLAN §4.5) — 단추는 길 끝의 칸이고 이름은 그 위에 선다 */
+.ae-road-exit {
+  position: absolute;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-radius: var(--aether-r-sm);
+}
+
+.ae-road-exit-name {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  width: max-content;
+  max-width: 5.5rem;
+  padding: 2px 7px;
+  border-radius: var(--aether-r-sm);
+  background: rgb(var(--aether-void-rgb) / 0.74);
+  color: var(--aether-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.ae-road-exit[data-exit-blocked] > .ae-road-exit-name { color: rgb(var(--aether-ink-2-rgb)); }
+
+.ae-road-map.is-world[data-field-summit="open"] > .ae-node-map-scroll {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+}
+
+.ae-world-floor > .ae-node-summit {
+  position: static;
+  min-height: 0;
+  max-height: none;
+  box-shadow: var(--aether-e2);
+  pointer-events: auto;
+}
+
+/* 지도에서 줍기(ONE_WORLD_PLAN §4.4) — 주인공의 칸 안에 그린다. 땅에 튄 것이 빨려 들고, 얻은 것이 머리 위로 한 줄씩 오른다 */
+.ae-road-pickup { position: absolute; z-index: 3; inset: 0; }
+
+.ae-road-pickup-drop {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  margin-left: -10px;
+  place-items: center;
+  color: var(--aether-gold);
+  opacity: 0;
+}
+
+.ae-road-pickup-lines {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transform: translateX(-50%);
+}
+
+.ae-road-pickup-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 9999px;
+  background: rgb(var(--aether-void-rgb) / 0.72);
+  color: var(--aether-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.ae-road-pickup-line.is-exp { color: var(--aether-ether-hi); }
+.ae-road-pickup-line.is-gold { color: var(--aether-gold-text); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ae-road-pickup-drop {
+    animation: ae-road-pickup-drop calc(620ms * var(--ae-combat-time, 1)) var(--aether-ease) calc(var(--ae-pickup-order, 0) * 60ms * var(--ae-combat-time, 1)) both;
+  }
+
+  .ae-road-pickup-line {
+    animation: ae-road-pickup-line calc(1200ms * var(--ae-combat-time, 1)) var(--aether-ease) calc((240ms + var(--ae-pickup-order, 0) * 90ms) * var(--ae-combat-time, 1)) both;
+  }
+}
+
+@keyframes ae-road-pickup-drop {
+  0% { opacity: 0; transform: translate(0, -30px) scale(0.6); }
+  30% { opacity: 1; transform: translate(var(--ae-drop-x, 0), -34px) scale(1); }
+  55% { opacity: 1; transform: translate(var(--ae-drop-x, 0), 0) scale(1); }
+  100% { opacity: 0; transform: translate(0, -20px) scale(0.4); }
+}
+
+@keyframes ae-road-pickup-line {
+  0% { opacity: 0; transform: translateY(10px); }
+  18%, 78% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+
+/* 위 표시 */
+.ae-world-top {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: calc(var(--aether-safe-area-top) + var(--ae-world-edge)) calc(var(--aether-safe-area-right) + var(--ae-world-edge)) 0 calc(var(--aether-safe-area-left) + var(--ae-world-edge));
+  pointer-events: none;
+}
+
+.ae-world-hud { display: grid; gap: 6px; }
+.ae-world-hud-row { display: flex; align-items: flex-start; gap: 8px; }
+.ae-world-self { display: flex; flex: none; align-items: center; gap: 6px; }
+
+.ae-world-portrait {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 9999px;
+  pointer-events: auto;
+}
+
+.ae-world-portrait-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s1) 100%);
+  box-shadow: inset 0 0 0 2px rgb(var(--aether-gold-rgb) / 0.72), 0 4px 12px rgb(var(--aether-void-rgb) / 0.5);
+}
+
+/* 정면 그림(160px)의 머리 · 어깨만 보인다 */
+.ae-world-portrait-face > img {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  width: 124px;
+  max-width: none;
+  height: 124px;
+  margin-left: -62px;
+  image-rendering: pixelated;
+}
+
+.ae-world-level {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  min-width: 22px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: var(--aether-void);
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.6);
+  color: var(--aether-gold-text);
+  line-height: 18px;
+  text-align: center;
+}
+
+.ae-world-vitals { position: relative; width: clamp(60px, 19vw, 132px); }
+
+.ae-world-bars {
+  display: grid;
+  gap: 4px;
+  padding: 5px;
+  border-radius: var(--aether-r-sm);
+  background: rgb(var(--aether-s1-rgb) / 0.78);
+}
+
+.ae-world-bars > .ae-gauge-life { height: 9px; }
+.ae-world-bars > .ae-gauge-will { height: 7px; }
+.ae-world-bars > .ae-gauge-exp { height: 4px; }
+
+/* 막대 셋을 덮는 누르는 칸 — 막대는 가늘어도 누를 자리는 44px이다 */
+.ae-world-vitals-toggle {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 48px;
+  margin-top: -24px;
+  border-radius: var(--aether-r-sm);
+  pointer-events: auto;
+}
+
+.ae-world-numbers {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 8.5rem;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--aether-r-sm);
+  background: rgb(var(--aether-s1-rgb) / 0.94);
+  box-shadow: inset 0 0 0 1px var(--aether-rim), var(--aether-e2);
+}
+
+.ae-world-where {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  /* 지역 줄이 두 줄이 되어도 아래의 '지난 소식' 단추(위에서 46px)와 겹치지 않는 간격 */
+  gap: 10px;
+}
+
+.ae-world-pill {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 28px;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 4px 9px;
+  border-radius: 14px;
+  background: rgb(var(--aether-s1-rgb) / 0.82);
+  box-shadow: inset 0 0 0 1px var(--aether-rim);
+}
+
+.ae-world-pin { color: var(--region-accent); }
+
+/* 목표 줄의 오른쪽 끝은 '지난 소식' 단추(44px) 자리다 */
+.ae-world-goal { min-height: 44px; margin-right: 50px; gap: 6px; }
+
+.ae-world-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ae-world-chip { min-height: 26px; background: rgb(var(--aether-s1-rgb) / 0.82); }
+.ae-world-chip > img { display: block; }
+
+.ae-world-banners { display: grid; gap: 6px; margin-top: 6px; pointer-events: auto; }
+.ae-world-banners:empty { display: none; }
+.ae-world-banners > * { background: rgb(var(--aether-s1-rgb) / 0.88); }
+
+/* 아래 행동 — 높이는 금빛 단추가 있든 없든 같다(생기고 사라질 때마다 지도가 흔들리지 않는다) */
+.ae-world-bottom {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  min-height: calc(var(--aether-safe-area-bottom) + 122px);
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 calc(var(--aether-safe-area-right) + 10px) calc(var(--aether-safe-area-bottom) + 10px) calc(var(--aether-safe-area-left) + 10px);
+  pointer-events: none;
+}
+
+.ae-world-actions {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.ae-world-icons { display: flex; gap: 8px; }
+
+.ae-world-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgb(var(--aether-s4-rgb) / 0.94) 0%, rgb(var(--aether-s2-rgb) / 0.94) 100%);
+  box-shadow: inset 0 0 0 1px var(--aether-rim), 0 4px 12px rgb(var(--aether-void-rgb) / 0.45);
+  color: var(--aether-ink);
+  pointer-events: auto;
+  transition: transform var(--aether-dur-press) var(--aether-ease);
+}
+
+.ae-world-icon:active { transform: scale(0.95); }
+.ae-world-icon:disabled { color: var(--aether-ink-3); }
+
+.ae-world-icon[aria-expanded="true"],
+.ae-world-icon.is-running {
+  box-shadow: inset 0 0 0 2px rgb(var(--aether-ether-rgb) / 0.7), 0 4px 12px rgb(var(--aether-void-rgb) / 0.45);
+  color: var(--aether-ether-hi);
+}
+
+.ae-btn.ae-world-context { min-height: 52px; border-radius: 26px; padding: 0 20px; pointer-events: auto; }
+
+.ae-world-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  display: grid;
+  width: min(17rem, calc(100vw - 20px));
+  gap: 6px;
+  padding: 10px;
+  box-shadow: var(--aether-e2);
+  pointer-events: auto;
+}
+
+/* 금빛 단추는 묶음이 열린 동안 없다 — 묶음은 아이콘 줄 바로 위에 선다 */
+.ae-world-menu > .ae-btn { justify-content: flex-start; }
+.ae-world-menu > .ae-btn .ae-btn-text { align-items: flex-start; text-align: left; }
+
+/* 걷는 마을(ONE_WORLD_PLAN §4.2) — 묶음의 첫 줄은 걷지 않고 여는 시설이고, 이야기 · 첫 안내는 아이콘 줄 위에 선다 */
+.ae-world-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 4px;
+  padding: 2px 0 8px;
+  border-bottom: 1px solid var(--aether-rim);
+}
+
+.ae-world-bottom.is-town { flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 10px; }
+.ae-world-bottom.is-town > .ae-world-actions { align-self: flex-end; }
+
+.ae-world-bottom.is-town > .ae-town-story-card {
+  max-height: min(34dvh, 17rem);
+  pointer-events: auto;
+}
+
+.ae-world-hint {
+  align-self: flex-start;
+  max-width: 17rem;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--aether-r-md);
+  background: rgb(var(--aether-s1-rgb) / 0.88);
+  box-shadow: inset 0 0 0 1px var(--aether-rim);
+  color: var(--aether-ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* 이동할 곳을 고르는 동안 — 갈림길 카드가 지도 위 아래쪽 시트로 올라온다 */
+.ae-world-bottom.is-route { min-height: 0; padding: 0; }
+
+.ae-world-sheet {
+  width: 100%;
+  max-height: min(60dvh, 30rem);
+  overflow-y: auto;
+  padding: 10px calc(var(--aether-safe-area-right) + 8px) calc(var(--aether-safe-area-bottom) + 8px) calc(var(--aether-safe-area-left) + 8px);
+  border-radius: var(--aether-r-xl) var(--aether-r-xl) 0 0;
+  background: rgb(var(--aether-bg-rgb) / 0.94);
+  box-shadow: inset 0 1px 0 var(--aether-rim), 0 -8px 24px rgb(var(--aether-void-rgb) / 0.5);
+  pointer-events: auto;
+  animation: ae-world-sheet-in 220ms var(--aether-ease) both;
+}
+
+.ae-world-event { animation: ae-world-sheet-in 220ms var(--aether-ease) both; }
+
+/* 열린 돌문은 언제나 또렷하게 빛난다(§4.5) */
+.ae-road-map .ae-road-pillar-glow.is-door { --pillar-glow: 0.85; }
+
+/* 지도 위 사건(ONE_WORLD_PLAN §4.3) — 배우는 주인공 옆 칸에, 말풍선과 선택지는 엄지가 닿는 아래에 선다. 바탕을 깔지 않아 세계가 비친다 */
+.ae-road-actor {
+  position: absolute;
+  z-index: 2;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  pointer-events: none;
+}
+
+.ae-road-actor.is-ahead { margin-top: -42px; }
+.ae-road-actor-figure { left: 50%; top: 50%; }
+.ae-road-hero.is-prop .ae-road-hero-sheet { animation: none; }
+.ae-road-hero.is-prop .ae-road-hero-shadow { width: 44px; margin-left: -22px; }
+
+.ae-world-event {
+  display: flex;
+  width: 100%;
+  max-height: 62dvh;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding: 10px calc(var(--aether-safe-area-right) + 10px) calc(var(--aether-safe-area-bottom) + 10px) calc(var(--aether-safe-area-left) + 10px);
+  pointer-events: auto;
+}
+
+.ae-world-speech {
+  position: relative;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 10px 14px 12px;
+  border-radius: var(--aether-r-lg);
+  background: rgb(var(--aether-s1-rgb) / 0.94);
+  box-shadow: inset 0 0 0 1px var(--aether-rim), var(--aether-e2);
+}
+
+.ae-world-bottom.is-route > .ae-world-speech {
+  margin: 0 calc(var(--aether-safe-area-right) + 10px) calc(var(--aether-safe-area-bottom) + 24px) calc(var(--aether-safe-area-left) + 10px);
+  color: var(--aether-ink-2);
+  font-size: 14px;
+}
+
+/* 말풍선의 꼬리 — 위의 배우를 가리킨다 */
+.ae-world-speech::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 14px;
+  height: 8px;
+  margin-left: -7px;
+  background: rgb(var(--aether-s1-rgb) / 0.94);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.ae-world-speech-close {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  margin: -8px -10px -8px 0;
+  border-radius: var(--aether-r-sm);
+  color: var(--aether-ink-2);
+}
+
+.ae-world-event .ae-choice-card[data-choice-layout="row"] { min-height: 48px; gap: 10px; padding: 6px 10px; }
+.ae-world-event .ae-choice-card-well { width: 32px; height: 32px; }
+.ae-world-event .ae-choice-card-body { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ae-world-event .ae-choice-chips { margin-top: 0; }
+
+/* 받침돌 유물 선택(§4.3) — 유물이 받침돌 위에 떠 있다. 고르면 그 유물이 떠오르고, 받으면 나머지가 땅으로 가라앉는다 */
+.ae-relic-pedestals { display: flex; flex-shrink: 0; justify-content: center; gap: 4px; }
+
+.ae-relic-pedestal {
+  position: relative;
+  width: 80px;
+  height: 92px;
+  flex: none;
+  border-radius: var(--aether-r-md);
+  transition: transform var(--aether-dur-ui) var(--aether-ease), opacity var(--aether-dur-ui) var(--aether-ease);
+}
+
+.ae-relic-pedestal-stone { position: absolute; left: 50%; bottom: 0; width: 60px; height: 60px; margin-left: -30px; }
+.ae-relic-pedestal-stone > .ae-road-mark { position: static; width: 100%; height: 100%; }
+.ae-relic-pedestal-medal { position: absolute; left: 50%; top: 14px; margin-left: -22px; transition: transform var(--aether-dur-ui) var(--aether-ease), opacity var(--aether-dur-ui) var(--aether-ease); opacity: 0.8; }
+.ae-relic-pedestal[aria-pressed="true"] > .ae-relic-pedestal-medal { transform: translateY(-12px) scale(1.12); opacity: 1; }
+.ae-relic-pedestal[aria-pressed="true"] > .ae-relic-pedestal-stone { filter: drop-shadow(0 0 8px rgb(var(--aether-ether-hi-rgb) / 0.7)); }
+.ae-relic-pedestal.is-sunk { transform: translateY(18px); opacity: 0; }
+
+.ae-world-relic-advice {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--aether-r-md);
+  background: rgb(var(--aether-s1-rgb) / 0.9);
+  color: var(--aether-ink-2);
+  font-size: 13px;
+}
+
+/* 세계 지도(§4.6) — 지역 52곳이 길로 이어진 땅. 지금 자리에서 걸어갈 수 있는 길만 금빛이고 나머지는 옛길이다 */
+.ae-world-atlas {
+  position: relative;
+  display: flex;
+  /* 기록 화면의 머리(상태 · 탭 · 진행 요약) 아래 남는 만큼 — 고른 곳의 이동 단추가 늘 보인다 */
+  height: clamp(15rem, calc(100dvh - var(--aether-safe-area-top) - var(--aether-safe-area-bottom) - 12.5rem), 40rem);
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--aether-r-lg);
+  background:
+    radial-gradient(120% 60% at 20% 90%, rgb(var(--aether-good-rgb) / 0.12), transparent 70%),
+    radial-gradient(120% 60% at 90% 10%, rgb(var(--aether-ether-rgb) / 0.12), transparent 70%),
+    var(--aether-sunk);
+  box-shadow: inset 0 0 0 1px var(--aether-rim);
+}
+
+.ae-world-atlas-scroll { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+.ae-world-atlas-foot { display: flex; flex-shrink: 0; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; background: rgb(var(--aether-s1-rgb) / 0.96); box-shadow: inset 0 1px 0 var(--aether-rim); }
+.ae-world-atlas-track { position: relative; min-width: 100%; }
+.ae-world-atlas-roads { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ae-world-atlas-roads line { stroke: rgb(var(--aether-ink-rgb) / 0.32); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 8; }
+.ae-world-atlas-roads line[data-road-open] { stroke: rgb(var(--aether-gold-rgb) / 0.9); stroke-width: 4; stroke-dasharray: 2 9; }
+
+.ae-world-place {
+  position: absolute;
+  display: flex;
+  width: 72px;
+  min-height: 64px;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin: -24px 0 0 -36px;
+  border-radius: var(--aether-r-md);
+}
+
+.ae-world-place-art {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--aether-s1);
+  box-shadow: 0 0 0 2px rgb(var(--aether-ink-rgb) / 0.22), var(--aether-e1);
+}
+
+.ae-world-place-art > img:first-child { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; image-rendering: pixelated; }
+.ae-world-place[data-place-state="unexplored"]:not([data-place-exit]):not([aria-current]) .ae-world-place-art > img:first-child { filter: grayscale(0.85) brightness(0.6); }
+.ae-world-place[data-place-exit="open"] .ae-world-place-art { box-shadow: 0 0 0 2px rgb(var(--aether-gold-rgb) / 0.95), 0 0 14px rgb(var(--aether-gold-rgb) / 0.4); }
+.ae-world-place[data-active="true"] .ae-world-place-art { box-shadow: 0 0 0 3px var(--aether-ether-hi), 0 0 18px rgb(var(--aether-ether-hi-rgb) / 0.5); }
+.ae-world-place-name { padding: 0 2px; border-radius: 4px; background: rgb(var(--aether-bg-rgb) / 0.72); color: var(--aether-ink); font-size: 11px; font-weight: 600; line-height: 1.2; text-align: center; }
+.ae-world-place[data-place-state="unexplored"]:not([data-place-exit]) .ae-world-place-name { color: var(--aether-ink-3); }
+.ae-world-place-hero { position: absolute; left: 50%; bottom: 10px; width: 52px; max-width: none; height: 52px; margin-left: -26px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 3px 4px rgb(var(--aether-void-rgb) / 0.7)); }
+.ae-world-place-lock, .ae-world-place-done { position: absolute; left: -5px; bottom: -3px; width: 18px; height: 18px; padding: 3px; border-radius: 9999px; background: var(--aether-s1); color: var(--aether-ink-2); }
+.ae-world-place-done { color: var(--aether-good); }
+.ae-world-place-marks { position: absolute; top: -6px; right: -8px; display: flex; gap: 2px; padding: 3px; border-radius: 9999px; background: var(--aether-gold); color: var(--aether-bg); }
+
+/* 마을 시설(ONE_WORLD_PLAN §4.2) — 그 사람과 가게가 시트 위쪽에 남는다. 시설 화면은 제 머리 · 제 스크롤을 그대로 쓴다 */
+.ae-world-sheet.is-facility {
+  display: flex;
+  height: 72dvh;
+  max-height: none;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0 var(--aether-safe-area-right) 0 var(--aether-safe-area-left);
+}
+
+.ae-world-sheet.is-facility > .aether-focus-panel {
+  padding-bottom: calc(var(--aether-safe-area-bottom) + 8px);
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+}
+
+.ae-field-log-strip.is-world.is-facility .ae-log-ticker-row { display: none; }
+.ae-field-log-strip.is-world.is-facility .ae-log-ticker .ae-log-notice { top: calc(var(--aether-safe-area-top) + 4.5rem); }
+
+@keyframes ae-world-sheet-in {
+  0% { transform: translateY(24px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+/* 기록 띠의 것(TerminalView) — '지난 소식' 단추는 목표 줄 옆, 빠른 칸은 왼쪽 아래, 거부 · 주의 줄은 위 표시 아래다. */
+.ae-field-log-strip.is-world {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.ae-field-log-strip.is-world .ae-log-ticker-row {
+  top: calc(var(--aether-safe-area-top) + 46px);
+  right: calc(var(--aether-safe-area-right) + 8px);
+}
+
+.ae-field-log-strip.is-world .ae-log-ticker-open,
+.ae-field-log-strip.is-world .ae-quick-slot { pointer-events: auto; }
+
+.ae-field-log-strip.is-world .ae-chronicle-footer {
+  position: absolute;
+  left: calc(var(--aether-safe-area-left) + 10px);
+  bottom: calc(var(--aether-safe-area-bottom) + 12px);
+}
+
+/* 등록하지 않은 칸은 그리지 않는다 */
+.ae-field-log-strip.is-world .ae-quick-slot.is-empty { display: none; }
+
+.ae-field-log-strip.is-world .ae-log-ticker .ae-log-notice {
+  top: calc(var(--aether-safe-area-top) + 8rem);
+  right: calc(var(--aether-safe-area-right) + 8px);
+  bottom: auto;
+  left: calc(var(--aether-safe-area-left) + 8px);
+}
+
+/* ── 전투도 화면 가장자리까지 땅이다(§4.4) — 이름 줄은 무대 위에, 조작판만 아래에 남는다. ── */
+.ae-world-combat { --ae-combat-top: var(--aether-safe-area-top); gap: 0; }
+/* 오늘의 시련 줄은 무대 맨 위에 뜨고, 이름 줄 · '지난 소식' · 적은 그만큼 내려온다 */
+.ae-world-combat.has-trial-hud { --ae-combat-top: calc(var(--aether-safe-area-top) + 50px); }
+.ae-world-combat .ae-trial-hud { position: absolute; z-index: 6; top: calc(var(--aether-safe-area-top) + 6px); right: calc(var(--aether-safe-area-right) + 8px); left: calc(var(--aether-safe-area-left) + 8px); background: rgb(var(--aether-s1-rgb) / 0.88); }
+.ae-world-combat > .ae-status-shell { position: absolute; top: calc(var(--ae-combat-top) + 6px); left: calc(var(--aether-safe-area-left) + 10px); width: auto; max-width: 70%; text-shadow: 0 1px 3px rgb(var(--aether-void-rgb) / 0.9); }
+.ae-world-combat .ae-combat-stage.aether-encounter-stage { border-radius: 0; padding-top: calc(var(--ae-combat-top) + 2rem); box-shadow: none; }
+.ae-world-combat .ae-combat-log-strip { padding: 0 10px; }
+.ae-world-combat .ae-combat-log-strip .ae-log-ticker-row { top: calc(var(--ae-combat-top) + 6px); right: calc(var(--aether-safe-area-right) + 8px); }
+.ae-world-combat .ae-mobile-dock { padding: 8px calc(var(--aether-safe-area-right) + 8px) calc(var(--aether-safe-area-bottom) + 8px) calc(var(--aether-safe-area-left) + 8px); }
+
+/* 레벨 상승 — 주인공 자리에서 빛이 한 번 터진다(§4.9) */
+.ae-road-burst { position: absolute; opacity: 0; z-index: 3; bottom: 6%; left: 50%; width: 150%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgb(var(--aether-gold-hi-rgb) / 0.75) 0, rgb(var(--aether-gold-rgb) / 0.35) 34%, rgb(var(--aether-gold-rgb) / 0) 68%); pointer-events: none; transform: translate(-50%, 24%) scale(0.2); animation: ae-road-burst 900ms var(--aether-ease) both; }
+@keyframes ae-road-burst {
+  0% { opacity: 0; transform: translate(-50%, 24%) scale(0.2); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, 24%) scale(2.1); }
+}
+
+/* 휴식 — 밤이 한 번 지나간다(§4.8) */
+.ae-world-night { position: absolute; z-index: 5; inset: 0; display: flex; align-items: center; justify-content: center; background: rgb(var(--aether-void-rgb) / 0.88); color: var(--aether-ink); opacity: 0; pointer-events: none; animation: ae-world-night 1200ms ease-in-out both; }
+@keyframes ae-world-night { 0%, 100% { opacity: 0; } 35%, 60% { opacity: 1; } }
+
+/* ── 영웅 화면(§4.7) — 위는 주인공이 선 무대, 그 아래 다섯 묶음의 탭. 지도는 무대 없이 화면 전체다. ── */
+.ae-hero-screen {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 0 calc(var(--aether-safe-area-right) + 10px) 0 calc(var(--aether-safe-area-left) + 10px);
+  background: linear-gradient(to bottom, var(--aether-s1), var(--aether-void));
+}
+.ae-hero-screen > [data-testid='mobile-archive-console-content'] { padding-bottom: calc(var(--aether-safe-area-bottom) + 12px); }
+.ae-hero-screen[data-hero-map] { padding-top: calc(var(--aether-safe-area-top) + 8px); }
+.ae-hero-title { display: flex; min-height: 44px; align-items: center; padding: 0 56px 0 4px; }
+.ae-hero-close { position: absolute; z-index: 2; top: calc(var(--aether-safe-area-top) + 8px); right: calc(var(--aether-safe-area-right) + 10px); }
+
+.ae-hero-stage {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: calc(var(--aether-safe-area-top) + clamp(10rem, 25dvh, 15rem));
+  margin: 0 calc(-10px - var(--aether-safe-area-right)) 0 calc(-10px - var(--aether-safe-area-left));
+  padding: calc(var(--aether-safe-area-top) + 10px) calc(var(--aether-safe-area-right) + 14px) 10px calc(var(--aether-safe-area-left) + 14px);
+  overflow: hidden;
+}
+.ae-hero-stage-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; image-rendering: pixelated; }
+.ae-hero-stage::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, rgb(var(--aether-void-rgb) / 0.9) 0, rgb(var(--aether-void-rgb) / 0.6) 2.5rem, rgb(var(--aether-void-rgb) / 0) 4.5rem),
+    linear-gradient(to right, rgb(var(--aether-void-rgb) / 0) 26%, rgb(var(--aether-void-rgb) / 0.68) 48%);
+  content: '';
+}
+.ae-hero-stage-row, .ae-hero-stage-vitals { position: relative; z-index: 1; }
+.ae-hero-stage-row { display: flex; min-height: 0; flex: 1; align-items: flex-end; gap: 12px; }
+.ae-hero-stage-ground { position: relative; display: flex; width: 34%; max-width: 150px; flex-shrink: 0; align-self: stretch; align-items: flex-end; justify-content: center; }
+.ae-hero-stage-ground::after { position: absolute; bottom: 0; left: 50%; width: 72px; height: 14px; border-radius: 50%; background: rgb(var(--aether-void-rgb) / 0.55); content: ''; transform: translateX(-50%); }
+.ae-hero-stage-figure { position: relative; z-index: 1; height: min(100%, 144px); min-height: 104px; margin-bottom: 4px; image-rendering: pixelated; object-fit: contain; object-position: 50% 100%; animation: ae-hero-stage-react 420ms var(--aether-ease); transform-origin: 50% 100%; }
+@keyframes ae-hero-stage-react {
+  0% { filter: brightness(1.9); transform: scale(1.06, 0.94); }
+  45% { filter: brightness(1.25); transform: scale(0.98, 1.04); }
+  100% { filter: none; transform: none; }
+}
+.ae-hero-stage-vitals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ae-hero-slot { display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: var(--aether-r-sm); background: rgb(var(--aether-void-rgb) / 0.6); box-shadow: inset 0 0 0 1px var(--aether-rim); }
+.ae-hero-slot-empty { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgb(var(--aether-ink-rgb) / 0.22); }
+
+.ae-hero-groups { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin: 0 -10px; background: rgb(var(--aether-void-rgb) / 0.55); }
+.ae-hero-group { position: relative; display: flex; min-height: 52px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--aether-ink-3); }
+.ae-hero-group[data-active='true'] { color: var(--aether-ink); box-shadow: inset 0 2px 0 var(--aether-ether-hi); background: linear-gradient(to bottom, rgb(var(--aether-ether-rgb) / 0.16), rgb(var(--aether-ether-rgb) / 0)); }
+.ae-hero-group-dot { position: absolute; top: 7px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: var(--aether-gold); }
+.ae-hero-inner { display: flex; gap: 4px; margin-top: 6px; }
+.ae-hero-inner-tab { min-height: 44px; flex: 1; border-radius: var(--aether-r-sm); color: var(--aether-ink-2); }
+.ae-hero-inner-tab[data-active='true'] { background: var(--aether-s3); color: var(--aether-ink); box-shadow: inset 0 1px 0 var(--aether-rim); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ae-world-sheet, .ae-world-event, .ae-hero-stage-figure, .ae-road-burst, .ae-world-night { animation: none; }
+  .ae-world-icon, .ae-relic-pedestal, .ae-relic-pedestal-medal { transition: none; }
+}
+/* 데스크톱(§4.10): 세계가 창의 왼쪽 전부, 영웅 화면이 오른쪽에 늘 선다. 시트는 읽을 만한 폭으로 가운데 아래에 선다 */
+.ae-desktop-world {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--ae-desktop-panel);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.ae-desktop-world-view { position: relative; display: flex; min-width: 0; min-height: 0; flex-direction: column; gap: 6px; overflow: hidden; }
+.ae-desktop-world-view.is-framed { padding: 10px; }
+[data-app-shell]:has(.ae-desktop-world) { --ae-desktop-panel: clamp(22rem, 28vw, 27rem); }
+[data-app-shell]:has(.ae-desktop-world) .ae-over-world { right: var(--ae-desktop-panel); }
+/* 시설 · 가게를 연 동안 알림은 위 표시와 시트 사이의 세계에 뜬다 — 시트의 제목을 덮지 않는다 */
+[data-app-shell]:has([data-testid='world-facility-sheet']) .ae-over-world { top: calc(var(--aether-safe-area-top) + 4.5rem); }
+.ae-desktop-world-view .ae-world-sheet { max-width: 36rem; margin-inline: auto; }
+.ae-desktop-world-view .ae-world-floor { width: fit-content; max-width: 36rem; margin-inline: auto; }
+/* 오른쪽 무대가 늘 말하는 것(초상 · 생명 · 가방)은 세계 위에 다시 그리지 않고, 세계가 말하는 것(지역 · 골드)은 무대가 비운다 */
+.ae-desktop-world-view .ae-world-portrait,
+.ae-desktop-world-view .ae-world-vitals,
+.ae-desktop-world-view [data-world-command='bag'],
+.ae-world-combat .ae-desktop-world-view > .ae-status-shell,
+.ae-desktop-hero .ae-hero-stage-where { display: none; }
+.ae-desktop-hero { display: flex; min-width: 0; min-height: 0; flex-direction: column; overflow: hidden; border-left: 1px solid var(--aether-line); }
+.ae-desktop-hero > .ae-hero-screen { overflow: hidden; }
+/* === /w4:world === */

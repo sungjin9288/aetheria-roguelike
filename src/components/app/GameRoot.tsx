@@ -8,6 +8,8 @@ import { useLevelUpCelebration } from '../../hooks/useLevelUpCelebration';
 import { usePresentationHaptic } from '../../hooks/useHapticFeedback';
 import { getCombatTimeScale, isCombatSpeedFast, isHapticsEnabled } from '../../utils/playerSettings';
 import { getVisibleLocationName } from '../../utils/challengeRules';
+import { getPedestalRelics, getWorldShellKind, usesWorldShell } from '../../utils/worldShell';
+import { useWorldPickup } from '../../hooks/useWorldPickup';
 import { getCombatBeatTiming, getCombatStageView, getPresentedVisualEffect } from '../../utils/combatPresentation';
 import { checkTitles, getTitleLabel } from '../../utils/gameUtils';
 import { getVisibleExpeditionSummary, getVisibleRegionTheme } from '../../utils/challengeRules';
@@ -36,6 +38,7 @@ import { getPostCombatExploreAction } from '../../utils/postCombatContinue';
 import LegendaryDropOverlay from '../LegendaryDropOverlay';
 import MobileGameLayout from './MobileGameLayout';
 import DesktopGameLayout from './desktop/DesktopGameLayout';
+import DesktopWorldFrame from './desktop/DesktopWorldFrame';
 import { useDesktopLayout } from '../../hooks/useDesktopLayout';
 import ActionButton from '../ui/ActionButton';
 import ExpeditionDebriefCard from '../ExpeditionDebriefCard';
@@ -304,8 +307,12 @@ const GameRoot = ({
     }, [handleOpenArchiveTab]);
     const closeMobileArchive = useCallback(() => setMobileConsoleMode('log'), []);
     // 2026-10 데스크톱 배치(VD-04 · UX-12): 1024px 이상은 세 칸 — 모험 기록이 늘 열린 오른쪽 열이라 '뒤로'가 닫을 콘솔이 없다.
-    const isDesktopLayout = useDesktopLayout();
-    usePlatformBackHandler(mobileConsoleMode === 'archive' && !isDesktopLayout, closeMobileArchive, 30);
+    const isDesktopWindow = useDesktopLayout();
+    // 2026-12 넓은 지도 화면(ONE_WORLD_PLAN §4.10): 데스크톱에서도 휴대폰과 같은 세계 화면을 창의 왼쪽 전부로 그리고, 영웅 화면이 오른쪽에 늘 서 있다.
+    const worldOnDesktop = isDesktopWindow && usesWorldShell(engine.player);
+    const isDesktopLayout = isDesktopWindow && !worldOnDesktop;
+    const archiveCovers = mobileConsoleMode === 'archive' && !isDesktopWindow;
+    usePlatformBackHandler(archiveCovers, closeMobileArchive, 30);
 
     const acknowledgeStoryBeat = (storyBeat: MilestoneStoryBeat | null) => {
         if (storyBeat?.id) engine.actions.acknowledgeMilestoneStoryBeat?.(storyBeat.id);
@@ -354,7 +361,7 @@ const GameRoot = ({
     //   처치 박자(결과 카드를 띄우기 전) 동안은 다음 걸음을 미룬다. 토글은 화면 상태다 — 세이브 봉투 밖.
     const autoExploreBlocked = showExpeditionDebrief || showStandaloneStory || showChapterPick || showFieldTrait || mirrorPanelOpen || premiumShopOpen
         || showDailyTrialSheet || showDailyTrialLeave
-        || (mobileConsoleMode === 'archive' && !isDesktopLayout);
+        || archiveCovers;
     // 2026-11 지역 지도 걷기(docs/OVERWORLD_WALK_DESIGN_2026-11.md): 지도 지역의 조우는 걷기에서 나온다 — 처리할 일(조우 · 출구 · 미믹)과
     //   지도 자동 탐험을 이 훅이 넘긴다. 연속 탐험(H1)은 지도 지역에서 쉰다(걷지 않고 탐험하면 지도를 건너뛴다).
     const fieldMap = useFieldMap({
@@ -377,6 +384,7 @@ const GameRoot = ({
             combat: engine.actions.combat,
             clearPostCombat: engine.actions.clearPostCombat,
         },
+        walkOut: usesWorldShell(engine.player),
         addLog: engine.addLog,
         blocked: autoExploreBlocked,
         paused: combatStage.holdResultCards,
@@ -420,6 +428,32 @@ const GameRoot = ({
         : null;
     const seasonGoldBonus = Math.round(((seasonEvent?.goldMultiplier ?? 1) - 1) * 100);
     const seasonExpBonus = Math.round(((seasonEvent?.xpMultiplier ?? 1) - 1) * 100);
+
+    // 2026-12 넓은 지도 화면(ONE_WORLD_PLAN, 설정 — 기본 켬): 길 지도 · 걷는 마을이 보이는 동안 그것이 화면 전체를 쓰고 상태 표시줄 · 조작판은 지도 위의 표시 · 아이콘이 된다.
+    const worldShell = getWorldShellKind({
+        player: engine.player,
+        gameState: engine.gameState,
+        event: engine.currentEvent,
+        hasRoad: Boolean(fieldMap.active && fieldMap.node?.road),
+        covered: combatStage.enemy != null || (mobileArchiveDockVisible && archiveCovers),
+    });
+    // 판단할 것이 없는 승리는 결과 카드 없이 지도에서 줍는다(ONE_WORLD_PLAN §4.4) — 결과를 바로 치우므로 곧장 다시 걷는다.
+    const worldPickup = useWorldPickup({
+        active: worldShell === 'field' || worldShell === 'abyss',
+        player: engine.player,
+        result: engine.postCombatResult,
+        held: combatStage.holdResultCards,
+        epoch: engine.presentationEpoch,
+        timeScale: combatTimeScale,
+        onTaken: engine.actions.clearPostCombat,
+    });
+
+    // 영웅 화면(§4.7) — 위쪽 무대가 상태 표시줄을 대신한다
+    const heroScreen = usesWorldShell(engine.player) && mobileArchiveDockVisible && archiveCovers;
+    // 전투 무대도 화면 가장자리까지 땅이다(§4.4) — 이름 · 레벨 한 줄은 무대 위에 뜬다
+    const worldCombat = usesWorldShell(engine.player) && combatStage.enemy != null && !isPanelFocusState && !heroScreen;
+    // 유물 제안은 지도 위 받침돌로 고른다(§4.3) — 처치 순간이 끝난 뒤에
+    const pedestalRelics = combatStage.holdResultCards ? null : getPedestalRelics(worldShell, engine.player, engine.pendingRelics);
 
     // 상태 카드는 한 번만 만든다 — 모바일은 화면 위 표시줄, 데스크톱은 왼쪽 열의 카드(placement)로 같은 부품을 그린다.
     const statusBar = (
@@ -511,9 +545,9 @@ const GameRoot = ({
     <MotionConfig reducedMotion="user">
       <AutoExploreContext.Provider value={autoExplore}>
       <FieldMapContext.Provider value={fieldMap}>
-        <MainLayout visualEffect={visualEffect} readabilityMode={readabilityMode} regionTheme={regionTheme} combatSpeedFast={isCombatSpeedFast(engine.player)}>
+        <MainLayout visualEffect={visualEffect} readabilityMode={readabilityMode} regionTheme={regionTheme} combatSpeedFast={isCombatSpeedFast(engine.player)} bleed={worldOnDesktop || worldShell !== null || heroScreen || worldCombat}>
             {/* VD-14: 바탕은 MainLayout 한 곳(앱 바탕 · 지역 빛 · 비네트)이 그린다 — 여기서 같은 빛 번짐을 다시 깔지 않는다. */}
-            <main id={MAIN_CONTENT_ID} tabIndex={-1} className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 focus-visible:outline-none">
+            <main id={MAIN_CONTENT_ID} tabIndex={-1} className={`relative z-10 flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 focus-visible:outline-none ${worldCombat ? 'ae-world-combat' : ''}${worldCombat && dailyTrialHud ? ' has-trial-hud' : ''}`.trim()}>
                 {isDesktopLayout ? (
                     <>
                         <DesktopGameLayout
@@ -537,10 +571,20 @@ const GameRoot = ({
                         {premiumShop}
                     </>
                 ) : (
-                    <>
-                        {statusBar}
-                        {liveBanners}
-                        {dailyTrialHud}
+                    <DesktopWorldFrame
+                        active={worldOnDesktop}
+                        bleed={worldShell !== null || worldCombat}
+                        engine={engine}
+                        fullStats={fullStats}
+                        archiveAvailable={!isPanelFocusState && mobileArchiveDockVisible}
+                        mobileConsoleMode={mobileConsoleMode}
+                        setMobileConsoleMode={setMobileConsoleMode}
+                        inventoryFilterRequest={inventoryFilterRequest}
+                    >
+                        {!worldShell && !heroScreen && statusBar}
+                        {!worldShell && !heroScreen && liveBanners}
+                        {/* 걷는 동안의 시련 줄은 지도 위 표시 아래에 선다 — 영웅 화면은 닫으면 돌아온다 */}
+                        {!worldShell && !heroScreen && dailyTrialHud}
                         {premiumShop}
                         <MobileGameLayout
                             engine={engine}
@@ -553,14 +597,20 @@ const GameRoot = ({
                             handleQuickSlotUse={handleQuickSlotUse}
                             damageFlash={damageFlash}
                             healFlash={healFlash}
-                            mobileConsoleMode={mobileConsoleMode}
+                            mobileConsoleMode={archiveCovers ? 'archive' : 'log'}
                             setMobileConsoleMode={setMobileConsoleMode}
                             onOpenMirror={() => setMirrorPanelOpen(true)}
                             onOpenCrystalExchange={() => setPremiumShopOpen(true)}
                             onOpenDailyTrial={() => setDailyTrialSheetOpen(true)}
                             inventoryFilterRequest={inventoryFilterRequest}
+                            worldShell={worldShell}
+                            worldBanners={liveBanners}
+                            worldTrialHud={dailyTrialHud}
+                            worldPickup={worldPickup.moment}
+                            worldRelics={pedestalRelics}
+                            worldLevelUp={levelUpBanner}
                         />
-                    </>
+                    </DesktopWorldFrame>
                 )}
             </main>
 
@@ -572,12 +622,13 @@ const GameRoot = ({
                 presentationEpoch={engine.presentationEpoch}
                 belowLevelUp={levelUpBanner != null}
                 player={engine.player}
+                belowHud={worldShell !== null}
                 overStage={!isDesktopLayout && engine.gameState === GS.IDLE && engine.postCombatResult == null && !engine.pendingRelics && !autoExploreBlocked}
-                suppressStageItems={engine.postCombatResult != null || engine.gameState === GS.SHOP || engine.gameState === GS.COMBAT}
+                suppressStageItems={engine.postCombatResult != null || worldPickup.moment != null || engine.gameState === GS.SHOP || engine.gameState === GS.COMBAT}
             />
             {/* 2026-11 A1: 싸우는 동안 내 피해 · 회복 숫자는 조작판의 내 생명 막대 옆에서 뜬다(CombatVitalsStrip) — 화면 가운데에는 적 무대가 있다. */}
             {damageAmount && engine.gameState !== GS.COMBAT && <DamageNumber amount={damageAmount} />}
-            <LevelUpBanner level={levelUpBanner} classChangeReady={isLevelUpClassChangeReady(levelUpBanner, classChangeReadyLevel)} />
+            <LevelUpBanner level={levelUpBanner} classChangeReady={isLevelUpClassChangeReady(levelUpBanner, classChangeReadyLevel)} belowHud={worldShell !== null} />
             <CritPulse active={beats.critPulse} durationMs={pulseMs} />
             <CritPulse active={beats.heavyPulse} tone="heavy" durationMs={pulseMs} />
             {/* GF-02: 처치 순간에는 손가락 아래가 이미 대기 화면(탐험 · 휴식 · 출발)이다 — 공격을 연타한 손이 그 단추를
@@ -592,7 +643,7 @@ const GameRoot = ({
             <PhaseBanner phase={visiblePhaseBanner} />
 
             {/* GF-02: 처치 순간이 끝난 뒤에 고를 것 · 결과 카드를 띄운다. */}
-            {engine.pendingRelics && !combatStage.holdResultCards && (
+            {engine.pendingRelics && !combatStage.holdResultCards && !pedestalRelics && (
                 <Suspense fallback={null}>
                     <RelicChoicePanel
                         pendingRelics={engine.pendingRelics}
@@ -603,7 +654,7 @@ const GameRoot = ({
                 </Suspense>
             )}
 
-            {engine.postCombatResult && !combatStage.holdResultCards && (
+            {engine.postCombatResult && !combatStage.holdResultCards && !worldPickup.takesResult && (
                 <Suspense fallback={null}>
                     <PostCombatCard
                         result={engine.postCombatResult}

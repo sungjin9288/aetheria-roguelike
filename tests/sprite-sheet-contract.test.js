@@ -110,6 +110,22 @@ test('모든 칸에 그림이 있고 발이 같은 바닥선에 닿는다', asyn
     assert.deepEqual(problems, []);
 });
 
+test('지도 위의 사람은 주인공과 키가 같고, 물건은 사람보다 크게 솟지 않는다', async () => {
+    const { bodyRows } = SPRITE_SHEETS.walk;
+    const problems = await collectProblems(['town', 'actor', 'prop'], (art, kind, expect) => {
+        const { cell, cols, rows, anchor, frameRows, reference } = SPRITE_SHEETS[kind];
+        for (let index = 0; index < cols * rows; index += 1) {
+            const pixels = cellPixels(art, index, cell);
+            const height = anchor[1] - Math.floor(pixels.findIndex((value) => value >= 0) / cell[0]);
+            if (frameRows) expect(Math.abs(height - frameRows[index]) <= 2, `${index}번 물건의 키 ${height}`);
+            // 창 · 모자는 머리 위로 솟고(town), 앉거나 쓰러진 사람은 낮다(actor의 기준 자세 밖)
+            else expect(height <= bodyRows + 18 && (!reference.includes(index) || height >= bodyRows - 6), `${index}번 사람의 키 ${height}`);
+        }
+        expect(cols * rows === new Set(Array.from({ length: cols * rows }, (_, index) => cellPixels(art, index, cell).join())).size, '같은 그림이 두 칸에 있다');
+    });
+    assert.deepEqual(problems, []);
+});
+
 test('걷기는 발이 번갈아 나가고 앞 · 옆 · 뒤가 다르다', async () => {
     const { cell } = SPRITE_SHEETS.walk;
     const problems = await collectProblems(['walk'], (art, _kind, expect) => {

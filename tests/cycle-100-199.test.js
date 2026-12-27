@@ -1130,12 +1130,12 @@ import { readFile, readdir } from 'node:fs/promises';
   });
 
   test('EventPanel: dynamic event-choice-{idx} testid 노출', async () => {
-      const source = await readSrc('src/components/EventPanel.tsx');
+      const source = await readSrc('src/components/event/EventChoices.tsx');
       assert.match(source, /data-testid\s*=\s*\{`event-choice-\$\{[^}]+\}`\}/);
   });
 
   test('EventPanel: event-dismiss testid 노출', async () => {
-      const source = await readSrc('src/components/EventPanel.tsx');
+      const source = await readSrc('src/components/event/EventChoices.tsx');
       assert.match(source, /data-testid\s*=\s*["']event-dismiss["']/);
   });
 }

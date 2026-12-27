@@ -1,10 +1,10 @@
 /**
  * 동작 시트 — 생성 원본(scripts/character_sprites.py)을 게임의 화소 격자로 자른다. 결정론이다(같은 원본 = 같은 바이트).
  *
- *     node --import tsx scripts/build_character_sprites.mjs [--src DIR] [--check] [--only monster/slime,battle/mage]
+ *     node --import tsx scripts/build_character_sprites.mjs [--src DIR] [--check] [--only monster/slime,town/start]
  *
- * 읽는 것: <src>/{walk,battle,monster}/<이름>.webp (자홍 또는 초록 한 색 배경의 시트, dwebp로 푼다)
- * 만드는 것: public/assets/sprites/{walk,battle,monster}/*.png(동작 시트) · still/{hero,stance,monster}/*.png(도감 · 상태 창 · 마을이 쓰는
+ * 읽는 것: <src>/{walk,battle,monster}/<이름>.webp · scripts/art_sources/world-people/*.webp (자홍 또는 초록 한 색 배경의 시트, dwebp로 푼다)
+ * 만드는 것: public/assets/sprites/{walk,battle,monster,town,actor,prop}/*.png(동작 시트) · still/{hero,stance,monster}/*.png(도감 · 상태 창 · 마을이 쓰는
  *   정지 그림 한 장) · src/data/characterSprites.json
  * 잘못 나온 시트(붙은 그림 · 잘린 그림 · 남은 배경색 · 칸을 넘친 그림)는 쓰지 않고 이름과 이유를 모두 적은 뒤 실패로 끝난다.
  * 칸마다 발 가운데가 같은 자리(anchor)에 온다 — 화면은 칸 번호만 바꾸면 되고 그림마다 자리를 다시 재지 않는다.
@@ -23,6 +23,13 @@ import { alternateFeet } from './walkFeet.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DEFAULT_SRC = path.join(ROOT, 'scripts/art_sources/sprites');
+/** 지도 위의 사람과 물건의 원본(scripts/world_people_sprites.py) — 생성 비용 상한을 따로 세느라 폴더도 따로다. 결과 이름 → 원본 파일 이름 */
+const WORLD_SRC = path.join(ROOT, 'scripts/art_sources/world-people');
+const WORLD_SHEETS = {
+    town: { start: 'town-start', rest: 'town-rest', oasis: 'town-oasis', fortress: 'town-fortress', isle: 'town-isle', kingdom: 'town-kingdom' },
+    actor: { people: 'actor-people' },
+    prop: { objects: 'actor-objects' },
+};
 export const SPRITE_TABLE = 'src/data/characterSprites.json';
 const OUT_DIR = 'public/assets/sprites';
 
@@ -351,6 +358,7 @@ const planScales = (frames, spec) => {
         const width = Math.max(...indexes.map((i) => frames[i].frame.box.w));
         return Math.min(spec.bodyRows / height, spec.bodyCols ? spec.bodyCols / width : Infinity);
     };
+    if (spec.frameRows) return frames.map(({ frame }, index) => spec.frameRows[index] / frame.box.h);
     if (!spec.headRows) return frames.map(() => scaleOf(spec.reference, ({ frame }) => frame.box.h));
     const rowOf = (index) => Math.floor(index / spec.cols);
     const rows = Array.from({ length: spec.rows }, (_, row) => (
@@ -473,7 +481,9 @@ export const buildSheet = (source, spec, fixes, frames = readFrames(source, spec
         const { box } = frame;
         const plan = planPixelGrid(art, box, scales[index]);
         const grid = rasterizeToGrid(isolate(art, frame), box, plan);
-        const centerCells = plan.body.x + (torsoCenter(frame, art.width) - box.x) * (plan.body.w / box.w);
+        // 사람은 몸통의 가운데, 물건은 놓인 폭의 가운데가 자리에 온다
+        const middle = spec.frameRows ? box.w / 2 : torsoCenter(frame, art.width) - box.x;
+        const centerCells = plan.body.x + middle * (plan.body.w / box.w);
         const dx = index * cellW + spec.anchor[0] - Math.round(centerCells);
         const dy = spec.anchor[1] - (plan.body.y + plan.body.h);
         const { lost, deepest } = blit(sheet, grid, dx, dy, { x: index * cellW, w: cellW, ground: spec.anchor[1] });
@@ -508,6 +518,13 @@ const convert = async (file, kind, name) => {
     };
 };
 
+/** 종류 하나의 원본 — [결과 이름, 파일] */
+const listSources = async (kind, src) => {
+    if (WORLD_SHEETS[kind]) return Object.entries(WORLD_SHEETS[kind]).map(([name, file]) => [name, path.join(WORLD_SRC, `${file}.webp`)]);
+    const files = await readdir(path.join(src, kind)).catch(() => []);
+    return files.filter((name) => name.endsWith('.webp')).map((name) => [name.slice(0, -5), path.join(src, kind, name)]);
+};
+
 const main = async () => {
     const args = process.argv.slice(2);
     const src = args.includes('--src') ? path.resolve(args[args.indexOf('--src') + 1]) : DEFAULT_SRC;
@@ -519,12 +536,12 @@ const main = async () => {
     const files = new Map();
     const bad = [];
     for (const kind of Object.keys(SPRITE_SHEETS)) {
-        const names = (await readdir(path.join(src, kind)).catch(() => [])).filter((name) => name.endsWith('.webp')).map((name) => name.slice(0, -5))
-            .filter((name) => !only || only.includes(`${kind}/${name}`));
+        const sources = (await listSources(kind, src)).filter(([name]) => !only || only.includes(`${kind}/${name}`));
+        const names = sources.map(([name]) => name);
         const rows = Object.entries(current[kind] ?? {}).filter(([name]) => !names.includes(name));
-        for (const name of names) {
+        for (const [name, file] of sources) {
             try {
-                const { row, files: made } = await convert(path.join(src, kind, `${name}.webp`), kind, name);
+                const { row, files: made } = await convert(file, kind, name);
                 made.forEach(([target, bytes]) => files.set(target, bytes));
                 rows.push([name, row]);
             } catch (error) {

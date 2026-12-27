@@ -472,6 +472,8 @@ interface PlayerSettings {
     autoExploreHpStop?: number;
     /** 길 지도(2026-12): 노드 지도 지역의 지도를 걸어 다니는 길로 그린다(색은 바이옴 팔레트) — 없으면 켬, `false`만 끔(원장 §202). 판정은 노드 지도 그대로(`systems/fieldRoad.ts`). 키 이름은 시제품 때 그대로다. */
     fieldRoadPrototype?: boolean;
+    /** 넓은 지도 화면(2026-12, ONE_WORLD_PLAN): 길 지도 · 마을 · 심연이 화면 전체를 쓴다 — 없으면 켬, `false`만 끔. 표시만 바꾼다. */
+    worldShell?: boolean;
 }
 
 export interface ExpeditionInventoryCheckpoint {

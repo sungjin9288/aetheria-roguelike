@@ -1,4 +1,5 @@
 import { devices, expect, test, type Browser, type Locator, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { openTownFacilities, startE2ERun } from './testHelpers';
 
 // 2026-10 제품 통합 수용: 같은 소스의 자연 플레이 스냅숏으로 세 폭을 돌며 찾은 배치 결함 다섯 건의 되돌림을 막는다.
@@ -41,6 +42,7 @@ const newMobilePage = async (browser: Browser, baseURL: string | undefined, view
 // 오버월드 3단계(2026-11-16)부터 사냥 지역은 모두 지도를 걷는다 — 조작판의 추천 경로 줄 · 탐험 단추가 남은 사냥 지역은 혼돈의 심연뿐이다.
 const LATE_FIELD = '혼돈의 심연';
 const loadLateFieldFixture = async (page: Page) => {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=system-settings', { waitUntil: 'domcontentloaded' });
     await expect.poll(() => page.evaluate((key) => Boolean(localStorage.getItem(key)), SETTINGS_KEY), { timeout: 20_000 }).toBe(true);
     const fixture = await page.evaluate(({ key, LATE_FIELD }) => {
@@ -118,6 +120,7 @@ const LATE_KNIGHT = {
 };
 
 const loadLateKnightFixture = async (page: Page) => {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=system-settings', { waitUntil: 'domcontentloaded' });
     await expect.poll(() => page.evaluate((key) => Boolean(localStorage.getItem(key)), SETTINGS_KEY), { timeout: 20_000 }).toBe(true);
     const fixture = await page.evaluate(({ key, knight }) => {
@@ -145,6 +148,7 @@ const EARLY_STORY = {
 };
 
 const loadEarlyStoryFixture = async (page: Page) => {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=system-settings', { waitUntil: 'domcontentloaded' });
     await expect.poll(() => page.evaluate((key) => Boolean(localStorage.getItem(key)), SETTINGS_KEY), { timeout: 20_000 }).toBe(true);
     const fixture = await page.evaluate(({ key, early }) => {

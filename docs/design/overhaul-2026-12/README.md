@@ -11,6 +11,8 @@ GPT 이미지 API로 만든 방향 컨셉이다. 결정 전 자료이고 게임 
 | `concept-e.webp` | 살아 있는 마을 — 시설을 건물 배지로, 출발 단추 하나 |
 | `concepts-sheet.webp` | 다섯 장 비교 |
 | `biome-backgrounds-sheet.webp` | A 확정 뒤 바이옴 배경 8종(forest · water · ember · frost · sky · arcane · abyss · ruin, `src/systems/fieldBiome.ts` 목록) — 길 · 노드는 그리지 않고 게임 화면이 겹쳐 그린다 |
+| `one-world-before-after.webp` | 하나의 세계 — 지금 화면과 목업 비교(`ONE_WORLD_PLAN.md`, 게임 전체로 진행) |
+| `one-world-actual-phone.webp` · `one-world-actual-desktop.webp` | 하나의 세계 — 12월 27일 오전 개발 서버에서 찍은 실제 화면(390 × 844 열 장 · 1440 × 900 두 장) |
 
 결정: **A 그림 지도**. B · C는 기각.
 

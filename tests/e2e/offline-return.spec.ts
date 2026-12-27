@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { exploreOnce } from './testHelpers';
 
 test('첫 원정은 연결이 끊겨도 귀환 기록을 표시하고 다시 불러온다', async ({ page, context }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await stayOnClassicScreen(page);
     await page.goto('/?deviceQa=toss-first-five');
     await page.getByTestId('intro-start-button').click();
     await expect(page.getByTestId('persistent-status-bar')).toBeVisible();

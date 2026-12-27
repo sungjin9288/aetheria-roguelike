@@ -1,3 +1,5 @@
+import type { EventActorId } from '../data/eventActors';
+
 export type BoundedEncounterHpBand = 'critical' | 'strained' | 'healthy';
 
 export interface BoundedEncounterCost {
@@ -35,6 +37,8 @@ export interface BoundedEncounter {
     version: 1;
     region: string;
     family: string;
+    /** 지도 위에서 주인공 옆에 서는 것(`data/eventActors.ts`) — 글이 그것을 말할 때만 */
+    actor?: EventActorId;
     situation: string;
     eligibility: {
         lineage?: string[];

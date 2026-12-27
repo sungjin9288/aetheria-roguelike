@@ -59,6 +59,7 @@ export const BOUNDED_ENCOUNTERS: readonly BoundedEncounter[] = Object.freeze([
         version: 1,
         region: '고요한 숲',
         family: '각인의 메아리',
+        actor: 'runeSlab',
         situation: '한 번 발견한 고유 장비의 각인이 고요한 숲의 오래된 문양에 반응합니다. 공명을 받아들일지, 흩어진 조각을 거둘지 선택해야 합니다.',
         eligibility: { requiresSignature: true },
         choices: [
@@ -122,6 +123,7 @@ export const BOUNDED_ENCOUNTERS: readonly BoundedEncounter[] = Object.freeze([
         version: 1,
         region: '서쪽 평원',
         family: '버려진 보급 수레',
+        actor: 'cart',
         situation: '서쪽 평원의 옛 곡창 지대에 보급 수레 하나가 멈춰 있습니다. 바퀴와 상자가 아직 쓸 만합니다.',
         eligibility: {},
         choices: [
@@ -243,6 +245,7 @@ export const BOUNDED_ENCOUNTERS: readonly BoundedEncounter[] = Object.freeze([
         version: 1,
         region: '몰락한 전초기지',
         family: '봉인된 보급 상자',
+        actor: 'chest',
         situation: '몰락한 전초기지의 무너진 창고 안쪽에 군의 봉인이 남은 보급 상자가 깔려 있습니다. 녹슨 들보가 위태롭게 상자를 누르고 있습니다.',
         eligibility: {},
         choices: [
@@ -389,6 +392,7 @@ export const BOUNDED_ENCOUNTERS: readonly BoundedEncounter[] = Object.freeze([
         version: 1,
         region: '고대 마법 탑',
         family: '잠긴 서고',
+        actor: 'runeSlab',
         situation: '고대 마법 탑의 서고 문에 빛나는 문양이 걸려 있습니다. 풀어내면 안쪽의 마력이 흘러나옵니다.',
         eligibility: {},
         choices: [
@@ -451,6 +455,7 @@ export const BOUNDED_ENCOUNTERS: readonly BoundedEncounter[] = Object.freeze([
         version: 1,
         region: '고대 마법 탑',
         family: '넘치는 마력 샘',
+        actor: 'well',
         situation: '지금의 비전 기운에 탑 중층의 마력 샘이 크게 출렁입니다. 물결이 장비와 유물의 마력에 맞춰 일렁입니다.',
         eligibility: {
             anyBuildTags: ['arcane'],
@@ -672,6 +677,7 @@ export const BOUNDED_ENCOUNTERS: readonly BoundedEncounter[] = Object.freeze([
         version: 1,
         region: '기계 폐도',
         family: '멈춘 정비소',
+        actor: 'automaton',
         situation: '기계 폐도의 정비소에 반쯤 조립된 자동인형이 걸려 있습니다. 심장부의 코어가 아직 희미하게 돕니다.',
         eligibility: {},
         choices: [
@@ -964,6 +970,7 @@ export const BOUNDED_ENCOUNTERS: readonly BoundedEncounter[] = Object.freeze([
         version: 1,
         region: '천공 정원',
         family: '떨어지는 수정 조각',
+        actor: 'crystals',
         situation: '천공 정원의 부서진 테라스에서 빛나는 수정 조각이 구름 아래로 떨어지고 있습니다. 가장자리까지 몸을 내밀어야 닿습니다.',
         eligibility: {},
         choices: [
@@ -1107,6 +1114,7 @@ export const BOUNDED_ENCOUNTERS: readonly BoundedEncounter[] = Object.freeze([
         version: 1,
         region: '어둠의 지하 감옥',
         family: '사슬 걸린 금고',
+        actor: 'chest',
         situation: '어둠의 지하 감옥 간수실 벽에 사슬로 감긴 금고가 박혀 있습니다. 사슬마다 어둠의 기운이 배어 있습니다.',
         eligibility: {},
         choices: [
@@ -1217,6 +1225,7 @@ export const BOUNDED_ENCOUNTERS: readonly BoundedEncounter[] = Object.freeze([
         version: 1,
         region: '어둠의 지하 감옥',
         family: '무너진 기도실',
+        actor: 'altar',
         situation: '신성한 힘을 다루는 손끝에 감옥 안쪽의 무너진 기도실이 응답합니다. 깨진 제단에 성수가 아직 고여 있습니다.',
         eligibility: {
             lineage: ['성직자', '팔라딘', '무당', '시간술사'],
@@ -1253,6 +1262,7 @@ export const BOUNDED_ENCOUNTERS: readonly BoundedEncounter[] = Object.freeze([
         version: 1,
         region: '지하 미궁',
         family: '함정 너머의 상자',
+        actor: 'chest',
         situation: '지하 미궁의 막다른 길 끝에 상자 하나가 놓여 있습니다. 바닥의 돌판 몇 개가 미묘하게 떠 있습니다.',
         eligibility: {},
         choices: [
@@ -1325,6 +1335,7 @@ export const BOUNDED_ENCOUNTERS: readonly BoundedEncounter[] = Object.freeze([
         version: 1,
         region: '지하 미궁',
         family: '막다른 길의 사당',
+        actor: 'altar',
         situation: '쓰러지기 직전에 들어선 막다른 길에 작은 사당이 있습니다. 길을 잃은 모험가들이 남긴 물약이 제단에 놓여 있습니다.',
         eligibility: {
             hpBand: 'critical',
@@ -1358,6 +1369,7 @@ export const BOUNDED_ENCOUNTERS: readonly BoundedEncounter[] = Object.freeze([
         version: 1,
         region: '지하 미궁',
         family: '원한의 무덤길',
+        actor: 'gravestone',
         situation: '원한의 용사를 쓰러뜨린 기억에 미궁의 한 갈래가 조용해집니다. 그가 지키던 무덤길 끝에 남은 유품이 놓여 있습니다.',
         eligibility: {
             previousBoss: '원한의 용사',

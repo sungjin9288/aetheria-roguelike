@@ -28,6 +28,12 @@ export const isCombatSpeedFast = (player: SettingsSource): boolean => player?.se
  */
 export const isFieldRoadEnabled = (player: SettingsSource): boolean => player?.settings?.fieldRoadPrototype !== false;
 
+/**
+ * 넓은 지도 화면(2026-12, docs/design/overhaul-2026-12/ONE_WORLD_PLAN.md §6) — 8단계부터 **기본 켬**이다(길 지도와 같은 규칙: 값이 없으면 켬, `false`만 끔).
+ * 언제 서는지(길 지도 · 마을 · 심연 · 대기/이동)는 `utils/worldShell.ts`가 정한다. 표시만 바꾼다.
+ */
+export const isWorldShellEnabled = (player: SettingsSource): boolean => player?.settings?.worldShell !== false;
+
 /** 전투 연출 시간에 곱하는 배율 — 보통 1, 빠르게 `BALANCE.COMBAT_FAST_TIME_SCALE`. */
 export const getCombatTimeScale = (player: SettingsSource): number => (
     isCombatSpeedFast(player) ? BALANCE.COMBAT_FAST_TIME_SCALE : 1

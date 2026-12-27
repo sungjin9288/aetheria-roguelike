@@ -54,7 +54,7 @@ const tallyOwnedItems = (player: Player | null | undefined): ItemTally => {
     return tally;
 };
 
-const getItemToasts = (prev: Player, next: Player): StageToast[] => {
+export const getItemToasts = (prev: Player, next: Player): StageToast[] => {
     const before = tallyOwnedItems(prev);
     const toasts: StageToast[] = [];
     for (const [name, { count, item }] of tallyOwnedItems(next)) {

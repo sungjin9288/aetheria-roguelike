@@ -63,3 +63,4 @@ __pycache__/
 
 # 동작 시트 원본 — 저장소에는 WebP만 둔다(scripts/character_sprites.py)
 /scripts/art_sources/sprites/**/*.png
+/scripts/art_sources/world-people/*.png

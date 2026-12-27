@@ -4,10 +4,13 @@ import { createElement } from 'react';
 
 import ControlPanel from '../src/components/ControlPanel.tsx';
 import Dashboard from '../src/components/Dashboard.tsx';
+import WorldShell from '../src/components/world/WorldShell.tsx';
+import DailyTrialHud from '../src/components/trial/DailyTrialHud.tsx';
 import DailyTrialResult from '../src/components/trial/DailyTrialResult.tsx';
 import DailyTrialSheet from '../src/components/trial/DailyTrialSheet.tsx';
 import { BALANCE, CONSTANTS } from '../src/data/constants.ts';
 import { DB } from '../src/data/db.ts';
+import { MSG } from '../src/data/messages.ts';
 import { AT } from '../src/reducers/actionTypes.ts';
 import { INITIAL_STATE, gameReducer } from '../src/reducers/gameReducer.ts';
 import { GS } from '../src/reducers/gameStates.ts';
@@ -15,6 +18,8 @@ import { CombatEngine } from '../src/systems/CombatEngine.ts';
 import { buildDailyTrialPlayer, createDailyTrialField } from '../src/systems/dailyTrial.ts';
 import { grantFieldChestReward } from '../src/systems/fieldChest.ts';
 import { getFieldNodeLayout } from '../src/systems/fieldNodeState.ts';
+import { generateFieldRoad } from '../src/systems/fieldRoad.ts';
+import { openFieldRoad } from '../src/systems/fieldRoadExits.ts';
 import { getDailyTrialView } from '../src/utils/dailyTrialView.ts';
 import { getExpeditionHudChips } from '../src/utils/expeditionHud.ts';
 import { getProtocolDayKey } from '../src/utils/protocolCycle.ts';
@@ -63,6 +68,46 @@ test('시련의 조작판에는 자동 걷기 · 가방뿐이다 — 이동 · �
     for (const id of ['control-move', 'control-map-open', 'control-scout', 'control-explore', 'control-town-facilities', 'control-daily-trial', 'field-auto-start', 'field-auto-locked', 'control-quests']) {
         assert.ok(!html.includes(`data-testid="${id}"`), id);
     }
+});
+
+/** 넓은 지도 화면의 시련 — `at`이 'summit'이면 꼭대기 마당에 올라 서 있다 */
+const renderTrialShell = (map, { at = 'entrance', canWalk = true } = {}) => {
+    const start = trialPlayer();
+    const created = createDailyTrialField(DAY_KEY, map);
+    const layout = getFieldNodeLayout(created, DB.MAPS[created.loc]);
+    const field = at === 'summit' ? { ...created, pos: layout.summit, visited: [layout.entrance, layout.summit] } : created;
+    const player = { ...start, fieldMap: field, trialRun: { ...start.trialRun, map } };
+    const road = openFieldRoad(generateFieldRoad(layout), layout);
+    const fieldMap = {
+        active: true, canWalk, interrupted: false, startAuto: noop, stopAuto: noop, startAutoWalk: noop, stopAutoWalk: noop,
+        auto: { resumable: false, left: 5, total: 5, cost: null, lock: 'uncleared', running: false, canStart: false },
+        autoWalk: { unlocked: true, running: false, canStart: true },
+        node: { field, layout, road, tile: null, target: null, seasonActive: false, stepMs: 180, walkTo: noop, chooseSummit: noop, drive: noop, release: noop },
+    };
+    return renderStatic(createElement(WorldShell, {
+        player, stats: calculateFullStats(player), grave: null, gameState: GS.IDLE, fieldMap, node: fieldMap.node, epoch: 0, onOpenArchive: noop, sheet: null, dispatch: noop,
+        actions: new Proxy({}, { get: () => noop }), trialHud: createElement(DailyTrialHud, { map, actions: 7, onLeave: noop }),
+    }));
+};
+
+test('넓은 지도 화면의 시련: 자동 걷기 · 가방 · 시련 줄뿐이고, 지도 · 이동 · 정찰 · 하루 자동 탐험이 없다', () => {
+    const html = renderTrialShell(1);
+    for (const id of ['world-shell', 'field-walk-start', 'control-open-bag', 'daily-trial-hud', 'daily-trial-leave']) assert.ok(html.includes(`data-testid="${id}"`), id);
+    for (const id of ['world-map', 'world-auto', 'control-move', 'control-scout', 'field-auto-start', 'world-goal', 'status-bossGauge-chip']) assert.ok(!html.includes(`data-testid="${id}"`), id);
+    assert.ok(html.includes(MSG.DAILY_TRIAL_HUD(1, BALANCE.DAILY_TRIAL_MAPS, 7)));
+});
+
+test('넓은 지도 화면의 시련: 마당 위의 길은 다음 지도이고, 마지막 지도에는 길 없이 보스 문 하나다', () => {
+    const second = renderTrialShell(2, { at: 'summit' });
+    assert.match(sliceElementByTestId(second, 'field-summit-exit'), new RegExp(MSG.FIELD_SUMMIT_TRIAL_NEXT, 'u'));
+    assert.ok(second.includes(MSG.WORLD_SUMMIT_TRIAL_HINT));
+    for (const id of ['field-summit-door', 'field-summit-reclimb', 'field-summit-card']) assert.ok(!second.includes(`data-testid="${id}"`), `둘째 지도 ${id}`);
+    const last = renderTrialShell(BALANCE.DAILY_TRIAL_MAPS, { at: 'summit' });
+    assert.equal((last.match(/data-testid="field-summit-door"/gu) ?? []).length, 1);
+    assert.equal(goldButtons(last), 1);
+    for (const id of ['field-summit-exit', 'field-summit-reclimb', 'field-summit-card', 'field-summit-hint']) assert.ok(!last.includes(`data-testid="${id}"`), `마지막 지도 ${id}`);
+    // 자동으로 걷는 동안에는 문을 권하지 않는다
+    assert.equal(goldButtons(renderTrialShell(BALANCE.DAILY_TRIAL_MAPS, { at: 'summit', canWalk: false })), 0);
 });
 
 test('시련의 기록은 장비 · 가방 · 기술 · 상태 탭뿐이고, 다른 탭을 고른 채 들어와도 가방이 열린다', () => {

@@ -89,7 +89,7 @@ const signatureLootCount = (result: PostCombatResult): number => (
 );
 
 /** 결과 카드가 접힌 카드(판단할 거리 없는 승리)인가 — 카드와 같은 판정(`isSwiftPostCombat`). */
-const isSwiftResult = (result: PostCombatResult): boolean => {
+export const isSwiftResult = (result: PostCombatResult): boolean => {
     const signatures = signatureLootCount(result);
     const items = Array.isArray(result.items) ? result.items.length : 0;
     return isSwiftPostCombat(result, { signatureLootCount: signatures, nonSignatureLootCount: items - signatures });

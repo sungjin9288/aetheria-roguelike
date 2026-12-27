@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { openTownFacilities, startE2ERun } from './testHelpers';
 import { visitNewScreens } from './screenSweepScreens';
 
@@ -60,6 +61,7 @@ const expectNoClipping = async (page: Page, screen: string) => {
 };
 
 const loadLateKnightWithSignatures = async (page: Page) => {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=system-settings', { waitUntil: 'domcontentloaded' });
     await expect.poll(() => page.evaluate((key) => Boolean(localStorage.getItem(key)), SETTINGS_KEY), { timeout: 20_000 }).toBe(true);
     const fixture = await page.evaluate(({ key, knight, signatures }) => {
@@ -85,6 +87,7 @@ for (const viewport of [{ width: 375, height: 667 }, { width: 390, height: 844 }
         await page.setViewportSize(viewport);
 
         // 판별: 고정 배치 · 말줄임으로 잘린 탐침을 검사기가 잡는다.
+        await stayOnClassicScreen(page);
         await page.goto('/?e2e=1', { waitUntil: 'domcontentloaded' });
         await expect(page.getByTestId('intro-start-button')).toBeVisible({ timeout: 20_000 });
         await page.evaluate(() => {

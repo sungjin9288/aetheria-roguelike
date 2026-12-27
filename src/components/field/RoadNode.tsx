@@ -4,7 +4,7 @@ import type { FieldNodeViewNode } from '../../utils/fieldNodeView';
 import { getFieldRoadMarkLayers, paintFieldRoadMark, type FieldRoadMarkLayer } from '../../utils/fieldRoadMarks';
 
 /** 길 위의 표식 한 겹 — 지도 그림과 같은 밀도의 픽셀 캔버스 */
-const MarkLayer = ({ layer, biome }: { layer: FieldRoadMarkLayer; biome: FieldBiome }) => {
+export const MarkLayer = ({ layer, biome }: { layer: FieldRoadMarkLayer; biome: FieldBiome }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const pixels = paintFieldRoadMark(layer, biome);
     useEffect(() => {

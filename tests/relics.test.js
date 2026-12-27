@@ -1711,9 +1711,10 @@ const readSrc = (relPath) => readFile(path.join(ROOT, relPath), 'utf8');
   });
 
   test('cycle 533: 정합성 가드 — internal callsite 보존', async () => {
-      const source = await readSrc('src/components/RelicChoicePanel.tsx');
-      assert.ok(/getRelicSynergyScore\(relic,\s*ownedRelics\)/.test(source),
-          'getRelicSynergyScore(relic, ownedRelics) callsite 보존');
+      // 2026-12: 유물 화면과 지도 위 받침돌이 같이 쓰는 판단으로 옮겼다
+      const source = await readSrc('src/utils/relicOffer.ts');
+      assert.ok(/getRelicSynergyScore\(relic,\s*owned\)/.test(source),
+          'getRelicSynergyScore(relic, owned) callsite 보존');
   });
 
   test('cycle 533: body 분기 + ownedRelics.map 처리 보존', async () => {

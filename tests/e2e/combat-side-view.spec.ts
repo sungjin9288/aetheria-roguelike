@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { startE2ERun, waitForModeTransition } from './testHelpers';
 
 // 2026-12 전투 무대 옆 시점(컨셉 D, 원장 §205) — 주인공이 무대 왼쪽에서 오른쪽의 적을 본다. 가장 낮은 무대(가로 줄 배치)에는 주인공이 없다.
@@ -255,6 +256,7 @@ test('움직임 줄이기에서도 쓰러뜨린 적 위에 처치 도장이 보�
 
 test('마왕을 쓰러뜨린 자리에 곧바로 선 진 보스도 만나는 순간을 거쳐 대기 자세로 선다', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=true-ending-journey', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('combat-stage-hero')).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('.ae-combat-stage[data-stage-meeting]')).toHaveCount(0, { timeout: 3_000 });

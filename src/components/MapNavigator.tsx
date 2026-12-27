@@ -15,6 +15,11 @@ import { getMapRouteGate, type MapRouteGate } from '../utils/mapRouteGate';
 import { getMapDiscoveredSignatureDrops } from '../utils/mapSignatureHints';
 import { getDefaultMapSelection, getMapRequiredLevel, getNextMapTowardTarget } from '../utils/mapTopology';
 import RouteTopology from './RouteTopology';
+import WorldMap, { type WorldMapPlace } from './map/WorldMap';
+import { getAvatarSpriteCandidates } from '../utils/avatarSpriteCandidates';
+import { deriveCharacterAppearance } from '../utils/characterAppearance';
+import { isWorldShellEnabled } from '../utils/playerSettings';
+import { getStillSrc } from '../utils/spriteArt';
 import type { RouteEntry } from './control/routeMarker';
 import SignalChip from './archive/SignalChip';
 import ActionButton from './ui/ActionButton';
@@ -142,6 +147,12 @@ const BADGE_TONE: Record<string, string> = {
     dailyExpedition: 'spotlight',
     highEvent: 'recommended',
     grave: 'recommended',
+};
+
+/** 세계 지도에 서 있는 주인공의 그림 — 상태 표시줄 초상과 같은 정지 그림 */
+const getHeroStill = (player: Player): string | null => {
+    const [src] = getAvatarSpriteCandidates(deriveCharacterAppearance(player));
+    return src ? getStillSrc('hero', src) : null;
 };
 
 const getRewardLabel = (entry: MapEntry) => {
@@ -320,6 +331,18 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
         return counts;
     }, { unexplored: 0, exploring: 0, completed: 0 });
 
+    const exitByName = new Map(topologyRoutes.map((route) => [route.name, route.isLocked ? 'locked' as const : 'open' as const]));
+    const worldPlaces = isWorldShellEnabled(player) && !blindMap ? mapEntries.map((entry): WorldMapPlace => ({
+        name: entry.name,
+        level: formatMapLevel(entry, playerLevel),
+        state: entry.state,
+        current: entry.name === playerLoc,
+        exit: exitByName.get(entry.name) ?? null,
+        mission: focusedQuestEntries.some(({ targetMaps }) => targetMaps.includes(entry.name)),
+        grave: entry.graves.length > 0,
+        daily: entry.name === dailyExpeditionRegion,
+    })) : null;
+
     const moveToSelectedMap = () => {
         if (!canMove || !selectedEntry) return;
         actions.move(selectedEntry.name);
@@ -333,11 +356,27 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                 ? (blindMap ? MSG.MAP_MOVE_TO_BLIND : MSG.MAP_MOVE_TO(selectedEntry?.name ?? ''))
                 : '이어진 길에서 선택';
 
+    const moveButton = (
+        <ActionButton
+            variant="primary"
+            data-testid="map-move-selected"
+            disabled={!canMove}
+            onClick={moveToSelectedMap}
+            className={worldPlaces ? 'min-w-0 shrink-0 px-3 text-[14px]' : 'mt-3 w-full px-3 text-[14px]'}
+            label={(
+                <>
+                    <span>{moveButtonLabel}</span>
+                    {canMove && <ArrowRight size={15} aria-hidden="true" />}
+                </>
+            )}
+        />
+    );
+
     return (
         <div data-testid="map-navigator" className="space-y-3">
             <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-1">
                 <div className="min-w-0 flex-[1_1_10rem]">
-                    <div className="ae-eyebrow">세계 지도</div>
+                    {!worldPlaces && <div className="ae-eyebrow">세계 지도</div>}
                     <h2 className="aether-type-title mt-0.5 font-readable font-semibold text-ae-ink">
                         {blindMap ? '현재 위치에서 이어진 길' : `${playerLoc}에서 이어진 길`}
                     </h2>
@@ -356,7 +395,18 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                 </div>
             </header>
 
-            <RouteTopology
+            {/* 2026-12 넓은 지도 화면(ONE_WORLD_PLAN §4.6): 경로 표 · 지역 목록 대신 길로 이어진 땅이다. 상세 · 이동은 아래 카드 그대로다. */}
+            {worldPlaces ? (
+                <WorldMap places={worldPlaces} selectedName={selectedEntry?.name || ''} heroSrc={getHeroStill(player)} onSelect={selectMap} footer={(
+                    <>
+                        <span className="min-w-0 flex-1">
+                            <strong className="block font-readable text-[15px] text-ae-ink">{selectedDisplayName}</strong>
+                            <span className="block font-readable text-[12px] text-ae-ink-2">{formatMapLevel(selectedEntry, playerLevel)} · {MAP_STATE[selectedEntry.state].label}</span>
+                        </span>
+                        {moveButton}
+                    </>
+                )} />
+            ) : <RouteTopology
                 testId="map-topology"
                 currentTestId="map-current-location-card"
                 connectorTestId="map-route-overview"
@@ -366,7 +416,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                 blindMap={blindMap}
                 onSelect={(route) => selectMap(route.name)}
                 routeTestId={(route, index) => route.isRecommended ? 'map-primary-route' : `map-topology-route-${index}`}
-            />
+            />}
 
             {selectedEntry && (
                 <section data-testid="map-selected-detail" className="ae-card overflow-hidden p-3.5">
@@ -433,19 +483,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                         </p>
                     )}
 
-                    <ActionButton
-                        variant="primary"
-                        data-testid="map-move-selected"
-                        disabled={!canMove}
-                        onClick={moveToSelectedMap}
-                        className="mt-3 w-full px-3 text-[14px]"
-                        label={(
-                            <>
-                                <span>{moveButtonLabel}</span>
-                                {canMove && <ArrowRight size={15} aria-hidden="true" />}
-                            </>
-                        )}
-                    />
+                    {!worldPlaces && moveButton}
 
                     {selectedRoute && !blindMap && (
                         <p className="aether-type-meta mt-2 font-readable text-ae-ink-2">
@@ -496,13 +534,13 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                 </section>
             )}
 
-            <WorldRouteList
+            {!worldPlaces && <WorldRouteList
                 entries={mapEntries}
                 selectedName={selectedEntry?.name || ''}
                 playerLevel={playerLevel}
                 blindMap={blindMap}
                 onSelect={selectMap}
-            />
+            />}
         </div>
     );
 };

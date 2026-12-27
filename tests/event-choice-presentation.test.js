@@ -169,7 +169,8 @@ test('story-chain gold costs are exact danger previews while positive gold remai
 
 test('event screen and result log keep the same natural player vocabulary', async () => {
     const [panel, actions, smokeInjector, messages] = await Promise.all([
-        readSrc('src/components/EventPanel.tsx'),
+        // 선택지 카드는 사건 화면과 지도 위 사건이 같이 쓰는 부품이다(2026-12) — 두 파일을 함께 본다
+        Promise.all([readSrc('src/components/EventPanel.tsx'), readSrc('src/components/event/EventChoices.tsx')]).then((sources) => sources.join('\n')),
         readSrc('src/hooks/gameActions/eventActions.ts'),
         readSrc('src/hooks/useGameTestApi.ts'),
         readSrc('src/data/messages.ts'),

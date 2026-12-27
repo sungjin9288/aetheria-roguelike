@@ -1,6 +1,9 @@
-import { getFieldRoadPalette, type FieldRoadColorKey, type FieldRoadPalette } from '../data/fieldRoadPalette';
+import { getFieldRoadPalette, type FieldRoadColor, type FieldRoadColorKey, type FieldRoadPalette } from '../data/fieldRoadPalette';
 import type { FieldBiome } from '../systems/fieldBiome';
-import { hash01, type FieldRoadProp, type FieldRoadTilemap } from './fieldRoadScene';
+import { FIELD_ROAD_TILE_PX, hash01, type FieldRoadProp, type FieldRoadTilemap } from './fieldRoadScene';
+import { fbm, lattice, valueNoise } from './fieldRoadNoise';
+import { getPavingStone, pavingCover } from './fieldRoadPaving';
+import { buildTrails, segDistance } from './fieldRoadTrails';
 import { FIELD_ROAD_LILY_BIOMES, getFieldRoadBiomePropSprite } from './fieldRoadBiomeSprites';
 import { getFieldRoadLandmarkSprite } from './fieldRoadLandmarks';
 import { getFieldRoadPillarSprite } from './fieldRoadPillar';
@@ -13,7 +16,8 @@ import { CHEST_CLOSED, CHEST_OPEN, TALL_TUFTS, bayer, type FieldRoadSprite } fro
  * 난수를 쓰지 않는다 — 무늬는 픽셀 좌표의 해시다.
  */
 
-export const FIELD_ROAD_TILE_PX = 48;
+export { fbm, lattice } from './fieldRoadNoise';
+export { FIELD_ROAD_TILE_PX } from './fieldRoadScene';
 const T = FIELD_ROAD_TILE_PX;
 // 타일 지도의 흔들림(`dx`)은 칸당 16픽셀 기준이다
 const SCENE_PX_SCALE = T / 16;
@@ -35,6 +39,21 @@ export interface FieldRoadPaintOptions {
     chests?: readonly FieldRoadChestMark[];
     /** 지역의 바이옴 — 같은 그림을 그 바이옴의 팔레트로 칠한다. 없으면 숲. */
     biome?: FieldBiome;
+    /** 그 바이옴과 다른 땅의 색(사막 마을의 모래) — 지도 하나에 하나만 쓴다(바닥 층의 캐시가 지도 · 바이옴으로 찾는다) */
+    palette?: FieldRoadPalette;
+    /** 마을의 건물 — 나무 · 바위와 함께 밑동이 위에 있는 것부터 그린다(밑동 순서로 넘긴다). 길 지도에는 없다. */
+    structures?: readonly FieldRoadStructure[];
+}
+
+/** 자기 색을 드는 큰 그림(마을의 건물) */
+export interface FieldRoadStructure {
+    sprite: FieldRoadSprite<string>;
+    palette: Readonly<Record<string, FieldRoadColor>>;
+    /** 밑변의 가운데(px) */
+    cx: number;
+    baseY: number;
+    /** 바닥 그림자의 반폭(px) — 0이면 그림자가 없다 */
+    shadow: number;
 }
 
 // 흙길 — 중심선에서 이 거리까지는 온전한 흙, 바깥 거리까지 잔디와 섞인다
@@ -67,55 +86,36 @@ export const DIRT = 1;
 const TALL = 2;
 const WATER = 3;
 const BANK = 4;
+const PAVED = 5;
 
 export interface Canvas extends FieldRoadPixels {
     kind: Uint8Array;
     put: (x: number, y: number, key: FieldRoadColorKey) => void;
+    putColor: (x: number, y: number, color: FieldRoadColor) => void;
     kindAt: (x: number, y: number) => number;
 }
 
 export const createCanvas = (width: number, height: number, palette: FieldRoadPalette, from?: { data: Uint8ClampedArray<ArrayBuffer>; kind: Uint8Array }): Canvas => {
     const data = from ? from.data.slice() : new Uint8ClampedArray(width * height * 4);
     const kind = from ? from.kind.slice() : new Uint8Array(width * height);
+    const putColor = (x: number, y: number, [r, g, b]: FieldRoadColor): void => {
+        if (x < 0 || x >= width || y < 0 || y >= height) return;
+        const i = (y * width + x) * 4;
+        data[i] = r;
+        data[i + 1] = g;
+        data[i + 2] = b;
+        data[i + 3] = 255;
+    };
     return {
         width,
         height,
         data,
         kind,
-        put: (x, y, key) => {
-            if (x < 0 || x >= width || y < 0 || y >= height) return;
-            const [r, g, b] = palette[key];
-            const i = (y * width + x) * 4;
-            data[i] = r;
-            data[i + 1] = g;
-            data[i + 2] = b;
-            data[i + 3] = 255;
-        },
+        put: (x, y, key) => putColor(x, y, palette[key]),
+        putColor,
         kindAt: (x, y) => (x < 0 || x >= width || y < 0 || y >= height ? -1 : kind[y * width + x]),
     };
 };
-
-/** 격자점 해시 → [0, 1) */
-export const lattice = (ix: number, iy: number, salt: number): number => {
-    let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(salt, 1442695041)) | 0;
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-};
-
-/** 부드러운 값 잡음(0 ~ 1) — 얼룩 · 구불거림에 쓴다 */
-const valueNoise = (x: number, y: number, salt: number): number => {
-    const ix = Math.floor(x);
-    const iy = Math.floor(y);
-    const fx = x - ix;
-    const fy = y - iy;
-    const sx = fx * fx * (3 - 2 * fx);
-    const sy = fy * fy * (3 - 2 * fy);
-    const top = lattice(ix, iy, salt) + (lattice(ix + 1, iy, salt) - lattice(ix, iy, salt)) * sx;
-    const bottom = lattice(ix, iy + 1, salt) + (lattice(ix + 1, iy + 1, salt) - lattice(ix, iy + 1, salt)) * sx;
-    return top + (bottom - top) * sy;
-};
-
-export const fbm = (x: number, y: number, salt: number): number => valueNoise(x, y, salt) * 0.62 + valueNoise(x * 2.3, y * 2.3, salt + 1) * 0.38;
 
 const pick = <K>(ramp: readonly K[], v: number): K => ramp[Math.max(0, Math.min(ramp.length - 1, Math.floor(v * ramp.length)))];
 
@@ -133,66 +133,6 @@ export const dirtKey = (x: number, y: number, cover: number): FieldRoadColorKey 
     DIRT_RAMP,
     fbm(x / 12, y / 12, 21) * 0.55 + cover * 0.36 + (bayer(x, y) - 0.5) * 0.2 + 0.02,
 );
-
-interface Seg {
-    ax: number;
-    ay: number;
-    bx: number;
-    by: number;
-}
-
-const segDistance = (segs: readonly Seg[], x: number, y: number): number => {
-    let best = Infinity;
-    for (const s of segs) {
-        const vx = s.bx - s.ax;
-        const vy = s.by - s.ay;
-        const len2 = vx * vx + vy * vy;
-        const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - s.ax) * vx + (y - s.ay) * vy) / len2));
-        const dx = x - (s.ax + vx * t);
-        const dy = y - (s.ay + vy * t);
-        best = Math.min(best, dx * dx + dy * dy);
-    }
-    return Math.sqrt(best);
-};
-
-/** 칸마다 그 둘레를 지나는 길 중심선(흙길 · 풀숲) — 픽셀은 자기 칸의 목록만 본다 */
-const buildTrails = (tilemap: FieldRoadTilemap): { dirt: Seg[][]; tall: Seg[][] } => {
-    const { width, height, ground } = tilemap;
-    const dirt: Seg[][] = ground.map(() => []);
-    const tall: Seg[][] = ground.map(() => []);
-    const center = (cell: number) => ({ x: (cell % width) * T + T / 2, y: Math.floor(cell / width) * T + T / 2 });
-    const register = (list: Seg[][], seg: Seg, cells: readonly number[]) => {
-        const seen = new Set<number>();
-        cells.forEach((cell) => {
-            for (let dr = -1; dr <= 1; dr += 1) {
-                for (let dc = -1; dc <= 1; dc += 1) {
-                    const col = (cell % width) + dc;
-                    const row = Math.floor(cell / width) + dr;
-                    const n = row * width + col;
-                    if (col < 0 || col >= width || row < 0 || row >= height || seen.has(n)) continue;
-                    seen.add(n);
-                    list[n].push(seg);
-                }
-            }
-        });
-    };
-    ground.forEach((kind, cell) => {
-        if (kind !== 'path' && kind !== 'tall') return;
-        const a = center(cell);
-        register(kind === 'path' ? dirt : tall, { ax: a.x, ay: a.y, bx: a.x, by: a.y }, [cell]);
-        [[1, 0], [0, 1]].forEach(([dc, dr]) => {
-            if ((cell % width) + dc >= width || Math.floor(cell / width) + dr >= height) return;
-            const next = cell + dc + dr * width;
-            const other = ground[next];
-            if (other !== 'path' && other !== 'tall') return;
-            const b = center(next);
-            if (other === kind) register(kind === 'path' ? dirt : tall, { ax: a.x, ay: a.y, bx: b.x, by: b.y }, [cell, next]);
-            // 흙길은 풀숲 칸의 문턱까지만 이어진다(풀숲이 길을 삼킨다)
-            else register(dirt, kind === 'path' ? { ax: a.x, ay: a.y, bx: (a.x + b.x) / 2, by: (a.y + b.y) / 2 } : { ax: b.x, ay: b.y, bx: (a.x + b.x) / 2, by: (a.y + b.y) / 2 }, [cell, next]);
-        });
-    });
-    return { dirt, tall };
-};
 
 /** 연못까지의 부호 거리 — 물 안은 음수(깊이), 밖은 양수. 모퉁이는 둥글다. 가까운 물이 없으면 Infinity. */
 const pondDistance = (tilemap: FieldRoadTilemap, x: number, y: number): number => {
@@ -238,19 +178,23 @@ const pondKey = (tilemap: FieldRoadTilemap, x: number, y: number): { key: FieldR
     return { key: deep > 0.78 ? 'waterDeep' : 'water', kind: WATER };
 };
 
-const paintGround = (c: Canvas, tilemap: FieldRoadTilemap): void => {
-    const { width, height, ground } = tilemap;
-    const trails = buildTrails(tilemap);
-    const nearWater = ground.map((_, cell) => {
-        for (let dr = -1; dr <= 1; dr += 1) {
-            for (let dc = -1; dc <= 1; dc += 1) {
-                const col = (cell % width) + dc;
-                const row = Math.floor(cell / width) + dr;
-                if (col >= 0 && col < width && row >= 0 && row < height && ground[row * width + col] === 'water') return true;
-            }
+/** 그 바닥이 이웃(여덟 칸)이나 제자리에 있는 칸 — 픽셀마다 먼 칸까지 재지 않게 한다 */
+const getCellsNear = ({ width, height, ground }: FieldRoadTilemap, target: FieldRoadTilemap['ground'][number]): boolean[] => ground.map((_, cell) => {
+    for (let dr = -1; dr <= 1; dr += 1) {
+        for (let dc = -1; dc <= 1; dc += 1) {
+            const col = (cell % width) + dc;
+            const row = Math.floor(cell / width) + dr;
+            if (col >= 0 && col < width && row >= 0 && row < height && ground[row * width + col] === target) return true;
         }
-        return false;
-    });
+    }
+    return false;
+});
+
+const paintGround = (c: Canvas, tilemap: FieldRoadTilemap): void => {
+    const { width } = tilemap;
+    const trails = buildTrails(tilemap);
+    const nearWater = getCellsNear(tilemap, 'water');
+    const nearPaving = getCellsNear(tilemap, 'paved');
     for (let y = 0; y < c.height; y += 1) {
         for (let x = 0; x < c.width; x += 1) {
             const cell = Math.floor(y / T) * width + Math.floor(x / T);
@@ -259,6 +203,12 @@ const paintGround = (c: Canvas, tilemap: FieldRoadTilemap): void => {
             if (pond) {
                 c.put(x, y, pond.key);
                 c.kind[i] = pond.kind;
+                continue;
+            }
+            const paving = nearPaving[cell] ? pavingCover(tilemap, x, y) : -1;
+            if (paving >= 0) {
+                c.put(x, y, getPavingStone(x, y, paving));
+                c.kind[i] = PAVED;
                 continue;
             }
             const hasTall = trails.tall[cell].length > 0;
@@ -321,6 +271,25 @@ export const stamp = (c: Canvas, s: FieldRoadSprite, x0: number, y0: number, fli
     }
 };
 
+const stampStructure = (c: Canvas, { sprite, palette, cx, baseY }: FieldRoadStructure): void => {
+    const x0 = cx - Math.floor(sprite.w / 2);
+    const y0 = baseY - sprite.h + 1;
+    sprite.px.forEach((key, i) => {
+        if (key) c.putColor(x0 + (i % sprite.w), y0 + Math.floor(i / sprite.w), palette[key]);
+    });
+};
+
+/** 건물의 그림자를 먼저 깔고, 밑동이 그 높이까지인 건물을 차례로 세우는 함수를 돌려준다 */
+const startStructures = (c: Canvas, structures: readonly FieldRoadStructure[]): ((upToY: number) => void) => {
+    structures.forEach(({ cx, baseY, shadow }) => {
+        if (shadow > 0) paintShadow(c, cx, baseY, shadow);
+    });
+    let next = 0;
+    return (upToY) => {
+        for (; next < structures.length && structures[next].baseY <= upToY; next += 1) stampStructure(c, structures[next]);
+    };
+};
+
 /** 풀숲 포기 — 풀숲 바닥 위에만, 위에서 아래로 심어 아랫줄이 윗줄을 덮는다 */
 const paintTallGrass = (c: Canvas): void => scatter(c, TUFT_GRID_PX, 1, 47, (x, y, roll) => {
     if (c.kindAt(x, y) !== TALL) return;
@@ -370,6 +339,7 @@ export const paintShadow = (c: Canvas, cx: number, baseY: number, rx: number, cl
             const kind = c.kindAt(x, y);
             if (kind === GRASS) c.put(x, y, 'grassShadow');
             else if (kind === DIRT || kind === BANK) c.put(x, y, 'dirtEdge');
+            else if (kind === PAVED) c.put(x, y, 'rockDark');
         }
     }
 };
@@ -395,7 +365,9 @@ const propSprite = (biome: FieldBiome, prop: FieldRoadProp): FieldRoadSprite => 
     return getFieldRoadBiomePropSprite(biome, prop.kind, prop.variant);
 };
 
-const paintStanding = (c: Canvas, tilemap: FieldRoadTilemap, biome: FieldBiome, chestMarks: readonly FieldRoadChestMark[]): void => {
+const paintStanding = (
+    c: Canvas, tilemap: FieldRoadTilemap, biome: FieldBiome, chestMarks: readonly FieldRoadChestMark[], structures: readonly FieldRoadStructure[],
+): void => {
     const { width, height } = tilemap;
     const baseOf = (col: number, row: number, inset: number) => ({ cx: col * T + T / 2, baseY: row * T + T - 1 - inset });
     tilemap.props.forEach((prop) => {
@@ -404,6 +376,7 @@ const paintStanding = (c: Canvas, tilemap: FieldRoadTilemap, biome: FieldBiome, 
         const { cx, baseY } = baseOf(prop.col, prop.row, PROP_BASE_INSET);
         paintShadow(c, cx + prop.dx * SCENE_PX_SCALE, baseY, Math.round(sprite.w * 0.4));
     });
+    const flushStructures = startStructures(c, structures);
     const chestsByRow = new Map<number, FieldRoadChestMark[]>();
     chestMarks.forEach((mark) => {
         const row = Math.floor(mark.cell / width);
@@ -426,9 +399,11 @@ const paintStanding = (c: Canvas, tilemap: FieldRoadTilemap, biome: FieldBiome, 
         flushChests(prop.row - 1);
         const sprite = propSprite(biome, prop);
         const { cx, baseY } = baseOf(prop.col, prop.row, prop.kind === 'gate' ? 0 : PROP_BASE_INSET);
+        flushStructures(baseY);
         stamp(c, sprite, cx + prop.dx * SCENE_PX_SCALE - Math.floor(sprite.w / 2), baseY - sprite.h + 1, prop.flip && prop.kind !== 'sign');
     });
     flushChests(height - 1);
+    flushStructures(Infinity);
 };
 
 // 바닥 층(바닥 · 풀잎 · 자갈 · 풀숲 · 연잎)은 발자국 · 상자와 무관하다 — 지도마다 한 번만 칠해 두고, 걸음마다 다시 칠할 때는 복사해서 그 위에 얹는다.
@@ -453,10 +428,10 @@ const getGroundLayer = (tilemap: FieldRoadTilemap, biome: FieldBiome, palette: F
 /** 타일 지도 → 픽셀 버퍼(칸당 48픽셀). 같은 입력이면 같은 그림이다. 바이옴은 색과 서 있는 조각을 바꾼다(배치 · 바닥 붓질은 같다). */
 export const paintFieldRoad = (tilemap: FieldRoadTilemap, options: FieldRoadPaintOptions = {}): FieldRoadPixels => {
     const biome = options.biome ?? 'forest';
-    const palette = getFieldRoadPalette(biome);
+    const palette = options.palette ?? getFieldRoadPalette(biome);
     const c = createCanvas(tilemap.width * T, tilemap.height * T, palette, getGroundLayer(tilemap, biome, palette));
     options.walked?.forEach((route) => paintFootprints(c, tilemap, route));
-    paintStanding(c, tilemap, biome, options.chests ?? []);
+    paintStanding(c, tilemap, biome, options.chests ?? [], options.structures ?? []);
     paintFireflies(c, tilemap);
     return { width: c.width, height: c.height, data: c.data };
 };

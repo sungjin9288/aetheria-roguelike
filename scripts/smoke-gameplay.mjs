@@ -48,9 +48,11 @@ async function launchBrowser() {
       executablePath,
     });
   } catch (error) {
-    if (process.env.PLAYWRIGHT_CHROME_PATH || executablePath === DEFAULT_CHROME_PATH) {
+    // 경로를 직접 준 때만 멈춘다 — 이 Mac에 Chrome이 없으면 Playwright가 받아 둔 브라우저로 잇는다(perf-guard와 같다)
+    if (process.env.PLAYWRIGHT_CHROME_PATH) {
       throw error;
     }
+    console.warn(`[smoke:${viewportLabel}] ${DEFAULT_CHROME_PATH} 실행 실패 — Playwright 번들 chromium으로 대체합니다.`);
     return chromium.launch({ headless: true });
   }
 }
@@ -1874,6 +1876,12 @@ async function main() {
     // cycle 65: preview 서버가 미기동이거나 다른 포트에 떠 있을 때 명확한 안내
     // 메시지를 제공한다. 기존에는 ERR_CONNECTION_REFUSED만 보여 디버깅이 느렸음.
     try {
+      // 이 스모크는 옛 화면(기록 띠 · 조작판)의 이름표로 움직인다 — 넓은 지도 화면(2026-12, 기본 켬)이 서면 설정에서 끈다(`tests/e2e/classicScreen.ts`와 같은 방법)
+      await page.addInitScript(() => {
+        window.setInterval(() => {
+          if (document.querySelector('[data-testid="world-shell"], [data-testid="desktop-world"], .ae-world-combat, .ae-hero-screen')) window.__AETHERIA_TEST_API__?.setWorldShellEnabled?.(false);
+        }, 20);
+      });
       await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
     } catch (error) {
       const msg = error?.message || '';

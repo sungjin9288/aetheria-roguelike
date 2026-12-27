@@ -28,6 +28,8 @@ interface EquipmentPanelProps {
     player: Player;
     stats?: FullStats | null;
     actions?: EquipmentPanelActions;
+    /** 영웅 화면(ONE_WORLD_PLAN §4.7)은 위 무대에 주인공이 이미 서 있다 — 같은 그림을 다시 그리지 않는다 */
+    figure?: boolean;
 }
 
 // cycle 417: icon 출력 dead 정리 — slot.icon read 0건. render는 key/label만 사용.
@@ -61,7 +63,7 @@ const AFFINITY_TONE_CLASS: Record<string, string> = Object.freeze({
 });
 
 // cycle 452: 컴팩트 default 제거 — Dashboard 호출자가 명시 전달이라 도달 불가.
-const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
+const EquipmentPanel = ({ player, stats, actions, figure = true }: EquipmentPanelProps) => {
     const [showSetCatalog, setShowSetCatalog] = useState(false);
     const [detailOverride, setDetailOverride] = useState<boolean | null>(null);
     const [enhanceTarget, setEnhanceTarget] = useState<{ item: Item; slot: EnhanceItemSlot; itemId: string } | null>(null);
@@ -151,7 +153,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
             {/* 2026-10 에테르 유리: 캐릭터 진열대(바닥 광채 위 정수배 그림) + 능력치 · 착용 줄. 상자 안 상자는 두 층까지만. */}
             <div className="ae-card p-3">
                 <div className="flex items-start gap-3">
-                    <div className="ae-showcase flex shrink-0 items-center justify-center p-1.5">
+                    {figure && <div className="ae-showcase flex shrink-0 items-center justify-center p-1.5">
                         <PixelCharacterAvatar
                             player={player}
                             appearance={appearance}
@@ -161,7 +163,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                             className="shrink-0"
                             showEnhanceBadge={false}
                         />
-                    </div>
+                    </div>}
                     <div className="min-w-0 flex-1">
                         <div className="grid grid-cols-2 gap-2">
                             <div className="ae-well px-2.5 py-2">

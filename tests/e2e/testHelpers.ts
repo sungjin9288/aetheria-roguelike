@@ -1,9 +1,12 @@
 import { expect, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 
 export const startE2ERun = async (
     page: Page,
     options: { openStatusConsole?: boolean; name?: string } = {},
 ) => {
+    // 이 도우미로 시작하는 스펙은 옛 화면에서 출발한다 — 새 화면을 보는 스펙은 `worldShellHelpers`의 `setShell`로 켠다
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1', { waitUntil: 'domcontentloaded' });
 
     const statusBar = page.getByTestId('persistent-status-bar');

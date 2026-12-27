@@ -46,23 +46,30 @@ interface WalkGround {
 // 길 객체는 `generateFieldRoad`가 캐시한다 — 그 객체가 살아 있는 동안만 들고 있는다
 const groundCache = new WeakMap<FieldRoadLayout, WalkGround>();
 
-const readGround = (road: FieldRoadLayout): WalkGround => {
-    const cached = groundCache.get(road);
-    if (cached) return cached;
-    // 그림이 길로 칠하는 칸을 그대로 읽는다 — 두 번째 기준을 만들면 길로 보이는데 막히는 칸이 생긴다
+/** 길 지도의 땅 — 그림이 길로 칠하는 칸을 그대로 읽는다. 두 번째 기준을 만들면 길로 보이는데 막히는 칸이 생긴다 */
+const buildRoadGround = (road: FieldRoadLayout): WalkGround => {
     const { ground, plaza } = buildFieldRoadTilemap(road);
     const toTile = (cell: number): number => roadTileToCell(road, cell); // 위아래를 뒤집는 같은 식이라 거꾸로도 쓴다
     const nodes = new Map(plaza.map((cell) => [toTile(cell), road.nodeTiles.length - 1]));
     road.nodeTiles.forEach((tile, id) => nodes.set(tile, id));
-    const built: WalkGround = {
-        walkable: new Set(ground.flatMap((kind, cell) => (kind === 'path' || kind === 'tall' ? [toTile(cell)] : []))),
-        nodes,
-    };
+    return { walkable: new Set(ground.flatMap((kind, cell) => (kind === 'path' || kind === 'tall' ? [toTile(cell)] : []))), nodes };
+};
+
+/** 손으로 짠 땅(걷는 마을) — 걸을 칸을 스스로 든다. 꼭대기 마당이 없어 노드는 그 칸 하나뿐이다 */
+const buildHandmadeGround = (road: FieldRoadLayout, walkTiles: readonly number[]): WalkGround => ({
+    walkable: new Set(walkTiles),
+    nodes: new Map(road.nodeTiles.map((tile, id) => [tile, id])),
+});
+
+const readGround = (road: FieldRoadLayout): WalkGround => {
+    const cached = groundCache.get(road);
+    if (cached) return cached;
+    const built = road.walkTiles ? buildHandmadeGround(road, road.walkTiles) : buildRoadGround(road);
     groundCache.set(road, built);
     return built;
 };
 
-/** 걸을 수 있는 칸 — 그림에 길로 칠한 칸 전부 */
+/** 걸을 수 있는 칸 — 길 지도는 그림에 길로 칠한 칸 전부, 손으로 짠 땅은 그 땅이 든 칸 */
 export const getWalkableFieldTiles = (road: FieldRoadLayout): ReadonlySet<number> => readGround(road).walkable;
 
 /** 그 칸을 밟으면 오르는 노드 — 노드 사이의 길이면 null */

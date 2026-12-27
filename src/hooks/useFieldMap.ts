@@ -7,6 +7,8 @@ import { GS } from '../reducers/gameStates';
 import { isFieldMapRegion } from '../systems/fieldMapWalk';
 import { getFieldNodeLayout, isQuietFieldNodeStep, planFieldNodeAutoRunStep } from '../systems/fieldNodeState';
 import { generateFieldRoad, isFieldRoadActive } from '../systems/fieldRoad';
+import { getRoadExitAt, openFieldRoad } from '../systems/fieldRoadExits';
+import { getRoadEaseMs } from '../systems/fieldRoadMotion';
 import { createTapDriver, type FieldWalkDriver } from '../systems/fieldWalkDrivers';
 import { planNodeAutoClimb, planNodeRouteTo } from '../systems/fieldNodeWalk';
 import { isModalFocusScopeOpen } from '../platform/modalFocus';
@@ -58,6 +60,8 @@ export interface UseFieldMapInput {
     timeScale: number;
     /** 시즌 이벤트 중인가 — 꼭대기 마당의 출구 잠금 문구가 리듀서의 출구 판정(`liveConfig.seasonEvent.active`)과 같아야 한다. */
     seasonActive: boolean;
+    /** 꼭대기 마당에서 걸어 나가는 길을 잇는다(넓은 지도 화면) — 아니면 마당의 카드에서 고른다 */
+    walkOut?: boolean;
 }
 
 /** 노드 지도의 화면 조작 — 노드를 눌러 오르고, 꼭대기에서 갈 곳을 고른다 */
@@ -102,7 +106,7 @@ export interface FieldMapControl {
     stopAutoWalk: () => void;
 }
 
-export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale, seasonActive }: UseFieldMapInput): FieldMapControl {
+export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale, seasonActive, walkOut = false }: UseFieldMapInput): FieldMapControl {
     const { gameState, player, postCombatResult, pendingRelics, currentEvent } = state;
     const loc = player?.loc || '';
     const mapData = loc ? DB.MAPS[loc] : null;
@@ -113,7 +117,11 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         [regionField, mapData],
     );
     const roadActive = isFieldRoadActive(player, loc);
-    const road = useMemo(() => (roadActive && nodeLayout ? generateFieldRoad(nodeLayout) : null), [roadActive, nodeLayout]);
+    const road = useMemo(() => {
+        if (!roadActive || !nodeLayout) return null;
+        const generated = generateFieldRoad(nodeLayout);
+        return walkOut ? openFieldRoad(generated, nodeLayout) : generated;
+    }, [roadActive, nodeLayout, walkOut]);
 
     const stateRef = useRef(state);
     const actionsRef = useRef(actions);
@@ -316,6 +324,15 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         if (!current) return;
         actionsRef.current.fieldSummit(current.seq, choice);
     }, []);
+    // 출구의 길 끝에 닿았다 — 그림이 다 닿은 뒤 떠난다(들어갈 수 없는 지역이면 리듀서가 까닭을 말하고 거부한다). 돌아서면 떠나지 않는다.
+    const exitTo = getRoadExitAt(road, tile);
+    useEffect(() => {
+        if (exitTo === null || !canWalk) return undefined;
+        const timer = window.setTimeout(() => {
+            if (!isModalFocusScopeOpen()) chooseSummit({ kind: 'exit', to: exitTo });
+        }, stepMs + getRoadEaseMs(stepMs));
+        return () => window.clearTimeout(timer);
+    }, [exitTo, canWalk, stepMs, chooseSummit]);
 
     // 하루 횟수의 날짜 — 렌더에서 시계를 읽지 않고 1분마다 다시 읽는다.
     const [clock, setClock] = useState(() => Date.now());

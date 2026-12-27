@@ -23,6 +23,9 @@ import { getSignatureDiscoveryProgress } from '../utils/signatureDiscovery';
 import { getClaimableQuestEntries } from '../utils/questProgress';
 import type { FullStats, Player } from '../types/index.js';
 import ArchiveTabButton from './ArchiveTabButton';
+import HeroStage from './world/HeroStage';
+import HeroTabs from './world/HeroTabs';
+import { HERO_MAP_TAB } from '../utils/heroScreen';
 import EquipmentPanel from './EquipmentPanel';
 import OverlayCloseButton from './OverlayCloseButton';
 import Chip from './ui/Chip';
@@ -65,8 +68,9 @@ interface DashboardProps {
     /**
      * 'sheet'(기본) — 모바일 기록 콘솔: 제목 한 줄 + 가로 탭 레일(넘침 표시) + 닫기.
      * 'column' — 데스크톱(≥1024px) 기록 열: 같은 탭을 4열 타일로 펼치고 닫기 · 넘침 표시를 그리지 않는다.
+     * 'hero' — 넓은 지도 화면의 영웅 화면(ONE_WORLD_PLAN §4.7): 위에 주인공 무대, 탭은 다섯 묶음. 지도 탭은 무대 없이 제 화면이다.
      */
-    layout?: 'sheet' | 'column';
+    layout?: 'sheet' | 'column' | 'hero';
     /** 가방을 이 분류로 열어 달라는 마지막 요청 — 가방 탭이 받아 분류를 바꾼다. */
     inventoryFilterRequest?: InventoryFilterRequest | null;
 }
@@ -243,7 +247,7 @@ const Dashboard = ({
             )}
 
             {sideTab === 'equipment' && (
-                <EquipmentPanel player={player} stats={stats} actions={actions} />
+                <EquipmentPanel player={player} stats={stats} actions={actions} figure={layout !== 'hero'} />
             )}
 
             {sideTab === 'quest' && (
@@ -411,6 +415,31 @@ const Dashboard = ({
         </div>
     );
 
+    const closeButton = (
+        <OverlayCloseButton
+            data-testid="mobile-console-return-log"
+            onClick={() => {
+                setConfirmMenuReset(false);
+                if (onReturnToLog) onReturnToLog();
+                else selectTab('inventory');
+            }}
+        />
+    );
+
+    if (layout === 'hero') {
+        const showsMap = sideTab === HERO_MAP_TAB;
+        return (
+            <section data-testid="mobile-archive-console" data-layout="hero" data-hero-map={showsMap || undefined} className="ae-hero-screen">
+                <h2 className={showsMap ? 'ae-hero-title font-readable text-[17px] font-bold text-ae-ink' : 'sr-only'}>{showsMap ? MSG.WORLD_MAP_ARIA : activeTab.label}</h2>
+                {/* 데스크톱의 늘 서 있는 영웅 화면은 닫을 것이 없다 — 지도를 볼 때만 닫고 가방으로 돌아간다 */}
+                {(onReturnToLog || showsMap) && <div className="ae-hero-close">{closeButton}</div>}
+                {!showsMap && player && <HeroStage player={player} stats={stats} onOpenEquipment={() => selectTab('equipment')} />}
+                {!showsMap && <HeroTabs items={tabItems} current={String(sideTab)} onSelect={selectTab} claimable={hasCompletableQuest} />}
+                {contentPane}
+            </section>
+        );
+    }
+
     return (
         <section
             data-testid="mobile-archive-console"
@@ -493,13 +522,7 @@ const Dashboard = ({
                                 {railScroll.atEnd ? <ChevronLeft size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
                             </button>
                         )}
-                        <OverlayCloseButton
-                            data-testid="mobile-console-return-log"
-                            onClick={() => {
-                                setConfirmMenuReset(false);
-                                onReturnToLog?.();
-                            }}
-                        />
+                        {closeButton}
                     </div>
                     {contentPane}
                 </>

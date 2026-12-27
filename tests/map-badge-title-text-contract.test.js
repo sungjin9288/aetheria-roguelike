@@ -280,8 +280,9 @@ test('F14: 위기 · 열세 안내는 실제로 줄어드는 골드 · 경험치
 // ── F17: 지도 띠의 레벨 범위는 그 띠의 실제 지역이다 ─────────────────────────────────────
 
 test('F17: 지도 목록 띠마다 레벨 범위 = 그 띠에 놓인 지역 레벨의 최소 ~ 최대 (변방 = 1~15, 여행자의 쉼터 포함)', () => {
+    // 목록은 넓은 지도 화면을 끈 지도 탭의 것이다 — 켠 화면은 세계 지도(`tests/world-map-contract.test.js`)
     const html = renderStatic(createElement(MapNavigator, {
-        player: makePlayerFixture({ level: 20, loc: '시작의 마을' }),
+        player: makePlayerFixture({ level: 20, loc: '시작의 마을', settings: { worldShell: false } }),
         grave: undefined,
         stats: null,
     }));

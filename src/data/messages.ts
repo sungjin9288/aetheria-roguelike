@@ -1892,6 +1892,9 @@ export const MSG = {
     RELIC_EFFECT_PAIR_LINE: (names: string) => `함께 쓰기 · ${names}`,
     RELIC_CHOICE_SKIP: '이번에는 고르지 않기',
     RELIC_CHOICE_CARD_LABEL: (name: string) => `${name} 선택`,
+    // 지도 위 받침돌 선택(2026-12, ONE_WORLD_PLAN §4.3)
+    RELIC_PEDESTAL_LABEL: (name: string) => `${name} 살펴보기`,
+    RELIC_CHOICE_TAKE: '이 유물 받기',
     // 전직 카드 — 이름 · 잠금 줄(문구는 그대로, 자리만 MSG로 옮겼다).
     JOB_CHANGE_OPTION_LABEL: (jobName: string, lockedLevel: number | null) => (
         `${jobName} 전직 미리보기${lockedLevel === null ? ', 지금 가능' : `, 레벨 ${lockedLevel} 필요`}`
@@ -2257,6 +2260,9 @@ export const MSG = {
     SYSTEM_FIELD_ROAD_TITLE: '길 지도',
     SYSTEM_FIELD_ROAD_DESC: '사냥 지역의 지도를 걸어 다니는 길로 그립니다. 끄면 점과 선으로 이은 지도로 그립니다. 오르는 규칙 · 조우 · 상자는 같습니다.',
     SYSTEM_FIELD_ROAD_CHANGED: (enabled: boolean) => (enabled ? '길 지도를 켰습니다.' : '길 지도를 껐습니다.'),
+    SYSTEM_WORLD_SHELL_TITLE: '넓은 지도 화면',
+    SYSTEM_WORLD_SHELL_DESC: '지역과 마을을 화면 가득 걸어 다니고, 상태와 행동은 그 위의 작은 그림으로 씁니다. 끄면 기록과 단추가 중심인 화면입니다. 조우 · 상자 · 시설의 규칙은 같습니다.',
+    SYSTEM_WORLD_SHELL_CHANGED: (enabled: boolean) => (enabled ? '넓은 지도 화면을 켰습니다.' : '넓은 지도 화면을 껐습니다.'),
     // 2026-11 디자인 고도화 A5: 전투 속도 — 연출 시간만 바뀐다(판정 · 확률은 같다).
     SYSTEM_COMBAT_SPEED_TITLE: '전투 속도',
     SYSTEM_COMBAT_SPEED_DESC: '[빠르게]를 고르면 피해 숫자 · 반격 · 처치 · 보상 공개 연출이 두 배 빨라집니다. 전투 결과와 확률은 같습니다.',
@@ -2528,4 +2534,45 @@ export const MSG = {
             : `오늘의 시련 기록: ${result.cleared ? '완주' : `지도 ${result.maps}장`} · 행동 ${result.actions}번`
     ),
     DAILY_TRIAL_BLOCKED: '오늘의 시련에서는 할 수 없는 일입니다.',
+
+    // === w4:world — 넓은 지도 화면(docs/design/overhaul-2026-12/ONE_WORLD_PLAN.md 1단계) ===
+    WORLD_EXP: '경험',
+    WORLD_VITAL_VALUE: (value: number, max: number) => `${value}/${max}`,
+    WORLD_VITALS_ARIA: '생명 · 기력 · 경험 수치 보기',
+    WORLD_GOAL_ARIA: '지금 목표',
+    WORLD_COUNT: (now: number, total: number) => `${now}/${total}`,
+    WORLD_ACTION_GRAVE: '묘비 회수',
+    WORLD_MAP_MENU_ARIA: '지도 묶음',
+    WORLD_MAP_VIEW: '지도 보기',
+    WORLD_LEAVE: '이웃 지역으로 떠나기',
+    WORLD_AUTO_ARIA: '자동 탐험 · 자동 걷기',
+    WORLD_SUMMIT_HINT: '길 끝까지 걸어 나가면 그 지역으로 떠납니다',
+    WORLD_SUMMIT_TRIAL_HINT: '길 끝까지 걸어 나가면 다음 지도입니다',
+    // 세계 지도(§4.6)
+    WORLD_MAP_ARIA: '세계 지도',
+    WORLD_MAP_HERE: '지금 여기',
+    WORLD_MAP_OPEN: '걸어갈 수 있음',
+    WORLD_MAP_LOCKED: '아직 들어갈 수 없음',
+    WORLD_MAP_MARK_MISSION: '받은 임무',
+    WORLD_MAP_MARK_DAILY: '오늘의 원정지',
+    WORLD_MAP_MARK_GRAVE: '남겨진 유해',
+    WORLD_PICKUP_ARIA: (victory: boolean, gains: readonly string[]) => `${victory ? '승리' : '상자'} — ${gains.join(' · ')}`,
+    WORLD_PICKUP_REST: (count: number) => `외 ${count}개`,
+    WORLD_TOWN_ACTIONS_ARIA: '마을 행동',
+    WORLD_TOWN_MAP_ARIA: '시설 바로 가기 · 지도',
+    WORLD_TOWN_SHORTCUTS: '시설 바로 가기',
+    WORLD_TOWN_REST_COST: (cost: number) => (cost > 0 ? `골드 ${cost}` : '무료'),
+    WORLD_TOWN_CLAIM: '임무 보상 받기',
+    WORLD_TOWN_HINT: '마을을 눌러 걸어 다니세요. 남쪽 길로 나가면 고요한 숲입니다.',
+    // 혼돈의 심연(§4.9)
+    WORLD_ABYSS_FLOOR: (floor: number) => `심연 ${floor}층`,
+    // 영웅 화면(§4.7)
+    HERO_GROUP_LABELS: { gear: '가방 · 장비', growth: '기술 · 성장', quest: '임무', codex: '도감', record: '기록 · 설정' } as Record<'gear' | 'growth' | 'quest' | 'codex' | 'record', string>,
+    HERO_CLAIMABLE: '받을 보상 있음',
+    HERO_SLOT_WEAPON: '주무기',
+    HERO_SLOT_ARMOR: '방어구',
+    HERO_SLOT_OFFHAND: '보조 장비',
+    HERO_SLOT_ARIA: (slot: string, name: string | null) => `${slot}: ${name ?? '비어 있음'} — 장비 보기`,
+    HERO_CRYSTAL_UNIT: '크리스탈',
+    // === /w4:world ===
 };

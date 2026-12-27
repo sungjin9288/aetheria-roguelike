@@ -6,7 +6,11 @@ import type { FieldRoadLayout } from '../types/fieldRoad';
  * 그리는 것은 화가(`utils/fieldRoadPaint.ts`)다. 게임 난수를 쓰지 않는다 — 고르기는 칸 번호의 해시다(같은 지도 = 같은 그림).
  */
 
-export type FieldRoadGround = 'grass' | 'path' | 'tall' | 'water';
+/** 지도 한 칸의 픽셀 수 — 휴대폰에서 칸의 CSS 크기와 같다 */
+export const FIELD_ROAD_TILE_PX = 48;
+
+/** `paved`(넓은 돌바닥) · `lot`(건물 터 — 잔디로 칠하고 반딧불은 앉지 않는다)는 손으로 짠 마을(`utils/townScene.ts`)에만 있다 */
+export type FieldRoadGround = 'grass' | 'path' | 'tall' | 'water' | 'paved' | 'lot';
 /**
  * `landmark` = 바이옴 조각(원장 §206) — 지도마다 길가의 키 큰 나무 자리 한두 곳에 그 지역다운 큰 조각을 세운다.
  * `pillar` = 제국 돌기둥(`utils/fieldRoadPillar.ts`) — 어느 지역에서나 입구 곁에 하나 선다.
@@ -71,6 +75,15 @@ export const roadTileToCell = (road: Pick<FieldRoadLayout, 'width' | 'height'>, 
     const x = index % road.width;
     const y = Math.floor(index / road.width);
     return (road.height - 1 - y) * road.width + x;
+};
+
+/** 이미 무엇이 있어 사람이 설 수 없는 칸(격자 번호) — 물과 꽃이 아닌 모든 소품이다. 표시만 읽는다(걷는 칸은 `getWalkableFieldTiles`). */
+export const getSolidRoadTiles = (road: Pick<FieldRoadLayout, 'width' | 'height'>, tilemap: Pick<FieldRoadTilemap, 'ground' | 'props'>): ReadonlySet<number> => {
+    const taken = new Set(tilemap.props.filter(({ kind }) => kind !== 'flowers').map(({ col, row }) => row * road.width + col));
+    return new Set(tilemap.ground.flatMap((_, index) => {
+        const cell = roadTileToCell(road, index);
+        return taken.has(cell) || tilemap.ground[cell] === 'water' ? [index] : [];
+    }));
 };
 
 const neighbors8 = (width: number, height: number, cell: number): number[] => {
@@ -162,7 +175,9 @@ export const buildFieldRoadTilemap = (road: FieldRoadLayout): FieldRoadTilemap =
     });
     plaza.forEach((cell) => { ground[cell] = 'path'; });
     const isWalk = (cell: number) => ground[cell] === 'path' || ground[cell] === 'tall';
-    const walkSet = new Set(ground.flatMap((kind, cell) => (kind === 'grass' ? [] : [cell])));
+    // 출구의 푯말이 설 칸(`systems/fieldRoadExits.ts`)에는 연못을 파지 않는다
+    const exitSignCells = new Set((road.exits ?? []).map(({ signTile }) => roadTileToCell(road, signTile)));
+    const walkSet = new Set([...ground.flatMap((kind, cell) => (kind === 'grass' ? [] : [cell])), ...exitSignCells]);
     pickPonds(width, height, walkSet).forEach((cell) => { ground[cell] = 'water'; });
 
     // 입구 = 노드 0(생성기가 언제나 처음에 둔다) — 들어오는 길 옆에 푯말을 세운다
@@ -185,7 +200,7 @@ export const buildFieldRoadTilemap = (road: FieldRoadLayout): FieldRoadTilemap =
     road.tiles.forEach((tile, index) => {
         const cell = roadTileToCell(road, index);
         if (ground[cell] !== 'grass') return;
-        if (cell === signCell) {
+        if (cell === signCell || exitSignCells.has(cell)) {
             place('sign', cell, false);
             return;
         }
@@ -198,9 +213,9 @@ export const buildFieldRoadTilemap = (road: FieldRoadLayout): FieldRoadTilemap =
         const roadside = around.some(isWalk);
         const lakeside = around.some((n) => ground[n] === 'water');
         const border = colOf(cell) === 0 || colOf(cell) === width - 1;
-        // 윗칸이 길 · 물이면 키 큰 나무를 세우지 않는다(길 위의 것 · 연못을 가린다) — 돌기둥의 앞도 낮은 것만 둔다
+        // 윗칸이 길 · 물이면 키 큰 나무를 세우지 않는다(길 위의 것 · 연못을 가린다) — 돌기둥 · 출구 푯말의 앞도 낮은 것만 둔다
         const above = cell - width;
-        const lowOnly = above >= 0 && (ground[above] !== 'grass' || above === pillarCell);
+        const lowOnly = above >= 0 && (ground[above] !== 'grass' || above === pillarCell || exitSignCells.has(above));
         const tree = (pineChance: number): FieldRoadPropKind => (hash01(cell, 7) < pineChance ? 'pine' : 'oak');
         if (!roadside && !lakeside) {
             place(lowOnly ? 'bush' : tree(DEEP_PINE_CHANCE), cell, false);

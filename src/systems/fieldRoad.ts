@@ -54,7 +54,7 @@ const nodeColumnX = (width: number, col: number, wobble: number): number => {
     return start + Math.min(widths[safeCol] - 1, Math.floor(wobble * widths[safeCol]));
 };
 
-const pickDecoration = (roll: number): FieldRoadTileKind => (
+export const pickDecoration = (roll: number): FieldRoadTileKind => (
     roll < 0.58 ? 'tree' : roll < 0.78 ? 'bush' : roll < 0.88 ? 'rock' : 'flowers'
 );
 

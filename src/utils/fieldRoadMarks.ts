@@ -11,7 +11,7 @@ import { TALL_TUFTS, blank, fillRect, outline, setPx, shadeClumps, type FieldRoa
  */
 
 /** 풀숲 두 겹 — 뒤 포기는 물건 뒤에 서고, 앞 포기(물건이 있으면 맨 아랫줄 `grassLow`만)는 물건 밑동을 가린다. 겹마다 따로 흔들린다(CSS). */
-export type FieldRoadMarkLayer = 'grassBack' | 'grassFront' | 'grassLow' | 'elite' | 'campfire' | 'flame' | 'event';
+export type FieldRoadMarkLayer = 'grassBack' | 'grassFront' | 'grassLow' | 'elite' | 'campfire' | 'flame' | 'event' | 'pedestal';
 
 const T = FIELD_ROAD_TILE_PX;
 
@@ -96,11 +96,28 @@ const makeStandingStone = (): FieldRoadSprite => {
     return outline(s);
 };
 
-const OBJECTS: Readonly<Record<'elite' | 'campfire' | 'flame' | 'event', { sprite: FieldRoadSprite; bottom: number }>> = {
+/** 유물을 올려 둔 받침돌(ONE_WORLD_PLAN §4.3) — 몸통에 선돌과 같은 물결 빛이 새겨져 있다 */
+const makePedestal = (): FieldRoadSprite => {
+    const s = blank(36, 26);
+    const slab = (y: number, left: number, width: number, height: number): void => {
+        fillRect(s, left, y, width, height, 'stone');
+        fillRect(s, left, y, width, 1, 'stoneLight');
+        fillRect(s, left, y, 3, height, 'stoneLight');
+        fillRect(s, left + width - 4, y, 4, height, 'rockDark');
+    };
+    slab(1, 2, 32, 5);
+    slab(6, 7, 22, 13);
+    slab(19, 3, 30, 5);
+    [[12, 10], [14, 12], [16, 14], [18, 12], [20, 10], [22, 12]].forEach(([x, y]) => fillRect(s, x, y, 2, 2, 'waterLight'));
+    return outline(s);
+};
+
+const OBJECTS: Readonly<Record<'elite' | 'campfire' | 'flame' | 'event' | 'pedestal', { sprite: FieldRoadSprite; bottom: number }>> = {
     elite: { sprite: makeSkull(), bottom: 38 },
     campfire: { sprite: makeCampfire(), bottom: 40 },
     flame: { sprite: makeFlame(), bottom: 33 },
     event: { sprite: makeStandingStone(), bottom: 40 },
+    pedestal: { sprite: makePedestal(), bottom: 46 },
 };
 
 const isGrassLayer = (layer: FieldRoadMarkLayer): layer is 'grassBack' | 'grassFront' | 'grassLow' => layer in TUFTS;

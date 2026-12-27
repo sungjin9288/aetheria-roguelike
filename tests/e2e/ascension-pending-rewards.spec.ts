@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import type { TrueEndingJourneySnapshot } from '../../src/hooks/useGameTestApi';
 
 const snapshot = (page: Page) => page.evaluate(() => (
@@ -9,6 +10,7 @@ const flush = (page: Page) => page.evaluate(async () => {
 });
 
 async function winOrdinaryEnding(page: Page, extraQuest = false) {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=true-ending-journey');
     await expect(page.getByTestId('combat-action-attack')).toBeVisible();
     await flush(page);

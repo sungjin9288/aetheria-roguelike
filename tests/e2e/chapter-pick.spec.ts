@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { startE2ERun } from './testHelpers';
 
 // 2026-11 H3 장 경계 3택 (실행 스케치 docs/EXECUTION_SKETCH_H2_H3_2026-11.md §3.3 커밋 2):
@@ -68,6 +69,7 @@ for (const width of [375, 390, 430]) {
 }
 
 test('받은 장은 저장되어 리로드 뒤 다시 뜨지 않는다', async ({ page }) => {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=system-settings');
     await expect.poll(() => page.evaluate(() => JSON.parse(window.render_game_to_text?.() || '{}').player?.level), { timeout: 20_000 }).toBe(18);
     expect(await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedChapterPickScenario?.(4))).toBe(true);

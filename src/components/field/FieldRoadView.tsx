@@ -2,7 +2,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Chip from '../ui/Chip';
 import { SummitCard } from './NodeMapView';
+import RoadCanvas from './RoadCanvas';
+import RoadEventActor from './RoadEventActor';
+import RoadExits from './RoadExits';
 import RoadHero from './RoadHero';
+import RoadPickup from './RoadPickup';
 import RoadPillarGlow from './RoadPillarGlow';
 import RoadNode from './RoadNode';
 import { useFieldRoadInput } from './useFieldRoadInput';
@@ -10,26 +14,31 @@ import { useFieldRoadMotion } from './useFieldRoadMotion';
 import { useFieldRoadStick } from './useFieldRoadStick';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
-import { FIELD_BIOME_ART, getFieldBiome, type FieldBiome } from '../../systems/fieldBiome';
+import { FIELD_BIOME_ART, getFieldBiome } from '../../systems/fieldBiome';
 import { getVisibleFieldRoadAtmosphere } from '../../systems/fieldRoadAtmosphere';
 import {
     FIELD_ROAD_FOCUS_EDGE_PX, FIELD_ROAD_NODE_HALF_PX, FIELD_ROAD_OVERLAY_GAP_PX, fieldRoadEdgeKey, getFieldRoadCameraX, getFieldRoadFocusX, getFieldRoadFocusY,
 } from '../../systems/fieldRoad';
 import { getFieldTileNode, type FieldWalkDirection } from '../../systems/fieldTileWalk';
-import type { FieldWalkDriver } from '../../systems/fieldWalkDrivers';
+import { createTapDriver, type FieldWalkDriver } from '../../systems/fieldWalkDrivers';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { getVisibleLocationName, isBlindMap } from '../../utils/challengeRules';
 import { getChapterOf } from '../../utils/chapters';
 import { getFieldNodeViewModel } from '../../utils/fieldNodeView';
-import { paintFieldRoad, type FieldRoadChestMark } from '../../utils/fieldRoadPaint';
-import { buildFieldRoadTilemap, roadTileToCell, type FieldRoadTilemap } from '../../utils/fieldRoadScene';
+import type { FieldRoadChestMark } from '../../utils/fieldRoadPaint';
+import { buildFieldRoadTilemap, getSolidRoadTiles, roadTileToCell } from '../../utils/fieldRoadScene';
+import { WORLD_SKIRT_TOP_ROWS, extendRoadTilemap, getWorldRoadMaxTop, getWorldSkirtStyle } from '../../utils/worldRoadScene';
 import { isKeyboardShortcutsEnabled } from '../../utils/playerSettings';
+import { isTrialPlayer } from '../../utils/trialPlayer';
+import { getEventActorTile, type WorldEventActor } from '../../utils/worldEvent';
 import { BALANCE } from '../../data/constants';
 import type { FieldMapState, FieldSummitChoice } from '../../types/fieldMap';
 import type { FieldNodeLayout } from '../../types/fieldNodeMap';
 import type { FieldRoadLayout } from '../../types/fieldRoad';
 import type { Player } from '../../types/index.js';
+import type { WorldInsets } from '../world/useWorldInsets';
+import type { WorldPickupMoment } from '../../hooks/useWorldPickup';
 
 /**
  * 2026-12 길 필드 시제품(소유자 결정 "C안 숲 시제품", docs/recon/FIELD_ADVENTURE_BENCHMARK_2026-12.md) — 노드 지도를 숲길로 그린다.
@@ -61,6 +70,14 @@ interface FieldRoadViewProps {
     onRelease?: (driver?: FieldWalkDriver) => void;
     /** 한 칸 걷는 시간 — 걸음을 부르는 쪽(`useFieldMap`)과 같은 값이다 */
     stepMs?: number;
+    /** 넓은 지도 화면(ONE_WORLD_PLAN 1단계) — 화면 전체를 채우고, 지도 위 · 아래를 덮는 것의 높이(px)를 비켜 초점을 잡는다. 없으면 틀 안의 지도다 */
+    insets?: WorldInsets;
+    /** 방금 주운 것 — 주인공 머리 위에 뜬다(넓은 지도 화면) */
+    pickup?: WorldPickupMoment | null;
+    /** 방금 오른 레벨 — 주인공 자리에서 빛이 터진다 */
+    levelUp?: number | null;
+    /** 지도 위 사건의 배우 — 주인공 옆 칸에 선다(넓은 지도 화면) */
+    actor?: WorldEventActor | null;
 }
 
 // 칸이 넉넉하면 말이 화면의 이 높이 비율에 오도록 굴린다(위로 오를 곳이 더 보이게 아래쪽). 칸이 짧아 갈 곳이 잘리면 `getFieldRoadFocusY`가 더 내린다.
@@ -79,44 +96,9 @@ const tilePosition = (road: FieldRoadLayout, index: number): { left: string; top
 
 const stay = (): void => undefined;
 
-/** 길 지도 한 장(색은 지역의 바이옴 팔레트) — 잔디 · 흙길 · 풀숲 · 연못 · 나무 · 상자를 픽셀 타일로 칠한 캔버스(`utils/fieldRoadPaint.ts`). */
-const RoadCanvas = ({ tilemap, biome, walkedKeys, chests }: {
-    tilemap: FieldRoadTilemap;
-    biome: FieldBiome;
-    walkedKeys: readonly string[];
-    chests: readonly FieldRoadChestMark[];
-}) => {
-    const canvasRef = useRef<HTMLCanvasElement>(null);
-    const pixels = useMemo(() => paintFieldRoad(tilemap, {
-        walked: walkedKeys.flatMap((key) => (tilemap.routeCells[key] ? [tilemap.routeCells[key]] : [])),
-        chests,
-        biome,
-    }), [tilemap, walkedKeys, chests, biome]);
-    // 픽셀 버퍼(칸당 48픽셀 — 휴대폰에서 칸의 CSS 크기와 같다)를 캔버스와 같은 크기로 곧바로 옮긴다. 화면 폭 · 화소 밀도에는 CSS(`image-rendering: pixelated`)가 맞춘다.
-    //   걸음마다 다시 칠한다(지나온 길) — 지도 크기의 임시 캔버스를 걸음마다 만들어 늘이던 동안 넓은 지도에서 한 걸음에 수 MB를 새로 잡았다.
-    //   버퍼는 걸음마다 새로 만든 값이라 복사 없이 감싼다.
-    //   화면에 나오기 전에 칠한다 — 나온 뒤에 칠하던 동안 전투에서 돌아올 때 뒤의 어두운 풍경이 한순간 번쩍였다.
-    useLayoutEffect(() => {
-        const ctx = canvasRef.current?.getContext('2d');
-        if (!ctx) return;
-        ctx.putImageData(new ImageData(pixels.data, pixels.width, pixels.height), 0, 0);
-    }, [pixels]);
-    return (
-        <canvas
-            ref={canvasRef}
-            aria-hidden="true"
-            className="ae-road-scene"
-            width={pixels.width}
-            height={pixels.height}
-            data-testid="field-road-scene"
-            data-walked={walkedKeys.length}
-        />
-    );
-};
-
 const FieldRoadView = ({
     player, field, layout, road, canWalk, interrupted = false, choosingRoute = false, seasonActive, onNodeTap, onSummitChoose, target = null, tile = null,
-    onDrive, onRelease, stepMs = BALANCE.FIELD_ROAD_STEP_MS,
+    onDrive, onRelease, stepMs = BALANCE.FIELD_ROAD_STEP_MS, insets, pickup = null, levelUp = null, actor = null,
 }: FieldRoadViewProps) => {
     const scrollRef = useRef<HTMLDivElement>(null);
     const trackRef = useRef<HTMLDivElement>(null);
@@ -124,6 +106,11 @@ const FieldRoadView = ({
     // 칸 위 · 아래에 덮여 그려지는 줄 — 세로 초점이 그 아래 · 위로 갈 곳과 말을 세운다
     const topRowRef = useRef<HTMLDivElement>(null);
     const hintRef = useRef<HTMLParagraphElement>(null);
+    // 넓은 지도 화면에서 아래 아이콘 위에 서는 것(첫 걸음 안내 · 꼭대기 고르기)
+    const floorRef = useRef<HTMLDivElement>(null);
+    const wide = insets !== undefined;
+    const coveredTop = insets?.top ?? 0;
+    const coveredBottom = insets?.bottom ?? 0;
     const view = useMemo(
         () => getFieldNodeViewModel(player, field, layout, { canWalk: canWalk && Boolean(onNodeTap), seasonActive }),
         [player, field, layout, canWalk, onNodeTap, seasonActive],
@@ -137,6 +124,10 @@ const FieldRoadView = ({
     const locationName = getVisibleLocationName(player, player.loc) ?? '';
     const chapter = blind ? null : getChapterOf(player.loc);
     const tilemap = useMemo(() => buildFieldRoadTilemap(road), [road]);
+    const solidTiles = useMemo(() => getSolidRoadTiles(road, tilemap), [road, tilemap]);
+    // 그리는 지도 — 넓은 지도 화면은 위 · 아래로 숲을 이어 그린다. 걷는 칸 · 노드의 자리는 `tilemap` 그대로다
+    const scene = useMemo(() => (wide ? extendRoadTilemap(tilemap) : tilemap), [wide, tilemap]);
+    const sceneStyle = useMemo(() => (wide ? getWorldSkirtStyle(road.height) : undefined), [wide, road.height]);
     const isTall = useCallback((at: number) => tilemap.ground[roadTileToCell(road, at)] === 'tall', [tilemap, road]);
     const nodeTile = road.nodeTiles[field.pos];
     const standing = tile ?? nodeTile;
@@ -145,6 +136,9 @@ const FieldRoadView = ({
     const heroPos = tilePosition(road, hero.tile);
     // 마당의 고르기는 마당에 서 있는 동안만이다 — 걸어 내려가면 닫히고, 다시 밟으면 다시 뜬다
     const summitOpen = view.summit.open && getFieldTileNode(road, standing) === field.pos;
+    // 넓은 지도 화면의 마당 — 카드 대신 위로 난 길로 걸어 나간다(`systems/fieldRoadExits.ts`)
+    const walkOut = Boolean(road.exits);
+    const atTop = walkOut && view.summit.open;
 
     // 그쪽으로 길이 없다 — 그쪽으로 살짝 부딪혔다 돌아온다
     const [bump, setBump] = useState<FieldWalkDirection | null>(null);
@@ -159,7 +153,8 @@ const FieldRoadView = ({
     const walkMap = useMemo(() => ({ road, layout, visited: field.visited }), [road, layout, field.visited]);
     const { onPointerDown, isPointerClick, goal } = useFieldRoadInput({
         accepts: Boolean(onDrive) && !interrupted,
-        choosing: summitOpen,
+        // 걸어 나가는 출구가 있는 마당은 고르기 카드가 없다 — 누르던 걷기를 끊지 않는다
+        choosing: summitOpen && !walkOut,
         map: walkMap,
         tile: standing,
         drive: onDrive ?? stay,
@@ -176,12 +171,15 @@ const FieldRoadView = ({
         onBump: setBump,
     });
 
+    /** 키보드 · 화면 읽기로 고른 출구까지 걷는다 — 손가락은 그 자리를 누른 것으로 이미 걷는다 */
+    const walkToTile = (at: number) => onDrive?.(createTapDriver(() => walkMap, at, stay));
+
     // 상자 — 밟은(연) 상자는 열린 그림이다. 목록이 같으면 같은 객체를 써서 지도를 다시 칠하지 않는다
     const chestKey = view.nodes.filter((node) => node.kind === 'chest').map((node) => `${node.id}:${node.state === 'visited' || node.state === 'current' ? 1 : 0}`).join(',');
     const chests = useMemo<FieldRoadChestMark[]>(() => chestKey.split(',').filter(Boolean).map((entry) => {
         const [id, open] = entry.split(':');
-        return { cell: tilemap.nodeCells[Number(id)], open: open === '1' };
-    }), [chestKey, tilemap]);
+        return { cell: scene.nodeCells[Number(id)], open: open === '1' };
+    }), [chestKey, scene]);
     // 지나온 오솔길 — 두 끝을 모두 밟은 연결
     const walkedKey = view.edges.filter((edge) => edge.walked).map((edge) => fieldRoadEdgeKey(edge.from, edge.to)).join('|');
     const walkedKeys = useMemo(
@@ -233,18 +231,28 @@ const FieldRoadView = ({
         // 덮는 줄은 배치 값(offset)으로 잰다 — 첫 걸음 안내의 등장 움직임(translateY)에 흔들리지 않는다. 굴리는 칸과 덮는 줄은 같은 지도 칸 안에 놓인다.
         const topRow = topRowRef.current;
         const hint = hintRef.current;
+        const floor = floorRef.current;
         const topInset = topRow
             ? Math.max(FIELD_ROAD_FOCUS_EDGE_PX, topRow.offsetTop + topRow.offsetHeight - box.offsetTop + FIELD_ROAD_OVERLAY_GAP_PX)
-            : FIELD_ROAD_FOCUS_EDGE_PX;
-        const bottomInset = hint
+            : coveredTop + FIELD_ROAD_FOCUS_EDGE_PX;
+        const bottomInset = floor
+            // 넓은 지도 화면 — 아래 아이콘과 그 위에 선 것 가운데 높은 쪽
+            ? Math.max(coveredBottom, box.clientHeight - floor.offsetTop) + FIELD_ROAD_OVERLAY_GAP_PX
+            : hint
             ? Math.max(FIELD_ROAD_FOCUS_EDGE_PX, box.offsetTop + box.clientHeight - hint.offsetTop + FIELD_ROAD_OVERLAY_GAP_PX)
             : FIELD_ROAD_FOCUS_EDGE_PX;
         // 다음 층 높이만큼 늘 비운다 — 다가갈수록 덜 비우면 걷는 동안 주인공이 화면 위로 떠올랐다가 노드에서 다시 가라앉는다
         // 갈림길을 고르는 동안은 갈 곳을 누를 수 없다 — 낮아진 칸에서 갈 곳을 비추느라 주인공을 자르지 않는다
-        const riseY = summitOpen || choosingRoute ? 0 : BALANCE.FIELD_ROAD_ROW_STRIDE * size;
+        // 걸어 나가는 마당은 위로 난 길이 갈 곳이다
+        const riseTiles = atTop ? road.height - 1 - Math.floor(nodeTile / road.width) : summitOpen ? 0 : BALANCE.FIELD_ROAD_ROW_STRIDE;
+        const riseY = choosingRoute ? 0 : riseTiles * size;
         const viewHeight = box.clientHeight;
         const viewTiles = box.clientWidth / size;
-        const maxTop = Math.max(0, box.scrollHeight - viewHeight);
+        const maxTop = wide
+            ? getWorldRoadMaxTop({ mapRows: road.height, tilePx: size, viewHeight, clearance: bottomInset + FIELD_ROAD_NODE_HALF_PX })
+            : Math.max(0, box.scrollHeight - viewHeight);
+        // 넓은 지도 화면의 지도는 위쪽 숲만큼 내려서 시작한다
+        const skirtY = wide ? WORLD_SKIRT_TOP_ROWS * size : 0;
         const focusX = getFieldRoadFocusX(road, nodeTile, nextIds, viewTiles, (FIELD_ROAD_NODE_HALF_PX + FIELD_ROAD_FOCUS_EDGE_PX) / size);
         const anchorX = (nodeTile % road.width) + 0.5;
         const newRoad = focusRoadRef.current !== road;
@@ -253,10 +261,10 @@ const FieldRoadView = ({
         instantScrollRef.current = false;
         aim(({ x, y }) => ({
             left: getFieldRoadCameraX(road, focusX, anchorX, x, viewTiles) * size - box.clientWidth / 2,
-            top: Math.min(maxTop, getFieldRoadFocusY({ viewHeight, heroY: y * size, riseY, ratio: FOCUS_RATIO, topInset, bottomInset })),
+            top: Math.min(maxTop, getFieldRoadFocusY({ viewHeight, heroY: skirtY + y * size, riseY, ratio: FOCUS_RATIO, topInset, bottomInset })),
         }), instant);
         measureOffscreen();
-    }, [nodeTile, road, nextIds, summitOpen, choosingRoute, measureOffscreen, viewSizeKey, aim]);
+    }, [nodeTile, road, nextIds, summitOpen, atTop, choosingRoute, measureOffscreen, viewSizeKey, aim, wide, coveredTop, coveredBottom]);
     useEffect(() => {
         const box = scrollRef.current;
         if (!box) return undefined;
@@ -273,10 +281,26 @@ const FieldRoadView = ({
     };
 
     // 걷는 법은 입구에 서 있는 동안만 알린다 — 걷기 시작했거나 갈림길을 고르는 동안 남아 있으면 주인공을 덮는다
+    const actorTile = getEventActorTile(road, standing, solidTiles);
     const showTapHint = Boolean(onNodeTap) && !interrupted && standing === nodeTile && field.visited.length <= 1 && !field.pending && !summitOpen;
     const encounterFlash = field.pending?.kind === 'encounter' || field.pending?.kind === 'mimic';
     // 마당 카드가 열리면 '…의 문 열기' 단추가 같은 말을 한다 — 긴 칩이 꼭대기에 선 주인공의 머리를 가렸다
     const doorBoss = !summitOpen && view.summit.door.state === 'open' ? view.summit.door.bossName : null;
+
+    // 걷는 법 한 줄 · 꼭대기 마당의 고르기 — 지도 틀의 아래쪽, 넓은 지도 화면에서는 아래 아이콘 위다
+    const notes = (
+        <>
+            {showTapHint && (
+                <p ref={hintRef} data-testid="field-map-tap-hint" className="ae-field-map-news aether-type-meta font-readable">
+                    {MSG.FIELD_ROAD_WALK_HINT}
+                </p>
+            )}
+            {summitOpen && view.summit.exits.length > 0 && walkOut && (
+                <p data-testid="field-summit-hint" className="ae-field-map-news aether-type-meta font-readable">{isTrialPlayer(player) ? MSG.WORLD_SUMMIT_TRIAL_HINT : MSG.WORLD_SUMMIT_HINT}</p>
+            )}
+            {summitOpen && !walkOut && <SummitCard summit={view.summit} onChoose={canWalk ? onSummitChoose : undefined} />}
+        </>
+    );
 
     return (
         <section
@@ -292,7 +316,7 @@ const FieldRoadView = ({
             data-road-weather={atmosphere.weather}
             data-field-summit={summitOpen ? 'open' : undefined}
             aria-label={MSG.FIELD_STAGE_ARIA(locationName)}
-            className={`ae-field-map ae-road-map relative h-full min-h-0 w-full overflow-hidden rounded-ae-lg${encounterFlash ? ' is-encounter' : ''}`}
+            className={`ae-field-map ae-road-map relative h-full min-h-0 w-full overflow-hidden ${wide ? 'is-world' : 'rounded-ae-lg'}${encounterFlash ? ' is-encounter' : ''}`}
         >
             <div className="ae-node-map-backdrop" aria-hidden="true">
                 <img data-testid="field-map-backdrop" data-biome-art={biome} src={FIELD_BIOME_ART[biome]} alt="" decoding="async" />
@@ -304,10 +328,10 @@ const FieldRoadView = ({
                 onPointerDown={onPointerDown}
                 onContextMenu={(event) => event.preventDefault()}
             >
-                <div ref={trackRef} role="group" aria-label={MSG.FIELD_NODE_MAP_ARIA} className="ae-road-track" style={{ aspectRatio: `${road.width} / ${road.height}`, '--ae-road-cols': road.width } as CSSProperties}>
-                    <RoadCanvas tilemap={tilemap} biome={biome} walkedKeys={walkedKeys} chests={chests} />
-                    {atmosphere.time !== 'day' && <div className="ae-road-light" aria-hidden="true" data-testid="field-road-light" />}
-                    <RoadPillarGlow tilemap={tilemap} width={road.width} height={road.height} />
+                <div ref={trackRef} role="group" aria-label={MSG.FIELD_NODE_MAP_ARIA} className="ae-road-track" style={{ aspectRatio: `${road.width} / ${road.height}`, '--ae-road-cols': road.width, ...(wide ? { '--ae-world-skirt-top': WORLD_SKIRT_TOP_ROWS } : {}) } as CSSProperties}>
+                    <RoadCanvas tilemap={scene} biome={biome} walkedKeys={walkedKeys} chests={chests} style={sceneStyle} />
+                    {atmosphere.time !== 'day' && <div className="ae-road-light" aria-hidden="true" data-testid="field-road-light" style={sceneStyle} />}
+                    <RoadPillarGlow tilemap={tilemap} width={road.width} height={road.height} doorOpen={walkOut && view.summit.door.state === 'open'} />
                     {view.nodes.map((node) => (
                         <RoadNode
                             key={node.id}
@@ -319,11 +343,15 @@ const FieldRoadView = ({
                             isPointerClick={isPointerClick}
                         />
                     ))}
+                    {walkOut && (
+                        <RoadExits road={road} exits={view.summit.exits} positionOf={(at) => tilePosition(road, at)} open={atTop && canWalk} onSelect={walkToTile} isPointerClick={isPointerClick} />
+                    )}
                     {goal !== null && <span key={goal} aria-hidden="true" data-testid="field-road-goal" className="ae-road-goal" style={tilePosition(road, goal)} />}
                     {/* 발먼지 — 떠나온 칸의 땅에 남는다(걸을 때마다 새로) */}
                     {hero.from !== hero.tile && (
                         <span key={`${hero.from}-${hero.tile}`} aria-hidden="true" className="ae-road-hero-dust" style={{ ...tilePosition(road, hero.from), '--ae-road-step-ms': `${stepMs}ms` } as CSSProperties} />
                     )}
+                    {actor && <RoadEventActor actor={actor} biome={biome} ahead={actorTile === standing + road.width} style={tilePosition(road, actorTile)} />}
                     {heroSrc && (
                         <div
                             ref={heroRef}
@@ -340,6 +368,8 @@ const FieldRoadView = ({
                         >
                             <span className="ae-road-hero-shadow" />
                             <RoadHero src={heroSrc} facing={heroFacing} />
+                            {pickup && <RoadPickup moment={pickup} />}
+                            {levelUp !== null && <span key={levelUp} aria-hidden="true" data-testid="world-level-burst" className="ae-road-burst" />}
                         </div>
                     )}
                 </div>
@@ -359,21 +389,20 @@ const FieldRoadView = ({
                     {side === 'left' ? <ChevronLeft size={20} aria-hidden="true" /> : <ChevronRight size={20} aria-hidden="true" />}
                 </button>
             ))}
-            <div ref={topRowRef} className="ae-field-map-top">
-                <div className="ae-field-map-chips flex min-w-0 flex-wrap items-center gap-1">
-                    <Chip tone="ether" data-testid="field-map-chests">{MSG.FIELD_CHESTS_LEFT(view.chestsOpened, view.chestsTotal)}</Chip>
-                    {doorBoss && <Chip tone="threat" data-testid="field-door-chip">{MSG.FIELD_DOOR_CHIP(doorBoss)}</Chip>}
-                    {chapter !== null && (
-                        <Chip data-testid="field-stage-chapter" className="tabular-nums">{MSG.FIELD_STAGE_CHAPTER_CHIP(chapter)}</Chip>
-                    )}
+            {/* 넓은 지도 화면에서는 상자 · 문을 위 표시(WorldHudChips)가 보인다 */}
+            {!wide && (
+                <div ref={topRowRef} className="ae-field-map-top">
+                    <div className="ae-field-map-chips flex min-w-0 flex-wrap items-center gap-1">
+                        <Chip tone="ether" data-testid="field-map-chests">{MSG.FIELD_CHESTS_LEFT(view.chestsOpened, view.chestsTotal)}</Chip>
+                        {doorBoss && <Chip tone="threat" data-testid="field-door-chip">{MSG.FIELD_DOOR_CHIP(doorBoss)}</Chip>}
+                        {chapter !== null && (
+                            <Chip data-testid="field-stage-chapter" className="tabular-nums">{MSG.FIELD_STAGE_CHAPTER_CHIP(chapter)}</Chip>
+                        )}
+                    </div>
                 </div>
-            </div>
-            {showTapHint && (
-                <p ref={hintRef} data-testid="field-map-tap-hint" className="ae-field-map-news aether-type-meta font-readable">
-                    {MSG.FIELD_ROAD_WALK_HINT}
-                </p>
             )}
-            {summitOpen && <SummitCard summit={view.summit} onChoose={canWalk ? onSummitChoose : undefined} />}
+            {/* 갈림길 시트가 올라와 있는 동안은 그 아래에 깔리므로 비운다 */}
+            {wide ? <div ref={floorRef} className="ae-world-floor" style={{ '--ae-world-covered': `${coveredBottom}px` } as CSSProperties}>{!choosingRoute && notes}</div> : notes}
         </section>
     );
 };

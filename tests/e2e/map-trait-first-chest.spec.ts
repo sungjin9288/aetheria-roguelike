@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { climbFieldTo, findReachableChest, readFieldSnapshot, selectFieldNode, startE2ERun } from './testHelpers';
 
 /**
@@ -147,6 +148,7 @@ for (const { width, height } of SIZES) {
 }
 
 test('첫 상자의 유물 선택 중 리로드해도 같은 제안이 다시 뜨고, 받은 기록이 남는다', async ({ page }) => {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=system-settings');
     await expect.poll(async () => (await readState(page)).player?.level, { timeout: 20_000 }).toBe(18);
     await seed(page, 'firstChest');
@@ -169,6 +171,7 @@ test('첫 상자의 유물 선택 중 리로드해도 같은 제안이 다시 �
 });
 
 test('고른 성격은 저장되어 리로드 뒤에도 그 지도이고 카드가 다시 뜨지 않는다', async ({ page }) => {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=system-settings');
     await expect.poll(async () => (await readState(page)).player?.level, { timeout: 20_000 }).toBe(18);
     await seed(page, 'trait');

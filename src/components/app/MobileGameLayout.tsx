@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { motion as Motion } from 'framer-motion';
 import { GS } from '../../reducers/gameStates';
 import TerminalView from '../TerminalView';
@@ -7,6 +7,9 @@ import EnemyStatus from '../combat/EnemyStatus';
 import FieldStage from '../field/FieldStage';
 import NodeMapView from '../field/NodeMapView';
 import FieldRoadView from '../field/FieldRoadView';
+import WorldShell from '../world/WorldShell';
+import WorldAbyssShell from '../world/WorldAbyssShell';
+import WorldTownShell from '../world/WorldTownShell';
 import TownStage from '../town/TownStage';
 import { TownFacilitySlotContext } from '../town/townFacilitySlot';
 import { useFieldMapControl } from '../field/fieldMapContext';
@@ -21,11 +24,15 @@ import { getEnemyIntent } from '../../utils/enemyIntent';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { usePreloadPostCombatCard, useStageEnterClass } from './stageLayoutHooks';
-import type { FullStats, Item } from '../../types/index.js';
+import type { FullStats, Item, Relic } from '../../types/index.js';
 import type { useGameEngine } from '../../hooks/useGameEngine';
 import type { useDamageFlash } from '../../hooks/useDamageFlash';
 import type { CombatStageView } from '../../utils/combatPresentation';
 import type { InventoryFilterRequest } from '../../utils/inventoryFilters';
+import { getAbyssRoom } from '../../systems/abyssRoom';
+import { usesWorldShell, type WorldShellKind } from '../../utils/worldShell';
+import type { WorldPickupMoment } from '../../hooks/useWorldPickup';
+import type { TownSpotId } from '../../data/townMaps';
 
 const Dashboard = lazy(() => import('../Dashboard'));
 
@@ -59,11 +66,23 @@ interface MobileGameLayoutProps {
     damageAmount?: ReturnType<typeof useDamageFlash>['damageAmount'];
     /** 가방을 이 분류로 열어 달라는 마지막 요청(결과 카드 · 원정 정리의 '회복 아이템 확인'). */
     inventoryFilterRequest?: InventoryFilterRequest | null;
+    /** 넓은 지도 화면(ONE_WORLD_PLAN) — 길 지도나 걷는 마을이 화면 전체를 쓰고 조작판 · 상태 표시줄 대신 그 위의 표시 · 아이콘을 쓴다(`utils/worldShell.ts`). */
+    worldShell?: WorldShellKind | null;
+    /** 넓은 지도 화면의 공지 · 시즌 이벤트 띠 */
+    worldBanners?: ReactNode;
+    /** 넓은 지도 화면의 오늘의 시련 줄 */
+    worldTrialHud?: ReactNode;
+    /** 넓은 지도 화면에서 방금 주운 것 — 판단할 것이 없는 승리 · 상자(`hooks/useWorldPickup.ts`) */
+    worldPickup?: WorldPickupMoment | null;
+    /** 지도 위 받침돌로 고르는 유물 제안(`getPedestalRelics`) */
+    worldRelics?: Relic[] | null;
+    /** 방금 오른 레벨 — 주인공 자리에서 빛이 터진다(§4.9) */
+    worldLevelUp?: number | null;
 }
 
 const MobileGameLayout = ({
     engine, fullStats,
-    isPanelFocusState, mobileArchiveDockVisible,
+    isPanelFocusState: focusState, mobileArchiveDockVisible,
     handleQuickSlotUse,
     damageFlash, healFlash,
     mobileConsoleMode,
@@ -75,8 +94,16 @@ const MobileGameLayout = ({
     enemyHitCrit = false,
     damageAmount = null,
     inventoryFilterRequest = null,
+    worldShell = null,
+    worldBanners = null,
+    worldTrialHud = null,
+    worldPickup = null,
+    worldRelics = null, worldLevelUp = null,
 }: MobileGameLayoutProps) => {
     const isCombat = engine.gameState === GS.COMBAT;
+    // 2026-12 넓은 지도 화면: 마을 시설 · 지도 위 사건은 아래 시트로 연다 — 화면을 통째로 쓰는 집중 화면이 아니다.
+    const worldTown = worldShell === 'town';
+    const isPanelFocusState = focusState && worldShell === null;
     // 2026-11 디자인 고도화 A1: 전투(와 처치 순간)에는 기록 창 자리의 위쪽이 적 무대이고, 기록은 아래 두세 줄 띠다.
     //   전체 기록을 펼치면 띠가 무대 쪽으로 커진다(무대는 최소 높이까지 줄어든다).
     const stageEnemy = !isPanelFocusState ? combatStage?.enemy ?? null : null;
@@ -107,9 +134,15 @@ const MobileGameLayout = ({
     // 2026-11 지역 지도 걷기: 지도 지역의 대기 화면은 무대 대신 지도다(기록 띠는 아래에 그대로).
     const fieldMap = useFieldMapControl();
     const showFieldMap = showFieldStage && Boolean(fieldMap?.active && fieldMap.node);
+    // 2026-12 넓은 지도 화면: 지도가 화면 전체를 쓴다 — 아래 조작판 자리는 없고, 이동 화면만 지도 위의 시트로 온다.
+    const worldNode = worldShell === 'field' && fieldMap?.active && fieldMap.node?.road ? fieldMap.node : null;
     // 2026-11 마을 무대: 안전지대의 대기 화면도 위쪽이 마을 그림 · 주인공이고, 기록은 아래 띠다(필드 무대와 같은 칸 · 같은 접힘 규칙).
     const showTownStage = !isPanelFocusState && !stageEnemy && !showFieldStage && isTownStageMode(engine.player, engine.gameState);
-    const showScene = showFieldStage || showTownStage;
+    const showScene = showFieldStage || showTownStage || worldShell !== null;
+    // 2026-12 걷는 마을: 마을 무대 자리에 걸어 다니는 마을이 서고, 시설은 건물이다 — 조작판이 없는 것은 사냥 지역과 같다.
+    // 혼돈의 심연은 노드 지도 대신 그 층의 방을 걷는다
+    const worldRoom = worldShell === 'abyss' ? getAbyssRoom(engine.player) : null;
+    const worldScreen = worldNode !== null || worldTown || worldRoom !== null;
     // 이동(갈림길 고르기) 중의 무대는 보기만 한다 — 걷기 · 출구 · 이야기 카드 단추가 눌리지 않고 초점도 받지 않는다.
     const stageInert = engine.gameState === GS.MOVING;
     const archiveAvailable = !isPanelFocusState && mobileArchiveDockVisible;
@@ -135,8 +168,35 @@ const MobileGameLayout = ({
         if (engine.actions.openArchive(target)) setMobileConsoleMode('archive');
     };
 
+    // 대기 · 전투 · 이동의 조작판 — 넓은 지도 화면에서는 이동 화면(갈림길)과 마을 시설만 지도 위의 시트로 쓴다
+    const fieldPanel = (
+        <ControlPanel
+            gameState={engine.gameState}
+            player={engine.player}
+            enemy={engine.enemy}
+            actions={engine.actions}
+            setGameState={engine.actions.setGameState}
+            onOpenMirror={onOpenMirror}
+            onOpenCrystalExchange={onOpenCrystalExchange}
+            onOpenDailyTrial={onOpenDailyTrial}
+            shopItems={engine.shopItems}
+            grave={engine.grave}
+            isAiThinking={engine.isAiThinking}
+            currentEvent={engine.currentEvent}
+            stats={fullStats}
+            onOpenArchiveConsole={openArchiveConsole}
+            damageFlash={damageFlash}
+            healFlash={healFlash}
+            damageAmount={isCombat ? damageAmount : null}
+        />
+    );
+
     // 2026-12 글 흔적 걷어내기 V3: 닫은 마을 이야기 카드 — 무대가 다시 마운트돼도 그대로 닫혀 있다(표시 상태, 세이브 밖).
     const [dismissedTownStoryId, setDismissedTownStoryId] = useState<string | null>(null);
+
+    // 걷는 마을에서 마지막에 선 문 앞 — 시설 · 기록을 다녀오면 그 앞에 다시 선다(화면 상태, 세이브 밖). 다른 지역에 다녀오면 입구다.
+    const [townSpot, setTownSpot] = useState<{ readonly loc: string | undefined; readonly spot: TownSpotId } | null>(null);
+    if (townSpot && townSpot.loc !== engine.player.loc) setTownSpot(null);
 
     // 2026-12 살아 있는 마을: 마을 무대가 연 시설 배지 자리 — 조작판이 그 자리에 시설을 그린다(무대가 없으면 null → 접히는 묶음).
     const [townFacilitySlotElement, setTownFacilitySlotElement] = useState<HTMLElement | null>(null);
@@ -167,6 +227,7 @@ const MobileGameLayout = ({
                             quickSlots={engine.quickSlots}
                             runtime={dashboardRuntime}
                             inventoryFilterRequest={inventoryFilterRequest}
+                            layout={usesWorldShell(engine.player) ? 'hero' : 'sheet'}
                         />
                     </Suspense>
                 ) : (
@@ -181,8 +242,8 @@ const MobileGameLayout = ({
                     //   전투 ↔ 필드 ↔ 마을 전환마다 TerminalView가 다시 마운트되어 화면 낭독기 차례 알림의 생명 줄 · 기록 펼침 · 스크롤이 초기화됐다
                     //   (e2e overlay-dialog-focus '전투 차례는 … 기록 줄을 더하지 않고 실린다').
                     <div
-                        data-testid={stageEnemy ? 'combat-stage' : showFieldStage ? 'field-stage-column' : showTownStage ? 'town-stage-column' : undefined}
-                        className={stageEnemy
+                        data-testid={worldScreen ? 'world-stage-column' : stageEnemy ? 'combat-stage' : showFieldStage ? 'field-stage-column' : showTownStage ? 'town-stage-column' : undefined}
+                        className={worldScreen ? 'ae-world-column flex min-h-0 min-w-0 flex-1 flex-col' : stageEnemy
                             ? 'ae-combat-stage-column order-1 flex min-h-[116px] min-w-0 flex-1 flex-col gap-1.5'
                             : showScene
                                 ? `ae-field-stage-column flex min-w-0 flex-1 flex-col gap-1.5 ${showTownStage ? 'is-town min-h-[96px] [&:has(~*_.ae-town-facilities[open])]:min-h-[56px]' : 'min-h-[96px]'}`
@@ -209,7 +270,66 @@ const MobileGameLayout = ({
                                 />
                             </div>
                         )}
-                        {showFieldMap && fieldMap?.node ? (
+                        {worldNode && fieldMap ? (
+                            <WorldShell
+                                player={engine.player}
+                                stats={fullStats}
+                                grave={engine.grave}
+                                gameState={engine.gameState}
+                                actions={engine.actions}
+                                fieldMap={fieldMap}
+                                node={worldNode}
+                                epoch={engine.presentationEpoch}
+                                onOpenArchive={openArchiveConsole}
+                                event={engine.currentEvent}
+                                sheet={fieldPanel}
+                                banners={worldBanners}
+                                trialHud={worldTrialHud}
+                                pickup={worldPickup}
+                                levelUp={worldLevelUp}
+                                relics={worldRelics}
+                                dispatch={engine.dispatch}
+                            />
+                        ) : worldRoom ? (
+                            <WorldAbyssShell
+                                player={engine.player}
+                                stats={fullStats}
+                                grave={engine.grave}
+                                gameState={engine.gameState}
+                                actions={engine.actions}
+                                room={worldRoom}
+                                epoch={engine.presentationEpoch}
+                                onOpenArchive={openArchiveConsole}
+                                event={engine.currentEvent}
+                                sheet={fieldPanel}
+                                banners={worldBanners}
+                                pickup={worldPickup}
+                                levelUp={worldLevelUp}
+                                relics={worldRelics}
+                                dispatch={engine.dispatch}
+                            />
+                        ) : worldTown ? (
+                            <WorldTownShell
+                                player={engine.player}
+                                stats={fullStats}
+                                grave={engine.grave}
+                                gameState={engine.gameState}
+                                actions={engine.actions}
+                                logs={engine.logs}
+                                epoch={engine.presentationEpoch}
+                                dismissedStoryId={dismissedTownStoryId}
+                                onDismissStory={setDismissedTownStoryId}
+                                onOpenArchive={openArchiveConsole}
+                                onOpenMirror={onOpenMirror}
+                                onOpenCrystalExchange={onOpenCrystalExchange}
+                                onOpenDailyTrial={onOpenDailyTrial}
+                                sheet={fieldPanel}
+                                banners={worldBanners}
+                                startAt={townSpot?.spot ?? null}
+                                levelUp={worldLevelUp}
+                                onStandAt={(spot) => setTownSpot({ loc: engine.player.loc, spot })}
+                            />
+                        ) : showFieldMap && fieldMap?.node ? (
                             <div inert={stageInert} className="ae-field-map-slot flex min-h-0 min-w-0 flex-1">
                                 {fieldMap.node.road
                                     ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} interrupted={fieldMap.interrupted} choosingRoute={stageInert} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} tile={fieldMap.node.tile} onDrive={fieldMap.node.drive} onRelease={fieldMap.node.release} stepMs={fieldMap.node.stepMs} />
@@ -224,13 +344,14 @@ const MobileGameLayout = ({
                                 <TownStage player={engine.player} logs={engine.logs} dismissedStoryId={dismissedTownStoryId} onDismissStory={setDismissedTownStoryId} />
                             </div>
                         )}
-                        <div className={stageEnemy ? 'ae-combat-log-strip flex min-w-0' : showFieldMap ? 'ae-field-log-strip is-map flex min-w-0' : showScene ? 'ae-field-log-strip flex min-w-0' : 'flex min-h-0 min-w-0 flex-1'}>
+                        <div className={worldScreen ? `ae-field-log-strip is-world flex min-w-0${focusState ? ' is-facility' : ''}` : stageEnemy ? 'ae-combat-log-strip flex min-w-0' : showFieldMap ? 'ae-field-log-strip is-map flex min-w-0' : showScene ? 'ae-field-log-strip flex min-w-0' : 'flex min-h-0 min-w-0 flex-1'}>
                             <TerminalView
                                 logs={engine.logs}
                                 gameState={engine.gameState}
                                 onCommand={engine.handleCommand}
                                 player={engine.player}
-                                quickSlots={engine.quickSlots}
+                                // 시설 시트가 열린 동안 빠른 칸은 없다 — 집중 화면에서와 같다
+                                quickSlots={focusState ? [] : engine.quickSlots}
                                 onQuickSlotUse={handleQuickSlotUse}
                                 maxHp={fullStats?.maxHp}
                                 hideScene={showScene}
@@ -260,28 +381,10 @@ const MobileGameLayout = ({
                         onOpenArchiveConsole={openArchiveConsole}
                     />
                 </div>
-            ) : !showArchiveConsole ? (
+            ) : !showArchiveConsole && !worldScreen ? (
                 // 처치 순간에는 상태가 먼저 대기로 바뀌고 무대는 남는다 — 무대가 보이는 동안 조작판은 언제나 무대 아래다(순서가 빠지면 화면이 뒤집혔다).
-                <div key="field-panel" ref={dockRef} className={`${isCombat || stageEnemy ? 'order-2 flex shrink-0 flex-col justify-end' : 'shrink-0'} ${modeEnterClass}`}>
-                    <ControlPanel
-                        gameState={engine.gameState}
-                        player={engine.player}
-                        enemy={engine.enemy}
-                        actions={engine.actions}
-                        setGameState={engine.actions.setGameState}
-                        onOpenMirror={onOpenMirror}
-                        onOpenCrystalExchange={onOpenCrystalExchange}
-                        onOpenDailyTrial={onOpenDailyTrial}
-                        shopItems={engine.shopItems}
-                        grave={engine.grave}
-                        isAiThinking={engine.isAiThinking}
-                        currentEvent={engine.currentEvent}
-                        stats={fullStats}
-                        onOpenArchiveConsole={openArchiveConsole}
-                        damageFlash={damageFlash}
-                        healFlash={healFlash}
-                        damageAmount={isCombat ? damageAmount : null}
-                    />
+                <div key="field-panel" ref={dockRef} className={`ae-mobile-dock ${isCombat || stageEnemy ? 'order-2 flex shrink-0 flex-col justify-end' : 'shrink-0'} ${modeEnterClass}`}>
+                    {fieldPanel}
                 </div>
             ) : null}
         </Motion.div>

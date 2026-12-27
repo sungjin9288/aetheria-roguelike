@@ -50,6 +50,8 @@ export const settleToMap = async (page: Page, timeout = 20_000) => {
         else if (await visible('post-combat-close')) await tap('post-combat-close');
         else if (await visible('post-combat-primary-action')) await tap('post-combat-primary-action');
         else if (await visible('relic-choice-skip')) await tap('relic-choice-skip');
+        // 결과 카드의 주 행동이 가방 · 장비를 여는 갈래가 있다(장비 갱신 · 가방 가득) — 지도로 돌아오려면 그 기록을 닫는다
+        else if (await visible('mobile-console-return-log')) await tap('mobile-console-return-log');
         else if (await visible('event-panel')) {
             await page.locator('[data-testid^="event-choice-"]').last().click({ timeout: 1_000 }).catch(() => undefined);
         } else if ((await readGame(page)).gameState === 'idle' && await visible('field-map')) {

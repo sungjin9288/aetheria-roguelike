@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, X } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import AmbientMotes from '../ui/AmbientMotes';
 import SceneWeather from '../ui/SceneWeather';
 import Chip from '../ui/Chip';
@@ -10,14 +10,14 @@ import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { getStillSrc } from '../../utils/spriteArt';
 import { getVisibleLocationName, getVisibleLocationVisual, getVisibleRegionTheme } from '../../utils/challengeRules';
-import { isFirstJourneyIntro, selectTownStoryLines } from '../../utils/fieldStage';
+import { getOpenTownStory, isFirstJourneyIntro } from '../../utils/fieldStage';
 import { GS } from '../../reducers/gameStates';
-import { stripPictographs } from '../../utils/logText';
 import { getVisibleSky } from '../../utils/visibleSky';
 import type { Player } from '../../types/index.js';
 import type { LogEntry } from '../../types/session.js';
 import { useTownFacilitySlot } from './townFacilitySlot';
 import TownGateGlow from './TownGateGlow';
+import TownStoryCard from './TownStoryCard';
 
 /**
  * 2026-11 마을 무대 — 안전지대의 대기 화면은 기록 창 자리의 위쪽이 무대다(필드 무대 A2와 같은 자리 · 같은 컨테이너 쿼리).
@@ -43,9 +43,7 @@ const TownStage = ({ player, logs = [], dismissedStoryId = null, onDismissStory 
     const firstJourney = isFirstJourneyIntro(player, GS.IDLE);
     // 길 잃은 여행이면 지역 그림이 없다(visual null) — 전경 그림도 그리지 않는다.
     const panorama = visual ? getTownPanorama(player.loc) : null;
-    const storyLines = selectTownStoryLines(logs);
-    const storyLastId = storyLines.length > 0 ? storyLines[storyLines.length - 1].id : null;
-    const showStory = storyLastId !== null && storyLastId !== dismissedStoryId;
+    const storyLines = getOpenTownStory(logs, dismissedStoryId);
     const setFacilitySlot = useTownFacilitySlot()?.setSlot ?? null;
     // 무대가 접히면(칸이 130px 이하 — 필드 무대와 같은 규칙) 배지도 보이지 않는다. 그때는 자리를 내려놓아 조작판이 접히는 시설 묶음을 그린다.
     //   묶음이 생기면 칸이 더 줄어들 뿐이라 왕복하지 않는다(묶음이 사라질 때만 칸이 다시 늘어난다).
@@ -72,7 +70,7 @@ const TownStage = ({ player, logs = [], dismissedStoryId = null, onDismissStory 
             data-testid="town-stage"
             data-region-theme={theme?.key ?? undefined}
             aria-label={MSG.FIELD_STAGE_ARIA(locationName)}
-            data-town-story={showStory ? 'open' : undefined}
+            data-town-story={storyLines.length > 0 ? 'open' : undefined}
             className="ae-town-stage relative h-full min-h-0 w-full overflow-hidden rounded-ae-lg"
         >
             {panorama && (
@@ -103,32 +101,7 @@ const TownStage = ({ player, logs = [], dismissedStoryId = null, onDismissStory 
             {/* 날씨는 주인공 앞 · 이름과 배지 뒤다. */}
             {panorama && <SceneWeather weather={getVisibleSky(player).weather} />}
 
-            {showStory && (
-                <article data-testid="town-story-card" aria-label={MSG.TOWN_STORY_CARD_TITLE} className="ae-town-story-card">
-                    <header className="ae-town-story-card-head">
-                        {visual ? (
-                            <img src={visual.src} alt="" aria-hidden="true" width={40} height={40} className="ae-town-story-card-art" />
-                        ) : (
-                            <BookOpen size={18} aria-hidden="true" className="shrink-0 text-ae-gold-text" />
-                        )}
-                        <h3 className="min-w-0 flex-1 font-display text-[15px] font-bold leading-tight text-ae-gold-text">{MSG.TOWN_STORY_CARD_TITLE}</h3>
-                        <button
-                            type="button"
-                            data-testid="town-story-card-close"
-                            aria-label={MSG.TOWN_STORY_CARD_CLOSE_ARIA}
-                            onClick={() => storyLastId && onDismissStory?.(storyLastId)}
-                            className="ae-town-story-card-close"
-                        >
-                            <X size={18} aria-hidden="true" />
-                        </button>
-                    </header>
-                    <div className="ae-town-story-card-body">
-                        {storyLines.map((line) => (
-                            <p key={line.id} data-story-line-type={line.type} className="ae-town-story-card-line">{stripPictographs(line.text)}</p>
-                        ))}
-                    </div>
-                </article>
-            )}
+            {storyLines.length > 0 && <TownStoryCard player={player} lines={storyLines} onDismiss={onDismissStory} />}
 
             {setFacilitySlot && (
                 <div
