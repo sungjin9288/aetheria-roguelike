@@ -1,8 +1,9 @@
-import { Ban, Flame, Hourglass, Shield, ShieldOff, Sword, Swords, TriangleAlert, Zap, type LucideIcon } from 'lucide-react';
 import CombatStage, { type CombatStageHero, type CombatStageScene } from './CombatStage';
 import type { CombatMark } from '../../data/combatMarks';
+import type { PixelIconName } from '../ui/pixelIconMaps';
 import SignalBadge from '../SignalBadge';
 import Chip, { type ChipTone } from '../ui/Chip';
+import PixelIcon from '../ui/PixelIcon';
 import EnemyPortrait from './EnemyPortrait';
 import SliceCallouts from './SliceCallouts';
 import SliceIntent from './SliceIntent';
@@ -45,16 +46,16 @@ interface EnemyStatusProps {
   events?: SliceTurnEvents | null;
 }
 
-const INTENT_PRESENTATION: Record<EnemyIntentKind, { icon: LucideIcon; tone: ChipTone }> = {
-  attack: { icon: Sword, tone: 'neutral' },
-  heavy: { icon: Swords, tone: 'threat' },
-  guard: { icon: Shield, tone: 'ether' },
-  stunned: { icon: Ban, tone: 'good' },
-  breath: { icon: Flame, tone: 'threat' },
-  phase: { icon: TriangleAlert, tone: 'threat' },
-  charge: { icon: Zap, tone: 'threat' },
-  charging: { icon: Hourglass, tone: 'neutral' },
-  broken: { icon: ShieldOff, tone: 'good' },
+const INTENT_PRESENTATION: Record<EnemyIntentKind, { icon: PixelIconName; tone: ChipTone }> = {
+  attack: { icon: 'sword', tone: 'neutral' },
+  heavy: { icon: 'hammer', tone: 'threat' },
+  guard: { icon: 'shield', tone: 'neutral' },
+  stunned: { icon: 'star', tone: 'good' },
+  breath: { icon: 'flame', tone: 'threat' },
+  phase: { icon: 'warning', tone: 'threat' },
+  charge: { icon: 'bolt', tone: 'threat' },
+  charging: { icon: 'hourglass', tone: 'neutral' },
+  broken: { icon: 'shieldBroken', tone: 'good' },
 };
 
 /**
@@ -63,15 +64,14 @@ const INTENT_PRESENTATION: Record<EnemyIntentKind, { icon: LucideIcon; tone: Chi
  */
 const EnemyIntentChip = ({ intent, centered }: { intent: EnemyIntent; centered: boolean }) => {
   const presentation = INTENT_PRESENTATION[intent.kind];
-  const Icon = presentation.icon;
   return (
     <div className={`ae-enemy-intent mt-1 flex min-w-0 ${centered ? 'justify-center' : ''}`}>
       <Chip
         data-testid="enemy-intent"
         data-intent-kind={intent.kind}
         tone={presentation.tone}
-        icon={<Icon size={13} strokeWidth={2.2} />}
-        className="ae-enemy-intent-chip max-w-full flex-wrap gap-y-0.5 whitespace-normal rounded-ae-sm"
+        icon={<PixelIcon name={presentation.icon} />}
+        className="ae-stone-tag ae-enemy-intent-chip max-w-full flex-wrap gap-y-0.5 whitespace-normal"
       >
         <span className="sr-only">{MSG.ENEMY_INTENT_SR_PREFIX}</span>
         <span data-testid="enemy-intent-label">{intent.label}</span>
@@ -96,8 +96,8 @@ interface EnemyHealthProps {
 
 /** 감싸기 — 동료가 남은 동안 생명 막대 앞에 방패와 남은 수가 선다. */
 const CoverBadge = ({ companions }: { companions: number }) => (
-  <span role="img" data-testid="enemy-cover" data-cover={companions} aria-label={MSG.SLICE_COVER_ARIA(companions)} className="ae-slice-cover font-readable tabular-nums">
-    <Shield size={13} strokeWidth={2.4} aria-hidden="true" />
+  <span role="img" data-testid="enemy-cover" data-cover={companions} aria-label={MSG.SLICE_COVER_ARIA(companions)} className="ae-stone-tag ae-slice-cover font-readable tabular-nums">
+    <PixelIcon name="shield" />
     <span aria-hidden="true">{MSG.SLICE_COVER(companions)}</span>
   </span>
 );
@@ -106,7 +106,7 @@ const CoverBadge = ({ companions }: { companions: number }) => (
 const EnemyHealth = ({ safeValue, safeMax, percentage, cover = 0, breakNotch = null }: EnemyHealthProps) => (
   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
     {cover > 0 && <CoverBadge companions={cover} />}
-    <div className="aether-enemy-health-track ae-gauge ae-gauge-life ae-gauge-lg ae-sunk min-w-24 flex-1">
+    <div className="aether-enemy-health-track ae-gauge ae-gauge-life ae-gauge-lg ae-sunk ae-stone-gauge min-w-24 flex-1">
       {/* 잔상은 지금 값과 같은 폭이고 늦게 줄어든다(.ae-gauge-trail의 지연 전환) — 방금 깎인 양이 잠깐 보인다. */}
       <div className="ae-gauge-trail" aria-hidden="true" style={{ width: `${percentage}%` }} />
       <div

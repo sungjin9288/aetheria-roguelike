@@ -115,7 +115,7 @@ test('예고: 세 가지가 이름 · 모양 · 숫자로 갈리고 숫자는 �
         assert.equal(count(sign, 'enemy-intent-hit'), kind === 'guard' ? 0 : 1);
         if (kind !== 'guard') assert.equal(text(sliceElementByTestId(html, 'enemy-intent-hit')), String(intent.hit));
         assert.equal(count(html, 'enemy-intent-break'), kind === 'heavy' ? 1 : 0, '끊기 숫자는 강타에만 있다');
-        marks.add(sign.match(/lucide lucide-[a-z-]+/u)?.[0]);
+        marks.add(sign.match(/data-pixel-icon="[a-zA-Z]+"/u)?.[0]);
         assert.doesNotMatch(text(html), ADVICE);
     }
     assert.equal(marks.size, 3, '그림이 종류마다 다르다 — 색만으로 가르지 않는다');

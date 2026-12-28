@@ -70,7 +70,7 @@ const VitalMeter = ({ tone, label, value, max, threat = null }: VitalMeterProps)
           valueText={threat ? MSG.COMBAT_THREAT_VALUE_TEXT(valueText, threat.hit, threat.pct, threat.hits) : valueText}
           // 2026-11 A1: 생명 막대는 두 층 — 앞 층은 곧바로 줄고 잔상이 늦게 따라 준다(맞은 만큼이 잠깐 보인다).
           lagTrail={tone === 'hp'}
-          className="ae-combat-vital-gauge"
+          className="ae-stone-gauge ae-combat-vital-gauge"
           data-testid={`combat-player-${tone}-fill`}
         />
         {threat && safeValue > 0 && <ThreatSpan value={safeValue} max={safeMax} hit={threat.hit} />}
@@ -95,9 +95,9 @@ interface CombatVitalsStripProps {
 }
 
 /**
- * 전투 조작판의 내 생명 · 기력 막대(2026-10 감사 VD-02 · GF-05, 에테르 유리 게이지).
+ * 전투 조작판의 내 생명 · 기력 막대(2026-10 감사 VD-02 · GF-05).
  *
- * 행동 단추 바로 위 — 적의 반격이 내 쪽에 떨어지는 자리다. 맞으면 우물 칸이 생명색으로 번쩍이고 1 ~ 2px 흔들린다
+ * 행동 단추 바로 위 — 적의 반격이 내 쪽에 떨어지는 자리다. 맞으면 홈 칸이 생명색으로 번쩍이고 1 ~ 2px 흔들린다
  * (모션 감소 설정이면 번쩍임만 — index.css `w3:combat`). 수치 · 판정은 바뀌지 않는다.
  *
  * 2026-12 화면 다듬기 묶음 D: 적의 가장 센 한 방은 "정예 · 한 방 최대 생명의 N% · M번에 쓰러짐" 칩 대신 생명 막대가 깎일 구간과 숫자로 말한다.
@@ -111,7 +111,7 @@ const CombatVitalsStrip = ({ hp, maxHp, mp, maxMp, damageFlash = false, healFlas
       data-vitals-flash={flashState}
       role="group"
       aria-label={MSG.COMBAT_VITALS_ARIA}
-      className="ae-well ae-combat-vitals relative grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3 rounded-ae-sm px-3 pb-2 pt-1.5"
+      className="ae-stone-socket ae-combat-vitals relative grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3 px-2.5 pb-1.5 pt-1"
     >
       {/* 숫자는 막대 위 장식이다 — 화면 낭독기는 막대(meter)의 값만 읽는다. key가 바뀌면 같은 수치의 연속 피해도 다시 떠오른다. */}
       {damageAmount && (

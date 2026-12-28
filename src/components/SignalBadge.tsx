@@ -3,10 +3,11 @@ import type { ComponentPropsWithoutRef } from 'react';
 // cycle 419: md / lg 제거 — SignalBadge 73 호출 사이트 모두 size="sm" 명시.
 //   default param도 'sm'로 변경 + fallback도 SIZE_CLASS.sm.
 const SIZE_CLASS: Record<string, string> = {
-    sm: 'min-h-[24px] px-2 py-0.5 aether-type-label tracking-normal',
+    sm: 'min-h-[24px] px-1.5 aether-type-label tracking-normal',
 };
 
 // 2026-10 에테르 유리 3차(shell): 톤은 테두리 없는 유리 칩이다 — 바탕 씻김 + 글자색 하나(토큰). 회색 테두리 · 그림자 · 흐림은 지웠다.
+// 2026-12-28 고도화 L2: 모양은 돌 꼬리표(`.ae-stone-tag`)다 — 바탕은 돌이고 톤은 글자색으로만 말한다.
 //   아홉 톤의 이름 · 뜻은 그대로다(추천 = 에테르, 공명 = 경험 보라, 강화 · 조명 = 금, 성공 · 장착 = 초록, 주의 = 금, 위험 = 붉음).
 const TONE_CLASS: Record<string, string> = {
     neutral: 'bg-ae-ink/[0.08] text-ae-ink-2',
@@ -35,7 +36,7 @@ interface SignalBadgeProps extends ComponentPropsWithoutRef<'span'> {
 
 const SignalBadge = ({ tone, size, children, ...rest }: SignalBadgeProps) => (
     <span
-        className={`inline-flex items-center justify-center rounded-full font-readable font-bold ${SIZE_CLASS[size ?? ''] || SIZE_CLASS.sm} ${TONE_CLASS[tone ?? ''] || TONE_CLASS.neutral}`}
+        className={`ae-stone-tag inline-flex items-center justify-center font-readable font-bold ${SIZE_CLASS[size ?? ''] || SIZE_CLASS.sm} ${TONE_CLASS[tone ?? ''] || TONE_CLASS.neutral}`}
         {...rest}
     >
         {children}

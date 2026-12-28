@@ -275,7 +275,7 @@ test('묶음 D: 적의 무게와 레벨은 이름 옆 배지 하나다 — 이�
         const html = renderStatic(createElement(StatusBar, { player, stats: calculateFullStats(player), enemy, enemyHitCrit: false }));
         const badges = [...html.matchAll(/data-testid="enemy-level-badge"[^>]*>([^<]*)</g)].map((match) => match[1]);
         const title = html.slice(html.indexOf('enemy-status-label'), html.indexOf('enemy-health-fill'));
-        assert.equal(title.split('rounded-full font-readable').length - 1, badges.length, `${enemy.name}: 이름 옆 배지는 이것뿐`);
+        assert.equal(title.split('ae-stone-tag inline-flex').length - 1, badges.length, `${enemy.name}: 이름 옆 배지는 이것뿐`);
         return badges;
     };
     assert.deepEqual(badgeOf(bossEnemy()), ['보스 레벨 35']);

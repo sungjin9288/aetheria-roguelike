@@ -1828,12 +1828,14 @@
 }
 
 /* === w3:combat === */
-/* 2026-10 에테르 유리 전투 화면 — 조작판(덱) · 신호 칩 · 판단 요약 · 행동 단추 · 소모품 · 기술 칸 · 내 생명 막대 · 적 초상 · 단계 배너.
-   색은 토큰만 쓴다(`rgb(var(--aether-…-rgb) / a)`). 층은 톤 + 테두리 빛으로 나누고 회색 테두리는 쓰지 않는다. */
+/* 전투 화면 — 조작판(덱) · 신호 꼬리표 · 행동 단추 · 소모품 · 기술 칸 · 내 생명 막대 · 적 초상 · 단계 배너.
+   2026-12-28 고도화 L2: 판 · 단추 · 홈 · 꼬리표의 재료는 돌이다(`w5:stone`의 `.ae-stone-*`). 여기서는 자리와 의미 색만 정한다.
+   색은 토큰만 쓴다(`rgb(var(--aether-…-rgb) / a)`). */
 
 /* 덱: 넓은 칸(데스크톱 가운데 열)에서는 행동 넷이 한 줄 독으로 늘어선다 — 공격이 조금 더 넓다. */
 .ae-combat-deck {
   container: ae-combat-deck / inline-size;
+  padding: 14px 10px 10px;
 }
 
 @container ae-combat-deck (min-width: 560px) {
@@ -1850,9 +1852,7 @@
 }
 
 .ae-combat-signature-hint {
-  background: rgb(var(--aether-rarity-legendary-rgb) / 0.1);
   color: rgb(var(--aether-rarity-legendary-rgb));
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-rarity-legendary-rgb) / 0.32);
 }
 
 /* 소유자 결정 D16(2026-10-26): 짧은 화면(높이 700px 이하 — 375 × 667)에서는 덱의 칸 사이를 10 → 8px로 줄인다(기술 칸이 첫 화면 아래로
@@ -1885,7 +1885,8 @@
   }
 }
 
-/* 행동 단추: 아이콘은 32px 타일(공용 가독성 계약이 28px 이상을 잰다). 예전 `.aether-combat-action-icon` 테두리 · 흰 바탕을 덮는다. */
+/* 행동 단추: 그림은 32px(한 칸 2px — 공용 가독성 계약이 28px 이상을 잰다)이고 판 없이 돌 위에 바로 앉는다. 공격만 금이고, 기술은 기력 ·
+   소모품은 회복 · 막기는 강철 · 도주는 빛 없는 돌이다. 단추 종류(primary · glass · ghost)는 그대로다 — 금빛은 화면에 하나다. */
 .ae-combat-action .aether-combat-action-icon {
   display: inline-flex;
   width: 32px;
@@ -1893,93 +1894,51 @@
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: var(--aether-r-sm);
-  background: rgb(var(--aether-sunk-rgb) / 0.35);
+  background: none;
   color: inherit;
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ink-rgb) / 0.06);
+  box-shadow: none;
 }
 
-.ae-combat-action.ae-btn-primary .aether-combat-action-icon {
-  background: rgb(var(--aether-gold-ink-rgb) / 0.14);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-ink-rgb) / 0.16);
+.ae-combat-action[data-combat-action="attack"] { --ae-key: var(--ae-stone-key-gold); }
+.ae-combat-action[data-combat-action="skill"] { --ae-key: var(--ae-stone-key-will); }
+.ae-combat-action[data-combat-action="item"] { --ae-key: var(--ae-stone-key-good); }
+.ae-combat-action[data-combat-action="guard"] { --ae-key: var(--ae-stone-key-steel); }
+
+.ae-combat-action[data-combat-action="attack"]:not(:disabled) .aether-combat-action-icon { color: rgb(var(--aether-stone-glint-rgb)); }
+.ae-combat-action[data-combat-action="skill"]:not(:disabled) .aether-combat-action-icon { color: rgb(var(--aether-will-rgb)); }
+.ae-combat-action[data-combat-action="item"]:not(:disabled) .aether-combat-action-icon { color: rgb(var(--aether-good-rgb)); }
+.ae-combat-action[data-combat-action="guard"]:not(:disabled) .aether-combat-action-icon { color: rgb(var(--aether-stone-glint-rgb)); }
+.ae-combat-action[data-combat-action="escape"]:not(:disabled) .ae-pixel-icon { color: var(--aether-ink-2); }
+
+/* 둘째 줄(고른 기술 이름 · 막으면 받을 피해) — 왼쪽 맞춤. */
+.ae-combat-action .ae-btn-text {
+  align-items: flex-start;
+  text-align: left;
 }
 
-.ae-combat-action.ae-btn-glass .aether-combat-action-icon {
-  color: var(--aether-ether);
+.ae-combat-action-sublabel {
+  color: rgb(var(--aether-ink-rgb) / 0.86);
+  opacity: 1;
 }
 
-.ae-combat-action:disabled .aether-combat-action-icon {
-  color: var(--aether-ink-3);
-  background: rgb(var(--aether-sunk-rgb) / 0.3);
+.ae-combat-action[data-combat-action="guard"] .ae-combat-action-sublabel {
+  font-size: var(--aether-type-meta);
 }
 
-.ae-combat-action-escape {
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ink-rgb) / 0.07);
-}
-
-.ae-combat-action:focus-visible {
-  outline: 2px solid var(--aether-ether);
-  outline-offset: 2px;
-}
-
-[data-readability-mode="high"] .ae-combat-action .aether-combat-action-icon {
-  background: rgb(var(--aether-sunk-rgb) / 0.55);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ink-rgb) / 0.18);
-}
-
-/* 소모품 · 보스 카드: 우물 층 + 테두리 빛. */
-.ae-combat-consumable {
-  transition: box-shadow var(--aether-dur-ui) var(--aether-ease);
-}
-
-.ae-combat-consumable:hover:not(:disabled),
-.ae-combat-consumable:focus-visible {
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.35);
-}
-
-.ae-combat-boss-card {
-  box-shadow: inset 0 1px 0 rgb(var(--aether-gold-rgb) / 0.18);
-}
-
-/* 기술 칸: 고른 칸은 에테르 테두리 빛 · 옅은 에테르 바탕. */
-.ae-combat-skill-chip {
-  background: var(--aether-s4);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-ink-rgb) / 0.06);
-  transition: box-shadow var(--aether-dur-ui) var(--aether-ease), background-color var(--aether-dur-ui) var(--aether-ease);
-}
-
-.ae-combat-skill-chip:hover:not(:disabled) {
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.35);
-}
-
-.ae-combat-skill-chip.is-selected {
-  background: linear-gradient(180deg, rgb(var(--aether-ether-rgb) / 0.16) 0%, rgb(var(--aether-ether-rgb) / 0.08) 100%), var(--aether-s4);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.6), 0 0 12px rgb(var(--aether-ether-rgb) / 0.16);
-}
-
-.ae-combat-skill-chip:focus-visible {
-  outline: 2px solid var(--aether-ether);
-  outline-offset: 1px;
-}
-
-/* 내 생명 · 기력: 맞으면 우물 칸이 생명색으로 번쩍이고 2px 흔들린다(모션 감소 설정이면 번쩍임만). */
+/* 내 생명 · 기력: 맞으면 홈 칸이 생명색으로 번쩍이고 2px 흔들린다(모션 감소 설정이면 번쩍임만). */
 .ae-combat-vitals {
-  transition:
-    background-color var(--aether-dur-ui) var(--aether-ease),
-    box-shadow var(--aether-dur-ui) var(--aether-ease);
+  transition: background-color var(--aether-dur-ui) var(--aether-ease);
 }
 
 .ae-combat-vitals[data-vitals-flash="damage"] {
-  background-color: rgb(var(--aether-life-lo-rgb) / 0.3);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-life-rgb) / 0.7), 0 0 12px rgb(var(--aether-life-rgb) / 0.3);
+  background-color: rgb(var(--aether-life-lo-rgb) / 0.55);
 }
 
 .ae-combat-vitals[data-vitals-flash="heal"] {
-  background-color: rgb(var(--aether-good-rgb) / 0.12);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-good-rgb) / 0.6), 0 0 12px rgb(var(--aether-good-rgb) / 0.22);
+  background-color: rgb(var(--aether-good-rgb) / 0.3);
 }
 
-/* 내 생명 막대 위의 위협(2026-12 화면 다듬기 묶음 D) — 적의 가장 센 한 방이 깎을 구간을 빗금으로 덮고, 남을 자리에 눈금을 세운다. */
+/* 내 생명 막대 위의 위협(2026-12 화면 다듬기 묶음 D) — 적의 가장 센 한 방이 깎을 구간을 세로 줄무늬로 덮고, 남을 자리에 눈금을 세운다. */
 .ae-gauge.ae-combat-vital-gauge {
   height: 10px;
 }
@@ -1988,8 +1947,7 @@
   position: absolute;
   inset-block: 0;
   min-width: 2px;
-  border-radius: 0 999px 999px 0;
-  background: repeating-linear-gradient(-45deg, rgb(var(--aether-void-rgb) / 0.66) 0 3px, rgb(var(--aether-void-rgb) / 0.3) 3px 6px);
+  background: repeating-linear-gradient(90deg, rgb(var(--aether-void-rgb) / 0.78) 0 2px, rgb(var(--aether-void-rgb) / 0.34) 2px 4px);
   pointer-events: none;
   transition: left calc(80ms * var(--ae-combat-time, 1)) var(--aether-ease), width calc(80ms * var(--ae-combat-time, 1)) var(--aether-ease);
 }
@@ -1999,7 +1957,6 @@
   position: absolute;
   inset: -2px auto -2px -1px;
   width: 2px;
-  border-radius: 999px;
   background: var(--aether-ink);
 }
 
@@ -2099,48 +2056,6 @@
 .ae-phase-banner-label {
   color: rgb(var(--ae-phase-accent));
 }
-/* 2026-12 컨셉 D: 행동마다 자기 색 — 공격은 금빛 주 행동 그대로, 기술은 기력(푸른 빛) · 아이템은 회복(초록) 쪽 유리, 도주는 낮은 위험(고스트).
-   단추 종류(primary · glass · ghost)는 바꾸지 않는다 — 금빛은 화면에 하나다. 꺼진 단추는 색을 내려놓는다. */
-.ae-combat-action[data-combat-action="skill"]:not(:disabled) {
-  background: linear-gradient(180deg, rgb(var(--aether-will-rgb) / 0.16) 0%, rgb(var(--aether-will-rgb) / 0.06) 100%), var(--aether-s3);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-will-rgb) / 0.32);
-}
-
-.ae-combat-action[data-combat-action="item"]:not(:disabled) {
-  background: linear-gradient(180deg, rgb(var(--aether-good-rgb) / 0.14) 0%, rgb(var(--aether-good-rgb) / 0.05) 100%), var(--aether-s3);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-good-rgb) / 0.28);
-}
-
-.ae-combat-action[data-combat-action="skill"]:not(:disabled) .aether-combat-action-icon {
-  color: var(--aether-will);
-  background: rgb(var(--aether-will-rgb) / 0.14);
-}
-
-.ae-combat-action[data-combat-action="item"]:not(:disabled) .aether-combat-action-icon {
-  color: var(--aether-good);
-  background: rgb(var(--aether-good-rgb) / 0.12);
-}
-
-.ae-combat-action[data-combat-action="escape"]:not(:disabled) .aether-combat-action-icon {
-  color: var(--aether-ink-2);
-}
-
-.ae-combat-action[data-combat-action="skill"]:hover:not(:disabled),
-.ae-combat-action[data-combat-action="item"]:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
-/* '기술' 단추의 둘째 줄(고른 기술 이름) — 왼쪽 맞춤, 기력 색. */
-.ae-combat-action .ae-btn-text {
-  align-items: flex-start;
-  text-align: left;
-}
-
-.ae-combat-action-sublabel {
-  color: var(--aether-will);
-  opacity: 1;
-}
-
 /* 기술 칸의 종류 아이콘 색 — 원소 · 회복 · 방해 · 보조. */
 .ae-combat-skill-kind { color: var(--aether-ink-2); }
 [data-skill-kind="화염"] .ae-combat-skill-kind { color: rgb(var(--aether-rarity-legendary-rgb)); }
@@ -2154,10 +2069,10 @@
 [data-skill-kind="heal"] .ae-combat-skill-kind { color: rgb(var(--aether-life-rgb)); }
 [data-skill-kind="hinder"] .ae-combat-skill-kind { color: rgb(var(--aether-threat-rgb)); }
 [data-skill-kind="support"] .ae-combat-skill-kind { color: rgb(var(--aether-will-rgb)); }
-.ae-combat-skill-chip:disabled .ae-combat-skill-kind { color: var(--aether-ink-3); }
+.aether-combat-skill-chip:disabled .ae-combat-skill-kind { color: var(--aether-ink-3); }
 
 /* 숲 조각 싸움(2026-12-28, FOREST_SLICE_SPEC §7) — `enemy.slice`일 때만 그리는 조각이다. 다른 싸움의 조작판은 위의 규칙 그대로다.
-   도주는 내 생명 줄 옆의 작은 단추(44px)이고, 막기는 에테르 유리 + 이번에 받을 피해가 얼마가 되는지다. */
+   도주는 내 생명 줄 옆의 작은 단추(44px)이고, 막기는 강철 + 이번에 받을 피해가 얼마가 되는지다. */
 .ae-slice-top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 48px;
@@ -2167,34 +2082,15 @@
 
 .ae-slice-escape.ae-btn {
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 48px;
   min-height: 44px;
-  padding: 4px 0;
+  padding: 0 0 4px;
   font-size: var(--aether-type-meta);
   line-height: 1.2;
 }
 
-.ae-combat-action[data-combat-action="guard"]:not(:disabled) {
-  background: linear-gradient(180deg, rgb(var(--aether-ether-rgb) / 0.16) 0%, rgb(var(--aether-ether-rgb) / 0.06) 100%), var(--aether-s3);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.34);
-}
-
-.ae-combat-action[data-combat-action="guard"]:not(:disabled) .aether-combat-action-icon {
-  color: var(--aether-ether);
-  background: rgb(var(--aether-ether-rgb) / 0.14);
-}
-
-.ae-combat-action[data-combat-action="guard"] .ae-combat-action-sublabel {
-  color: rgb(var(--aether-ether-hi-rgb));
-  font-size: var(--aether-type-meta);
-}
-
-.ae-combat-action[data-combat-action="guard"]:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-
-/* 기술 칸 — 예고된 강타를 끊는가. 끊으면 끊긴 고리 + 피해(초록), 모자라면 '피해/끊기'(옅은 글자)다. */
+/* 기술 칸 — 예고된 강타를 끊는가. 끊으면 갈라진 마름모 + 피해(초록), 모자라면 '피해/끊기'(옅은 글자)다. */
 .ae-slice-skill-break {
   display: inline-flex;
   align-items: center;
@@ -2205,33 +2101,30 @@
 
 .ae-slice-skill-break.is-breaking {
   padding: 0 5px 0 3px;
-  border-radius: var(--aether-r-xs);
   color: rgb(var(--aether-good-rgb));
   background: rgb(var(--aether-good-rgb) / 0.14);
 }
 
-/* 확정 예고 — 판의 모양이 행동이다: 공격은 둥근 판, 강타는 마름모, 방어 자세는 방패. 색은 그 위에 얹는다. */
+/* 확정 예고 — 판의 모양이 행동이다: 공격은 둥근 판, 강타는 붉은 마름모, 방어 자세는 방패 그림 하나. 판은 꼬리표보다 커서 밖으로 나온다. */
 .ae-slice-intent {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px 3px 4px;
-  border-radius: 9999px;
-  background: rgb(var(--aether-s1-rgb) / 0.9);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ink-rgb) / 0.16), 0 4px 10px rgb(var(--aether-void-rgb) / 0.5);
+  padding: 1px 8px 1px 2px;
   color: rgb(var(--aether-ink-rgb));
   white-space: nowrap;
 }
 
 .ae-slice-intent-mark {
   display: inline-flex;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  border-radius: 9999px;
-  background: rgb(var(--aether-ink-rgb) / 0.16);
+  margin: -4px 0 -4px -8px;
+  background: var(--ae-stone-mark-disc) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
 }
 
 .ae-slice-intent-text {
@@ -2264,33 +2157,20 @@
   color: var(--aether-ink-2);
 }
 
-.ae-slice-intent.is-heavy {
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-threat-rgb) / 0.55), 0 4px 10px rgb(var(--aether-void-rgb) / 0.5);
-}
-
 .ae-slice-intent.is-heavy .ae-slice-intent-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: 0;
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-  background: rgb(var(--aether-threat-rgb));
-  color: rgb(var(--aether-void-rgb));
+  width: 42px;
+  height: 42px;
+  margin: -6px 0 -6px -10px;
+  background-image: var(--ae-stone-mark-diamond);
 }
 
 .ae-slice-intent.is-heavy .ae-slice-intent-hit {
   color: rgb(var(--aether-threat-rgb));
 }
 
-.ae-slice-intent.is-guard {
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.45), 0 4px 10px rgb(var(--aether-void-rgb) / 0.5);
-}
-
 .ae-slice-intent.is-guard .ae-slice-intent-mark {
-  height: 38px;
-  border-radius: 0;
-  clip-path: polygon(50% 0, 100% 14%, 100% 58%, 50% 100%, 0 58%, 0 14%);
-  background: rgb(var(--aether-ether-rgb));
-  color: rgb(var(--aether-void-rgb));
+  background-image: none;
+  color: rgb(var(--aether-stone-glint-rgb));
 }
 
 /* 감싸기 — 남은 동료 수가 우두머리의 생명 막대 앞에 선다. 눈금은 강타를 끊는 자리다. */
@@ -2298,11 +2178,8 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 1px 7px 1px 4px;
-  border-radius: 9999px;
-  background: rgb(var(--aether-ether-rgb) / 0.2);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.42);
-  color: rgb(var(--aether-ether-hi-rgb));
+  padding: 0 6px 0 3px;
+  color: rgb(var(--aether-stone-glint-rgb));
   font-size: var(--aether-type-label);
   font-weight: 700;
   white-space: nowrap;
@@ -2330,10 +2207,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 9px 3px 7px;
-  border-radius: 9999px;
-  background: rgb(var(--aether-s1-rgb) / 0.92);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ink-rgb) / 0.2), 0 4px 10px rgb(var(--aether-void-rgb) / 0.55);
+  padding: 1px 8px 1px 5px;
   color: rgb(var(--aether-ink-rgb));
   font-size: var(--aether-type-body);
   font-weight: 700;
@@ -2343,12 +2217,10 @@
 }
 
 .ae-slice-callout.is-broken {
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-good-rgb) / 0.6), 0 4px 10px rgb(var(--aether-void-rgb) / 0.55);
   color: rgb(var(--aether-good-rgb));
 }
 
 .ae-slice-callout.is-guarded {
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.6), 0 4px 10px rgb(var(--aether-void-rgb) / 0.55);
   color: rgb(var(--aether-gold-text-rgb));
 }
 
@@ -2394,12 +2266,6 @@
 }
 
 .ae-combat-stage .ae-stage-title { grid-area: title; }
-/* 이름 옆 배지 · 예고 칩은 두 사람 앞에 뜬다 — 낮은 무대의 키 큰 보스가 뒤에 겹쳐도 읽히도록 바탕을 채운다(글자색이 뜻을 말한다). */
-.ae-combat-stage .ae-stage-title .ae-enemy-intent-chip,
-.ae-combat-stage .ae-stage-title .aether-type-label {
-  background: rgb(var(--aether-s1-rgb) / 0.86);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ink-rgb) / 0.12);
-}
 .ae-combat-stage .ae-stage-health { grid-area: health; }
 
 /* 장면 — 땅(뒤) → 하늘빛 → 두 사람 → 앞의 풀 · 돌 → 날씨. 화소는 모두 `--ae-stage-cell`(기기 화소의 정수배) 한 칸이다. */
@@ -2681,10 +2547,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 1px 8px 1px 3px;
-  border-radius: 9999px;
-  background: rgb(var(--aether-s1-rgb) / 0.84);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ink-rgb) / 0.12), 0 4px 10px rgb(var(--aether-void-rgb) / 0.55);
+  padding: 0 7px 0 3px;
   white-space: nowrap;
   animation: ae-combat-mark-in calc(220ms * var(--ae-combat-time, 1)) cubic-bezier(.2, .8, .2, 1) both;
   animation-delay: calc(var(--ae-mark-i, 0) * 80ms * var(--ae-combat-time, 1));
@@ -2705,7 +2568,6 @@
   color: rgb(var(--aether-ink-rgb));
 }
 
-.ae-combat-mark[data-combat-mark="relic"] { box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.55), 0 0 12px rgb(var(--aether-gold-rgb) / 0.3); }
 .ae-combat-mark[data-combat-mark="relic"] .ae-combat-mark-label { color: rgb(var(--aether-gold-text-rgb)); }
 
 @keyframes ae-combat-mark-in {
@@ -8446,3 +8308,166 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 .ae-desktop-hero { display: flex; min-width: 0; min-height: 0; flex-direction: column; overflow: hidden; border-left: 1px solid var(--aether-line); }
 .ae-desktop-hero > .ae-hero-screen { overflow: hidden; }
 /* === /w4:world === */
+
+/* === w5:stone === */
+/* 돌 재료(2026-12-28 고도화 설계서 L2) — 판 · 단추 · 홈 · 꼬리표를 되돌림 돌기둥과 같은 돌로 만든다. 그림은 `scripts/build_stone_ui.mjs`가 그린
+   9조각이고 한 칸은 2px이다. 전투 화면이 기준이고, 다른 화면도 이 클래스를 그대로 쓴다.
+     .ae-stone-slab    판(윗변에 새긴 되돌림의 빛)      .ae-stone-key     누르는 단추(`--ae-key`가 색)
+     .ae-stone-tablet  고르는 돌 조각(`.is-lit` = 빛이 든 돌)   .ae-stone-socket  파인 홈
+     .ae-stone-tag     글을 새긴 꼬리표                 .ae-stone-gauge   각진 막대(`.ae-gauge`와 함께)
+   청록은 되돌림의 빛(판의 글자 · 빛이 든 돌)에만 쓴다. 테두리 2px은 배치에 들어가고, 그 안쪽의 결은 그림이 덮어 그린다. */
+:root {
+  --aether-stone-rgb: 36 40 52;
+  --aether-stone-sunk-rgb: 21 24 33;
+  --aether-stone-tablet-rgb: 50 55 68;
+  --aether-stone-lit-rgb: 35 72 84;
+  --aether-stone-tag-rgb: 30 34 45;
+  --aether-stone-glint-rgb: 204 214 220;
+  --ae-stone-slab: url('./assets/stone/slab.png');
+  --ae-stone-grain: url('./assets/stone/grain.png');
+  --ae-stone-rune: url('./assets/stone/rune.png');
+  --ae-stone-socket: url('./assets/stone/socket.png');
+  --ae-stone-tablet: url('./assets/stone/tablet.png');
+  --ae-stone-tablet-lit: url('./assets/stone/tablet-lit.png');
+  --ae-stone-tag: url('./assets/stone/tag.png');
+  --ae-stone-key-gold: url('./assets/stone/key-gold.png');
+  --ae-stone-key-will: url('./assets/stone/key-will.png');
+  --ae-stone-key-good: url('./assets/stone/key-good.png');
+  --ae-stone-key-steel: url('./assets/stone/key-steel.png');
+  --ae-stone-key-plain: url('./assets/stone/key-plain.png');
+  --ae-stone-key-off: url('./assets/stone/key-off.png');
+  --ae-stone-mark-disc: url('./assets/stone/mark-disc.png');
+  --ae-stone-mark-diamond: url('./assets/stone/mark-diamond.png');
+}
+
+.ae-stone-slab,
+.ae-stone-socket,
+.ae-stone-tablet,
+.ae-stone-tag,
+.ae-stone-key.ae-btn {
+  border: 2px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+
+.ae-stone-slab {
+  border-image: var(--ae-stone-slab) 24 / 8px stretch;
+  background: rgb(var(--aether-stone-rgb)) var(--ae-stone-grain) 0 0 / 128px 128px padding-box;
+}
+
+.ae-stone-slab::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 154px;
+  height: 10px;
+  margin-left: -77px;
+  background: var(--ae-stone-rune) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.ae-stone-socket {
+  border-image: var(--ae-stone-socket) 6 / 2px stretch;
+  background-color: rgb(var(--aether-stone-sunk-rgb));
+  background-clip: padding-box;
+}
+
+.ae-stone-tablet {
+  border-image: var(--ae-stone-tablet) 18 / 6px stretch;
+  background-color: rgb(var(--aether-stone-tablet-rgb));
+  background-clip: padding-box;
+}
+
+.ae-stone-tablet.is-lit {
+  border-image-source: var(--ae-stone-tablet-lit);
+  background-color: rgb(var(--aether-stone-lit-rgb));
+}
+
+.ae-stone-tag {
+  border-image: var(--ae-stone-tag) 18 / 6px stretch;
+  background-color: rgb(var(--aether-stone-tag-rgb));
+  background-clip: padding-box;
+}
+
+.ae-chip.ae-stone-tag {
+  min-height: 22px;
+  padding: 0 7px;
+}
+
+.ae-stone-key.ae-btn {
+  padding: 0 10px 4px 8px;
+  border-image: var(--ae-key, var(--ae-stone-key-plain)) 30 30 36 fill / 10px 10px 12px stretch;
+  background: none;
+}
+
+.ae-stone-key.ae-btn:disabled {
+  border-image-source: var(--ae-stone-key-off);
+  background: none;
+  box-shadow: none;
+}
+
+/* 눌린 단추는 두께만큼 내려앉는다. */
+.ae-stone-key.ae-btn:active:not(:disabled),
+.ae-stone-tablet:active:not(:disabled) {
+  transform: translateY(2px);
+  filter: brightness(0.92);
+}
+
+.ae-stone-key.ae-btn:hover:not(:disabled),
+button.ae-stone-tablet:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.ae-stone-key.ae-btn:focus-visible,
+.ae-stone-tablet:focus-visible,
+button.ae-stone-socket:focus-visible {
+  outline: 2px solid var(--aether-ink);
+  outline-offset: 1px;
+}
+
+/* 막대 — 각진 끝, 위는 빛 · 아래는 그늘인 세 단, 2px 윤곽. 폭의 퍼센트가 그대로 맞도록 윤곽은 채움 위에 덮는다. */
+.ae-gauge.ae-stone-gauge,
+.ae-gauge.ae-stone-gauge > :is(.ae-gauge-trail, .ae-gauge-fill) {
+  border-radius: 0;
+}
+
+.ae-gauge.ae-stone-gauge > .ae-gauge-fill {
+  box-shadow:
+    inset 0 4px 0 rgb(var(--aether-ink-rgb) / 0.34),
+    inset 0 -4px 0 rgb(var(--aether-void-rgb) / 0.36);
+}
+
+.ae-gauge-life.ae-stone-gauge > .ae-gauge-fill { background: rgb(var(--aether-life-rgb)); }
+.ae-gauge-will.ae-stone-gauge > .ae-gauge-fill { background: rgb(var(--aether-will-rgb)); }
+
+.ae-gauge.ae-stone-gauge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 2px rgb(var(--aether-void-rgb));
+  pointer-events: none;
+}
+
+.ae-gauge.ae-stone-gauge > .ae-gauge-ticks {
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), rgb(var(--aether-void-rgb) / 0.6) calc(10% - 2px) 10%);
+}
+
+/* 픽셀 아이콘 — 몸은 글자색이고 빛 · 그늘 · 윤곽을 그 위에 얹는다(`components/ui/PixelIcon`). */
+.ae-pixel-icon { flex: none; overflow: visible; }
+.ae-pixel-edge { fill: rgb(var(--aether-void-rgb) / 0.82); }
+.ae-pixel-light { fill: rgb(var(--aether-ink-rgb) / 0.42); }
+.ae-pixel-shade { fill: rgb(var(--aether-void-rgb) / 0.4); }
+
+/* 읽기 편한 화면 — 결을 걷고 면만 남긴다. */
+[data-readability-mode="high"] .ae-stone-slab {
+  background-image: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ae-stone-key.ae-btn:active:not(:disabled),
+  .ae-stone-tablet:active:not(:disabled) { transform: none; }
+}
+/* === /w5:stone === */

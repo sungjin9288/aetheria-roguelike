@@ -1,7 +1,8 @@
-import { ShieldCheck, UserRoundX, Unlink, type LucideIcon } from 'lucide-react';
+import type { PixelIconName } from '../ui/pixelIconMaps';
+import PixelIcon from '../ui/PixelIcon';
 import type { SliceCallout } from '../../utils/sliceCombatView';
 
-const CALLOUT_ICON: Readonly<Record<SliceCallout['id'], LucideIcon>> = { broken: Unlink, guarded: ShieldCheck, felled: UserRoundX };
+const CALLOUT_ICON: Readonly<Record<SliceCallout['id'], PixelIconName>> = { broken: 'diamondBroken', guarded: 'shield', felled: 'skull' };
 
 interface SliceCalloutsProps {
   callouts: readonly SliceCallout[];
@@ -17,15 +18,12 @@ const SliceCallouts = ({ callouts, target }: SliceCalloutsProps) => {
   if (list.length === 0) return null;
   return (
     <span data-testid={`slice-callouts-${target}`} aria-hidden="true" className="ae-slice-callouts font-readable">
-      {list.map(({ id, text }) => {
-        const Icon = CALLOUT_ICON[id];
-        return (
-          <span key={id} data-slice-callout={id} className={`ae-slice-callout is-${id}`}>
-            <Icon size={14} strokeWidth={2.4} />
-            {text}
-          </span>
-        );
-      })}
+      {list.map(({ id, text }) => (
+        <span key={id} data-slice-callout={id} className={`ae-stone-tag ae-slice-callout is-${id}`}>
+          <PixelIcon name={CALLOUT_ICON[id]} />
+          {text}
+        </span>
+      ))}
     </span>
   );
 };

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { ChevronsDown, Flame, Heart, Hourglass, Leaf, Moon, Mountain, Shield, Snowflake, Sparkles, Sun, Sword, Unlink, Wind, Zap, type LucideIcon } from 'lucide-react';
 import { MSG } from '../../data/messages.js';
+import type { PixelIconName } from '../ui/pixelIconMaps';
+import PixelIcon from '../ui/PixelIcon';
 import { castTraySkill, isSkillReadinessLineShown, type CombatSkillKind, type CombatSkillTrayEntry } from '../../utils/combatSkillTray';
 import type { GameActions } from '../../hooks/actionDeps';
 
@@ -14,36 +15,33 @@ interface CombatSkillTrayProps {
  * 칸의 종류 아이콘(2026-12 컨셉 D) — 원소 · 회복 · 방해 · 보조. 색은 `data-skill-kind`로 CSS(`w3:combat`)가 칠한다.
  * `Record`라 종류가 늘면 여기서 컴파일이 멈춘다.
  */
-const KIND_ICON: Readonly<Record<CombatSkillKind, LucideIcon>> = Object.freeze({
-  화염: Flame,
-  냉기: Snowflake,
-  대지: Mountain,
-  물리: Sword,
-  바람: Wind,
-  빛: Sun,
-  어둠: Moon,
-  에테르: Sparkles,
-  자연: Leaf,
-  heal: Heart,
-  hinder: ChevronsDown,
-  support: Shield,
+const KIND_ICON: Readonly<Record<CombatSkillKind, PixelIconName>> = Object.freeze({
+  화염: 'flame',
+  냉기: 'snow',
+  대지: 'mountain',
+  물리: 'sword',
+  바람: 'wind',
+  빛: 'sun',
+  어둠: 'moon',
+  에테르: 'crystal',
+  자연: 'leaf',
+  heal: 'heart',
+  hinder: 'hinder',
+  support: 'shield',
 });
 
 const kindLabel = (kind: CombatSkillKind): string =>
   (kind === 'heal' || kind === 'hinder' || kind === 'support') ? MSG.COMBAT_SKILL_KIND_NONELEMENT[kind] : kind;
 
-const chipTone = (entry: CombatSkillTrayEntry): string => {
-  // 고른 칸은 에테르 테두리 · 옅은 에테르 바탕(정보 · 진행 색), 나머지는 우물 층. 회색 테두리 대신 톤 + 테두리 빛이다.
-  if (entry.selected) return 'is-selected text-ae-ink';
-  return 'text-ae-ink';
-};
+/** 고른 기술의 돌에는 에테르가 든다 — 나머지는 빛 없는 돌 조각이다. */
+const chipTone = (entry: CombatSkillTrayEntry): string => (entry.selected ? 'is-lit text-ae-ink' : 'text-ae-ink');
 
 /** 칸 오른쪽의 짧은 상태 — 대기 중이면 남은 턴, 아니면 필요 기력(모자라면 붉게). 자세한 문구는 접근성 이름이 말한다. */
 const ChipState = ({ entry }: { entry: CombatSkillTrayEntry }) => {
   if (entry.state === 'cooldown') {
     return (
       <span className="aether-type-label inline-flex items-center gap-0.5 font-readable tabular-nums text-ae-gold-text">
-        <Hourglass size={10} aria-hidden="true" />
+        <PixelIcon name="hourglassSmall" />
         {MSG.COMBAT_SKILL_CHIP_COOLDOWN(entry.cooldown)}
       </span>
     );
@@ -51,16 +49,15 @@ const ChipState = ({ entry }: { entry: CombatSkillTrayEntry }) => {
   const short = entry.state === 'energy';
   return (
     <span className={`aether-type-label inline-flex items-center gap-0.5 font-readable tabular-nums ${short ? 'text-ae-threat' : 'text-ae-will'}`}>
-      <Zap size={10} aria-hidden="true" />
+      <PixelIcon name="boltSmall" />
       {entry.cost}
     </span>
   );
 };
 
-const KindIcon = ({ kind }: { kind: CombatSkillKind }) => {
-  const Icon = KIND_ICON[kind];
-  return <Icon size={13} strokeWidth={2.2} aria-hidden="true" data-testid="combat-skill-chip-kind" className="ae-combat-skill-kind shrink-0" />;
-};
+const KindIcon = ({ kind }: { kind: CombatSkillKind }) => (
+  <PixelIcon name={KIND_ICON[kind]} data-testid="combat-skill-chip-kind" className="ae-combat-skill-kind shrink-0" />
+);
 
 /**
  * 숲 조각 싸움에서 강타가 예고된 동안 — 이 기술이 끊기에 닿는가(FOREST_SLICE_SPEC §7). 닿으면 끊긴 고리와 피해, 모자라면 '피해/끊기'다.
@@ -72,7 +69,7 @@ const BreakFact = ({ fact }: { fact: NonNullable<CombatSkillTrayEntry['breakFact
     data-breaks={fact.breaks ? 'true' : 'false'}
     className={`ae-slice-skill-break aether-type-label font-readable font-semibold tabular-nums${fact.breaks ? ' is-breaking' : ''}`}
   >
-    <Unlink size={11} strokeWidth={2.4} aria-hidden="true" />
+    <PixelIcon name="diamondBrokenSmall" />
     {fact.byStun ? MSG.SLICE_SKILL_BREAKS_BY_STUN : fact.breaks ? MSG.SLICE_SKILL_BREAKS(fact.dealt) : MSG.SLICE_SKILL_SHORT(fact.dealt, fact.need)}
   </span>
 );
@@ -128,7 +125,7 @@ const CombatSkillTray = ({ entries, actions, isAiThinking }: CombatSkillTrayProp
     <section
       data-testid="combat-skill-tray"
       aria-label={MSG.COMBAT_SKILL_TRAY_ARIA}
-      className="ae-well aether-combat-skill-tray rounded-ae-sm px-2.5 py-2"
+      className="ae-stone-socket aether-combat-skill-tray px-2 py-1.5"
     >
       <div
         data-testid="combat-skill-readiness-line"
@@ -164,7 +161,7 @@ const CombatSkillTray = ({ entries, actions, isAiThinking }: CombatSkillTrayProp
             title={chipLabel(entry)}
             disabled={isAiThinking || !entry.canUse}
             onClick={() => castTraySkill(actions, entry)}
-            className={`aether-combat-skill-chip ae-combat-skill-chip flex min-h-11 min-w-11 shrink-0 flex-col items-start justify-center gap-0.5 rounded-ae-sm px-2.5 py-1 text-left disabled:opacity-50 ${chipTone(entry)}`}
+            className={`aether-combat-skill-chip ae-stone-tablet flex min-h-11 min-w-11 shrink-0 flex-col items-start justify-center gap-0.5 px-2 py-0.5 text-left disabled:opacity-50 ${chipTone(entry)}`}
           >
             <span className="inline-flex items-center gap-1">
               <KindIcon kind={entry.kind} />

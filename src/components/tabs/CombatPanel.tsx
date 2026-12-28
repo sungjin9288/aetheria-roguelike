@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { Sword, Zap, ArrowRight, Sparkles, Backpack, ChevronsDown, ChevronDown, Flame, Landmark, ScrollText, Shield, ShieldCheck } from 'lucide-react';
 import { motion as Motion } from 'framer-motion';
 import { buildCombatView, type CombatSignalTone } from '../../utils/combatView';
 import CombatSkillTray from '../combat/CombatSkillTray';
 import CombatVitalsStrip, { type VitalsFloatAmount } from '../combat/CombatVitalsStrip';
 import ActionButton, { type ActionButtonVariant } from '../ui/ActionButton';
 import Chip, { type ChipTone } from '../ui/Chip';
+import PixelIcon from '../ui/PixelIcon';
 import { MSG } from '../../data/messages.js';
+import type { PixelIconName } from '../ui/pixelIconMaps';
 import type { EnemyDotId, FullStats, Item, Player, Monster, StatusId } from '../../types/index.js';
 import type { GameActions } from '../../hooks/actionDeps';
-import type { LucideIcon } from 'lucide-react';
 
 // 감사 A11Y-06: 전투 행동 영역의 화면 낭독기 제목(눈에 보이는 배치는 그대로).
 const COMBAT_ACTIONS_HEADING_ID = 'combat-actions-heading';
@@ -43,8 +43,8 @@ interface CombatActionButton {
   key: CombatActionKey;
   label: string;
   mobileLabel: string;
-  icon: LucideIcon;
-  /** 2026-10 에테르 유리: 공격만 금빛 주 행동(화면당 하나), 기술 · 아이템은 유리, 도주는 낮은 위험(ghost). */
+  icon: PixelIconName;
+  /** 공격만 금빛 주 행동(화면당 하나), 기술 · 아이템은 보조, 도주는 낮은 위험(ghost). 돌의 색은 `data-combat-action`으로 CSS가 정한다. */
   variant: ActionButtonVariant;
   className: string;
 }
@@ -56,7 +56,7 @@ const ACTION_BUTTONS: CombatActionButton[] = [
     key: 'attack',
     label: MSG.COMBAT_ACTION_ATTACK,
     mobileLabel: MSG.COMBAT_ACTION_ATTACK,
-    icon: Sword,
+    icon: 'sword',
     variant: 'primary',
     className: 'ae-combat-action-attack',
   },
@@ -64,7 +64,7 @@ const ACTION_BUTTONS: CombatActionButton[] = [
     key: 'skill',
     label: MSG.COMBAT_ACTION_SKILL,
     mobileLabel: MSG.COMBAT_ACTION_SKILL,
-    icon: Zap,
+    icon: 'bolt',
     variant: 'glass',
     className: 'ae-combat-action-skill',
   },
@@ -72,7 +72,7 @@ const ACTION_BUTTONS: CombatActionButton[] = [
     key: 'item',
     label: MSG.COMBAT_ACTION_ITEM,
     mobileLabel: MSG.COMBAT_ACTION_ITEM,
-    icon: Backpack,
+    icon: 'flask',
     variant: 'glass',
     className: 'ae-combat-action-item',
   },
@@ -80,7 +80,7 @@ const ACTION_BUTTONS: CombatActionButton[] = [
     key: 'escape',
     label: MSG.COMBAT_ACTION_ESCAPE,
     mobileLabel: MSG.COMBAT_ACTION_ESCAPE,
-    icon: ArrowRight,
+    icon: 'escape',
     variant: 'ghost',
     className: 'ae-combat-action-escape',
   },
@@ -95,7 +95,7 @@ const SLICE_ACTION_BUTTONS: CombatActionButton[] = [
     key: 'guard',
     label: MSG.SLICE_ACTION_GUARD,
     mobileLabel: MSG.SLICE_ACTION_GUARD,
-    icon: Shield,
+    icon: 'shield',
     variant: 'glass',
     className: 'ae-combat-action-guard',
   },
@@ -105,7 +105,7 @@ const SLICE_ACTION_BUTTONS: CombatActionButton[] = [
 /** 신호 칩(행동 조합 · 연속 공격)의 의미 → 칩 색. */
 const SIGNAL_TONE: Record<CombatSignalTone, ChipTone> = { ready: 'gold', building: 'neutral' };
 
-/** 소모품 종류 → 이름 글자색(토큰). 바탕은 모두 같은 우물 층이다. */
+/** 소모품 종류 → 이름 글자색(토큰). 바탕은 모두 같은 돌 조각이다. */
 const CONSUMABLE_TONE: Record<string, string> = {
   hp: 'text-ae-life',
   mp: 'text-ae-will',
@@ -139,7 +139,7 @@ const getEnemyDebuffs = (enemy: Monster): string[] => {
 // cycle 575: enemy / stats / mobile 3 defaults batch 제거 — 1 production caller
 //   (ControlPanel) 6 props 모두 명시 전달이라 도달 불가.
 /**
- * 전투 조작판(2026-10 에테르 유리) — 한 장의 유리 카드 안에 내 생명(적의 가장 센 한 방 구간) · 기력 → 신호 칩(조합 · 규칙 · 약화 · 전설 각인) →
+ * 전투 조작판 — 한 장의 돌판(2026-12-28 고도화 L2, index.css `w5:stone`) 안에 내 생명(적의 가장 센 한 방 구간) · 기력 → 신호 칩(조합 · 규칙 · 약화 · 전설 각인) →
  * 행동 2 × 2(공격 = 금빛 주 행동) → 기술 칸 → 보스 카드 순서다(판단 요약 세 칸은 2026-11 A4가 지웠다 — 적의 다음 행동은 적 무대가 보인다). 넓은 칸(데스크톱 가운데 열)에서는
  * 행동이 한 줄 독(dock)으로 늘어선다(index.css `w3:combat`의 컨테이너 쿼리).
  */
@@ -207,7 +207,7 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
       initial={false}
       animate={{ opacity: 1, y: 0 }}
       data-testid="combat-focus-panel"
-      className={`ae-combat-deck relative z-10 w-full space-y-2.5 ${mobile ? 'ae-card p-3' : 'mt-2.5'}`}
+      className={`ae-combat-deck ae-stone-slab relative z-10 w-full space-y-2.5 ${mobile ? '' : 'mt-2.5'}`}
     >
       {slice ? (
         <div className="ae-slice-top">
@@ -218,8 +218,8 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
             data-combat-action="escape"
             disabled={isAiThinking}
             onClick={() => handleAction('escape')}
-            className="ae-combat-action ae-slice-escape"
-            icon={<ArrowRight size={16} strokeWidth={2.2} />}
+            className="ae-combat-action ae-stone-key ae-slice-escape"
+            icon={<PixelIcon name="escape" />}
             label={<span className="font-readable">{MSG.COMBAT_ACTION_ESCAPE}</span>}
           />
         </div>
@@ -236,15 +236,15 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
                 key={signal.key}
                 data-testid={`combat-signal-${signal.key}`}
                 tone={SIGNAL_TONE[signal.tone]}
-                icon={<Flame size={13} strokeWidth={2.2} />}
-                className="ae-combat-signal"
+                icon={<PixelIcon name="flame" />}
+                className="ae-stone-tag ae-combat-signal"
               >
                 {signal.text}
               </Chip>
             );
           })}
           {slice && slice.staggerMult !== null && (
-            <Chip data-testid="combat-stagger-chip" tone="gold" icon={<ShieldCheck size={13} strokeWidth={2.2} />} className="ae-combat-signal">
+            <Chip data-testid="combat-stagger-chip" tone="gold" icon={<PixelIcon name="shield" />} className="ae-stone-tag ae-combat-signal">
               {MSG.SLICE_STAGGER_READY(slice.staggerMult)}
             </Chip>
           )}
@@ -252,8 +252,8 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
             <Chip
               data-testid="combat-blessings-chip"
               tone="ether"
-              icon={<Landmark size={13} strokeWidth={2.2} />}
-              className="ae-combat-signal"
+              icon={<PixelIcon name="pillar" />}
+              className="ae-stone-tag ae-combat-signal"
               aria-label={MSG.SLICE_BLESSINGS_ARIA(slice.blessings)}
             >
               {slice.blessings.join(' · ')}
@@ -263,8 +263,8 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
             <Chip
               data-testid="combat-chapter-rule-chip"
               tone="threat"
-              icon={<ScrollText size={13} strokeWidth={2.2} />}
-              className="ae-combat-signal"
+              icon={<PixelIcon name="scroll" />}
+              className="ae-stone-tag ae-combat-signal"
             >
               {chapterRuleChip}
             </Chip>
@@ -274,8 +274,8 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
               data-testid="combat-enemy-debuff-chip"
               data-enemy-debuff-count={enemyDebuffs.length}
               tone="good"
-              icon={<ChevronsDown size={13} strokeWidth={2.2} />}
-              className="ae-combat-signal"
+              icon={<PixelIcon name="hinder" />}
+              className="ae-stone-tag ae-combat-signal"
               aria-label={MSG.ENEMY_DEBUFF_ARIA(enemyDebuffs.join(', '))}
             >
               <span className="text-ae-ink-2">{MSG.ENEMY_DEBUFF_LABEL}</span>
@@ -285,9 +285,9 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
           {primarySignatureDrop && (
             <span
               data-testid="combat-signature-drop-hint"
-              className="ae-chip ae-combat-signal ae-combat-signature-hint"
+              className="ae-chip ae-stone-tag ae-combat-signal ae-combat-signature-hint"
             >
-              <Sparkles size={13} strokeWidth={2.2} aria-hidden="true" className="shrink-0" />
+              <PixelIcon name="star" className="shrink-0" />
               <span>{MSG.COMBAT_SIGNATURE_HINT_LABEL}</span>
               <span className="font-semibold text-ae-ink">
                 {primarySignatureDrop.name}
@@ -300,7 +300,6 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
 
       <div className="ae-combat-actions grid grid-cols-2 gap-2">
         {(slice ? SLICE_ACTION_BUTTONS : ACTION_BUTTONS).map((action) => {
-          const Icon = action.icon;
           const isDisabled = isAiThinking
             || (action.key === 'skill' && !skillReadiness.canUse)
             || (action.key === 'item' && combatConsumables.length === 0);
@@ -324,10 +323,10 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
               title={action.key === 'skill' && !skillReadiness.canUse ? skillReadiness.buttonLabel : undefined}
               disabled={isDisabled}
               onClick={() => handleAction(action.key)}
-              className={`ae-combat-action min-w-0 justify-start px-2.5 ${action.className}`}
+              className={`ae-combat-action ae-stone-key min-w-0 justify-start ${action.className}`}
               icon={(
                 <span className="aether-combat-action-icon ae-combat-action-icon">
-                  <Icon size={18} strokeWidth={2.1} />
+                  <PixelIcon name={action.icon} scale={2} />
                 </span>
               )}
               label={<span className="ae-combat-action-label min-w-0 text-left font-readable">{actionLabel}</span>}
@@ -353,12 +352,12 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
                 whileTap={{ scale: 0.97 }}
                 disabled={isAiThinking}
                 onClick={() => handleConsumableUse(item)}
-                className="ae-well ae-combat-consumable min-h-11 rounded-ae-sm px-3 py-2 text-left disabled:opacity-50"
+                className="ae-stone-tablet ae-combat-consumable min-h-11 px-2.5 py-1.5 text-left disabled:opacity-50"
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className={`aether-type-body font-readable font-bold ${CONSUMABLE_TONE[item.type ?? ''] || 'text-ae-ink'}`}>{item.name}</span>
                   {item.count > 1 && (
-                    <span className="ae-chip shrink-0 tabular-nums">
+                    <span className="aether-type-label shrink-0 font-bold tabular-nums text-ae-ink">
                       x{item.count}
                     </span>
                   )}
@@ -387,7 +386,7 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
           aria-expanded={bossCardsOpen}
           aria-controls="combat-boss-cards"
           onClick={() => setBossCardsOpenFor(bossCardsOpen ? null : bossCardsKey)}
-          className="ae-combat-boss-toggle ae-well min-h-11 w-full items-center justify-between gap-2 rounded-ae-sm px-2.5 py-1.5 text-left font-readable"
+          className="ae-combat-boss-toggle ae-stone-socket min-h-11 w-full items-center justify-between gap-2 px-2.5 py-1 text-left font-readable"
         >
           {/* 접힌 줄도 기믹 문장을 보인다 — 제목만 있던 줄은 눌러 보기 전까지 아무것도 말하지 않았다. */}
           <span className="aether-type-label min-w-0 text-ae-ink-2">
@@ -396,14 +395,14 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
           </span>
           <span className="aether-type-label inline-flex shrink-0 items-center gap-1 text-ae-ink-3">
             {bossCardsOpen ? MSG.COMBAT_BOSS_CARDS_COLLAPSE : MSG.COMBAT_BOSS_CARDS_EXPAND}
-            <ChevronDown size={14} aria-hidden="true" className={bossCardsOpen ? 'rotate-180' : ''} />
+            <PixelIcon name="chevronSmall" className={bossCardsOpen ? 'rotate-180' : ''} />
           </span>
         </button>
         <div id="combat-boss-cards" className="ae-combat-boss-cards grid grid-cols-2 gap-1.5">
           {tacticalProfile?.signature && (
             <div
               data-testid="combat-boss-signature"
-              className="ae-well ae-combat-boss-card min-w-0 rounded-ae-sm px-2.5 py-2 font-readable"
+              className="ae-stone-socket min-w-0 px-2.5 py-1.5 font-readable"
             >
               <div className="aether-type-label font-bold text-ae-threat">{MSG.COMBAT_BOSS_SIGNATURE_LABEL}</div>
               <div className="aether-type-body mt-0.5 text-ae-ink-2" title={tacticalProfile.signature}>
@@ -414,7 +413,7 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
           {tacticalProfile?.counterHint && (
             <div
               data-testid="combat-boss-counter"
-              className="ae-well ae-combat-boss-card min-w-0 rounded-ae-sm px-2.5 py-2 font-readable"
+              className="ae-stone-socket min-w-0 px-2.5 py-1.5 font-readable"
             >
               {/* 2026-10 감사 CL-09: 이름은 '공략 요령'이다 — 권하는 말('권장 대응')은 화면에 없다(2026-11 A4, 소유자 결정 Q2). */}
               <div className="aether-type-label font-bold text-ae-good">{MSG.COMBAT_BOSS_CLUE_LABEL}</div>
