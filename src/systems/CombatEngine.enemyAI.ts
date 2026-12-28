@@ -14,7 +14,7 @@ import {
     isBreathAction, isBreathNext, isChargeBrokenByDamage, isChargeTurn, isChargeTurnNext, isResistPierced,
 } from './bossMechanics.js';
 import { getBehaviorCombo, getBehaviorComboLabel, getBreakStunTurns, getChargeBreakMult, getCrossGuard, spendCrossGuard } from './relicBehaviorCombos.js';
-import { getCompanionHit, getSliceAct, getSliceActPattern, getSliceTelegraph, holdPackLeader } from './forestSlice.js';
+import { getSliceTakenMult, getCompanionHit, getSliceAct, getSliceActPattern, getSliceTelegraph, holdPackLeader } from './forestSlice.js';
 import { armStagger, guardDamage, isGuardRaised, spendGuard } from './sliceGuard.js';
 import { finishSliceEnemyTurn } from './sliceTurn.js';
 
@@ -29,6 +29,9 @@ interface EnemyAttackResult {
     /** 숲 조각 막기 — 막아서 줄인 피해 · 강타를 막아 냈는가. 막지 않은 차례에는 없다. */
     guardPrevented?: number;
     guardedHeavy?: boolean;
+    /** 숲 조각 반격 자세 — 건드리지 않아 헛돌았다 · 되받아쳤다. 다른 차례에는 없다. */
+    counterWhiffed?: boolean;
+    countered?: boolean;
 }
 
 interface EscapeResult {
@@ -137,6 +140,9 @@ const applyIncomingDamageMods = (
     // 2026-09 Wave 50: 조합의 대가 — 받는 피해 증가(statsCalculator가 활성 조합에서 모은 배율). 난수를 쓰지 않는다.
     const synergyDamageTakenMult = stats.damageTakenMult ?? 1;
     if (synergyDamageTakenMult !== 1) out = Math.max(1, Math.floor(out * synergyDamageTakenMult));
+    // 숲 조각 축복 '벼랑 끝'의 대가 — 한 번 더 친 바로 뒤의 적 차례(동료의 몫 포함).
+    const sliceTakenMult = getSliceTakenMult(enemy);
+    if (sliceTakenMult !== 1) out = Math.max(1, Math.floor(out * sliceTakenMult));
     // 2026-11 H4 교차 리듬: 기술 바로 다음 일반 공격이 세운 받는 피해 감소 — 그 적 행동 한 번(`enemyAttack`이 지운다).
     const crossGuard = getCrossGuard(player);
     if (crossGuard > 0) out = Math.max(1, Math.floor(out * (1 - crossGuard)));
@@ -295,7 +301,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
         //   공격하지 않는 차례(방어 자세 · 끊김 · 기절)에는 장비 회피를 굴리지 않는다 — 예고한 행동을 회피가 바꾸지 않는다.
         const sliceAct = getSliceAct(enemy);
         const sliceStunned = sliceAct !== null && (updatedEnemy.stunnedTurns || 0) > 0;
-        const sliceIdle = sliceAct === 'guard' || sliceAct === 'broken' || sliceStunned;
+        const sliceIdle = sliceAct === 'guard' || sliceAct === 'broken' || sliceAct === 'whiffed' || sliceStunned;
         //   방어 자세가 아닌 예고는 서 있던 자세를 푼다 — 회피당한 공격도 그 행동을 한 것이다. 기절이면 행동하지 않아 그대로다.
         if (sliceAct && sliceAct !== 'guard' && !sliceStunned) updatedEnemy = { ...updatedEnemy, guarding: false };
 
@@ -448,6 +454,14 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
 
         // 숲 조각: 끊긴 강타의 차례는 빈다(끊을 때 이미 알렸다).
         if (sliceAct === 'broken') return { updatedPlayer, updatedEnemy, damage: 0, isDead: false, logs };
+        // 숲 조각: 건드리지 않은 반격 자세는 헛돌고 적이 흐트러진다 — 강타를 받아 냈을 때와 같은 받아냄이다.
+        if (sliceAct === 'whiffed') {
+            return {
+                updatedPlayer: armStagger(updatedPlayer), updatedEnemy, damage: 0, isDead: false, counterWhiffed: true,
+                logs: [...logs, { type: 'success', text: MSG.SLICE_COUNTER_WHIFFED(updatedEnemy.name, BALANCE.FOREST_SLICE.STAGGER_MULT) }],
+            };
+        }
+        const countering = sliceAct === 'counter';
 
         // taunt: 적이 반드시 강타만 사용 (#5) — 숲 조각에서는 이미 예고한 행동을 바꾸지 않고 다음 예고부터 듣는다(`planNextIntent`).
         const effectivePattern = sliceAct ? getSliceActPattern(sliceAct) : tauntActive
@@ -561,7 +575,8 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
         const chargeRelease = releaseTurn && !breathTurn;
         let mult = breathTurn ? (mechanics?.breath?.mult ?? BALANCE.ENEMY_HEAVY_HIT_MULT)
             : chargeRelease ? getChargeReleaseMult(pattern)
-                : heavy ? BALANCE.ENEMY_HEAVY_HIT_MULT : 1;
+                : countering ? BALANCE.FOREST_SLICE.COUNTER_MULT
+                    : heavy ? BALANCE.ENEMY_HEAVY_HIT_MULT : 1;
         const critBlockRelic = relics.find((relic) => relic.effect === 'crit_block');
         if (heavy && critBlockRelic && random() < critBlockRelic.val) {
             mult = 1;
@@ -737,12 +752,15 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
             isCrit: heavyResolved,
             ...(guarded.prevented > 0 ? { guardPrevented: guarded.prevented } : {}),
             ...(guardedHeavy ? { guardedHeavy } : {}),
+            ...(countering ? { countered: true } : {}),
             logs: [...logs, {
-                type: heavyResolved || breathTurn || chargeRelease ? ENEMY_HEAVY_LOG_TYPE : ENEMY_ACTION_LOG_TYPE,
+                type: heavyResolved || breathTurn || chargeRelease || countering ? ENEMY_HEAVY_LOG_TYPE : ENEMY_ACTION_LOG_TYPE,
                 text: breathTurn
                     ? MSG.ENEMY_BREATH_HIT(updatedEnemy.name, enemyDmg)
                     : chargeRelease && charge
                         ? MSG.BOSS_CHARGE_RELEASE_HIT(updatedEnemy.name, charge.name, enemyDmg)
+                    : countering
+                        ? MSG.SLICE_COUNTER_HIT(updatedEnemy.name, enemyDmg)
                     : heavyResolved
                         ? MSG.COMBAT_ENEMY_HEAVY_HIT(updatedEnemy.name, enemyDmg, random)
                         : MSG.COMBAT_ENEMY_HIT(updatedEnemy.name, enemyDmg, random)

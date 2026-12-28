@@ -43,7 +43,7 @@ export interface MonsterPattern {
 }
 
 /** 숲 조각(2026-12-28, FOREST_SLICE_SPEC §3)의 확정 예고 — 적의 다음 행동. */
-export type SliceIntent = 'attack' | 'heavy' | 'guard';
+export type SliceIntent = 'attack' | 'heavy' | 'guard' | 'counter';
 
 /**
  * 숲 조각 규칙을 따르는 싸움의 표시이자 상태 — 나타날 때 `prepareSliceEnemy`(`systems/forestSlice.ts`)가 한 번 찍는다. 이 값이 없는
@@ -58,6 +58,12 @@ export interface SliceState {
     readonly sinceHeavy: number;
     /** 예고한 강타가 피해로 끊겼다 — 다음 적 차례는 비고 이 표시는 사라진다. */
     readonly broken?: boolean;
+    /** 이 적은 반격 자세를 섞는다 — `COUNTER_MIN_LEVEL` 이상 지역에서 나타났다. */
+    readonly counters?: boolean;
+    /** 예고한 반격 자세 앞에서 내가 피해를 줬다 — 다음 적 차례에 되받아친다. */
+    readonly provoked?: boolean;
+    /** 축복 '벼랑 끝'으로 한 번 더 쳤다 — 바로 뒤 적 차례에 받는 피해가 커진다. */
+    readonly exposed?: boolean;
     /** 싸움의 첫 행동이 지나갔다(축복 '먼저 베기'가 읽는다). */
     readonly opened?: boolean;
     /** 동료를 거느린 무리의 우두머리 — 남은 동료 수는 `summons`다. */

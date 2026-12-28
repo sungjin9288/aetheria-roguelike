@@ -4,7 +4,8 @@ import { CombatEngine } from '../systems/CombatEngine.js';
 import { getEffectiveMaxHp } from '../systems/vitals.js';
 import { getChargeFirstStrike } from '../systems/bossMechanics.js';
 import { tickAfterAction } from '../systems/combatTurnTick.js';
-import { getPackCompanions, withHeavyDeclared } from '../systems/forestSlice.js';
+import { getPackCompanions, withCounterProvoked, withHeavyDeclared } from '../systems/forestSlice.js';
+import { isGuardRaised } from '../systems/sliceGuard.js';
 import type { Monster, Player } from '../types/index.js';
 import { getEnemyRank } from './enemyRank.js';
 import { calculateFullStats } from './statsCalculator.js';
@@ -71,7 +72,9 @@ export const estimateEnemyMaxHit = (player: Player, enemy: Monster): number => {
         const charged = foe.mechanics?.charge
             ? strike(probe, { ...foe, chargeArmed: true, chargeHpMark: fullEnemyHp }, getChargeFirstStrike(foe) - 1)
             : null;
-        const value = Math.max(Number(heavy?.damage) || 0, Number(breath?.damage) || 0, Number(charged?.damage) || 0);
+        //   숲 조각의 반격 자세 — 건드렸을 때의 한 방이 강타보다 세다.
+        const countered = foe.slice?.counters ? strike(probe, withCounterProvoked(withoutCharge(foe)), 0) : null;
+        const value = Math.max(Number(heavy?.damage) || 0, Number(countered?.damage) || 0, Number(breath?.damage) || 0, Number(charged?.damage) || 0);
         return Math.max(0, Math.floor(value));
     } catch {
         return 0;
@@ -81,7 +84,7 @@ export const estimateEnemyMaxHit = (player: Player, enemy: Monster): number => {
 /** 다음 행동 예고의 종류(`CombatEngine.predictEnemyNextAction().type`). */
 export type EnemyTelegraphType =
     | 'normal' | 'heavy' | 'guard' | 'stunned' | 'breath' | 'phase2_imminent' | 'phase3_imminent'
-    | 'charge' | 'charge_start' | 'charge_broken';
+    | 'charge' | 'charge_start' | 'charge_broken' | 'counter';
 
 /** 충전 강타 예고(H5) — 패턴을 바꾸지 않고 지금 상태 그대로 다음 행동을 굴린다(강타 배율이 패턴에서 나온다). */
 const CHARGE_TELEGRAPHS: readonly EnemyTelegraphType[] = ['charge', 'charge_start', 'charge_broken'];
@@ -104,7 +107,9 @@ export const estimateEnemyNextHit = (player: Player, enemy: Monster, type: Enemy
     if (type === 'phase2_imminent' || type === 'phase3_imminent') return estimateEnemyMaxHit(player, enemy);
     const maxHp = Math.max(1, getEffectiveMaxHp(player));
     const rested: Player = { ...player, hp: maxHp };
-    const foe: Monster = packStrikes ? enemy : { ...enemy, stunnedTurns: 0, guarding: false };
+    const standing: Monster = packStrikes ? enemy : { ...enemy, stunnedTurns: 0, guarding: false };
+    //   반격 자세의 숫자는 내가 피해를 줬을 때 받는 한 방이다 — 막기 자세를 세운 플레이어(막기 미리보기)는 건드리지 않은 것이다.
+    const foe = type === 'counter' && !isGuardRaised(player) ? withCounterProvoked(standing) : standing;
     const asIs = type === 'breath' || CHARGE_TELEGRAPHS.includes(type);
     const pattern = type === 'heavy' ? { guardChance: 0, heavyChance: 1 } : asIs ? foe.pattern : { guardChance: 0, heavyChance: 0 };
     try {
@@ -114,7 +119,7 @@ export const estimateEnemyNextHit = (player: Player, enemy: Monster, type: Enemy
         const result = CombatEngine.enemyAttack(probe, { ...foe, pattern }, stats, probeRoll);
         const damage = Math.max(0, Math.floor(Number(result?.damage) || 0));
         // 충전 차례 · 끊긴 강타는 공격하지 않는다 — 함께 치는 하수인이 없으면 숫자를 그리지 않는다.
-        if (damage === 0 && (type === 'charge_start' || type === 'charge_broken' || (type === 'guard' && enemy.slice))) return null;
+        if (damage === 0 && (type === 'charge_start' || type === 'charge_broken' || type === 'counter' || (type === 'guard' && enemy.slice))) return null;
         return damage;
     } catch {
         return null;

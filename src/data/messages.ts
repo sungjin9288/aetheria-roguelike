@@ -1357,6 +1357,7 @@ export const MSG = {
     //   않는다, Wave 88). 적의 자세는 '방어 자세', 플레이어의 행동은 '막기'다. 축복의 이름 · 설명은 data/climbBlessings.ts.
     SLICE_TELEGRAPH_HEAVY: (need: number) => `강타 — 기술 한 번에 피해 ${need} 이상이면 끊김`,
     SLICE_TELEGRAPH_GUARD: '방어 자세',
+    SLICE_TELEGRAPH_COUNTER: '반격 자세 — 피해를 주면 되받아침',
     SLICE_TELEGRAPH_BROKEN: '강타 끊김 — 다음 행동 없음',
     SLICE_HEAVY_BROKEN: (enemyName: string | undefined) => `강타가 끊겼습니다! ${enemyName}의 다음 행동이 사라집니다.`,
     SLICE_GUARD_REJECTED: '이 싸움에서는 막기를 쓸 수 없습니다.',
@@ -1364,6 +1365,10 @@ export const MSG = {
     SLICE_GUARD_STANCE_REPEAT: '[막기] 이어서 막습니다. 자세가 흔들려 막는 힘이 약해졌습니다.',
     SLICE_GUARD_BLOCKED: (before: number, after: number) => `[막기] 받는 피해 ${before} → ${after}`,
     SLICE_GUARD_HEAVY: (mult: number) => `[받아냄] 강타를 막아 냈습니다! 다음 피해 행동의 피해가 ${mult}배입니다.`,
+    SLICE_COUNTER_HIT: (enemyName: string | undefined, dmg: number) => `${withJosa(enemyName, '이/가')} 되받아쳤습니다! ${dmg} 피해를 받았습니다.`,
+    SLICE_COUNTER_WHIFFED: (enemyName: string | undefined, mult: number) => (
+        `[받아냄] ${enemyName}의 반격 자세가 헛돌았습니다! 다음 피해 행동의 피해가 ${mult}배입니다.`
+    ),
     SLICE_STAGGER_PROC: (mult: number) => `[받아냄] 흐트러진 적에게 피해 ${mult}배!`,
     SLICE_COMPANION_NAME: (speciesName: string) => `${speciesName} 동료`,
     SLICE_COMPANIONS_FELLED: (companionName: string, felled: number, left: number) => (
@@ -1371,6 +1376,7 @@ export const MSG = {
     ),
     SLICE_LEADER_HELD: (enemyName: string | undefined) => `동료가 감싸 ${withJosa(enemyName, '이/가')} 쓰러지지 않았습니다.`,
     SLICE_BLESSING_SWEEP: (blessing: string) => `「${blessing}」 막은 힘으로 동료를 모두 쓸어 냈습니다!`,
+    SLICE_BLESSING_FELLS: (blessing: string, companionName: string, left: number) => `「${blessing}」 ${withJosa(companionName, '이/가')} 쓰러졌습니다. (남은 ${left}체)`,
     SLICE_BLESSING_REFILL: (blessing: string, mp: number) => `「${blessing}」 기력을 ${mp} 되찾았습니다.`,
     SLICE_BLESSING_DOUBLE_EDGE: (blessing: string) => `「${blessing}」 기술이 한 번 더 쳤습니다.`,
     SLICE_BLESSING_RIPOSTE: (blessing: string, enemyName: string | undefined, dmg: number) => (
@@ -1399,13 +1405,15 @@ export const MSG = {
     CLIMB_SUMMARY_SLASHES: (count: number) => `걸으며 벤 싸움 · ${count}번`,
     CLIMB_SUMMARY_GUARDIAN: { won: '꼭대기 지킴이 · 쓰러뜨림', fled: '꼭대기 지킴이 · 물러남' },
     // 숲 조각의 화면(FOREST_SLICE_SPEC §7) — 예고 · 막기 · 축복을 짧은 이름과 숫자로만 말한다(권하지 않는다, Wave 88).
-    SLICE_INTENT_NAME: { attack: '공격', heavy: '강타', guard: '방어 자세', stunned: '기절', broken: '강타 끊김' },
+    SLICE_INTENT_NAME: { attack: '공격', heavy: '강타', guard: '방어 자세', counter: '반격 자세', stunned: '기절', broken: '강타 끊김' },
+    /** 반격 자세의 숫자 앞에 붙는다 — 내가 피해를 줄 때만 받는 피해다 */
+    SLICE_INTENT_IF_STRUCK: '때리면',
     SLICE_BREAK_NEED: (need: number) => `끊기 ${need}`,
     /** 우두머리는 치지 않고 남은 동료만 치는 차례 — 숫자가 누구의 것인지 말한다 */
     SLICE_INTENT_FROM_PACK: '동료',
-    SLICE_INTENT_ARIA: (name: string, hit: number | null, need: number | null, status: string | null, fromPack = false) => [
+    SLICE_INTENT_ARIA: (name: string, hit: number | null, need: number | null, status: string | null, { fromPack = false, ifStruck = false } = {}) => [
         `다음 행동: ${name}`,
-        hit === null ? null : `${fromPack ? '동료에게 ' : ''}받을 피해 ${hit}`,
+        hit === null ? null : `${ifStruck ? '피해를 주면 ' : fromPack ? '동료에게 ' : ''}받을 피해 ${hit}`,
         need === null ? null : `기술 한 번에 피해 ${need} 이상이면 끊김`,
         status === null ? null : `맞으면 ${status}`,
     ].filter(Boolean).join(', '),
@@ -1423,7 +1431,7 @@ export const MSG = {
     SLICE_COVER: (companions: number) => `동료 ${companions}`,
     SLICE_COVER_ARIA: (companions: number) => `남은 동료 ${companions}체가 우두머리를 감싸고 있습니다`,
     SLICE_STAGGER_READY: (mult: number) => `받아냄 · 다음 피해 ${mult}배`,
-    SLICE_CALLOUT: { broken: '강타 끊음', guarded: '받아냄' },
+    SLICE_CALLOUT: { broken: '강타 끊음', guarded: '받아냄', whiffed: '반격 헛돎', countered: '반격당함' },
     SLICE_CALLOUT_FELLED: (felled: number) => (felled > 1 ? `동료 ${felled}체 쓰러짐` : '동료 쓰러짐'),
     SLICE_BLESSINGS_ARIA: (names: readonly string[]) => `이번 등반의 축복: ${names.join(', ')}`,
     SLICE_ALTAR_TITLE: '돌기둥의 축복',
@@ -2348,9 +2356,9 @@ export const MSG = {
     SYSTEM_WORLD_SHELL_TITLE: '넓은 지도 화면',
     SYSTEM_WORLD_SHELL_DESC: '지역과 마을을 화면 가득 걸어 다니고, 상태와 행동은 그 위의 작은 그림으로 씁니다. 끄면 기록과 단추가 중심인 화면입니다. 조우 · 상자 · 시설의 규칙은 같습니다.',
     SYSTEM_WORLD_SHELL_CHANGED: (enabled: boolean) => (enabled ? '넓은 지도 화면을 켰습니다.' : '넓은 지도 화면을 껐습니다.'),
-    SYSTEM_FOREST_SLICE_TITLE: '숲 조각 시험',
-    SYSTEM_FOREST_SLICE_DESC: '고요한 숲에서만 새 싸움과 등반을 씁니다. 적의 다음 행동이 정해져 보이고, 막기 · 돌기둥의 축복 · 꼭대기 지킴이가 생깁니다.',
-    SYSTEM_FOREST_SLICE_CHANGED: (enabled: boolean) => (enabled ? '숲 조각 시험을 켰습니다. 고요한 숲에서 시작합니다.' : '숲 조각 시험을 껐습니다.'),
+    SYSTEM_FOREST_SLICE_TITLE: '새 전투 시험',
+    SYSTEM_FOREST_SLICE_DESC: '사냥 지역의 지도에서 새 싸움과 등반을 씁니다. 적의 다음 행동이 정해져 보이고, 막기 · 돌기둥의 축복 · 꼭대기 지킴이가 생깁니다.',
+    SYSTEM_FOREST_SLICE_CHANGED: (enabled: boolean) => (enabled ? '새 전투 시험을 켰습니다. 사냥 지역의 지도에서 시작합니다.' : '새 전투 시험을 껐습니다.'),
     // 2026-11 디자인 고도화 A5: 전투 속도 — 연출 시간만 바뀐다(판정 · 확률은 같다).
     SYSTEM_COMBAT_SPEED_TITLE: '전투 속도',
     SYSTEM_COMBAT_SPEED_DESC: '[빠르게]를 고르면 피해 숫자 · 반격 · 처치 · 보상 공개 연출이 두 배 빨라집니다. 전투 결과와 확률은 같습니다.',

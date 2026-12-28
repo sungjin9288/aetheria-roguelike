@@ -38,6 +38,10 @@ export interface SliceTurnEvents {
     readonly heavyBroken: boolean;
     /** 강타를 막기로 받아 냈다. */
     readonly heavyGuarded: boolean;
+    /** 건드리지 않은 반격 자세가 헛돌았다. */
+    readonly counterWhiffed: boolean;
+    /** 반격 자세를 건드려 되받아친 한 방을 맞았다. */
+    readonly countered: boolean;
 }
 
 /** 걸으며 베기(FOREST_SLICE_SPEC §2) — 전투 화면을 열지 않고 끝난 싸움이다. 지도 화면이 베는 모습을 그리는 데만 쓴다(전리품은 `postCombatResult`). */

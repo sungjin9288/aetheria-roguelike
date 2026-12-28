@@ -22,9 +22,9 @@ const DEFAULT_PATTERN: MonsterPattern = { guardChance: 0.2, heavyChance: 0.2 };
 
 // ── 켜지는 자리(§1) ─────────────────────────────────────────────────────────
 
-/** 숲 조각이 서는가 — 설정 켬 ∧ 고요한 숲 ∧ 오늘의 시련이 아님. 지도 · 조우를 만드는 쪽만 읽는다(전투는 `enemy.slice`를 읽는다). */
+/** 새 전투가 서는가 — 설정 켬 ∧ 규칙이 서는 사냥 지역(`FOREST_SLICE.REGIONS`) ∧ 오늘의 시련이 아님. 지도 · 조우를 만드는 쪽만 읽는다(전투는 `enemy.slice`를 읽는다). */
 export const isForestSliceActive = (player: Pick<Player, 'settings' | 'loc' | 'trialRun'> | null | undefined): boolean => (
-    isForestSliceEnabled(player) && player?.loc === RULES.REGION && !isTrialPlayer(player)
+    isForestSliceEnabled(player) && Boolean(player?.loc) && RULES.REGIONS.includes(String(player?.loc)) && !isTrialPlayer(player)
 );
 
 /** 무리를 이끌 수 있는 적인가 — 정예 · 보스 · 페이즈가 있는 적은 아니다(2페이즈 전환이 하수인을 다시 부른다). */
@@ -47,10 +47,12 @@ const withCompanions = (enemy: Monster): Monster => ({
  * 나타난 적에게 숲 조각 규칙을 찍는다 — 첫 예고를 정하고, `pack`이면 동료를 붙인다(무리를 이끌 수 없는 적이면 붙이지 않는다).
  * `seed`는 호출자가 지도 씨앗 · 노드로 만든 값이다(`deriveSeed`) — 탐험 난수를 넘기지 말 것.
  */
-export const prepareSliceEnemy = (enemy: Monster, { seed, pack = false }: { seed: number; pack?: boolean }): Monster => {
+export const prepareSliceEnemy = (
+    enemy: Monster, { seed, pack = false, counters = false }: { seed: number; pack?: boolean; counters?: boolean },
+): Monster => {
     const leads = pack && canLeadPack(enemy);
     const base = leads ? withCompanions(enemy) : enemy;
-    const history: Omit<SliceState, 'next'> = { sinceHeavy: 0, ...(leads ? { pack: true } : {}) };
+    const history: Omit<SliceState, 'next'> = { sinceHeavy: 0, ...(leads ? { pack: true } : {}), ...(counters ? { counters: true } : {}) };
     const roll = createDomainRandom(seed, 'forest-slice', 'first-intent')();
     return { ...base, slice: { ...history, next: planNextIntent({ ...base, slice: { ...history, next: 'attack' } }, roll) } };
 };
@@ -60,12 +62,13 @@ export const prepareSliceEnemy = (enemy: Monster, { seed, pack = false }: { seed
 const drawIntent = (enemy: Monster, roll: number): SliceIntent => {
     const pattern = isEnemyTauntActive(enemy) ? { guardChance: 0, heavyChance: 1 } : enemy.pattern ?? DEFAULT_PATTERN;
     if (roll < pattern.guardChance) return 'guard';
-    return roll < pattern.guardChance + pattern.heavyChance ? 'heavy' : 'attack';
+    if (roll < pattern.guardChance + pattern.heavyChance) return 'heavy';
+    return enemy.slice?.counters && roll >= 1 - RULES.COUNTER_CHANCE ? 'counter' : 'attack';
 };
 
 /**
- * 다음 예고 — 그 적의 `pattern` 확률에 규칙 셋을 더한다: 강타는 연속하지 않고, 방어 자세도 연속하지 않으며(둘 다 일반 공격이 된다),
- * 세 행동 안에 강타가 한 번은 나온다. 앞의 예고(`slice.last` · `slice.sinceHeavy`)만 읽는 순수 함수다.
+ * 다음 예고 — 그 적의 `pattern` 확률에 규칙 셋을 더한다: 강타는 연속하지 않고, 방어 자세 · 반격 자세도 연속하지 않으며(모두 일반 공격이 된다),
+ * 세 행동 안에 강타가 한 번은 나온다. 반격 자세는 일반 공격의 몫에서 가져오므로 추첨은 언제나 한 번이다. 앞의 예고(`slice.last` · `slice.sinceHeavy`)만 읽는 순수 함수다.
  */
 export const planNextIntent = (enemy: Monster, roll: number): SliceIntent => {
     if ((enemy.slice?.sinceHeavy ?? 0) >= RULES.HEAVY_WITHIN - 1) return 'heavy';
@@ -77,7 +80,7 @@ export const planNextIntent = (enemy: Monster, roll: number): SliceIntent => {
 export const advanceSliceIntent = (enemy: Monster, roll: number): Monster => {
     const slice = enemy.slice;
     if (!slice) return enemy;
-    const { broken: _broken, ...rest } = slice;
+    const { broken: _broken, provoked: _provoked, exposed: _exposed, ...rest } = slice;
     const spent: SliceState = { ...rest, opened: true, last: slice.next, sinceHeavy: slice.next === 'heavy' ? 0 : slice.sinceHeavy + 1 };
     return { ...enemy, slice: { ...spent, next: planNextIntent({ ...enemy, slice: spent }, roll) } };
 };
@@ -89,10 +92,14 @@ export const isSliceMechanicTurn = (enemy: Monster): boolean => (
 
 const isMechanicTurnNext = (enemy: Monster): boolean => isSliceMechanicTurn({ ...enemy, actionCount: (enemy.actionCount ?? 0) + 1 });
 
-/** 이번 적 차례에 할 일 — 예고 그대로이거나 끊겨서 빈다. 숲 조각 싸움이 아니거나 보스 기믹 차례면 null(지금까지의 판정을 쓴다). */
-export const getSliceAct = (actingEnemy: Monster): SliceIntent | 'broken' | null => {
+/**
+ * 이번 적 차례에 할 일 — 예고 그대로이거나, 끊겨서 비거나(`broken`), 반격 자세가 헛돈다(`whiffed` — 내가 피해를 주지 않았다).
+ * 숲 조각 싸움이 아니거나 보스 기믹 차례면 null(지금까지의 판정을 쓴다).
+ */
+export const getSliceAct = (actingEnemy: Monster): SliceIntent | 'broken' | 'whiffed' | null => {
     if (!actingEnemy.slice || isSliceMechanicTurn(actingEnemy)) return null;
-    return actingEnemy.slice.broken ? 'broken' : actingEnemy.slice.next;
+    if (actingEnemy.slice.broken) return 'broken';
+    return actingEnemy.slice.next === 'counter' && !actingEnemy.slice.provoked ? 'whiffed' : actingEnemy.slice.next;
 };
 
 /** 예고한 행동만 나오는 패턴 — 엔진의 방어 · 강타 판정 식을 그대로 지나게 한다(어떤 굴림이든 그 행동이다). */
@@ -104,9 +111,21 @@ export const getSliceActPattern = (act: SliceIntent): MonsterPattern => ({
 /** 강타를 예고한 것으로 바꾼 적 — "가장 센 한 방" 시험(`utils/enemyThreat.ts`)용이다. 숲 조각 싸움이 아니면 같은 참조. */
 export const withHeavyDeclared = (enemy: Monster): Monster => {
     if (!enemy.slice) return enemy;
-    const { broken: _broken, ...slice } = enemy.slice;
+    const { broken: _broken, provoked: _provoked, ...slice } = enemy.slice;
     return { ...enemy, slice: { ...slice, next: 'heavy' } };
 };
+
+// ── 반격 자세(§11) ──────────────────────────────────────────────────────────
+
+/** 지금 반격 자세가 예고돼 있는가 — 기절했거나 다음이 보스 기믹 차례면 아니다. */
+export const isSliceCounterDeclared = (enemy: Monster): boolean => (
+    enemy.slice?.next === 'counter' && !((enemy.stunnedTurns ?? 0) > 0) && !isMechanicTurnNext(enemy)
+);
+
+/** 반격 자세를 건드린 적 — 다음 적 차례에 되받아친다. 숲 조각 싸움이 아니면 같은 참조. */
+export const withCounterProvoked = (enemy: Monster): Monster => (
+    enemy.slice ? { ...enemy, slice: { ...enemy.slice, next: 'counter', provoked: true } } : enemy
+);
 
 // ── 끊기(§3) ────────────────────────────────────────────────────────────────
 
@@ -134,6 +153,7 @@ export const getSliceTelegraph = (enemy: Monster): { type: string; label: string
     if (!enemy.slice) return null;
     if (enemy.slice.broken) return { type: 'charge_broken', label: MSG.SLICE_TELEGRAPH_BROKEN, color: 'blue' };
     if (enemy.slice.next === 'guard') return { type: 'guard', label: MSG.SLICE_TELEGRAPH_GUARD, color: 'blue' };
+    if (enemy.slice.next === 'counter') return { type: 'counter', label: MSG.SLICE_TELEGRAPH_COUNTER, color: 'orange' };
     if (enemy.slice.next === 'heavy') return { type: 'heavy', label: MSG.SLICE_TELEGRAPH_HEAVY(getSliceBreakDamage(enemy) ?? 0), color: 'red' };
     return { type: 'normal', label: MSG.ENEMY_TELEGRAPH_NORMAL, color: 'gray' };
 };
@@ -142,6 +162,11 @@ export const getSliceTelegraph = (enemy: Monster): { type: string; label: string
 
 /** 우두머리를 감싸는 남은 동료 수 — 무리가 아니면 0(보스가 부른 하수인은 감싸지 않는다). */
 export const getPackCompanions = (enemy: Monster): number => (enemy.slice?.pack ? Math.max(0, enemy.summons ?? 0) : 0);
+
+/** 동료 하나가 쓰러진 적 — 동료가 없으면 같은 참조. */
+export const fellCompanion = (enemy: Monster): Monster => (
+    getPackCompanions(enemy) > 0 ? { ...enemy, summons: getPackCompanions(enemy) - 1 } : enemy
+);
 
 /**
  * 동료 한 명의 타격 — 우두머리의 일반 공격이 **방어력을 뺀 뒤** 주는 피해(`leaderHit`)의 비율이다(최소 1). 이번 예고가 강타 · 방어 자세여도,
@@ -192,9 +217,18 @@ export const takePackStrike = (enemy: Monster, damage: number, strike: PackStrik
     return { ...enemy, hp: strike.held ? Math.max(1, hp) : hp, summons: strike.left };
 };
 
-/** 축복 '벼랑 끝' — 생명이 실효 최대의 `DOUBLE_EDGE_HP_RATIO` 아래면 피해 기술이 더 치는 수(없으면 0). */
+/** 축복 '벼랑 끝'으로 한 번 더 친 뒤의 적 — 바로 뒤 적 차례에 받는 피해가 커진다. 더 치지 않았으면 같은 참조. */
+export const exposeToEnemy = (enemy: Monster, extraHits: number): Monster => (
+    extraHits > 0 && enemy.slice ? { ...enemy, slice: { ...enemy.slice, exposed: true } } : enemy
+);
+
+/** 이번 적 차례에 받는 피해의 숲 조각 몫 — '벼랑 끝'으로 한 번 더 친 뒤가 아니면 1. */
+export const getSliceTakenMult = (enemy: Monster): number => (enemy.slice?.exposed ? RULES.DOUBLE_EDGE_TAKEN_MULT : 1);
+
+/** 축복 '벼랑 끝' — 무리의 동료가 모두 서 있거나 생명이 실효 최대의 `DOUBLE_EDGE_HP_RATIO` 아래면 피해 기술이 더 치는 수(없으면 0). */
 export const getExtraSkillHits = (player: Player, enemy: Monster, effectiveMaxHp: number | undefined): number => {
     if (!hasClimbBlessing(player, enemy, 'double_edge')) return 0;
+    if (getPackCompanions(enemy) >= RULES.PACK_SIZE) return 1;
     const maxHp = Math.max(1, effectiveMaxHp || player.maxHp || 1);
     return (player.hp ?? 0) / maxHp < RULES.DOUBLE_EDGE_HP_RATIO ? 1 : 0;
 };

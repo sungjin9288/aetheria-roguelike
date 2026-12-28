@@ -4,6 +4,7 @@ import { DB } from '../data/db.js';
 import { createDomainRandom, deriveSeed } from '../utils/seededRandom.js';
 import type { FieldMapState } from '../types/fieldMap.js';
 import type { FieldNode, FieldNodeLayout, FieldNodeOmen } from '../types/fieldNodeMap.js';
+import type { GameMap } from '../types/map.js';
 import type { Monster, Player } from '../types/index.js';
 import { getClimbBlessings, isClimbBlessingId } from './climbBlessing.js';
 import { getFieldNodeLayout, resolveFieldNodeStep, type FieldNodeStepOptions, type FieldNodeStepOutcome } from './fieldNodeState.js';
@@ -19,6 +20,9 @@ import { isForestSliceActive, prepareSliceEnemy } from './forestSlice.js';
  */
 
 const RULES = BALANCE.FOREST_SLICE;
+
+/** 지역이 적은 레벨 — 범위로 적은 지역은 아래쪽 값이고, 숫자가 아니면 0이다. */
+const getRegionLevel = (mapData: GameMap | undefined): number => Number([mapData?.level].flat()[0]) || 0;
 
 type ClimbPlayer = Pick<Player, 'settings' | 'loc' | 'trialRun' | 'fieldMap'>;
 
@@ -181,5 +185,7 @@ export const stampSliceEnemy = (player: ClimbPlayer, enemy: Monster): Monster =>
     if (enemy.slice || !isForestSliceActive(player)) return enemy;
     const field = getClimbField(player);
     const seed = deriveSeed(field?.seed ?? 0, String(player.loc), 'slice-enemy', field?.pos ?? 0, String(enemy.baseName ?? enemy.name ?? ''));
-    return prepareSliceEnemy(enemy, { seed, pack: Boolean(enemy.climbGuardian || enemy.climbPack) });
+    return prepareSliceEnemy(enemy, {
+        seed, pack: Boolean(enemy.climbGuardian || enemy.climbPack), counters: getRegionLevel(DB.MAPS[String(player.loc)]) >= RULES.COUNTER_MIN_LEVEL,
+    });
 };

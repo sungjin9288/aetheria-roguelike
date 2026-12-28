@@ -3,7 +3,9 @@ import { MSG } from '../data/messages.js';
 import type { Monster, Player } from '../types/index.js';
 import type { LootLog } from './CombatEngine.loot.js';
 import { getClimbBlessingName, hasClimbBlessing } from './climbBlessing.js';
-import { advanceSliceIntent, holdPackLeader, isSliceHeavyBroken, isSliceMechanicTurn } from './forestSlice.js';
+import {
+    advanceSliceIntent, fellCompanion, getPackCompanions, holdPackLeader, isSliceCounterDeclared, isSliceHeavyBroken, isSliceMechanicTurn, withCounterProvoked,
+} from './forestSlice.js';
 import { armStagger, endGuardStreak, getGuardMpGain, getGuardStreak, getTurnBlock, raiseGuard } from './sliceGuard.js';
 
 /**
@@ -45,6 +47,11 @@ export const resolveGuardAction = (player: Player, enemy: Monster, effectiveMaxM
     };
 };
 
+/** 반격 자세 앞에서 피해를 줬으면 건드린 것이다 — 그 행동으로 기절했으면 되받아치지 못한다. */
+const provokeCounter = (before: Monster, after: Monster, dealt: number): Monster => (
+    dealt > 0 && isSliceCounterDeclared(before) && !((after.stunnedTurns ?? 0) > 0) ? withCounterProvoked(after) : after
+);
+
 /** 싸움의 첫 행동이 지나갔다고 적는다(축복 '먼저 베기'). */
 const openFight = (enemy: Monster): Monster => (
     enemy.slice && !enemy.slice.opened ? { ...enemy, slice: { ...enemy.slice, opened: true } } : enemy
@@ -66,6 +73,15 @@ const applyRefill = (player: Player, effectiveMaxMp: number, logs: LootLog[]): P
     return { ...player, mp: mp + gained };
 };
 
+/** 축복이 동료 하나를 쓰러뜨린다(끊는 숨 · 돌기둥의 몸) — 동료가 없으면 같은 참조. */
+const fellByBlessing = (enemy: Monster, id: 'refill' | 'riposte', logs: LootLog[]): Monster => {
+    const felled = fellCompanion(enemy);
+    if (felled !== enemy) {
+        logs.push({ type: 'event', text: MSG.SLICE_BLESSING_FELLS(getClimbBlessingName(id), enemy.mechanics?.summon?.name ?? '', getPackCompanions(felled)) });
+    }
+    return felled;
+};
+
 export interface SliceActionInput {
     player: Player;
     /** 행동 앞의 적 · 뒤의 적. */
@@ -85,17 +101,26 @@ export interface SliceActionResult {
     heavyBroken: boolean;
 }
 
-/** 내 행동 뒤 — 자세 무너뜨리기 → 끊기(피해 · 기절) → 끊는 숨. 적이 쓰러지지 않았을 때만 부른다. */
+/** 내 행동 뒤 — 자세 무너뜨리기 → 반격 자세를 건드림 → 끊기(피해 · 기절) → 끊는 숨. 적이 쓰러지지 않았을 때만 부른다. */
 export const settleSliceAction = ({ player, before, after, dealt, bySkill, effectiveMaxMp }: SliceActionInput): SliceActionResult => {
     const logs: LootLog[] = [];
     const opened = openFight(after);
-    const toppled = toppleGuard(player, before, opened, dealt, logs);
-    const striker = toppled === opened ? player : armStagger(player);
+    const felled = toppleGuard(player, before, opened, dealt, logs);
+    const striker = felled === opened ? player : armStagger(player);
+    const toppled = provokeCounter(before, felled, dealt);
     if (!isSliceHeavyBroken(before, toppled, bySkill ? dealt : 0)) return { player: striker, enemy: toppled, logs, heavyBroken: false };
     logs.push({ type: 'success', text: MSG.SLICE_HEAVY_BROKEN(toppled.name) });
     const enemy: Monster = toppled.slice ? { ...toppled, slice: { ...toppled.slice, broken: true } } : toppled;
     if (!hasClimbBlessing(player, before, 'refill')) return { player: striker, enemy, logs, heavyBroken: true };
-    return { player: applyRefill(striker, effectiveMaxMp, logs), enemy, logs, heavyBroken: true };
+    const refreshed = applyRefill(striker, effectiveMaxMp, logs);
+    return { player: refreshed, enemy: fellByBlessing(enemy, 'refill', logs), logs, heavyBroken: true };
+};
+
+/** 적이 행동하지 않은 차례 — 그 차례에만 듣는 표시(건드린 반격 자세 · 벼랑 끝의 빈틈)를 지운다. 예고한 행동은 남는다. */
+const dropTurnMarks = (enemy: Monster): Monster => {
+    if (!enemy.slice?.provoked && !enemy.slice?.exposed) return enemy;
+    const { provoked: _provoked, exposed: _exposed, ...slice } = enemy.slice;
+    return { ...enemy, slice };
 };
 
 /**
@@ -106,17 +131,18 @@ export const skipFirstEnemyTurn = (player: Player, before: Monster, after: Monst
     if (!byStrikeSkill || !before.slice || before.slice.opened || !hasClimbBlessing(player, before, 'first_move')) return null;
     return {
         player,
-        enemy: openFight(after),
+        enemy: dropTurnMarks(openFight(after)),
         logs: [{ type: 'event', text: MSG.SLICE_BLESSING_FIRST_MOVE(getClimbBlessingName('first_move'), after.name) }],
     };
 };
 
-/** 축복 '돌기둥의 몸' — 막아서 줄인 피해를 우두머리에게 돌려준다(동료가 남아 있으면 쓰러지지 않는다). */
+/** 축복 '돌기둥의 몸' — 막아서 줄인 피해를 우두머리에게 돌려주고(동료가 남아 있으면 쓰러지지 않는다), 이어서 막은 것이 아니면 동료 하나를 쓰러뜨린다. */
 const applyRiposte = (player: Player, enemy: Monster, prevented: number, logs: LootLog[]): Monster => {
     const returned = Math.floor(prevented * RULES.RIPOSTE_RATIO);
-    if (returned <= 0 || (enemy.hp ?? 0) <= 0 || !hasClimbBlessing(player, enemy, 'riposte')) return enemy;
-    logs.push({ type: 'event', text: MSG.SLICE_BLESSING_RIPOSTE(getClimbBlessingName('riposte'), enemy.name, returned) });
-    return holdPackLeader({ ...enemy, hp: Math.max(0, (enemy.hp ?? 0) - returned) });
+    if ((enemy.hp ?? 0) <= 0 || !hasClimbBlessing(player, enemy, 'riposte')) return enemy;
+    if (returned > 0) logs.push({ type: 'event', text: MSG.SLICE_BLESSING_RIPOSTE(getClimbBlessingName('riposte'), enemy.name, returned) });
+    const struck = returned > 0 ? holdPackLeader({ ...enemy, hp: Math.max(0, (enemy.hp ?? 0) - returned) }) : enemy;
+    return getGuardStreak(player) === 1 ? fellByBlessing(struck, 'riposte', logs) : struck;
 };
 
 /**
@@ -129,5 +155,5 @@ export const finishSliceEnemyTurn = (
     const logs: LootLog[] = [];
     const struck = applyRiposte(player, enemy, prevented, logs);
     if ((struck.hp ?? 0) <= 0) return { enemy: struck, logs };
-    return { enemy: isSliceMechanicTurn(acting) ? openFight(struck) : advanceSliceIntent(struck, random()), logs };
+    return { enemy: isSliceMechanicTurn(acting) ? dropTurnMarks(openFight(struck)) : advanceSliceIntent(struck, random()), logs };
 };

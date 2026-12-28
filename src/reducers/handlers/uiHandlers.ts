@@ -125,7 +125,7 @@ export const entityActionMap = {
     SET_ENEMY: (state, action) => {
         const appeared = typeof action.payload !== 'function';
         const given = typeof action.payload === 'function' ? action.payload(state.enemy) : action.payload;
-        // 2026-12-28 숲 조각: 숲에서 나타난 적은 여기 한 곳에서 새 싸움의 규칙을 받는다(`stampSliceEnemy` — 끄면 같은 참조).
+        // 2026-12-28 새 전투: 규칙이 서는 사냥 지역에서 나타난 적은 여기 한 곳에서 새 싸움의 규칙을 받는다(`stampSliceEnemy` — 끄면 같은 참조).
         const enemy = appeared && given ? stampSliceEnemy(state.player, given) : given;
         const judged = appeared ? recordThreatAppearance(state.player, enemy) : state.player;
         const recorded = recordEliteEncounter(judged, enemy);

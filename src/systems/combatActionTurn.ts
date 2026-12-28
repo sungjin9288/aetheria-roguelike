@@ -49,13 +49,15 @@ const sliceSignals = (
     before: Monster,
     after: Monster | undefined,
     outcome: CombatActionOutcome,
-    { heavyBroken = false, heavyGuarded = false }: Partial<Pick<SliceTurnEvents, 'heavyBroken' | 'heavyGuarded'>> = {},
+    { heavyBroken = false, heavyGuarded = false, counterWhiffed = false, countered = false }: Partial<Omit<SliceTurnEvents, 'dealt' | 'felled'>> = {},
 ): Pick<CombatTurnSignals, 'slice'> => (before.slice ? {
     slice: {
         dealt: outcome.damageDealt ?? 0,
         felled: getPackCompanions(before) - getPackCompanions(after ?? before),
         heavyBroken,
         heavyGuarded,
+        counterWhiffed,
+        countered,
     },
 } : {});
 
@@ -391,11 +393,14 @@ export const resolveCombatActionTurn = ({
     const turnLogs = [...logs, ...turnTick.logs, ...counterResult.logs];
     const signals: CombatTurnSignals = {
         playerCrit,
-        enemyHeavy: Boolean(counterResult.isCrit),
+        enemyHeavy: Boolean(counterResult.isCrit || counterResult.countered),
         enemyActed: true,
         enemyHpAfter: counterResult.updatedEnemy?.hp ?? 0,
         enemyHpAfterAction: enemyAfterAction.hp ?? 0,
-        ...sliceSignals(enemy, enemyAfterAction, actionResult, { heavyBroken, heavyGuarded: Boolean(counterResult.guardedHeavy) }),
+        ...sliceSignals(enemy, enemyAfterAction, actionResult, {
+            heavyBroken, heavyGuarded: Boolean(counterResult.guardedHeavy),
+            counterWhiffed: Boolean(counterResult.counterWhiffed), countered: Boolean(counterResult.countered),
+        }),
     };
 
     if (counterResult.isEnemyDead) {

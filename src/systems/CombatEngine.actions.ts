@@ -13,7 +13,7 @@ import {
 import { healWithinMax } from './vitals.js';
 import { getChapterRuleBlockedLog, getRuleBuffTurns, getRuleSkillCooldown, getRuleSkillMpCost, isRuleCritSealed, isRuleDotSealed, isRuleEscapeSealed, isRuleLifestealSealed } from './chapterBossRule.js';
 import { getClimbBlessingName } from './climbBlessing.js';
-import { getExtraSkillHits, getPackStrike, getSweepMult, holdPackLeader, takePackStrike, type PackStrike } from './forestSlice.js';
+import { exposeToEnemy, getExtraSkillHits, getPackStrike, getSweepMult, holdPackLeader, takePackStrike, type PackStrike } from './forestSlice.js';
 import { getStaggerMult } from './sliceGuard.js';
 import type { CalculateDamageOptions } from './CombatEngine.js';
 
@@ -643,7 +643,7 @@ export const actionMethods = {
         const totalDamage = dealsDamage ? this.mitigateByEnemyDef(rawTotalDamage, enemy.def ?? 0, relics) : 0;
         // 숲 조각 무리 — 친 수만큼 동료가 쓰러진다(무리가 아니면 null).
         const packStrike = getPackStrike(player, enemy, totalDamage > 0 ? hits : 0);
-        const struckEnemy = takePackStrike(enemy, totalDamage, packStrike);
+        const struckEnemy = exposeToEnemy(takePackStrike(enemy, totalDamage, packStrike), extraHits);
         const newEnemyHp = struckEnemy.hp ?? 0;
 
         // logs 선언을 status effect 검사 이전으로 이동 (use-before-declaration 버그 수정).

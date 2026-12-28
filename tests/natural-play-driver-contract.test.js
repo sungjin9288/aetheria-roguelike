@@ -390,3 +390,19 @@ test('노드 지도 손 정책(v5 → v6, 2026-12)은 옵션이다 — 기본은
     await assert.rejects(() => runNaturalPlay({ ...ALL, mapShape: 'grid' }), /mapShape was removed/, 'v6은 지도 모양을 고르지 않는다 — 넘기면 조용히 무시하지 않고 던진다');
     await assert.rejects(() => runNaturalPlay({ ...SHORT, reclimb: 'on' }), /nodePath · reclimb need field/);
 });
+
+test('새 전투 정책(FOREST_SLICE_SPEC §11)은 옵션이다 — 끄면 흔적이 없고, 켜면 결정론적으로 축복 · 무리 · 지킴이를 만난다', async () => {
+    const base = { seed: 4, runs: 1, maxSteps: 1_500, field: 'all' };
+    const off = await runNaturalPlay(base);
+    assert.equal('slice' in off || 'slice' in off.runs[0].field, false);
+    for (const slice of ['strongest', 'read']) {
+        const run = await runNaturalPlay({ ...base, slice });
+        assert.deepEqual(await runNaturalPlay({ ...base, slice }), run, slice);
+        const tally = run.runs[0].field.slice;
+        assert.ok(tally.blessings > 0 && tally.packs > 0 && tally.guardians > 0 && tally.fights > 0, JSON.stringify(tally));
+        assert.ok(tally.guardianWins <= tally.guardians && tally.deaths <= run.runs[0].deaths);
+        assert.equal(run.runs[0].field.fallbacks, 0, '걷기가 막히지 않는다');
+    }
+    await assert.rejects(runNaturalPlay({ ...base, slice: '모름' }), /unknown slice/);
+    await assert.rejects(runNaturalPlay({ ...base, field: 'off', slice: 'read' }), /needs field/);
+});

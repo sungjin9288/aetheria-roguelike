@@ -391,7 +391,7 @@ export type FieldMapSeedKind = 'walk' | 'mimic' | 'opened' | 'cleared' | 'paid' 
 export type NodeMapSeedKind = 'walk' | 'summit' | 'door';
 
 /**
- * 2026-12-28 숲 조각(FOREST_SLICE_SPEC) — 설정을 켠 채 고요한 숲에 선다. `altar` · `pack`: 제단 · 무리 노드 바로 아래 · `slash`: 무리 노드
+ * 2026-12-28 숲 조각(FOREST_SLICE_SPEC) — 설정을 켠 채 고요한 숲(또는 받은 지역)에 선다. `altar` · `pack`: 제단 · 무리 노드 바로 아래 · `slash`: 무리 노드
  * 바로 아래, 지역보다 훨씬 높은 레벨(무리도 걸으며 벤다) · `summit`: 꼭대기 마당(지킴이가 기다린다)
  */
 export type ForestSliceSeedKind = 'altar' | 'pack' | 'slash' | 'summit';
@@ -494,7 +494,8 @@ export interface AetheriaTestApi {
     seedFieldMapScenario: (kind?: FieldMapSeedKind) => boolean;
     seedNodeMapScenario: (kind?: NodeMapSeedKind) => boolean;
     /** 2026-12-28 숲 조각 — 그런 노드가 있는 지도를 찾아 세운다. */
-    seedForestSliceScenario: (kind: ForestSliceSeedKind) => boolean;
+    /** `loc`은 새 전투가 서는 사냥 지역(없으면 고요한 숲) — 그 지역의 레벨로 세운다. */
+    seedForestSliceScenario: (kind: ForestSliceSeedKind, loc?: string) => boolean;
     getForestSliceSnapshot: () => ForestSliceSnapshot;
     /** 2026-11 오늘의 시련: 입구를 열거나(본편) 걷는 시련의 끝을 앞당긴다. 성공 여부를 돌려준다. */
     seedDailyTrialScenario: (kind: DailyTrialSeedKind) => boolean;
@@ -2246,10 +2247,12 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                 return true;
             },
-            seedForestSliceScenario: (kind: ForestSliceSeedKind) => {
+            seedForestSliceScenario: (kind: ForestSliceSeedKind, region?: string) => {
                 const er = engineRef.current;
-                const loc = BALANCE.FOREST_SLICE.REGION;
+                const loc = region ?? BALANCE.FOREST_SLICE.REGIONS[0];
                 const mapData = DB.MAPS[loc];
+                if (!mapData || !BALANCE.FOREST_SLICE.REGIONS.includes(loc)) return false;
+                const regionLevel = Number([mapData.level].flat()[0]) || 1;
                 const first = createFieldMapState({ ...er.player, fieldMap: null }, loc);
                 const layoutFor = (seed: number) => getFieldNodeLayout({ ...first, seed }, mapData);
                 const seeds = Array.from({ length: 50 }, (_, index) => (first.seed + index) >>> 0);
@@ -2257,7 +2260,7 @@ export const useGameTestApi = (
                     ? buildFieldQaClimbedSummit(first, layoutFor(first.seed))
                     : seeds.map((seed) => buildFieldQaBelowClimbNode({ ...first, seed }, layoutFor(seed), kind === 'altar' ? 'altar' : 'pack')).find(Boolean);
                 if (!fieldMap) return false;
-                const level = kind === 'slash' ? BALANCE.FOREST_SLICE.OUTLEVEL_GAP + 5 : 3;
+                const level = (kind === 'slash' ? BALANCE.FOREST_SLICE.OUTLEVEL_GAP + 5 : 3) + regionLevel - 1;
                 const patch = {
                     loc,
                     level,

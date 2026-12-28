@@ -22,7 +22,7 @@ export interface CombatStageSetting {
 
 export type CombatStagePlayer = SkyPlayer & Pick<Player, 'settings' | 'trialRun'>;
 
-/** 지도와 무대의 땅 · 나무를 가라앉히는가 — 숲 조각이 선 숲에서만이고, 위치를 가린 회차는 그대로다. */
+/** 지도와 무대의 땅 · 나무를 가라앉히는가 — 새 전투가 선 지역에서만이고, 위치를 가린 회차는 그대로다. */
 export const isGroundToned = (player: CombatStagePlayer): boolean => isForestSliceActive(player) && !isBlindMap(player);
 
 export const getCombatStageSetting = (player: CombatStagePlayer): CombatStageSetting => {

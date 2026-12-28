@@ -3,7 +3,7 @@ import type { PixelIconName } from '../ui/pixelIconMaps';
 import PixelIcon from '../ui/PixelIcon';
 import type { SliceIntentKind, SliceIntentView } from '../../utils/sliceCombatView';
 
-const INTENT_ICON: Readonly<Record<SliceIntentKind, PixelIconName>> = { attack: 'sword', heavy: 'hammer', guard: 'shield', stunned: 'star', broken: 'diamondBroken' };
+const INTENT_ICON: Readonly<Record<SliceIntentKind, PixelIconName>> = { attack: 'sword', heavy: 'hammer', guard: 'shield', counter: 'counterStance', stunned: 'star', broken: 'diamondBroken' };
 
 /**
  * 숲 조각 싸움의 확정 예고(FOREST_SLICE_SPEC §7) — 적 머리 위의 그림과 숫자. 세 행동은 색만이 아니라 모양으로도 갈린다: 공격은 둥근 판의 검,
@@ -23,6 +23,7 @@ const SliceIntent = ({ view }: { view: SliceIntentView }) => (
       <span className="ae-slice-intent-line">
         <span data-testid="enemy-intent-label">{view.name}</span>
         {view.fromPack && <span data-testid="enemy-intent-source" className="ae-slice-intent-source">· {MSG.SLICE_INTENT_FROM_PACK}</span>}
+        {view.ifStruck && <span data-testid="enemy-intent-if-struck" className="ae-slice-intent-source">{MSG.SLICE_INTENT_IF_STRUCK}</span>}
         {view.hit !== null && <b data-testid="enemy-intent-hit" className="ae-slice-intent-hit tabular-nums">{view.hit}</b>}
       </span>
       {view.breakDamage !== null && (

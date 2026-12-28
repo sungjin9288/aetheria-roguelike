@@ -20,7 +20,7 @@ import { getJobSkills } from './gameUtils.js';
  */
 
 /** 그림이 따로 있는 예고 — 기절 · 끊긴 강타는 동료가 칠 때만이고, 나머지(혼자 기절 · 보스 기믹)는 지금까지의 의도 표시를 쓴다. */
-export type SliceIntentKind = 'attack' | 'heavy' | 'guard' | 'stunned' | 'broken';
+export type SliceIntentKind = 'attack' | 'heavy' | 'guard' | 'counter' | 'stunned' | 'broken';
 
 export interface SliceIntentView {
     readonly kind: SliceIntentKind;
@@ -29,13 +29,15 @@ export interface SliceIntentView {
     readonly hit: number | null;
     /** 숫자가 우두머리가 아니라 동료만의 것이다(방어 자세 · 기절 · 끊긴 강타) — 화면이 '동료'를 앞에 적는다 */
     readonly fromPack: boolean;
+    /** 내가 피해를 줄 때만 받는 숫자다(반격 자세) */
+    readonly ifStruck: boolean;
     /** 강타를 끊는 데 필요한 기술 한 번의 피해 — 끊을 강타가 없으면 null */
     readonly breakDamage: number | null;
     readonly status: string | null;
     readonly aria: string;
 }
 
-const SLICE_INTENT_KINDS: readonly EnemyIntent['kind'][] = ['attack', 'heavy', 'guard', 'stunned', 'broken'] satisfies SliceIntentKind[];
+const SLICE_INTENT_KINDS: readonly EnemyIntent['kind'][] = ['attack', 'heavy', 'guard', 'counter', 'stunned', 'broken'] satisfies SliceIntentKind[];
 /** 우두머리가 치지 않는 차례 — 남은 동료는 그래도 친다(명세 §5). */
 const LEADER_IDLE_KINDS: readonly EnemyIntent['kind'][] = ['guard', 'stunned', 'broken'];
 
@@ -50,9 +52,10 @@ export const getSliceIntentView = (enemy: Pick<Monster, 'slice'> | null | undefi
     if ((intent.kind === 'stunned' || intent.kind === 'broken') && !(fromPack && enemy.slice.pack)) return null;
     const name = MSG.SLICE_INTENT_NAME[intent.kind];
     const breakDamage = intent.breakDamage ?? null;
+    const ifStruck = intent.kind === 'counter' && intent.hit !== null;
     return {
-        kind: intent.kind, name, hit: intent.hit, fromPack, breakDamage, status: intent.status,
-        aria: MSG.SLICE_INTENT_ARIA(name, intent.hit, breakDamage, intent.status, fromPack),
+        kind: intent.kind, name, hit: intent.hit, fromPack, ifStruck, breakDamage, status: intent.status,
+        aria: MSG.SLICE_INTENT_ARIA(name, intent.hit, breakDamage, intent.status, { fromPack, ifStruck }),
     };
 };
 
@@ -91,7 +94,7 @@ export const isSetPieceEnemy = (enemy: Pick<Monster, 'slice' | 'climbGuardian'> 
 
 /** 차례의 짧은 알림 — 적 쪽(강타 끊음 · 동료 쓰러짐)과 내 쪽(받아냄). */
 export interface SliceCallout {
-    readonly id: 'broken' | 'guarded' | 'felled';
+    readonly id: 'broken' | 'guarded' | 'felled' | 'whiffed' | 'countered';
     readonly target: 'enemy' | 'hero';
     readonly text: string;
 }
@@ -100,8 +103,10 @@ export const getSliceCallouts = (events: SliceTurnEvents | null | undefined): Sl
     if (!events) return [];
     const callouts: SliceCallout[] = [];
     if (events.heavyBroken) callouts.push({ id: 'broken', target: 'enemy', text: MSG.SLICE_CALLOUT.broken });
+    if (events.counterWhiffed) callouts.push({ id: 'whiffed', target: 'enemy', text: MSG.SLICE_CALLOUT.whiffed });
     if (events.felled > 0) callouts.push({ id: 'felled', target: 'enemy', text: MSG.SLICE_CALLOUT_FELLED(events.felled) });
     if (events.heavyGuarded) callouts.push({ id: 'guarded', target: 'hero', text: MSG.SLICE_CALLOUT.guarded });
+    if (events.countered) callouts.push({ id: 'countered', target: 'hero', text: MSG.SLICE_CALLOUT.countered });
     return callouts;
 };
 
@@ -140,9 +145,12 @@ export interface SliceGuardView {
 const getGuardView = (player: Player, enemy: Monster): SliceGuardView => {
     // 빙결 · 기절이면 막기도 차례를 잃는다 — 줄어드는 피해도 되찾는 기력도 없다.
     if (getTurnBlock(player)) return { text: null, aria: null };
-    const before = getEnemyIntent(player, enemy)?.hit ?? null;
+    const intent = getEnemyIntent(player, enemy);
+    const before = intent?.hit ?? null;
     // 막은 뒤의 피해도 엔진이 정한다 — 우두머리와 동료의 몫을 따로 줄이고 버림한다.
     const after = before === null ? null : getEnemyIntent(raiseGuard(player), enemy)?.hit ?? null;
+    // 반격 자세는 막으면 건드리지 않은 것이다 — 동료가 없으면 받을 피해가 없다.
+    if (before !== null && after === null && intent?.kind === 'counter') return { text: MSG.SLICE_GUARD_PREVIEW(before, 0), aria: MSG.SLICE_GUARD_PREVIEW_ARIA(before, 0) };
     if (before !== null && after !== null) return { text: MSG.SLICE_GUARD_PREVIEW(before, after), aria: MSG.SLICE_GUARD_PREVIEW_ARIA(before, after) };
     const maxMp = getEffectiveMaxMpFull(player, player.relics || [], Number(player.maxMp) || 1);
     const gain = Math.max(0, Math.min(maxMp - (player.mp ?? 0), getGuardMpGain(getGuardStreak(player), maxMp)));

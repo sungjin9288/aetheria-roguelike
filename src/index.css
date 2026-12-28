@@ -2173,6 +2173,12 @@
   color: rgb(var(--aether-stone-glint-rgb));
 }
 
+/* 반격 자세 — 되돌아 나오는 화살. 숫자는 내가 때릴 때만 받는 피해라 강타처럼 붉다. */
+.ae-slice-intent.is-counter .ae-slice-intent-mark,
+.ae-slice-intent.is-counter .ae-slice-intent-hit {
+  color: rgb(var(--aether-threat-rgb));
+}
+
 /* 감싸기 — 남은 동료 수가 우두머리의 생명 막대 앞에 선다. 눈금은 강타를 끊는 자리다. */
 .ae-slice-cover {
   display: inline-flex;

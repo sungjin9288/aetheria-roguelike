@@ -51,7 +51,7 @@ import { makePlayerFixture, renderStatic, sliceElementByTestId } from './helpers
  */
 
 const RULES = BALANCE.FOREST_SLICE;
-const FOREST = RULES.REGION;
+const FOREST = RULES.REGIONS[0];
 const MAP = DB.MAPS[FOREST];
 const ON = { forestSlice: true };
 const noop = () => undefined;

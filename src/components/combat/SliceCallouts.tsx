@@ -2,7 +2,7 @@ import type { PixelIconName } from '../ui/pixelIconMaps';
 import PixelIcon from '../ui/PixelIcon';
 import type { SliceCallout } from '../../utils/sliceCombatView';
 
-const CALLOUT_ICON: Readonly<Record<SliceCallout['id'], PixelIconName>> = { broken: 'diamondBroken', guarded: 'shield', felled: 'skull' };
+const CALLOUT_ICON: Readonly<Record<SliceCallout['id'], PixelIconName>> = { broken: 'diamondBroken', guarded: 'shield', felled: 'skull', whiffed: 'shield', countered: 'counterStance' };
 
 interface SliceCalloutsProps {
   callouts: readonly SliceCallout[];

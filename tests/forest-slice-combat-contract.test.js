@@ -22,7 +22,7 @@ import { getGuardMpGain, getGuardMult, guardDamage } from '../src/systems/sliceG
 import { isOneShotWithMinimumAttack } from '../src/utils/autoExplore.js';
 import { endCombatScope } from '../src/utils/combatScope.js';
 import { getEnemyIntent } from '../src/utils/enemyIntent.js';
-import { getSliceCombatView } from '../src/utils/sliceCombatView.js';
+import { getSliceCombatView, getSliceIntentView } from '../src/utils/sliceCombatView.js';
 import { estimateEnemyMaxHit } from '../src/utils/enemyThreat.js';
 import { createSeededRandom } from '../src/utils/seededRandom.js';
 import { calculateFullStats } from '../src/utils/statsCalculator.js';
@@ -36,7 +36,7 @@ import { calculateFullStats } from '../src/utils/statsCalculator.js';
  */
 
 const RULES = BALANCE.FOREST_SLICE;
-const FOREST = RULES.REGION;
+const FOREST = RULES.REGIONS[0];
 const NOW = 1_700_000_000_000;
 
 // ── 시험 재료 ───────────────────────────────────────────────────────────────
@@ -158,13 +158,15 @@ test('끈 게임: 지도에 축복이 있어도 enemy.slice가 없으면 결과�
 
 // ── 2. 켜지는 자리 · 찍기 ───────────────────────────────────────────────────
 
-test('켜짐은 설정 true ∧ 고요한 숲 ∧ 오늘의 시련이 아님 하나다', () => {
+test('켜짐은 설정 true ∧ 규칙이 서는 사냥 지역 ∧ 오늘의 시련이 아님 하나다', () => {
     const on = makePlayer({ settings: { forestSlice: true } });
     assert.equal(isForestSliceActive(on), true);
     for (const settings of [undefined, {}, { forestSlice: false }, { forestSlice: 'true' }, { forestSlice: 1 }]) {
         assert.equal(isForestSliceActive(makePlayer({ settings })), false, JSON.stringify(settings));
     }
-    assert.equal(isForestSliceActive({ ...on, loc: '서쪽 평원' }), false);
+    for (const loc of RULES.REGIONS) assert.equal(isForestSliceActive({ ...on, loc }), true, loc);
+    for (const loc of ['시작의 마을', '황금 왕국', '혼돈의 심연', undefined]) assert.equal(isForestSliceActive({ ...on, loc }), false, String(loc));
+    assert.deepEqual([...RULES.REGIONS], [...BALANCE.FIELD_MAP_REGIONS], '지도를 걷는 사냥 지역 전부다(지역마다 쟀다 — FOREST_SLICE_SPEC §11)');
     assert.equal(isForestSliceActive({ ...on, trialRun: { dayKey: '2026-12-28' } }), false);
     assert.equal(isForestSliceActive(null), false);
 });
@@ -499,7 +501,7 @@ test('막기: 액션 팩토리 → 리듀서 경로로 한 차례가 끝나고 �
     assert.equal(guards[0].payload.kind, 'guard');
     assert.equal(state.combatTurn, 3);
     assert.equal(state.player.combatFlags.guardStagger, true);
-    assert.deepEqual(state.combatFeedback.slice, { dealt: 0, felled: 0, heavyBroken: false, heavyGuarded: true });
+    assert.deepEqual(state.combatFeedback.slice, { dealt: 0, felled: 0, heavyBroken: false, heavyGuarded: true, counterWhiffed: false, countered: false });
     assert.equal(gameReducer(state, guards[0]), state, '지난 차례의 막기는 무시한다');
 });
 
@@ -602,7 +604,7 @@ test('감싸기는 우두머리의 생명이 깎이는 곳마다 듣는다 — �
         '가시 갑옷 반사': { foe: { hp: 5 }, player: { def: 90, relics: [relicOf('reflect')] }, run: (p, f) => enemyAct(p, f) },
         '운명의 거울 반사': { foe: { hp: 5 }, player: { relics: [relicOf('reflect_crit')] }, run: (p, f) => enemyAct(p, f) },
         '반격 자세': { foe: { hp: 5 }, player: { tempBuff: { atk: 0, def: 0, turn: 3, name: '반격 자세', counterChance: 1 } }, run: (p, f) => enemyAct(p, f) },
-        '돌려준 피해(축복)': { foe: { hp: 5 }, bless: ['riposte'], run: (p, f) => turn(p, f, 'guard') },
+        '돌려준 피해(축복)': { foe: { hp: 5 }, bless: ['riposte'], run: (p, f) => turn(p, f, 'guard') }, // 돌기둥의 몸은 막은 뒤 동료 하나도 쓰러뜨린다
         '엔트로피 유물': { foe: { hp: 300 }, player: { atk: 1, relics: [entropy] }, run: (p, f) => turn(p, f, 'attack') },
         '소모품 차례의 지속 피해': { foe: { hp: 1, dots: ['poison'] }, run: (p, f) => itemTurn(p, f) },
         '소모품 차례의 반사': { foe: { hp: 5 }, player: { def: 90, relics: [relicOf('reflect')] }, run: (p, f) => itemTurn(p, f) },
@@ -613,11 +615,11 @@ test('감싸기는 우두머리의 생명이 깎이는 곳마다 듣는다 — �
     };
     for (const [label, { foe, player = {}, bless = [], run }] of Object.entries(sources)) {
         const hero = withBlessings(makePlayer(player), ...bless);
-        const companions = label === '신성 피해' || label === '엔트로피 유물' ? 2 : 1;
+        const companions = ['신성 피해', '엔트로피 유물', '돌려준 피해(축복)'].includes(label) ? 2 : 1;
         const held = run(hero, packFoe('attack', { ...foe, summons: companions }));
         const after = held.updatedEnemy ?? held.enemy;
         assert.equal(after?.hp, 1, `${label}: 1에서 버틴다`);
-        // 내 행동이 준 피해(엔트로피 유물의 공격 · 신성 피해)만 동료를 하나 쓰러뜨린다. 지속 피해 · 반사 · 돌려준 피해는 아니다.
+        // 내 행동이 준 피해(엔트로피 유물의 공격 · 신성 피해)와 돌기둥의 몸만 동료를 하나 쓰러뜨린다. 지속 피해 · 반사는 아니다.
         assert.equal(getPackCompanions(after), 1, `${label}: 남은 동료`);
         assert.notEqual(held.kind, 'victory', label);
         assert.notEqual(held.isEnemyDead, true, label);
@@ -646,6 +648,72 @@ test('막힌 처치는 처치가 아니다 — 마무리 조합 줄 · 처치 �
     assert.equal(next.postCombatResult ?? null, null);
 });
 
+// ── 반격 자세(§11) — 때리면 되받고, 때리지 않으면 헛돈다 ────────────────────
+
+test('반격 자세: 피해를 주면 일반 공격의 두 배로 되받고, 막기 · 소모품 · 보조 기술이면 헛돌아 받아냄이 된다', () => {
+    const hero = makePlayer({ job: '전사' });
+    const normal = turn(hero, sliceFoe('attack'), 'attack');
+    const struck = turn(hero, sliceFoe('counter'), 'attack');
+    const lost = (result) => hero.hp - result.player.hp;
+    assert.equal(lost(struck), lost(normal) * RULES.COUNTER_MULT, '방어력 0이라 배율 그대로다');
+    assert.deepEqual([struck.signals.slice.countered, struck.signals.slice.counterWhiffed, struck.signals.enemyHeavy], [true, false, true]);
+    assert.ok(texts(struck).includes(MSG.SLICE_COUNTER_HIT('늑대', lost(struck))));
+    assert.notEqual(struck.player.combatFlags.guardStagger, true);
+    const support = { ...hero, skillLoadout: { selected: 1, cooldowns: {} } };
+    for (const [label, result, before] of [
+        ['막기', turn(hero, sliceFoe('counter'), 'guard'), hero.hp],
+        ['보조 기술', turn(support, sliceFoe('counter'), 'skill'), hero.hp],
+        ['소모품', itemTurn(hero, sliceFoe('counter')), hero.hp - 1],
+    ]) {
+        assert.ok(result.player.hp >= before, `${label}: 맞지 않는다`);
+        assert.equal(result.player.combatFlags.guardStagger, true, `${label}: 다음 피해 행동이 세진다`);
+        assert.ok(texts(result).includes(MSG.SLICE_COUNTER_WHIFFED('늑대', RULES.STAGGER_MULT)), label);
+        assert.notEqual(result.enemy.slice.next, 'counter', `${label}: 이어서 서지 않는다`);
+        assert.equal(result.enemy.slice.provoked, undefined);
+    }
+});
+
+test('반격 자세: 쓰러뜨리거나 기절시키면 되받지 못하고, 동료는 그래도 친다', () => {
+    assert.equal(turn(makePlayer({ atk: 5_000 }), sliceFoe('counter'), 'attack').kind, 'victory');
+    const stunner = makePlayer({ job: '전사', atk: 10, mp: 60, skillLoadout: { selected: 6, cooldowns: {} } });
+    const stunned = turn(stunner, sliceFoe('counter'), 'skill');
+    assert.deepEqual([stunned.player.hp, stunned.signals.slice.countered, stunned.signals.slice.counterWhiffed], [1_000, false, false]);
+    const waited = turn(makePlayer(), packFoe('counter'), 'guard');
+    assert.equal(1_000 - waited.player.hp, Math.floor(2 * 25 * RULES.GUARD_MULT), '동료 둘의 몫만, 막은 만큼 줄어든다');
+});
+
+test('반격 자세: 예고의 숫자는 때릴 때 받는 피해이고 막기 미리보기는 0이다 — 가장 센 한 방에도 든다', () => {
+    const hero = makePlayer();
+    const intent = getEnemyIntent(hero, sliceFoe('counter'));
+    assert.deepEqual([intent.kind, intent.status], ['counter', null]);
+    assert.equal(intent.hit, 1_000 - turn(hero, sliceFoe('counter'), 'attack').player.hp);
+    const view = getSliceIntentView(sliceFoe('counter'), intent);
+    assert.deepEqual([view.kind, view.name, view.ifStruck, view.breakDamage], ['counter', MSG.SLICE_INTENT_NAME.counter, true, null]);
+    assert.match(view.aria, /피해를 주면 받을 피해/);
+    assert.equal(getSliceCombatView(hero, sliceFoe('counter')).guard.text, MSG.SLICE_GUARD_PREVIEW(intent.hit, 0));
+    const pack = getSliceCombatView(hero, packFoe('counter')).guard.text;
+    assert.equal(pack, MSG.SLICE_GUARD_PREVIEW(getEnemyIntent(hero, packFoe('counter')).hit, Math.floor(50 * RULES.GUARD_MULT)));
+    assert.ok(estimateEnemyMaxHit(hero, sliceFoe('attack', {}, { counters: true })) > estimateEnemyMaxHit(hero, sliceFoe('attack')));
+});
+
+test('반격 자세는 표시(`counters`)가 있는 적만 예고하고 이어지지 않으며, 추첨 수를 늘리지 않는다', () => {
+    const draw = (counters, roll, last) => planNextIntent({ ...makeFoe({ pattern: { guardChance: 0.1, heavyChance: 0.2 } }), slice: { sinceHeavy: 0, next: 'attack', last, ...(counters ? { counters: true } : {}) } }, roll);
+    for (let roll = 0; roll < 1; roll += 0.01) {
+        const [plain, mixed] = [draw(false, roll), draw(true, roll)];
+        assert.equal(mixed, plain === 'attack' && roll >= 1 - RULES.COUNTER_CHANCE ? 'counter' : plain, roll.toFixed(2));
+        assert.notEqual(draw(true, roll, 'counter'), 'counter');
+    }
+    const calls = [false, true].map((counters) => { const rng = counting(0.99); turn(makePlayer(), sliceFoe('attack', {}, counters ? { counters } : {}), 'attack', rng); return rng.calls; });
+    assert.equal(calls[0], calls[1], '난수 소비가 같다');
+});
+
+test('먼저 베기로 적이 행동하지 않은 차례는 건드린 반격 자세를 기억하지 않는다', () => {
+    const blessed = withBlessings(makePlayer({ job: '전사', atk: 10, mp: 100 }), 'first_move');
+    const first = turn(blessed, sliceFoe('counter', { hp: 100_000, maxHp: 100_000 }), 'skill');
+    assert.deepEqual([first.player.hp, first.enemy.slice.next, first.enemy.slice.provoked], [1_000, 'counter', undefined]);
+    assert.equal(turn(first.player, first.enemy, 'guard').signals.slice.counterWhiffed, true);
+});
+
 // ── 7. 축복 여섯 — 있을 때와 없을 때 ────────────────────────────────────────
 
 test('축복은 지금 걷는 지도의 것만 센다', () => {
@@ -657,9 +725,11 @@ test('축복은 지금 걷는 지도의 것만 센다', () => {
     assert.equal(hasClimbBlessing(player, makeFoe(), 'sweep'), false);
     assert.equal(CLIMB_BLESSING_IDS.length, 6);
     assert.equal(new Set(Object.values(CLIMB_BLESSINGS).map(({ name }) => name)).size, 6);
-    // 문구가 말하는 "40%" · "그대로" · "30%"는 이 값이다.
+    // 문구가 말하는 "40%" · "2배" · "동료 셋" · "30%"는 이 값이다.
     assert.equal(RULES.RIPOSTE_RATIO, 1);
     assert.match(CLIMB_BLESSINGS.double_edge.desc, new RegExp(`생명이 ${Math.round(RULES.DOUBLE_EDGE_HP_RATIO * 100)}% 아래면`));
+    assert.match(CLIMB_BLESSINGS.double_edge.desc, new RegExp(`받는 피해는 ${RULES.DOUBLE_EDGE_TAKEN_MULT}배다`));
+    assert.ok(RULES.PACK_SIZE === 3 && CLIMB_BLESSINGS.double_edge.desc.startsWith('동료 셋에 둘러싸였거나'));
     assert.match(CLIMB_BLESSINGS.sweep.desc, new RegExp(`${Math.round((RULES.SWEEP_MULT - 1) * 100)}% 세지고`));
     assert.match(CLIMB_BLESSINGS.refill.desc, new RegExp(`기력의 ${RULES.REFILL_RATIO * 100}%`));
 });
@@ -699,6 +769,34 @@ test('끊는 숨: 강타를 끊으면 최대 기력의 30%를 되찾는다(기�
     const stunner = withBlessings(makePlayer({ job: '전사', atk: 10, mp: 60, skillLoadout: { selected: 6, cooldowns: {} } }), 'refill');
     const spent = turn({ ...stunner, fieldMap: undefined }, sliceFoe('heavy'), 'skill').player.mp;
     assert.equal(turn(stunner, sliceFoe('heavy'), 'skill').player.mp, spent + Math.floor(CombatEngine.getEffectiveMaxMp(stunner, []) * RULES.REFILL_RATIO));
+});
+
+test('끊는 숨 · 돌기둥의 몸: 끊거나 막아 낸 기세로 동료 하나가 함께 쓰러진다', () => {
+    const breaker = withBlessings(makePlayer({ atk: 400 }), 'refill');
+    const broke = turn(breaker, packFoe('heavy', { summons: 3 }), 'skill');
+    assert.deepEqual([broke.enemy.summons, broke.signals.slice.felled], [1, 2], '친 하나 + 끊은 기세 하나');
+    assert.ok(texts(broke).includes(MSG.SLICE_BLESSING_FELLS(CLIMB_BLESSINGS.refill.name, MSG.SLICE_COMPANION_NAME('늑대'), 1)));
+    assert.equal(turn(breaker, packFoe('attack', { summons: 3 }), 'skill').enemy.summons, 2, '끊지 않았으면 친 하나뿐이다');
+    const wall = withBlessings(makePlayer(), 'riposte');
+    const first = turn(wall, packFoe('attack', { summons: 3 }), 'guard');
+    assert.equal(first.enemy.summons, 2);
+    assert.equal(turn(first.player, first.enemy, 'guard').enemy.summons, 2, '이어서 막으면 쓰러지지 않는다');
+    assert.equal(turn(makePlayer(), packFoe('attack', { summons: 3 }), 'guard').enemy.summons, 3);
+    // 반격 자세를 헛돌린 막기도 막기다 — 동료의 몫만 줄여도 하나가 쓰러진다.
+    assert.equal(turn(wall, packFoe('counter', { summons: 3 }), 'guard').enemy.summons, 2);
+});
+
+test('벼랑 끝: 동료 셋에 둘러싸여도 한 번 더 치고, 그 바로 뒤 적 차례에만 받는 피해가 2배다', () => {
+    const blessed = withBlessings(makePlayer(), 'double_edge');
+    const surrounded = packFoe('attack', { summons: 3 });
+    const [plain, twice] = [turn(makePlayer(), surrounded, 'skill'), turn(blessed, surrounded, 'skill')];
+    assert.deepEqual([plain.signals.slice.felled, twice.signals.slice.felled], [1, 2]);
+    // 남은 동료 수가 다르므로 같은 적에게 같은 차례를 견준다 — 표시가 있을 때와 없을 때.
+    const strike = (slice) => enemyAct(blessed, packFoe('attack', { summons: 1 }, slice)).damage;
+    assert.equal(strike({ exposed: true }), strike({}) * RULES.DOUBLE_EDGE_TAKEN_MULT);
+    assert.equal(twice.enemy.slice.exposed, undefined, '그 차례 한 번이다');
+    assert.equal(turn(blessed, packFoe('attack', { summons: 2 }), 'skill').signals.slice.felled, 1, '둘이면 아니다');
+    assert.equal(turn(blessed, surrounded, 'attack').signals.slice.felled, 1, '일반 공격은 그대로다');
 });
 
 test('벼랑 끝: 생명이 40% 아래면 피해 기술이 한 번 더 치고 기력은 한 번만 쓴다', () => {

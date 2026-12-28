@@ -61,6 +61,9 @@ import { getFieldMapOmens } from '../../src/systems/fieldNodeOmen.ts';
 import { getFieldNodeLayout, isAtFieldNodeSummit, isFieldNodeAutoResumable, planFieldNodeAutoRunStep } from '../../src/systems/fieldNodeState.ts';
 import { planNodeAutoClimb, planNodeChestRoute } from '../../src/systems/fieldNodeWalk.ts';
 import { getMapAccess } from '../../src/utils/mapAccess.ts';
+import { getAltarOffer } from '../../src/systems/fieldClimb.ts';
+import { isGuardianWaiting } from '../../src/systems/fieldGuardian.ts';
+import { playScreen, readScreen } from './slice.mjs';
 
 // v2 (Wave 119): 퇴마 · 회복 기술을 쓴다 — v1은 위력(`mult`) 있는 기술만 써서 성직자가 회복도 퇴마도 하지 않았다(원장 §126).
 // v3 (Wave 128): 받은 이야기 임무 — 본편 장과 곁가지 이야기를 여는 임무 — 를 받은 순서대로 하러 간다. v2는 본편 장의 목표 지역만
@@ -216,6 +219,9 @@ const installClock = (clock) => {
  *   사람이다: 상자 최대 경로(`planFieldNodeAutoRunStep`)로 오르고, 조우는 연속 탐험과 같은 판정(`getAutoExploreStep`)이 일반 공격 · 고른 기술을 내면
  *   그것을 쓴다. 멈추면 손으로 처리하고, 판정이 다시 탐험이면 같은 지도에서 이어 간다(횟수를 쓰지 않는다). `field`가 `off`면 쓸 수 없다.
  *   가짜 시계로 1회차가 하루 남짓이라 `on`은 회차당 몇 번뿐이다. `unlimited`는 측정 전용으로 하루 횟수를 지운다(횟수 결정 — 설계 §11-1).
+ * @param {'off'|'strongest'|'read'} [options.slice] 새 전투(설정 '새 전투 시험', FOREST_SLICE_SPEC §11) — `off`(기본)는 꺼 둔 게임이다. 켜면 제단에서
+ *   축복 하나를 무작위로 받고, 생명이 절반 이상이면 꼭대기 지킴이에게 도전한다(생명 25% 아래면 물러난다). `strongest`는 이 드라이버의 전투
+ *   그대로(예고를 보지 않는다), `read`는 새 전투에서 예고를 읽는다(`slice.mjs`의 `read`). 지도 걷기(`field: 'all'`)가 필요하다.
  * @param {string|null} [options.trialDay] 오늘의 시련(H8, 2026-11) — 날짜 키('YYYY-MM-DD')를 주면 본편 대신 그날의 시련 한 판을 걷는다:
  *   첫 전직을 마친 새 플레이어가 안전지대에서 시작 전이(`AT.BEGIN_DAILY_TRIAL`)를 부르고, 결과 화면에 닿으면 끝난다. 싸우고 걷는 정책은 위와
  *   같고(`field`는 `all`이어야 한다) 마을 일(임무 · 전직 · 거울 · 상점 · 이동)이 없다. 걷는 동안 생명이 절반 아래(마지막 지도는 80% 아래)면 생명
@@ -276,6 +282,10 @@ export const NODE_PATH_POLICIES = Object.freeze(['chest', 'fight', 'random']);
 /** 꼭대기 마당의 다시 오르기 — `on`은 이 지역이 목표인 동안 출구 대신 같은 지역의 새 지도를 오른다. */
 export const RECLIMB_POLICIES = Object.freeze(['off', 'on']);
 /** 랜드마크 기척(2026-12, 원장 §204) — `ignore`(기본)는 기척을 보지 않는 손 경로, `seek`는 바로 갈 수 있는 기척 노드가 있으면 그리로 간다. */
+export const SLICE_PLAY_POLICIES = Object.freeze(['off', 'strongest', 'read']);
+/** 새 전투의 지킴이 — 도전하는 생명 비율 · 물러나는 생명 비율(`slice.mjs`와 같다). */
+const GUARDIAN_CHALLENGE_HP = 0.5;
+const GUARDIAN_FLEE_HP = 0.25;
 export const NODE_OMEN_POLICIES = Object.freeze(['ignore', 'seek']);
 
 /**
@@ -360,6 +370,7 @@ export const runNaturalPlay = async (options) => {
         nodePath = 'chest',
         reclimb = 'off',
         nodeOmen = 'ignore',
+        slice = 'off',
         trialDay = null,
         onDispatch,
     } = options;
@@ -372,6 +383,9 @@ export const runNaturalPlay = async (options) => {
     if (!NODE_OMEN_POLICIES.includes(nodeOmen)) throw new Error(`unknown nodeOmen ${nodeOmen}`);
     if (field === 'off' && nodeOmen !== 'ignore') throw new Error('nodeOmen needs field forest|all');
     if (field === 'off' && (nodePath !== 'chest' || reclimb !== 'off')) throw new Error('nodePath · reclimb need field forest|all');
+    if (!SLICE_PLAY_POLICIES.includes(slice)) throw new Error(`unknown slice ${slice}`);
+    if (slice !== 'off' && field !== 'all') throw new Error("slice needs field 'all'");
+    const useSlice = slice !== 'off';
     const choosesTrait = mapTrait !== 'plain';
     if (trialDay !== null && field !== 'all') throw new Error("trialDay needs field 'all'");
     if (!FIELD_POLICIES.includes(field)) throw new Error(`unknown field ${field}`);
@@ -410,6 +424,7 @@ export const runNaturalPlay = async (options) => {
     const initial = structuredClone(INITIAL_STATE);
     initial.player.stats.currentRun.startedAt = firstRunStartedAt(seed);
     if (firstChest === 'off') initial.player.stats.firstChestRelic = true;
+    if (useSlice) initial.player.settings = { ...initial.player.settings, forestSlice: true };
     let state = { ...initial, bootStage: 'ready', logs: [] };
     if (trialDay !== null) {
         const [year, month, day] = trialDay.split('-').map(Number);
@@ -425,7 +440,18 @@ export const runNaturalPlay = async (options) => {
         state = gameReducer(state, action);
         observeEventFrame(prev);
         observeBossCharge(prev);
+        observeSlice(prev, action);
         onDispatch?.(prev, action, state);
+    };
+    // 새 전투의 기록 — 걸으며 벤 싸움은 전투 화면이 없으므로 전이에서 센다.
+    const observeSlice = (prev, action) => {
+        const tally = useSlice ? run?.field?.slice : null;
+        if (!tally || prev === state) return;
+        if (action.type === AT.FIELD_SLASH) tally.slashes += 1;
+        if (state.gameState === GS.COMBAT && prev.gameState !== GS.COMBAT && state.enemy?.slice) tally.fights += 1;
+        if (prev.gameState !== GS.COMBAT || state.gameState === GS.COMBAT || !prev.enemy?.slice) return;
+        if (state.gameState === GS.DEAD) tally.deaths += 1;
+        else if (prev.enemy.climbGuardian && state.postCombatResult) tally.guardianWins += 1;
     };
     const addLog = (type, text) => dispatch({ type: AT.ADD_LOG, payload: { id: `np-${logCounter++}`, type, text } });
     const getFullStats = (player) => calculateFullStats(player ?? state.player);
@@ -478,6 +504,7 @@ export const runNaturalPlay = async (options) => {
         ...(nodePath === 'chest' ? {} : { nodePath }),
         ...(reclimb === 'off' ? {} : { reclimb }),
         ...(nodeOmen === 'ignore' ? {} : { nodeOmen }),
+        ...(useSlice ? { slice } : {}),
         stepSeconds,
         runs: [],
         deaths: [],
@@ -560,6 +587,8 @@ export const runNaturalPlay = async (options) => {
                     // 자동 걷기 — 켠 수 · 걸음(Lv21 이후 따로) · 그동안의 조우 · 자동 전투 입력 · 멈춤 이유
                     // 지도 갈래 — 고를 수 있던 지도에서 고른 성격별 수(정책이 `plain`이 아닐 때만)
                     ...(choosesTrait ? { traits: {} } : {}),
+                    // 새 전투 — 받은 축복 · 싸운 무리 · 지킴이(도전 · 이김) · 걸으며 벤 싸움 · 새 전투로 싸운 수와 그 사망
+                    ...(useSlice ? { slice: { blessings: 0, packs: 0, guardians: 0, guardianWins: 0, slashes: 0, fights: 0, deaths: 0 } } : {}),
                     // 노드 지도 — 꼭대기 마당에 닿은 수 · 다시 오른 수
                     summits: 0,
                     reclimbs: 0,
@@ -1063,6 +1092,17 @@ export const runNaturalPlay = async (options) => {
             const potion = HP_POTIONS.map((def) => (p.inv || []).find((item) => item.name === def.name)).find(Boolean);
             if (potion) { useItem(potion); return; }
         }
+        if (enemy.climbGuardian && hpRatio < GUARDIAN_FLEE_HP) { A.combat('escape'); return; }
+        if (slice === 'read' && enemy.slice) {
+            const choice = playScreen('read', readScreen(state));
+            if (choice.kind === 'guard') { A.combat('guard'); return; }
+            const potion = choice.kind === 'item' ? (p.inv || []).find((item) => item.name === choice.id) : null;
+            if (potion && potionsAllowed()) { useItem(potion); return; }
+            const skill = choice.kind === 'skill' && canChooseSkill ? skills.find((one) => one.name === choice.id && usable(one)) : null;
+            if (skill) { useSkill(skill); return; }
+            attack();
+            return;
+        }
         let best = null;
         skills.forEach((skill) => {
             const mult = Number(skill.mult) || 0;
@@ -1293,6 +1333,7 @@ export const runNaturalPlay = async (options) => {
                     fieldAutoRunning = false;
                     if (fieldWalkRunning) stopFieldWalk('left');
                 }
+                if (kind === 'pack' && record.slice) record.slice.packs += 1;
                 if (kind === 'door' && fieldWalkRunning) stopFieldWalk('door_open');
                 await buildActions().processFieldPending();
                 return;
@@ -1360,8 +1401,14 @@ export const runNaturalPlay = async (options) => {
         if (nodeId === null) return 'break';
         const before = state.player;
         const steppedOmen = getFieldMapOmens(before).get(nodeId) ?? null;
+        const altarSeed = deriveSeed(seed, 'natural-play-altar', result.runs.length, run.deaths, current.loc, current.seq, nodeId);
         dispatch({ type: AT.FIELD_STEP, payload: { nodeId, auto, now: clock.now } });
         if (state.player === before) return 'break';
+        const offer = useSlice ? getAltarOffer(state.player) : null;
+        if (offer) {
+            buildActions().fieldChooseBlessing(offer[altarSeed % offer.length]);
+            record.slice.blessings += 1;
+        }
         if (steppedOmen && record.omens) record.omens[steppedOmen] += 1;
         if ((state.player.fieldClearedRegions || []).length > (before.fieldClearedRegions || []).length) record.clears += 1;
         if (state.player.fieldMap?.pos === layout.summit) record.summits += 1;
@@ -1390,6 +1437,10 @@ export const runNaturalPlay = async (options) => {
             dispatch({ type: AT.FIELD_SUMMIT, payload: { seq: current.seq, choice, now: clock.now } });
             return state.player !== before;
         };
+        if (useSlice && isGuardianWaiting(state.player) && state.player.hp / Math.max(1, getFullStats().maxHp) >= GUARDIAN_CHALLENGE_HP) {
+            buildActions().fieldChallengeGuardian();
+            if (state.player.fieldMap?.pending?.kind === 'guardian') { run.field.slice.guardians += 1; return 'continue'; }
+        }
         // 시련의 마지막 지도는 문이 처음부터 열려 있다(그 지도에는 출구가 없다).
         if (isFieldDoorOpen(state.player, current.loc, mapData) && summit({ kind: 'door' })) return 'continue';
         if (!trial && reclimb === 'on') {

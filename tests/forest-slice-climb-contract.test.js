@@ -41,7 +41,7 @@ import { CLIMB_NOW as NOW, climbTrace, createClimbHarness, makeClimbState, walkN
  */
 
 const RULES = BALANCE.FOREST_SLICE;
-const FOREST = RULES.REGION;
+const FOREST = RULES.REGIONS[0];
 const MAP = DB.MAPS[FOREST];
 const ON = { forestSlice: true };
 
@@ -136,9 +136,23 @@ test('끈 숲에는 숲 조각의 흔적이 없다 — 표시 · 기록 · 제�
     assert.equal(reduce(top, AT.FIELD_SUMMIT, { seq: 1, choice: { kind: 'guardian' }, now: NOW }), top);
 });
 
-test('켠 채 다른 사냥 지역을 걸으면 끈 것과 같다', async () => {
-    const other = '서쪽 평원';
-    for (let seed = 1; seed <= 6; seed += 1) assert.deepEqual(await climbTrace(other, ON, seed), await climbTrace(other, {}, seed));
+test('규칙은 사냥 지역 어디서나 서고, 반격 자세는 Lv8 지역부터 섞인다', () => {
+    const regionLevel = (loc) => Number([DB.MAPS[loc].level].flat()[0]);
+    for (const loc of RULES.REGIONS) {
+        const { enemy } = reduce(withPlayer(onState(), { loc, fieldMap: null }), AT.SET_ENEMY, foe());
+        assert.equal(Boolean(enemy.slice), true, loc);
+        assert.equal(Boolean(enemy.slice.counters), regionLevel(loc) >= RULES.COUNTER_MIN_LEVEL, loc);
+    }
+    assert.ok(RULES.REGIONS.some((loc) => regionLevel(loc) < RULES.COUNTER_MIN_LEVEL) && RULES.REGIONS.some((loc) => regionLevel(loc) >= RULES.COUNTER_MIN_LEVEL));
+});
+
+test('어느 사냥 지역의 지도에서도 제단 둘 · 무리 층 셋 · 지킴이가 선다', () => {
+    for (const loc of RULES.REGIONS) for (let seed = 1; seed <= 12; seed += 1) {
+        const map = DB.MAPS[loc];
+        const plan = planClimb(generateFieldNodeMap(loc, seed, map.level, map.exits));
+        assert.deepEqual([plan.altarFloors.length, plan.packFloors.length], [2, RULES.PACK_FLOORS], `${loc} ${seed}`);
+        assert.ok(pickGuardianSpecies(map), loc);
+    }
 });
 
 // ── 2. 자리 — 제단 층 · 무리 층 ─────────────────────────────────────────────
@@ -392,7 +406,7 @@ test('숲에서 나타난 적은 모두 규칙을 받는다 — 무리 노드가
     const hurt = reduce(met, AT.SET_ENEMY, (enemy) => ({ ...enemy, hp: 5 }));
     assert.deepEqual(hurt.enemy.slice, met.enemy.slice);
     assert.equal(reduce(met, AT.SET_ENEMY, null).enemy, null);
-    assert.equal('slice' in reduce(withPlayer(at, { loc: '서쪽 평원' }), AT.SET_ENEMY, foe()).enemy, false);
+    assert.equal('slice' in reduce(withPlayer(at, { loc: '혼돈의 심연' }), AT.SET_ENEMY, foe()).enemy, false);
 });
 
 // ── 5. 걸으며 베기 ──────────────────────────────────────────────────────────

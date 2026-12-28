@@ -56,6 +56,7 @@ const INTENT_PRESENTATION: Record<EnemyIntentKind, { icon: PixelIconName; tone: 
   charge: { icon: 'bolt', tone: 'threat' },
   charging: { icon: 'hourglass', tone: 'neutral' },
   broken: { icon: 'shieldBroken', tone: 'good' },
+  counter: { icon: 'counterStance', tone: 'threat' },
 };
 
 /**

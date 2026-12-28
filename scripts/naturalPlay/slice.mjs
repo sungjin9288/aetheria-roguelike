@@ -38,14 +38,15 @@ import { createDomainRandom, createSeededRandom, deriveSeed } from '../../src/ut
 import { calculateFullStats } from '../../src/utils/statsCalculator.ts';
 import { digestSources, hashSourceFiles, watchSources } from './sourceGuard.mjs';
 
-export const SLICE_DRIVER_VERSION = 2; // 2: 싸움 종류(무리 · 혼자 · 지킴이)와 동료가 준 피해를 따로 센다(정책은 1과 같다)
+export const SLICE_DRIVER_VERSION = 3; // 3: 반격 자세(때리면 되받아친다)를 읽는다 — 반격 자세가 없는 지역은 2와 같다. 2: 싸움 종류(무리 · 혼자 · 지킴이)와 동료가 준 피해를 따로 센다(정책은 1과 같다)
 export const SLICE_POLICIES = Object.freeze(['strongest', 'read', 'turtle', 'guard_always_on_heavy']);
 export const SLICE_BLESSINGS = Object.freeze(['random', 'none', ...CLIMB_BLESSING_IDS]);
 
-const REGION = BALANCE.FOREST_SLICE.REGION;
+const FIRST_REGION = BALANCE.FOREST_SLICE.REGIONS[0];
 const TOWN = CONSTANTS.START_LOCATION;
 const START_MS = Date.UTC(2026, 11, 28, 3, 0, 0);
-const TURN_CAP = 80;
+/** 끝나지 않는 싸움을 잡는 상한 — 레벨이 모자란 성직자가 예고를 읽지 않고 에테르 관문의 보스와 싸우면 84차례까지 간다(읽으면 18). */
+const TURN_CAP = 240;
 const SETTLE_CAP = 60;
 // 모든 정책이 같이 쓰는 생존 규칙 — 전투 정책의 차이만 남기려고 한 곳에 둔다.
 const POTION_HP = 0.35;            // 싸움 중 생명이 이 비율 이하이면 물약(있으면)
@@ -159,6 +160,8 @@ const readIntent = (screen, { breaks }) => {
         const breakers = breaks ? screen.actions.filter((one) => one.stuns || one.breakPower >= (screen.intent.breakDamage ?? Infinity)) : [];
         return breakers.length > 0 ? act(cheapestOf(breakers)) : GUARD;
     }
+    // 반격 자세 — 때리지 않으면 헛돈다.
+    if (screen.intent.kind === 'counter') return GUARD;
     // 보이는 숫자가 지금 생명 이상이면 살릴 물약을 마시고, 없으면 막는다.
     if (screen.intent.hit >= screen.hp) {
         const saving = screen.potions.find((potion) => Math.min(screen.maxHp, screen.hp + potion.heal) > screen.intent.hit);
@@ -173,6 +176,9 @@ const POLICY = {
     guard_always_on_heavy: (screen) => readIntent(screen, { breaks: false }),
     turtle: (screen) => (screen.guardedLast ? act(strongestOf(screen.actions)) : GUARD),
 };
+
+/** 생존 규칙(물약 · 물러나기)을 뺀 정책의 행동 — 자연 플레이 드라이버는 자기 생존 규칙을 먼저 쓴다. */
+export const playScreen = (policy, screen) => POLICY[policy](screen);
 
 /** 한 차례의 행동 — 화면(`readScreen`)만 보고 정한다. */
 export const decideTurn = (policy, screen) => surviveFirst(screen) ?? POLICY[policy](screen);
@@ -228,11 +234,30 @@ const raiseLevel = (game, level) => {
 };
 
 /**
+ * 자연 플레이가 그 레벨에 실제로 가진 캐릭터(`snapshots.mjs`)를 지역 앞에 세운다 — 장비 · 유물 · 강화 · 기술 · 물약은 그대로이고, 생명 · 기력은 가득,
+ * 상태 이상 · 강화 칸 · 걷던 지도 · 원정은 비운다(마을에서 쉬고 나선 모습).
+ */
+const placeSnapshot = (game, snapshot, region) => {
+    setPlayer(game, () => {
+        const rested = {
+            ...structuredClone(snapshot), loc: region, fieldMap: null, activeExpedition: null, status: [], tempBuff: { atk: 0, def: 0, turn: 0 },
+            settings: { ...snapshot.settings, forestSlice: true }, stats: { ...snapshot.stats, firstChestRelic: true },
+        };
+        return { ...rested, hp: getEffectiveMaxHp(rested), mp: calculateFullStats(rested).maxMp };
+    });
+    clearScreen(game);
+};
+
+/**
  * 시작 상태 — 새 여정의 모험가가 레벨만 올리고 전직한 모습이다. 장비는 시작 장비, 물약은 시작 물약 둘이다(자연 플레이 드라이버가 Lv5 · Lv10에
  * 들고 있는 장비와 같다). 유물 · 임무 보상은 없다.
  */
-const startJourney = (game, { level, job }) => {
+const startJourney = (game, { level, job, region, player: snapshot }) => {
     game.dispatch({ type: AT.RESET_GAME });
+    if (snapshot) {
+        placeSnapshot(game, snapshot, region);
+        return;
+    }
     game.actions().start('측정', 'male', CONSTANTS.DEFAULT_JOB, []);
     const target = DB.CLASSES[job];
     if (job !== CONSTANTS.DEFAULT_JOB) {
@@ -278,7 +303,7 @@ const answerEvent = (game) => {
 const FIGHT_KINDS = ['pack', 'single', 'guardian'];
 const newTally = () => ({
     climbs: 0, completed: 0, deaths: 0, steps: 0, altars: 0, blessings: 0, fights: 0, packs: 0, elites: 0, slashes: 0, lossPct: 0, turns: 0,
-    guardian: { won: 0, fled: 0, lost: 0, skipped: 0 }, heavies: 0, heavyHits: 0, breaks: 0, guards: 0, heavyGuards: 0, wastedGuards: 0, items: 0, stuck: 0,
+    guardian: { won: 0, fled: 0, lost: 0, skipped: 0 }, heavies: 0, heavyHits: 0, breaks: 0, counters: 0, countered: 0, guards: 0, heavyGuards: 0, wastedGuards: 0, items: 0, stuck: 0,
     fightTurns: [], fightLoss: [],
     kinds: Object.fromEntries(FIGHT_KINDS.map((kind) => [kind, { fights: 0, lossPct: 0, companionPct: 0, turns: 0 }])),
 });
@@ -304,11 +329,13 @@ const countTurn = (tally, screen, choice, feedback) => {
     if (heavy) tally.heavies += 1;
     if (feedback.slice?.heavyBroken) tally.breaks += 1;
     if (heavy && feedback.enemyHeavy) tally.heavyHits += 1;
+    if (screen.intent.kind === 'counter') tally.counters += 1;
+    if (feedback.slice?.countered) tally.countered += 1;
     if (choice.kind === 'item') tally.items += 1;
     if (choice.kind !== 'guard') return;
     tally.guards += 1;
     if (feedback.slice?.heavyGuarded) tally.heavyGuards += 1;
-    if ((screen.intent.hit ?? 0) <= 0) tally.wastedGuards += 1;
+    if ((screen.intent.hit ?? 0) <= 0 && screen.intent.kind !== 'counter') tally.wastedGuards += 1;
 };
 
 const COMPANION_HIT = /함께 공격! (\d+) 피해/;
@@ -364,7 +391,7 @@ const playFight = (game, policy, tally) => {
 
 // ── 등반 한 판 ──────────────────────────────────────────────────────────────
 
-const layoutOf = (game) => getFieldNodeLayout(game.state().player.fieldMap, DB.MAPS[REGION]);
+const layoutOf = (game, region) => getFieldNodeLayout(game.state().player.fieldMap, DB.MAPS[region]);
 
 /** 다음 층의 노드 — 상자를 비켜 간다(이어진 노드 먼저, 모두 상자면 같은 층의 다른 노드). 고르기는 (씨앗, 등반, 층)이 정한다. */
 const pickNextNode = (layout, at, rng) => {
@@ -430,15 +457,15 @@ const meetGuardian = async (game, options, tally) => {
 
 /** 숲에 들어가 꼭대기까지 오른다 — 살아서 끝냈으면 true. */
 const climbOnce = async (game, climb, options, tally) => {
-    const { seed } = options;
+    const { seed, region } = options;
     const reseed = (row) => { Math.random = createSeededRandom(deriveSeed(seed, 'slice-roll', climb, row)); };
     reseed(-1);
-    game.actions().move(REGION);
+    if (game.state().player.loc !== region) game.actions().move(region);
     clearScreen(game);
-    if (game.state().player.loc !== REGION) throw new Error('숲에 들어가지 못했다');
+    if (game.state().player.loc !== region) throw new Error(`${region}에 들어가지 못했다`);
     if (!game.state().player.fieldMap) game.dispatch({ type: AT.FIELD_ENTER });
     setPlayer(game, (player) => ({ ...player, fieldMap: { ...player.fieldMap, seed: deriveSeed(seed, 'slice-map', climb), pos: 0, visited: [0] } }));
-    const layout = layoutOf(game);
+    const layout = layoutOf(game, region);
     const rng = createDomainRandom(seed, 'slice-walk', climb);
     for (let at = layout.entrance; at !== layout.summit;) {
         at = pickNextNode(layout, at, rng);
@@ -469,9 +496,11 @@ const restInTown = async (game) => {
  * @param {{ seed: number, climbs?: number, policy?: string, blessing?: string, level?: number, job?: string, growth?: boolean }} input
  */
 export const runSlice = async (input) => {
-    const options = { climbs: 5, policy: 'read', blessing: 'random', level: 1, job: CONSTANTS.DEFAULT_JOB, growth: false, ...input };
+    const options = { climbs: 5, policy: 'read', blessing: 'random', level: 1, job: CONSTANTS.DEFAULT_JOB, growth: false, region: FIRST_REGION, player: null, ...input };
     if (!SLICE_POLICIES.includes(options.policy)) throw new Error(`unknown policy ${options.policy}`);
     if (!SLICE_BLESSINGS.includes(options.blessing)) throw new Error(`unknown blessing ${options.blessing}`);
+    if (!BALANCE.FOREST_SLICE.REGIONS.includes(options.region)) throw new Error(`unknown region ${options.region}`);
+    if (options.player && options.growth) throw new Error('unknown growth for a snapshot player');
     if (!DB.CLASSES[options.job]) throw new Error(`unknown job ${options.job}`);
     const clock = { now: START_MS };
     const restoreDate = installClock(clock);
@@ -492,7 +521,8 @@ export const runSlice = async (input) => {
             else tally.deaths += 1;
             if (alive && options.growth) await restInTown(game);
         }
-        return { version: SLICE_DRIVER_VERSION, ...options, endLevel: game.state().player.level, ...tally };
+        const { player: _player, ...echoed } = options;
+        return { version: SLICE_DRIVER_VERSION, ...echoed, endLevel: game.state().player.level, ...tally };
     } finally {
         Math.random = realRandom;
         restoreDate();
@@ -538,7 +568,7 @@ export const dominates = (left, right) => {
     return scores.every((z) => z > -SIGNIFICANT_Z) && scores.some((z) => z >= SIGNIFICANT_Z);
 };
 
-const SUM_KEYS = ['fights', 'packs', 'elites', 'slashes', 'altars', 'blessings', 'steps', 'heavies', 'heavyHits', 'breaks', 'guards', 'heavyGuards', 'wastedGuards', 'items'];
+const SUM_KEYS = ['fights', 'packs', 'elites', 'slashes', 'altars', 'blessings', 'steps', 'heavies', 'heavyHits', 'breaks', 'counters', 'countered', 'guards', 'heavyGuards', 'wastedGuards', 'items'];
 
 /** 싸움 종류마다 등반당 수 · 싸움당 잃은 생명 · 그 가운데 동료의 몫 · 턴. */
 const summarizeKinds = (runs) => Object.fromEntries(FIGHT_KINDS.map((kind) => {
@@ -583,7 +613,7 @@ const runCells = async (cells) => {
 };
 
 /** 셀을 나눠 자식 프로세스로 돌린다 — 소스가 바뀌면 멈춘다(섞인 코드의 결과를 남기지 않는다). */
-const runParallel = async (cells, workers) => {
+export const runParallel = async (cells, workers) => {
     const file = fileURLToPath(import.meta.url);
     const repoRoot = path.resolve(path.dirname(file), '../..');
     const hashes = hashSourceFiles(repoRoot);
@@ -640,5 +670,7 @@ const main = async () => {
     if (args.includes('--raw')) fs.writeFileSync(flag('--raw'), `${JSON.stringify(runs)}\n`);
 };
 
-if (process.argv[2] === '--shard' && process.send) process.once('message', async (cells) => process.send(await runCells(cells)));
-else if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
+// 다른 측정 도구가 이 파일을 불러 쓴다 — 자식 프로세스의 메시지도 자기 파일로 떴을 때만 받는다.
+const isEntry = Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isEntry && process.argv[2] === '--shard' && process.send) process.once('message', async (cells) => process.send(await runCells(cells)));
+else if (isEntry) await main();

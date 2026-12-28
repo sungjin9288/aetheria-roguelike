@@ -15,9 +15,9 @@ export interface ClimbBlessingDef {
 
 export const CLIMB_BLESSINGS: Readonly<Record<ClimbBlessingId, ClimbBlessingDef>> = Object.freeze({
     sweep: { name: '되받아 쓸기', desc: '막은 바로 다음 피해 행동이 30% 세지고 남은 동료를 모두 쓰러뜨린다' },
-    refill: { name: '끊는 숨', desc: '예고된 강타를 끊으면 최대 기력의 30%를 되찾는다' },
-    double_edge: { name: '벼랑 끝', desc: '생명이 40% 아래면 피해 기술이 한 번 더 친다. 기력은 한 번만 쓴다' },
-    riposte: { name: '돌기둥의 몸', desc: '막아서 줄인 피해를 그대로 적에게 돌려준다' },
+    refill: { name: '끊는 숨', desc: '예고된 강타를 끊으면 최대 기력의 30%를 되찾고 동료 하나가 쓰러진다' },
+    double_edge: { name: '벼랑 끝', desc: '동료 셋에 둘러싸였거나 생명이 40% 아래면 피해 기술이 한 번 더 친다. 그 바로 뒤에 받는 피해는 2배다' },
+    riposte: { name: '돌기둥의 몸', desc: '막아서 줄인 피해를 적에게 돌려주고 동료 하나가 쓰러진다. 이어서 막으면 동료는 쓰러지지 않는다' },
     first_move: { name: '먼저 베기', desc: '싸움의 첫 행동이 피해 기술이면 그 뒤에 적이 행동하지 않는다' },
     topple: { name: '자세 무너뜨리기', desc: '방어 자세인 적에게 피해를 주면 자세가 풀리고 다음 행동을 잃는다. 다음 피해 행동은 받아냄처럼 세진다' },
 });

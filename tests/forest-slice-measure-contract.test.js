@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
     SLICE_POLICIES, comparePaired, decideTurn, dominates, median, readScreen, runSlice, summarizeRuns,
 } from '../scripts/naturalPlay/slice.mjs';
+import { collectSnapshots } from '../scripts/naturalPlay/snapshots.mjs';
 import { MSG } from '../src/data/messages.js';
 import { BALANCE } from '../src/data/constants.js';
 import { INITIAL_STATE } from '../src/reducers/gameReducer.js';
@@ -30,7 +31,7 @@ const forbidRandom = (run) => {
 
 /** Lv1 모험가와 숲의 적 하나 — `slice`에 예고를 적는다. */
 const screenState = ({ player = {}, enemy = {}, slice = {} } = {}) => ({
-    player: { ...structuredClone(INITIAL_STATE.player), name: '화면', loc: RULES.REGION, hp: 150, maxHp: 150, mp: 50, maxMp: 50, atk: 14, inv: [], ...player },
+    player: { ...structuredClone(INITIAL_STATE.player), name: '화면', loc: RULES.REGIONS[0], hp: 150, maxHp: 150, mp: 50, maxMp: 50, atk: 14, inv: [], ...player },
     enemy: {
         name: '늑대', baseName: '늑대', level: 1, hp: 100, maxHp: 100, atk: 20, def: 0, exp: 5, gold: 5, pattern: { guardChance: 0.1, heavyChance: 0.3 },
         ...enemy, slice: { sinceHeavy: 0, next: 'attack', ...slice },
@@ -69,6 +70,28 @@ test('시작 자리 — 레벨 · 직업 · 축복 고정이 실제로 적용되
     assert.equal(none.blessings, 0);
     assert.equal(forced.blessings, SHORT.climbs, '등반마다 그 축복 하나다');
     for (const bad of [{ policy: '모름' }, { blessing: '모름' }, { job: '모름' }]) await assert.rejects(runSlice({ ...SHORT, ...bad }), /unknown/);
+});
+
+test('지역 측정 — 실제 캐릭터를 그 지역에 세우고, 같은 입력이면 같은 결과이며 받은 캐릭터를 바꾸지 않는다', async () => {
+    const [snapshot] = await collectSnapshots({ seed: 2, path: 'knight', levels: [10] });
+    assert.deepEqual([snapshot.level, snapshot.path, snapshot.player.level >= 10], [10, 'knight', true]);
+    const before = structuredClone(snapshot.player);
+    const input = { seed: 5, climbs: 1, region: '고대 하수도', player: snapshot.player, level: snapshot.level };
+    const run = await runSlice(input);
+    assert.deepEqual(await runSlice(input), run);
+    assert.deepEqual(snapshot.player, before);
+    assert.equal('player' in run, false, '결과에 캐릭터를 싣지 않는다');
+    assert.ok(run.fights > 0 && run.endLevel >= 10 && run.region === '고대 하수도');
+    await assert.rejects(runSlice({ ...input, region: '혼돈의 심연' }), /unknown region/);
+    await assert.rejects(runSlice({ ...input, growth: true }), /unknown growth/);
+});
+
+test('반격 자세 — read는 끝낼 수 없으면 때리지 않고, strongest는 그대로 친다', () => {
+    const input = { slice: { next: 'counter' }, enemy: { hp: 400, maxHp: 400 } };
+    assert.deepEqual(decide('read', input), { kind: 'guard' });
+    assert.deepEqual(decide('guard_always_on_heavy', input), { kind: 'guard' });
+    assert.notEqual(decide('strongest', input).kind, 'guard');
+    assert.notEqual(decide('read', { ...input, enemy: { hp: 1, maxHp: 400 } }).kind, 'guard', '쓰러뜨리면 되받지 못한다');
 });
 
 test('돌린 뒤 전역 Math.random · Date를 되돌린다 — 던졌을 때도', async () => {
