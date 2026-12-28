@@ -15,6 +15,7 @@ import RelicIcon from './icons/RelicIcon';
 import { getMetaBonusRamp } from '../systems/metaBonusRamp';
 import { countDiscoveredMaps } from '../utils/discoveredMaps';
 import { ELITE_TITLE_MAPS, sumEliteTitleBonus } from '../utils/eliteTitles';
+import { isForestSliceEnabled } from '../utils/playerSettings';
 import { formatPermanentStatBonus, readStoryStatBonus } from '../utils/permanentStatSources';
 import StatsChapterRecaps from './stats/StatsChapterRecaps';
 import StatsDeathLore from './stats/StatsDeathLore';
@@ -283,6 +284,9 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                                 <span className="shrink-0 text-[12px] font-readable font-bold text-ae-exp">{syn.label}</span>
                                 <span className="min-w-0 flex-[1_1_10rem] text-right text-[12px] font-readable leading-relaxed text-ae-ink-2">
                                     {formatRelicText(syn.desc)}
+                                    {syn.sliceDesc && isForestSliceEnabled(player) && (
+                                        <span data-testid="stats-synergy-slice" className="block text-ae-ink">{MSG.RELIC_SYNERGY_SLICE_LINE(syn.sliceDesc)}</span>
+                                    )}
                                     <span data-testid="stats-synergy-drawback" className="block text-ae-threat">
                                         {MSG.RELIC_SYNERGY_DRAWBACK_LINE(formatSynergyDrawback(syn))}
                                     </span>

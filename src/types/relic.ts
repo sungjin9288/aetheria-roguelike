@@ -288,6 +288,8 @@ export interface RelicSynergyBonus {
     afterSkillGuard?: number;
     /** 행동 조합(H4) — 기술 N번을 쓴 뒤 다음 위력 기술이 강해진다(셋째 박자). */
     beatEvery?: number;
+    /** 새 전투에서 세는 박자 수(없으면 `beatEvery`). */
+    sliceBeatEvery?: number;
     /** 행동 조합(H4) — 셋째 박자의 위력 배율. */
     beatMult?: number;
     /** 행동 조합(H4) — 충전한 보스를 끊을 때 준 피해를 몇 배로 세나(끊는 일격). */
@@ -347,6 +349,8 @@ export interface RelicSynergy {
     requires: string[];
     bonus: RelicSynergyBonus;
     desc: string;
+    /** 새 전투에서 더 하는 일(2026-12-28, BUILD_RULES_SPEC §4) — 행동 조합 6개만. 판정은 `systems/relicBehaviorCombos.ts`. */
+    sliceDesc?: string;
     /** 조합의 대가 — 문구는 데이터에서 만든다(`formatSynergyDrawback`). */
     drawback: RelicSynergyDrawback;
 }

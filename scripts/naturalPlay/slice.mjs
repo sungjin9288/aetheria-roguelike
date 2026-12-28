@@ -32,6 +32,8 @@ import { isGuardianWaiting } from '../../src/systems/fieldGuardian.ts';
 import { getFieldNodeLayout } from '../../src/systems/fieldNodeState.ts';
 import { getPackCompanions } from '../../src/systems/forestSlice.ts';
 import { getEffectiveMaxHp } from '../../src/systems/vitals.ts';
+import { hasBranchRule } from '../../src/systems/branchRules.ts';
+import { isPotionTurnFree } from '../../src/systems/relicBehaviorCombos.ts';
 import { getEnemyIntent } from '../../src/utils/enemyIntent.ts';
 import { getJobSkills } from '../../src/utils/gameUtils.ts';
 import { createDomainRandom, createSeededRandom, deriveSeed } from '../../src/utils/seededRandom.ts';
@@ -50,6 +52,8 @@ const TURN_CAP = 240;
 const SETTLE_CAP = 60;
 // 모든 정책이 같이 쓰는 생존 규칙 — 전투 정책의 차이만 남기려고 한 곳에 둔다.
 const POTION_HP = 0.35;            // 싸움 중 생명이 이 비율 이하이면 물약(있으면)
+/** 차례를 쓰지 않는 물약은 이만큼만 줄어도 마신다. */
+const FREE_POTION_HP = 0.85;
 const REST_POTION_HP = 0.4;        // 걷기 전 생명이 이 비율 이하이면 물약(있으면)
 const FLEE_HP = 0.25;              // 지킴이에게서 물러나는 생명 비율(물약이 없을 때)
 const GUARDIAN_HP = 0.5;           // 이 비율 이상이면 지킴이에게 도전한다
@@ -102,9 +106,8 @@ export const readScreen = (state) => {
     const stats = calculateFullStats(player);
     const maxHp = Math.max(1, getEffectiveMaxHp(player));
     const intent = getEnemyIntent(player, enemy);
-    const cooldowns = player.skillLoadout?.cooldowns || {};
-    const usable = getJobSkills(player).filter((skill) => (Number(skill.mult) || 0) > 0
-        && (player.mp || 0) >= (Number(skill.mp) || 0) && !((cooldowns[String(skill.name)] || 0) > 0));
+    // 쓸 수 있는지는 엔진이 정한다(`describeStrike`가 거부된 기술을 뺀다) — 받아냄 · 물약술로 기력 없이 나가는 기술도 화면에서는 쓸 수 있다.
+    const usable = getJobSkills(player).filter((skill) => (Number(skill.mult) || 0) > 0);
     const actions = [describeStrike(player, enemy, stats, null), ...usable.map((skill) => describeStrike(player, enemy, stats, skill))].filter(Boolean);
     return {
         intent: { kind: intent?.kind ?? 'attack', hit: intent?.hit ?? 0, breakDamage: intent?.breakDamage ?? null },
@@ -119,6 +122,10 @@ export const readScreen = (state) => {
         staggerReady: Boolean(player.combatFlags?.guardStagger),
         // 축복 '먼저 베기' — 싸움의 첫 행동이 피해 기술이면 적이 행동하지 않는다.
         freeTurn: !enemy.slice?.opened && hasClimbBlessing(player, enemy, 'first_move'),
+        // 조합 '전투 물약술' — 이 소모품은 차례를 쓰지 않는다(칩 · 조합 설명이 말한다).
+        freePotion: isPotionTurnFree(player),
+        // 갈래 '숨 고르기' — 방어 자세인 적 앞에서 막으면 받아냄을 얻는다(갈래 설명이 말한다).
+        guardReady: hasBranchRule(player, enemy, 'guard_ready'),
         guardedLast: (player.combatFlags?.guardStreak ?? 0) > 0,
         potions: (player.inv || []).filter((item) => item.type === 'hp').map((item) => ({ name: item.name, heal: Number(item.val) || 0 })).sort((a, b) => a.heal - b.heal),
         actions,
@@ -154,6 +161,10 @@ const playOpenTurn = (screen) => {
 const readIntent = (screen, { breaks }) => {
     const finishers = screen.actions.filter((one) => one.finishes);
     if (finishers.length > 0) return act(cheapestOf(finishers));
+    const wantsFreePotion = screen.hp / screen.maxHp <= FREE_POTION_HP
+        || screen.companions > 0
+        || (screen.intent.kind === 'heavy' && !screen.actions.some((one) => one.stuns || one.breakPower >= (screen.intent.breakDamage ?? Infinity)));
+    if (screen.freePotion && screen.potions.length > 0 && screen.hp < screen.maxHp && wantsFreePotion) return { kind: 'item', id: screen.potions[0].name };
     const openers = screen.freeTurn ? screen.actions.filter((one) => one.breakPower > 0) : [];
     if (openers.length > 0) return act(strongestOf(openers));
     if (screen.intent.kind === 'heavy') {
@@ -162,6 +173,7 @@ const readIntent = (screen, { breaks }) => {
     }
     // 반격 자세 — 때리지 않으면 헛돈다.
     if (screen.intent.kind === 'counter') return GUARD;
+    if (screen.guarding && screen.guardReady && !screen.staggerReady) return GUARD;
     // 보이는 숫자가 지금 생명 이상이면 살릴 물약을 마시고, 없으면 막는다.
     if (screen.intent.hit >= screen.hp) {
         const saving = screen.potions.find((potion) => Math.min(screen.maxHp, screen.hp + potion.heal) > screen.intent.hit);

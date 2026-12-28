@@ -137,6 +137,9 @@ const EnhanceDecisionCard = ({ preview, branchStages, equipped, onCancel, onConf
                                         >
                                             <div className="font-readable text-[14px] font-bold text-ae-ink">{option.name}</div>
                                             <div className="mt-1 font-readable text-[12px] leading-snug text-ae-ink-2">{option.effect}</div>
+                                            {option.elsewhere && (
+                                                <div data-testid={`enhance-branch-elsewhere-${option.id}`} className="mt-1.5 font-readable text-[12px] leading-snug text-ae-ink-2">{option.elsewhere}</div>
+                                            )}
                                             {option.change && (
                                                 <div data-testid={`enhance-branch-change-${option.id}`} className="mt-1.5 font-readable text-[12px] text-ae-ink-2">
                                                     {option.change.label}{' '}

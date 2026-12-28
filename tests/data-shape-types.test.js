@@ -141,7 +141,7 @@ const SYNERGY_EFFECTS = [
 ];
 
 const SYNERGY_BONUS_FIELDS = [
-    'effect', 'afterSkillAttackMult', 'afterSkillGuard', 'atkMult', 'beatEvery', 'beatMult', 'breakStun',
+    'effect', 'afterSkillAttackMult', 'afterSkillGuard', 'atkMult', 'beatEvery', 'sliceBeatEvery', 'beatMult', 'breakStun',
     'cdReduction', 'chaosAtk', 'chargeBreakMult', 'critChance', 'critDmg', 'damage', 'defMult',
     'extraAction', 'extraTurnChance', 'finisherBossMult', 'finisherThreshold', 'fixedDmg', 'freeSkillChance',
     'hpCostReduction', 'interval', 'killHeal', 'lifeSteal', 'lifeStealBonus', 'lowHpAtk', 'mpMult',
@@ -202,7 +202,7 @@ test('Relic: dict effect별 val 키 집합이 RelicValByEffect 선언과 정확�
 
 test('RelicSynergy: bonus 필드/effect 유니온이 데이터와 일치한다', () => {
     const synergies = Object.values(RELIC_SYNERGIES);
-    assertDeclared('RELIC_SYNERGIES', synergies, ['label', 'requires', 'bonus', 'desc', 'drawback']);
+    assertDeclared('RELIC_SYNERGIES', synergies, ['label', 'requires', 'bonus', 'desc', 'sliceDesc', 'drawback']);
     const bonuses = synergies.map((synergy) => synergy.bonus);
     assertDeclared('RELIC_SYNERGIES[].bonus', bonuses, SYNERGY_BONUS_FIELDS);
     assertUnionExact('RELIC_SYNERGIES[].bonus', bonuses, 'effect', SYNERGY_EFFECTS);

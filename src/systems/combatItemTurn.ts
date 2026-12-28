@@ -10,7 +10,9 @@ import { createSeededRandom } from '../utils/seededRandom.js';
 import { resolveConsumableEffect } from './consumableEffect';
 import { tickAfterAction } from './combatTurnTick';
 import { endCombatScope } from '../utils/combatScope';
-import { applyConsumableBehaviorCombos } from './relicBehaviorCombos';
+import { applyConsumableBehaviorCombos, getBehaviorComboLabel, isPotionTurnFree } from './relicBehaviorCombos';
+import { fellCompanion, getPackCompanions } from './forestSlice';
+import { getActiveRelicSynergies } from '../data/relics';
 import { countRuleItemUse, getChapterRuleBlockedLog, isRuleItemSealed } from './chapterBossRule';
 import { endGuardStreak } from './sliceGuard';
 import type { GraveEntry } from '../utils/graveUtils';
@@ -30,6 +32,12 @@ export type CombatItemTurnResult = {
     /** 이 차례의 연출 사실(GF-01) — 정산이 `combatFeedback`으로 남긴다. 판정은 읽지 않는다. */
     signals?: CombatTurnSignals;
 };
+
+/** 전투 물약술이 동료를 쓰러뜨린 줄 — 쓰러진 동료가 없으면 빈 배열. */
+const getPotionFellLogs = (player: Player, before: Monster, after: Monster): LootLog[] => (after === before ? [] : [{
+    type: 'event',
+    text: MSG.SLICE_BLESSING_FELLS(getBehaviorComboLabel(getActiveRelicSynergies(player.relics || []), 'battle_alchemy'), before.mechanics?.summon?.name ?? '', getPackCompanions(after)),
+}]);
 
 export const resolveCombatItemTurn = ({
     player,
@@ -72,6 +80,18 @@ export const resolveCombatItemTurn = ({
     // 2026-11 H4 행동 조합: 소모품은 교차 리듬의 '직전 기술'을 끊고, 전투 물약술이면 다음 기술 한 번을 준비한다.
     //   숲 조각: 소모품은 이어서 막은 수를 끊는다(막지 않았으면 같은 참조).
     const combo = applyConsumableBehaviorCombos(endGuardStreak(consumed.player));
+    //   새 전투의 전투 물약술 — 이 소모품은 차례를 쓰지 않고(턴도 흐르지 않고 적의 예고도 그대로다) 동료 하나를 쓰러뜨린다.
+    if (enemy.slice && isPotionTurnFree(player)) {
+        const scattered = fellCompanion(enemy);
+        return {
+            kind: 'continue',
+            player: combo.player,
+            enemy: countRuleItemUse(scattered),
+            logs: [consumed.log, ...combo.logs, ...getPotionFellLogs(player, enemy, scattered)],
+            visualEffect: null,
+            signals: { playerCrit: false, enemyHeavy: false, enemyActed: false, enemyHpAfter: enemy.hp ?? 0, enemyHpAfterAction: enemy.hp ?? 0 },
+        };
+    }
     const turnTick = tickAfterAction(player, combo.player);
     const playerForEnemyTurn = turnTick.updatedPlayer;
     // W8-Z4: enemyAttack(CombatEngine.enemyAI.ts)이 any 타입에서 벗어나 stats로 FullStats(non-null)를

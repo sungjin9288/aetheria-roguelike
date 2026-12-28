@@ -336,6 +336,9 @@ export const BALANCE = {
         ALTAR_OFFER_COUNT: 3,         // 제단이 보이는 축복 수(§6) — 아직 없는 것이 모자라면 남은 만큼
         REFILL_RATIO: 0.3,            // 축복 '끊는 숨' — 강타를 끊으면 돌려받는 기력(실효 최대 기력의 비율)
         DOUBLE_EDGE_HP_RATIO: 0.4,    // 축복 '벼랑 끝' — 생명이 실효 최대의 이 비율 아래일 때(§6)
+        STAGGER_HEAL_RATIO: 0.08,     // 갈래 '버텨 낸 숨' — 받아냄을 얻을 때마다 되찾는 실효 최대 생명의 비율(BUILD_RULES_SPEC §3)
+        FELL_HEAL_RATIO: 0.005,       // 갈래 '거두는 손' — 쓰러뜨린 동료 하나마다 되찾는 실효 최대 생명의 비율
+        STAGGER_EASE_MULT: 0.5,       // 갈래 '받아 흘리기' — 받아냄을 얻은 뒤 적 차례 한 번에 받는 피해의 배율
         DOUBLE_EDGE_TAKEN_MULT: 2,  // 축복 '벼랑 끝' — 한 번 더 친 바로 뒤 적 차례에 받는 피해 배율
         RIPOSTE_RATIO: 1,             // 축복 '돌기둥의 몸' — 막아서 줄인 피해 가운데 돌려주는 비율
         SWEEP_MULT: 1.3,              // 축복 '되받아 쓸기' — 막은 바로 다음 피해 행동의 피해 배율(동료도 모두 쓰러뜨린다)

@@ -433,7 +433,8 @@ export interface AetheriaTestApi {
     setWorldShellEnabled: (on: boolean) => void;
     /** 숲 조각 시험 설정(기본 끔, FOREST_SLICE_SPEC §1). */
     setForestSliceEnabled: (on: boolean) => void;
-    seedEnhanceScenario: (params: { gold: number; materialCount: number; weaponEnhance: number }) => void;
+    /** `forestSlice`는 새 전투 시험을 켜고, `comboEffect`는 그 행동 조합의 유물 두 조각을 쥐여 준다(2026-12-28 빌드 규칙 화면 검증). */
+    seedEnhanceScenario: (params: { gold: number; materialCount: number; weaponEnhance: number; forestSlice?: boolean; comboEffect?: string }) => void;
     seedItemInvestmentScenario: () => void;
     seedSeasonJourneyScenario: () => void;
     seedGraveRecoveryScenario: () => void;
@@ -1144,10 +1145,12 @@ export const useGameTestApi = (
             //   283) 모두 완전 object 명시 (3 fields 모두 전달)이라 outer/inner
             //   defaults 모두 도달 불가. cycle 561 buildProceduralOutcome 동일
             //   패턴 (outer + inner destructure defaults 동시 정리).
-            seedEnhanceScenario: ({ gold, materialCount, weaponEnhance }: {
+            seedEnhanceScenario: ({ gold, materialCount, weaponEnhance, forestSlice, comboEffect }: {
                 gold: number;
                 materialCount: number;
                 weaponEnhance: number;
+                forestSlice?: boolean;
+                comboEffect?: string;
             }) => {
                 const er = engineRef.current;
                 const preservedInventory = (er.player.inv || []).filter((item) => item?.name !== CONSTANTS.ENHANCE_MATERIAL_NAME);
@@ -1174,6 +1177,8 @@ export const useGameTestApi = (
                     type: AT.SET_PLAYER,
                     payload: {
                         gold,
+                        ...(forestSlice ? { settings: { ...(er.player.settings || {}), forestSlice: true } } : {}),
+                        ...(comboEffect ? { relics: RELICS.filter((relic) => RELIC_SYNERGIES.find((syn) => syn.bonus.effect === comboEffect)?.requires.includes(relic.name ?? '')).map((relic) => ({ ...relic })) } : {}),
                         inv: [...preservedInventory, ...seededMaterials],
                         equip: {
                             ...er.player.equip,

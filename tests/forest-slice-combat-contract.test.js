@@ -628,17 +628,15 @@ test('감싸기는 우두머리의 생명이 깎이는 곳마다 듣는다 — �
     }
 });
 
-test('막힌 처치는 처치가 아니다 — 마무리 조합 줄 · 처치 수 · 보상이 없다', () => {
+test('막힌 처치는 처치가 아니다 — 처치 수 · 보상이 없다(절멸자의 마무리만 감싸기를 뚫는다)', () => {
     const player = makePlayer({ atk: 10 });
     const stats = statsOf(player, { activeSynergies: [synergyOf('finisher')] });
     const finisherLine = MSG.BEHAVIOR_COMBO_FINISHER_KILL(synergyOf('finisher').label, '늑대');
-    const held = CombatEngine.attack(player, packFoe('guard', { hp: 300 }), stats, counting());
-    assert.equal(held.isVictory, false);
-    assert.equal(held.updatedEnemy.hp, 290, '마무리로 부풀린 피해가 아니라 실제 공격 피해다');
-    assert.equal(texts(held).includes(finisherLine), false);
-    const last = CombatEngine.attack(player, packFoe('guard', { hp: 300, summons: 1 }), stats, counting());
-    assert.equal(last.isVictory, true);
-    assert.ok(texts(last).includes(finisherLine));
+    const held = CombatEngine.attack(player, packFoe('guard', { hp: 5 }), statsOf(player), counting());
+    assert.deepEqual([held.isVictory, held.updatedEnemy.hp], [false, 1]);
+    const finished = CombatEngine.attack(player, packFoe('guard', { hp: 300 }), stats, counting());
+    assert.equal(finished.isVictory, true);
+    assert.ok(texts(finished).includes(finisherLine));
 
     const state = { ...INITIAL_STATE, gameState: GS.COMBAT, combatTurn: 0, player: { ...INITIAL_STATE.player, ...makePlayer({ atk: 5_000 }) }, enemy: packFoe('guard') };
     const next = gameReducer(state, { type: AT.RESOLVE_COMBAT_ACTION, payload: { kind: 'attack', expectedTurn: 0, seed: 5, now: NOW } });

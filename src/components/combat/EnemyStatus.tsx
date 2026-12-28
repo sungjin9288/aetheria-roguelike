@@ -186,7 +186,7 @@ const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', s
       safeMax={safeMax}
       percentage={percentage}
       cover={defeated ? 0 : getPackCompanions(enemy)}
-      breakNotch={defeated ? null : getSliceBreakNotch(enemy)}
+      breakNotch={defeated ? null : getSliceBreakNotch(enemy, intent?.breakDamage)}
     />
   );
 

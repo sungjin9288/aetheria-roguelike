@@ -2,8 +2,8 @@
   "hashAlgorithm": "sha256",
   "reportHash": "40ed0a3e64d43377ba9fedf64c9b210b322faa41ad5e0803e2b243d6512bb69c",
   "authorityHashes": {
-    "catalog": "edc46ea89d2753e97f7b2afbe1b7f4d2f6d2010038d67bfe98375db358379670",
-    "combatActions": "01d4c0cb7d6328284959c31b61d32706762838174196e44a10dae92a47e47c14",
+    "catalog": "c30d828c3a32c0f5f6e7cce6c7c99a6145cb0624cf291387fb3b4758b8163a80",
+    "combatActions": "896f8002f0ccb0afa0c75147d201066fef650b7efaa1ca34656d7d26bb410320",
     "combatOutcome": "1c3ee87a334e92bbf997a8895b58b5330c7c565669a2bde0fb6d0910b30a562d"
   },
   "report": {

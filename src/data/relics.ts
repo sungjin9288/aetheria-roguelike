@@ -592,6 +592,7 @@ export const RELIC_SYNERGIES: readonly RelicSynergy[] = Object.freeze([
         requires: ['강철 의지', '난공불락'],
         bonus: { effect: 'cross_rhythm', afterSkillAttackMult: 1.8, afterSkillGuard: 0.4 },
         desc: '기술 바로 다음 일반 공격의 피해 80% 증가, 그 차례 적에게 받는 피해 40% 감소',
+        sliceDesc: '막기 바로 다음 일반 공격에도 듣는다',
         drawback: { stat: 'atk', pct: 0.1 },
     },
     {
@@ -604,8 +605,9 @@ export const RELIC_SYNERGIES: readonly RelicSynergy[] = Object.freeze([
     {
         label: '셋째 박자',
         requires: ['죽음의 낙인', '저주의 결정'],
-        bonus: { effect: 'third_beat', beatEvery: 3, beatMult: 2 },
+        bonus: { effect: 'third_beat', beatEvery: 3, sliceBeatEvery: 2, beatMult: 2 },
         desc: '위력 있는 기술을 세 번 쓰면 다음 위력 있는 기술의 피해 두 배',
+        sliceDesc: '모든 행동을 박자로 세고 강타를 끊으면 둘로 센다. 둘을 센 다음 위력 있는 기술은 피해가 두 배이고 남은 동료를 모두 쓰러뜨린다',
         drawback: { stat: 'atk', pct: 0.1 },
     },
     // ─── 신규 시너지 (10개) ──────────────────────────────────────────────────
@@ -628,6 +630,7 @@ export const RELIC_SYNERGIES: readonly RelicSynergy[] = Object.freeze([
         requires: ['허공의 왕좌', '처형자의 날'],
         bonus: { effect: 'finisher', finisherThreshold: 0.35, finisherBossMult: 3 },
         desc: '생명 35% 이하인 적을 일반 공격으로 마무리(보스에게는 피해 세 배)',
+        sliceDesc: '동료가 남아 있어도 우두머리를 마무리한다',
         drawback: { stat: 'def', pct: 0.1 },
     },
     {
@@ -635,6 +638,7 @@ export const RELIC_SYNERGIES: readonly RelicSynergy[] = Object.freeze([
         requires: ['창세의 핵', '재생 코어'],
         bonus: { effect: 'battle_alchemy', potionFreeSkill: true },
         desc: '전투 중 소모품을 쓰면 다음 기술 한 번은 기력을 쓰지 않고 재사용 대기를 무시',
+        sliceDesc: '그 소모품은 차례를 쓰지 않고 동료 하나를 쓰러뜨린다. 준비한 기술을 쓴 뒤에야 다시 그렇다',
         drawback: { stat: 'atk', pct: 0.15 },
     },
     {
@@ -663,6 +667,7 @@ export const RELIC_SYNERGIES: readonly RelicSynergy[] = Object.freeze([
         requires: ['세계 포식자', '광전사의 분노'],
         bonus: { effect: 'break_strike', chargeBreakMult: 2, breakStun: 1 },
         desc: '충전 중인 보스에게 준 피해를 끊기 계산에 두 배로 세고, 충전을 끊으면 그 보스의 다음 행동이 기절',
+        sliceDesc: '강타를 끊는 데 필요한 피해가 절반이고, 끊으면 그 적의 다음 행동이 사라지고 동료 하나가 쓰러진다',
         drawback: { stat: 'def', pct: 0.2 },
     },
     {
@@ -670,6 +675,7 @@ export const RELIC_SYNERGIES: readonly RelicSynergy[] = Object.freeze([
         requires: ['허공의 왕좌', '드래곤 발톱'],
         bonus: { effect: 'void_pursuit', pursuitCrit: true },
         desc: '기절 · 빙결된 적에게 하는 일반 공격과 위력 있는 기술은 반드시 치명타',
+        sliceDesc: '강타가 끊겼거나 반격 자세가 헛돈 적도 추격한다. 추격은 남은 동료를 모두 쓰러뜨린다',
         drawback: { stat: 'def', pct: 0.15 },
     },
     {

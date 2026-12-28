@@ -417,10 +417,13 @@ interface CombatFlags {
      * - `guardMult`: 이번 적 행동의 피해 배율. 적 차례 한 번이 쓰고 지운다.
      * - `guardStreak`: 이어서 막은 수 — 두 번째부터 약해진다. 다른 행동이 지운다.
      * - `guardStagger`: 막은 강타로 다음 피해 행동 한 번이 강해진다(받아냄). 피해 행동이 쓴다.
+     * - `staggerEase` · `easeNow`: 갈래 '받아 흘리기' — 받아냄을 얻은 뒤의 적 차례 한 번(`easeNow`)에 받는 피해가 준다(`systems/branchRules.ts`).
      */
     guardMult?: number;
     guardStreak?: number;
     guardStagger?: boolean;
+    staggerEase?: boolean;
+    easeNow?: boolean;
 }
 
 /**

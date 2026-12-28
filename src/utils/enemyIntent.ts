@@ -59,12 +59,13 @@ const getStatusThreat = (enemy: Monster): string | null => {
 export const getEnemyIntent = (player: Player | null | undefined, enemy: Monster | null | undefined): EnemyIntent | null => {
     if (!player || !enemy) return null;
     // 2026-11 H4 끊는 일격: 충전 끊기까지 남은 피해는 그 조합의 배율로 센다(엔진의 끊김 판정과 같다).
-    const telegraph = CombatEngine.predictEnemyNextAction(enemy, getChargeBreakMult(getActiveRelicSynergies(player.relics || [])));
+    const breakMult = getChargeBreakMult(getActiveRelicSynergies(player.relics || []));
+    const telegraph = CombatEngine.predictEnemyNextAction(enemy, breakMult);
     if (!telegraph || !isTelegraphType(telegraph.type)) return null;
     const kind = INTENT_KIND[telegraph.type];
     const hit = estimateEnemyNextHit(player, enemy, telegraph.type);
     const status = kind === 'stunned' || kind === 'charging' || kind === 'broken' || kind === 'counter' ? null : getStatusThreat(enemy);
-    const breakDamage = kind === 'heavy' ? getSliceBreakDamage(enemy) : null;
+    const breakDamage = kind === 'heavy' ? getSliceBreakDamage(enemy, breakMult) : null;
     return {
         kind,
         label: telegraph.label,

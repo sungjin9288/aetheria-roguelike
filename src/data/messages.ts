@@ -288,6 +288,23 @@ export const MSG = {
         if (stat === 'mpPct') return `최대 기력 +${pct}`;
         return `행동마다 최대 생명의 ${pct} 회복`;
     },
+    // 새 전투가 서는 자리에서 수치 대신 듣는 갈래의 행동 규칙(2026-12-28, BUILD_RULES_SPEC §3 — 판정 `systems/branchRules.ts`)
+    ENHANCE_BRANCH_RULES: {
+        stagger_cleave: { name: '몰아 치기', effect: '받아냄이 실린 일격은 동료 하나를 더 쓰러뜨린다' },
+        whiff_fell: { name: '빈틈 베기', effect: '반격 자세가 헛돌 때마다 동료 하나가 쓰러진다' },
+        stagger_stun: { name: '무릎 꿇리기', effect: '받아냄이 실린 일격을 맞은 적은 다음 행동을 잃는다' },
+        guard_ready: { name: '숨 고르기', effect: '방어 자세인 적 앞에서 막으면 받아냄을 얻는다' },
+        guard_screen: { name: '등지기', effect: '막는 동안 동료에게는 피해를 받지 않는다' },
+        stagger_heal: { name: '버텨 낸 숨', effect: '받아냄을 얻을 때마다 최대 생명의 8%를 되찾는다' },
+        fell_heal: { name: '거두는 손', effect: '동료를 쓰러뜨릴 때마다 최대 생명의 0.5%를 되찾는다' },
+        stagger_ease: { name: '받아 흘리기', effect: '받아냄을 얻은 뒤 적의 차례 한 번은 받는 피해가 절반이다' },
+    } as Record<'stagger_cleave' | 'whiff_fell' | 'stagger_stun' | 'guard_ready' | 'guard_screen' | 'stagger_heal' | 'fell_heal' | 'stagger_ease', { name: string; effect: string }>,
+    ENHANCE_BRANCH_ELSEWHERE: (effect: string) => `그 밖의 싸움 · ${effect}`,
+    BRANCH_RULE_STAGGER: (name: string, mult: number) => `[${name}] 다음 피해 행동의 피해가 ${mult}배입니다`,
+    BRANCH_RULE_STUN: (name: string, enemyName: string | undefined) => `[${name}] ${withJosa(enemyName, '이/가')} 다음 행동을 잃습니다`,
+    BRANCH_RULE_FELL: (name: string, companion: string, left: number) => `[${name}] ${withJosa(companion, '이/가')} 쓰러졌습니다(남은 수 ${left})`,
+    BRANCH_RULE_SCREEN: (name: string, companion: string) => `[${name}] ${withJosa(companion, '이/가')} 치지 못했습니다`,
+    BRANCH_RULE_HEAL: (name: string, amount: number) => `[${name}] 생명 ${amount} 회복`,
     ENHANCE_BRANCH_EYEBROW: (level: number) => `+${level} 갈래 — 하나를 고릅니다`,
     ENHANCE_BRANCH_STAT_LABELS: {
         atkPct: '공격력',
@@ -1192,6 +1209,7 @@ export const MSG = {
         def: (pct: number) => `방어력 ${pct}% 감소`,
         atk: (pct: number) => `공격력 ${pct}% 감소`,
     },
+    RELIC_SYNERGY_SLICE_LINE: (text: string) => `새 전투 · ${text}`,
     RELIC_SYNERGY_DRAWBACK_LINE: (text: string) => `대가 · ${text}`,
 
     // 2026-10 보상 · 성장 순간(감사 GF-08 · GF-09 · GF-10 · UX-10 · CL-05): 고른 순간 · 오른 순간이 조용히 지나가지 않게 한다.

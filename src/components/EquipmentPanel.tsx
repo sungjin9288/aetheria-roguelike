@@ -475,8 +475,8 @@ const EquipmentPanel = ({ player, stats, actions, figure = true }: EquipmentPane
                                     {item && (
                                         <>
                                             <div className="mt-1.5 text-[12px] font-readable leading-relaxed text-ae-ink-2">{getItemStatText(item, slot.key === 'offhand' ? 'offhand' : undefined)}</div>
-                                            {getEnhanceBranchSummary(item) && (
-                                                <div data-testid={`equipment-enhance-branches-${slot.key}`} className="mt-1 text-[12px] font-readable leading-relaxed text-ae-gold-text">{getEnhanceBranchSummary(item)}</div>
+                                            {getEnhanceBranchSummary(item, player) && (
+                                                <div data-testid={`equipment-enhance-branches-${slot.key}`} className="mt-1 text-[12px] font-readable leading-relaxed text-ae-gold-text">{getEnhanceBranchSummary(item, player)}</div>
                                             )}
                                             {slot.canEnhance && slot.requirement && (
                                                 <div className="ae-sunk mt-2 space-y-0.5 rounded-ae-sm px-2.5 py-2 text-[12px] font-readable">

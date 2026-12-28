@@ -9,6 +9,9 @@ import type { Monster, Player, RelicSynergy, RelicSynergyBonus, RelicSynergyEffe
  * 전투 플래그의 세는 수(`afterSkill` · `beatCount` · `potionReady` · `crossGuard`), 적 상태(기절 · 생명 · 충전)뿐이고 **난수를
  * 쓰지 않는다** — 확정 치명타도 치명 판정 난수 한 번은 그대로 쓴다(뒤의 난수열이 밀리지 않는다). 플래그는 그 조합이 켜져
  * 있을 때만 세운다(조합이 없는 플레이어의 상태는 이전과 같다). 전투 범위다 — 전투 시작과 `endCombatScope`가 비운다.
+ *
+ * 2026-12-28(BUILD_RULES_SPEC §4): 새 전투(`enemy.slice`)에서는 여섯 조합이 막기 · 끊기 · 반격 자세 · 무리도 읽는다. 데이터의 `sliceDesc`가
+ * 그 몫을 말한다. 새 전투가 아닌 싸움의 판정은 그대로다.
  */
 
 type CombatFlags = NonNullable<Player['combatFlags']>;
@@ -63,6 +66,11 @@ export const spendCrossGuard = (player: Player): Player => {
     return { ...player, combatFlags: rest };
 };
 
+/** 새 전투의 교차 리듬 — 막기 바로 다음 일반 공격도 받는다(기술 뒤와 같은 표시). 조합이 없으면 같은 참조. */
+export const armRhythmByGuard = (player: Player, synergies: readonly RelicSynergy[] | undefined): Player => (
+    getBehaviorCombo(synergies, 'cross_rhythm') ? { ...player, combatFlags: { ...(player.combatFlags ?? {}), afterSkill: true } } : player
+);
+
 // ── B2 끊는 일격 ─────────────────────────────────────────────────────────────
 
 /** 충전한 보스를 끊는 계산에서 준 피해를 몇 배로 세나(조합이 없으면 1). */
@@ -104,6 +112,13 @@ export const applyConsumableBehaviorCombos = (player: Player): { player: Player;
     };
 };
 
+/**
+ * 새 전투의 전투 물약술 — 이 소모품이 차례를 쓰지 않는가(적이 행동하지 않고 예고도 그대로다). 부르는 쪽이 새 전투(`enemy.slice`)인지 먼저
+ * 본다. 앞의 소모품이 준비한 기술을 아직 쓰지 않았으면 차례를 쓴다 — 적을 세워 둔 채 끝없이 마시지 못한다.
+ */
+export const isPotionTurnFree = (player: Player): boolean =>
+    !player.combatFlags?.potionReady && getBehaviorCombo(getActiveRelicSynergies(player.relics || []), 'battle_alchemy')?.potionFreeSkill === true;
+
 /** 화면용 — 플레이어의 유물로 켜진 조합을 구해 다음 기술이 물약술로 무료인지(전투 기술 칸 · 준비 표시). */
 export const isPlayerPotionSkillReady = (player: Player): boolean =>
     isPotionSkillReady(getActiveRelicSynergies(player.relics || []), player.combatFlags);
@@ -114,12 +129,19 @@ export const isPlayerPotionSkillReady = (player: Player): boolean =>
 export const getThirdBeat = (
     synergies: readonly RelicSynergy[] | undefined,
     flags: CombatFlags | undefined,
+    inSlice = false,
 ): { count: number; every: number; mult: number; ready: boolean } | null => {
     const bonus = getBehaviorCombo(synergies, 'third_beat');
     if (!bonus) return null;
-    const every = Math.max(1, Math.floor(bonus.beatEvery ?? 3));
+    const every = Math.max(1, Math.floor((inSlice ? bonus.sliceBeatEvery : undefined) ?? bonus.beatEvery ?? 3));
     const count = Math.max(0, Math.min(every, Math.floor(flags?.beatCount ?? 0)));
     return { count, every, mult: Math.max(1, bonus.beatMult ?? 1), ready: count >= every };
+};
+
+/** 새 전투의 셋째 박자 — 막기와 일반 공격도 한 박자로 센다(위력 기술은 엔진이 센다). 조합이 없으면 같은 참조. */
+export const countPlainBeat = (player: Player, synergies: readonly RelicSynergy[] | undefined): Player => {
+    const beat = getThirdBeat(synergies, player.combatFlags, true);
+    return beat ? { ...player, combatFlags: { ...(player.combatFlags ?? {}), beatCount: Math.min(beat.every, beat.count + 1) } } : player;
 };
 
 /** 위력 기술 한 번 뒤의 셋째 박자 수 — 강해진 기술은 0으로 돌아가고, 아니면 하나 센다. */
@@ -173,7 +195,7 @@ export const getBehaviorComboChip = (player: Player, enemy: Monster | null | und
     }
     if (isPotionSkillReady(synergies, flags)) return { effect: 'battle_alchemy', text: MSG.BEHAVIOR_CHIP_POTION_READY(label('battle_alchemy')), ready: true };
     if (getCrossRhythmStrike(synergies, flags)) return { effect: 'cross_rhythm', text: MSG.BEHAVIOR_CHIP_CROSS_RHYTHM(label('cross_rhythm')), ready: true };
-    const beat = getThirdBeat(synergies, flags);
+    const beat = getThirdBeat(synergies, flags, Boolean(enemy?.slice));
     if (beat) {
         return beat.ready
             ? { effect: 'third_beat', text: MSG.BEHAVIOR_CHIP_THIRD_BEAT_READY(label('third_beat')), ready: true }

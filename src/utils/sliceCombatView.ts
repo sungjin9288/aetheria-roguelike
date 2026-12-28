@@ -1,8 +1,10 @@
 import { BALANCE } from '../data/constants.js';
 import type { CombatMark } from '../data/combatMarks.js';
 import { MSG } from '../data/messages.js';
+import { getActiveRelicSynergies } from '../data/relics.js';
 import { getClimbBlessingName, getClimbBlessings, hasClimbBlessing } from '../systems/climbBlessing.js';
 import { getPackCompanions, getSliceBreakDamage } from '../systems/forestSlice.js';
+import { getChargeBreakMult } from '../systems/relicBehaviorCombos.js';
 import { getGuardMpGain, getGuardStreak, getStaggerMult, getTurnBlock, raiseGuard } from '../systems/sliceGuard.js';
 import { getEffectiveMaxMpFull } from '../systems/vitals.js';
 import type { CombatFeedback, Monster, Player, SliceTurnEvents } from '../types/index.js';
@@ -59,10 +61,9 @@ export const getSliceIntentView = (enemy: Pick<Monster, 'slice'> | null | undefi
     };
 };
 
-/** 적 생명 막대의 끊기 눈금(%) — 기술 한 번이 생명을 여기까지 깎으면 강타가 끊긴다. 끊을 강타가 없거나 그 피해로 쓰러지면 null. */
-export const getSliceBreakNotch = (enemy: Monster | null | undefined): number | null => {
-    const need = enemy ? getSliceBreakDamage(enemy) : null;
-    if (!enemy || need === null) return null;
+/** 적 생명 막대의 끊기 눈금(%) — `need`는 예고가 이미 말한 끊는 피해(`getEnemyIntent`의 `breakDamage`)다. 기술 한 번이 생명을 여기까지 깎으면 강타가 끊긴다. 끊을 강타가 없거나 그 피해로 쓰러지면 null. */
+export const getSliceBreakNotch = (enemy: Monster | null | undefined, need: number | null | undefined): number | null => {
+    if (!enemy || need === null || need === undefined) return null;
     const left = (enemy.hp ?? 0) - need;
     return left > 0 ? Math.min(100, (left / Math.max(1, enemy.maxHp || enemy.hp || 1)) * 100) : null;
 };
@@ -201,7 +202,7 @@ const getBreakFact = (player: Player, enemy: Monster, need: number, skill: Strik
  * '뒤섞인 기술' 회차는 고른 기술이 아니라 다른 기술이 나가므로 어느 칸도 끊는다고 말할 수 없다.
  */
 export const withSkillBreakFacts = (player: Player, enemy: Monster | null | undefined, entries: CombatSkillTrayEntry[]): CombatSkillTrayEntry[] => {
-    const need = enemy ? getSliceBreakDamage(enemy) : null;
+    const need = enemy ? getSliceBreakDamage(enemy, getChargeBreakMult(getActiveRelicSynergies(player.relics || []))) : null;
     if (!enemy || need === null || hasChallengeModifier(player, 'randomSkills')) return entries;
     const skills = new Map(getJobSkills(player).map((skill) => [skill.name, skill]));
     return entries.map((entry) => {

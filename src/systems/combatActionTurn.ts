@@ -13,7 +13,7 @@ import type { GraveEntry } from '../utils/graveUtils.js';
 import { recordThreatEscape } from '../utils/judgmentLedger';
 import { getChapterRuleBlockedLog, isRuleEscapeSealed } from './chapterBossRule';
 import { getPackCompanions } from './forestSlice';
-import { endGuardStreak } from './sliceGuard';
+import { endGuardStreak, getStaggerMult } from './sliceGuard';
 import { resolveGuardAction, settleSliceAction, skipFirstEnemyTurn } from './sliceTurn';
 
 export type CombatActionKind = 'attack' | 'skill' | 'escape' | 'guard';
@@ -256,7 +256,7 @@ export const resolveCombatActionTurn = ({
             };
         }
     } else if (kind === 'guard') {
-        actionResult = resolveGuardAction(player, enemy, CombatEngine.getEffectiveMaxMp(player, stats.relics || []));
+        actionResult = resolveGuardAction(player, enemy, CombatEngine.getEffectiveMaxMp(player, stats.relics || []), stats.activeSynergies);
     } else {
         actionResult = CombatEngine.attack(player, enemy, stats, random);
     }
@@ -312,7 +312,10 @@ export const resolveCombatActionTurn = ({
             after: enemyAfterAction,
             dealt: actionResult.damageDealt ?? 0,
             bySkill: kind === 'skill',
+            staggered: getStaggerMult(player.combatFlags) > 1,
+            effectiveMaxHp: stats.maxHp || playerAfterAction.maxHp || 1,
             effectiveMaxMp: CombatEngine.getEffectiveMaxMp(playerAfterAction, stats.relics || []),
+            synergies: stats.activeSynergies,
         });
         ({ player: playerAfterAction, enemy: enemyAfterAction, heavyBroken } = settled);
         logs.push(...settled.logs);

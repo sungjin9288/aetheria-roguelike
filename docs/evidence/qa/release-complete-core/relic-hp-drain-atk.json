@@ -2,10 +2,10 @@
   "hashAlgorithm": "sha256",
   "reportHash": "db4e560c4f618e7dd58f746b5705d45acebf267ef3c97e1cd43dca162b6aa25d",
   "authorityHashes": {
-    "catalog": "edc46ea89d2753e97f7b2afbe1b7f4d2f6d2010038d67bfe98375db358379670",
+    "catalog": "c30d828c3a32c0f5f6e7cce6c7c99a6145cb0624cf291387fb3b4758b8163a80",
     "resolver": "df171d5221128d47b8bf516fe4fad2cf916b5cfc8be0211720dd0197c2692b55",
-    "statsCalculator": "625297d6a5a06c8192146803d6b4c3f69e176b8597af1a737bd1a64f59d66836",
-    "combatEngine": "b5206d6d10713e171445dc86061ef465eef5e40616081679fe3fb4a2b1fc79ef",
+    "statsCalculator": "8c3fa878619ddbeba97a85ce9f11ed78a40920f009d377f3e66355f07c68ee16",
+    "combatEngine": "4860d4daf2f53e53b298c1c0645feee6e7f83560d9aaf1a84709bb7e27381d24",
     "audit": "e457cefa17209a3840ccbd48101e9e00bc5db6059dbc319bea779a429b9b17fc",
     "verifier": "e69920bf3143b989052fd8278ec8006d79412a8e3c58222f7c66cf22a5afbb0a",
     "focusedTest": "8d59929e454b062d86c16981dcce1212dc76061888b2697bec5c250bb3a84972",

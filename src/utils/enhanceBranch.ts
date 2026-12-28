@@ -19,6 +19,7 @@ import {
     type EnhanceBranchDef,
     type EnhanceBranchId,
     type EnhanceBranchKind,
+    type EnhanceBranchRule,
 } from '../data/enhanceBranches.js';
 import type { EquipSlots, Item } from '../types/item.js';
 
@@ -129,11 +130,15 @@ const EMPTY_RATIOS: EquipEnhanceBranchRatios = Object.freeze({
     regenSource: null,
 });
 
-export const getEquipEnhanceBranchRatios = (equip: EquipSlots | null | undefined): EquipEnhanceBranchRatios => {
+/**
+ * 장착 장비 갈래의 수치 합. `asRules`는 새 전투가 서는 자리(`isForestSliceActive`)다 — 거기서는 규칙이 있는 갈래의 수치를 세지 않는다.
+ */
+export const getEquipEnhanceBranchRatios = (equip: EquipSlots | null | undefined, asRules = false): EquipEnhanceBranchRatios => {
     const slots = [['weapon', equip?.weapon], ['armor', equip?.armor], ['offhand', equip?.offhand]] as const;
     return slots.reduce<EquipEnhanceBranchRatios>((acc, [slot, item]) => (
         getItemEnhanceBranches(item).reduce<EquipEnhanceBranchRatios>((sum, id) => {
-            const { stat, value } = ENHANCE_BRANCHES[id];
+            const { stat, value, rule }: EnhanceBranchDef = ENHANCE_BRANCHES[id];
+            if (asRules && rule) return sum;
             if (stat === 'atkPct') {
                 return slot === 'offhand'
                     ? { ...sum, offhandAtkPct: sum.offhandAtkPct + value }
@@ -147,3 +152,9 @@ export const getEquipEnhanceBranchRatios = (equip: EquipSlots | null | undefined
         }, acc)
     ), EMPTY_RATIOS);
 };
+
+/** 장착 장비가 든 갈래의 행동 규칙(중복 없음) — 새 전투에서만 듣는다(`systems/branchRules.ts`). */
+export const getEquippedBranchRules = (equip: EquipSlots | null | undefined): EnhanceBranchRule[] => [...new Set(
+    [equip?.weapon, equip?.armor, equip?.offhand].flatMap((item) => getItemEnhanceBranches(item)
+        .flatMap((id) => getEnhanceBranchDef(id).rule ?? [])),
+)];

@@ -13,8 +13,10 @@ import {
 import { healWithinMax } from './vitals.js';
 import { getChapterRuleBlockedLog, getRuleBuffTurns, getRuleSkillCooldown, getRuleSkillMpCost, isRuleCritSealed, isRuleDotSealed, isRuleEscapeSealed, isRuleLifestealSealed } from './chapterBossRule.js';
 import { getClimbBlessingName } from './climbBlessing.js';
-import { exposeToEnemy, getExtraSkillHits, getPackStrike, getSweepMult, holdPackLeader, takePackStrike, type PackStrike } from './forestSlice.js';
+import { exposeToEnemy, getExtraSkillHits, getPackCompanions, getPackStrike, getSweepMult, holdPackLeader, takePackStrike, type PackStrike } from './forestSlice.js';
+import { rewardFelled } from './branchRules.js';
 import { getStaggerMult } from './sliceGuard.js';
+import { getExtraFells } from './packCleave.js';
 import type { CalculateDamageOptions } from './CombatEngine.js';
 
 export function getStrongestNumericRelicValue(
@@ -305,9 +307,10 @@ export const actionMethods = {
         // PR #3: 적 DEF 비율 경감 — 모든 공격 배율 적용 후 최종 1회. armor_pen은 effDef 감소.
         finalDamage = this.mitigateByEnemyDef(finalDamage, enemy.def ?? 0, relics);
         // 숲 조각 무리 — 이 공격이 쓰러뜨리는 동료와 우두머리 감싸기(무리가 아니면 null이고 아래 식은 지금까지와 같다).
-        const packStrike = getPackStrike(player, enemy, finalDamage > 0 ? 1 : 0);
-        // H4 마무리(일반 적) — 문턱 이하 적은 이 공격으로 쓰러진다. 동료가 감싸는 우두머리는 쓰러지지 않으므로 마무리가 아니다.
-        const finisherKills = Boolean(finisher?.kill && !packStrike?.held);
+        //   절멸자의 마무리는 남은 동료가 감싸도 막지 못한다 — 우두머리와 함께 모두 쓰러진다(BUILD_RULES_SPEC §4).
+        const finisherKills = Boolean(finisher?.kill);
+        const packStrike = getPackStrike(player, enemy, finisherKills ? getPackCompanions(enemy) : finalDamage > 0 ? 1 : 0, getExtraFells(player, enemy, { synergies: activeSynergies, stagger: staggerMult > 1 }));
+        // H4 마무리(일반 적) — 문턱 이하 적은 이 공격으로 쓰러진다.
         if (finisherKills) finalDamage = Math.max(finalDamage, enemy.hp ?? 0);
 
         const struckEnemy = takePackStrike(enemy, finalDamage, packStrike);
@@ -366,6 +369,7 @@ export const actionMethods = {
         if (crossRhythm) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.BEHAVIOR_COMBO_CROSS_RHYTHM_PROC(getBehaviorComboLabel(activeSynergies, 'cross_rhythm'), Math.round(crossRhythm.guard * 100)) });
         if (staggerMult > 1) logs.push({ type: 'event', text: MSG.SLICE_STAGGER_PROC(staggerMult) });
         logs.push(...getPackStrikeLogs(enemy, packStrike, finalDamage >= (enemy.hp ?? 0)));
+        updatedPlayer = rewardFelled(updatedPlayer, enemy, packStrike?.felled ?? 0, stats.maxHp, logs);
         if (finisher && (finisherKills || !finisher.kill)) logs.push({ type: 'critical', text: finisher.kill
             ? MSG.BEHAVIOR_COMBO_FINISHER_KILL(getBehaviorComboLabel(activeSynergies, 'finisher'), enemy.name)
             : MSG.BEHAVIOR_COMBO_FINISHER_BOSS(getBehaviorComboLabel(activeSynergies, 'finisher'), finisher.mult) });
@@ -549,7 +553,7 @@ export const actionMethods = {
         const dealsDamage = isDamagingSkill(skill);
         // H4 추격 · 셋째 박자 — 위력 있는 기술만. 추격은 행동 전 적 기절 상태로 판정하고 치명 판정 난수는 그대로 쓴다.
         const pursuitCritSkill = dealsDamage && isPursuitCrit(behaviorSyns, enemy);
-        const thirdBeat = dealsDamage ? getThirdBeat(behaviorSyns, player.combatFlags) : null;
+        const thirdBeat = dealsDamage ? getThirdBeat(behaviorSyns, player.combatFlags, Boolean(enemy.slice)) : null;
         const beatMult = thirdBeat?.ready ? thirdBeat.mult : 1;
         // 유물: 드래곤 발톱 (crit_dmg) — 크리티컬 피해 배율 상승
         const critDmgRelicSkill = relics.find((r) => r.effect === 'crit_dmg');
@@ -642,7 +646,7 @@ export const actionMethods = {
         const rawTotalDamage = Math.floor((damage + extraDamage) * smMult * lowHpMultSkill * strikeMult * relicSkillMult * skillDamageSynMult * beatMult * staggerMult * sweepMult);
         const totalDamage = dealsDamage ? this.mitigateByEnemyDef(rawTotalDamage, enemy.def ?? 0, relics) : 0;
         // 숲 조각 무리 — 친 수만큼 동료가 쓰러진다(무리가 아니면 null).
-        const packStrike = getPackStrike(player, enemy, totalDamage > 0 ? hits : 0);
+        const packStrike = getPackStrike(player, enemy, totalDamage > 0 ? hits : 0, getExtraFells(player, enemy, { synergies: behaviorSyns, stagger: staggerMult > 1, bySkill: true }));
         const struckEnemy = exposeToEnemy(takePackStrike(enemy, totalDamage, packStrike), extraHits);
         const newEnemyHp = struckEnemy.hp ?? 0;
 
@@ -1035,7 +1039,7 @@ export const actionMethods = {
         logs.push(...getPackStrikeLogs(updatedEnemy, smiteStrike, holySmiteDamage >= (updatedEnemy.hp ?? 0)));
         const entropyResult = this.applyEntropyTick(updatedPlayer, smitedEnemy, stats.activeSynergies || []);
         const entropyDamage = (smitedEnemy.hp ?? 0) - (entropyResult.enemy.hp ?? 0);
-        const finalPlayer = entropyResult.player;
+        const finalPlayer = rewardFelled(entropyResult.player, enemy, (packStrike?.felled ?? 0) + (smiteStrike?.felled ?? 0), stats.maxHp, logs);
         const finalEnemy = holdPackLeader(entropyResult.enemy);
         entropyResult.logs.forEach((l) => logs.push(l));
 

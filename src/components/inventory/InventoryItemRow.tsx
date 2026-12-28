@@ -60,7 +60,7 @@ const ItemBody = ({ item, count, player, traitProfile, showDetails }: Pick<Inven
     const comparison = getEquipmentComparison(player, item);
     const equipped = isEquippedItem(player, item);
     const summary = getItemSummary(item);
-    const branchSummary = showDetails ? getEnhanceBranchSummary(item) : null;
+    const branchSummary = showDetails ? getEnhanceBranchSummary(item, player) : null;
     return (
         <div data-testid="inventory-item-body" className="min-w-0 flex-[1_1_10rem]">
             <ItemNameLine item={item} count={count} equipped={equipped} resonance={showDetails ? getTraitItemResonance(item, traitProfile, player) : null} />

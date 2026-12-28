@@ -1,8 +1,6 @@
 import { BALANCE } from '../data/constants.js';
 import { MSG } from '../data/messages.js';
 import { createDomainRandom } from '../utils/seededRandom.js';
-import { isForestSliceEnabled } from '../utils/playerSettings.js';
-import { isTrialPlayer } from '../utils/trialPlayer.js';
 import type { Monster, MonsterPattern, Player, SliceIntent, SliceState } from '../types/index.js';
 import { isBreathAction, isChargeTurn } from './bossMechanics.js';
 import { hasClimbBlessing } from './climbBlessing.js';
@@ -20,12 +18,9 @@ const RULES = BALANCE.FOREST_SLICE;
 /** 패턴이 없는 적의 기본 행동 확률 — 엔진(`CombatEngine.enemyAI`)이 쓰는 값과 같다. */
 const DEFAULT_PATTERN: MonsterPattern = { guardChance: 0.2, heavyChance: 0.2 };
 
-// ── 켜지는 자리(§1) ─────────────────────────────────────────────────────────
+// ── 켜지는 자리(§1) — 판정은 `sliceRegion.ts` ───────────────────────────────
 
-/** 새 전투가 서는가 — 설정 켬 ∧ 규칙이 서는 사냥 지역(`FOREST_SLICE.REGIONS`) ∧ 오늘의 시련이 아님. 지도 · 조우를 만드는 쪽만 읽는다(전투는 `enemy.slice`를 읽는다). */
-export const isForestSliceActive = (player: Pick<Player, 'settings' | 'loc' | 'trialRun'> | null | undefined): boolean => (
-    isForestSliceEnabled(player) && Boolean(player?.loc) && RULES.REGIONS.includes(String(player?.loc)) && !isTrialPlayer(player)
-);
+export { isForestSliceActive } from './sliceRegion.js';
 
 /** 무리를 이끌 수 있는 적인가 — 정예 · 보스 · 페이즈가 있는 적은 아니다(2페이즈 전환이 하수인을 다시 부른다). */
 export const canLeadPack = (enemy: Monster): boolean => !enemy.isBoss && !enemy.isElite && !enemy.phase2 && !enemy.phase3;
@@ -134,27 +129,30 @@ export const isSliceHeavyDeclared = (enemy: Monster): boolean => (
     enemy.slice?.next === 'heavy' && !enemy.slice.broken && !((enemy.stunnedTurns ?? 0) > 0) && !isMechanicTurnNext(enemy)
 );
 
-/** 예고된 강타를 끊는 데 필요한 기술의 피해(한 번에 준 피해라 쌓이지 않는다). 끊을 강타가 없으면 null. */
-export const getSliceBreakDamage = (enemy: Monster): number | null => (
-    isSliceHeavyDeclared(enemy) ? Math.max(1, Math.ceil(Math.max(1, enemy.maxHp || enemy.hp || 1) * RULES.BREAK_RATIO)) : null
+/**
+ * 예고된 강타를 끊는 데 필요한 기술의 피해(한 번에 준 피해라 쌓이지 않는다). 끊을 강타가 없으면 null. `breakMult`는 조합 '끊는 일격'의
+ * 배율이다(없으면 1) — 화면도 플레이어의 배율을 넘겨 엔진과 같은 값을 보인다.
+ */
+export const getSliceBreakDamage = (enemy: Monster, breakMult = 1): number | null => (
+    isSliceHeavyDeclared(enemy) ? Math.max(1, Math.ceil((Math.max(1, enemy.maxHp || enemy.hp || 1) * RULES.BREAK_RATIO) / Math.max(1, breakMult))) : null
 );
 
 /**
  * 이 행동이 예고된 강타를 끊었는가 — 기술 한 번의 피해(감싸기로 막힌 몫 포함) 또는 기절. 기술이 아닌 행동은 `skillDealt`가 0이다: 일반
  * 공격으로도 끊기면 기력을 아껴 둘 까닭이 없어진다(명세 §10).
  */
-export const isSliceHeavyBroken = (before: Monster, after: Monster, skillDealt: number): boolean => {
-    const need = getSliceBreakDamage(before);
+export const isSliceHeavyBroken = (before: Monster, after: Monster, skillDealt: number, breakMult = 1): boolean => {
+    const need = getSliceBreakDamage(before, breakMult);
     return need !== null && (skillDealt >= need || (after.stunnedTurns ?? 0) > 0);
 };
 
 /** 엔진 예고(`predictEnemyNextAction`)의 숲 조각 몫 — 확률 없이 다음 행동을 말한다. 숲 조각 싸움이 아니면 null. */
-export const getSliceTelegraph = (enemy: Monster): { type: string; label: string; color: string } | null => {
+export const getSliceTelegraph = (enemy: Monster, breakMult = 1): { type: string; label: string; color: string } | null => {
     if (!enemy.slice) return null;
     if (enemy.slice.broken) return { type: 'charge_broken', label: MSG.SLICE_TELEGRAPH_BROKEN, color: 'blue' };
     if (enemy.slice.next === 'guard') return { type: 'guard', label: MSG.SLICE_TELEGRAPH_GUARD, color: 'blue' };
     if (enemy.slice.next === 'counter') return { type: 'counter', label: MSG.SLICE_TELEGRAPH_COUNTER, color: 'orange' };
-    if (enemy.slice.next === 'heavy') return { type: 'heavy', label: MSG.SLICE_TELEGRAPH_HEAVY(getSliceBreakDamage(enemy) ?? 0), color: 'red' };
+    if (enemy.slice.next === 'heavy') return { type: 'heavy', label: MSG.SLICE_TELEGRAPH_HEAVY(getSliceBreakDamage(enemy, breakMult) ?? 0), color: 'red' };
     return { type: 'normal', label: MSG.ENEMY_TELEGRAPH_NORMAL, color: 'gray' };
 };
 
@@ -200,13 +198,14 @@ export const getSweepMult = (player: Player, enemy: Monster): number => (isSweep
 
 /**
  * 피해를 주는 행동 한 번이 무리에 하는 일 — 친 수(`hits`)만큼 동료가 쓰러진다. 축복 '되받아 쓸기'는 막은 바로 다음이면 모두다.
- * 남은 동료를 모두 쓰러뜨린 행동은 우두머리도 쓰러뜨릴 수 있다. 무리가 아니거나 동료가 없으면 null.
+ * `extra`는 갈래 · 조합이 더 쓰러뜨리는 수다(`getExtraFells` — 피해를 주지 못했으면 세지 않는다). 남은 동료를 모두 쓰러뜨린 행동은
+ * 우두머리도 쓰러뜨릴 수 있다. 무리가 아니거나 동료가 없으면 null.
  */
-export const getPackStrike = (player: Player, enemy: Monster, hits: number): PackStrike | null => {
+export const getPackStrike = (player: Player, enemy: Monster, hits: number, extra = 0): PackStrike | null => {
     const companions = getPackCompanions(enemy);
     if (companions === 0) return null;
     const swept = hits > 0 && isSweepReady(player, enemy);
-    const felled = swept ? companions : Math.min(companions, Math.max(0, Math.floor(hits)));
+    const felled = swept ? companions : Math.min(companions, Math.max(0, Math.floor(hits)) + (hits > 0 ? extra : 0));
     return { felled, left: companions - felled, held: companions - felled > 0, swept };
 };
 

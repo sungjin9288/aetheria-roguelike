@@ -2,7 +2,7 @@ import { BALANCE } from '../data/constants.js';
 import type { Player, StatusId } from '../types/index.js';
 
 /**
- * 막기의 상태와 배율(2026-12-28 숲 조각, FOREST_SLICE_SPEC §4) — 전투 플래그 셋(`guardMult` · `guardStreak` · `guardStagger`)의 주인이다.
+ * 막기의 상태와 배율(2026-12-28 숲 조각, FOREST_SLICE_SPEC §4) — 전투 플래그 셋(`guardMult` · `guardStreak` · `guardStagger`)의 주인이다. 갈래 '받아 흘리기'의 표시 둘도 여기서 함께 지운다.
  *
  * 플래그는 막기를 쓴 싸움에서만 생긴다 — 없는 플레이어에게 이 파일의 함수는 받은 참조를 그대로 돌려준다. 난수를 쓰지 않는다.
  */
@@ -10,7 +10,7 @@ import type { Player, StatusId } from '../types/index.js';
 type CombatFlags = NonNullable<Player['combatFlags']>;
 
 const RULES = BALANCE.FOREST_SLICE;
-const GUARD_FLAG_KEYS = ['guardMult', 'guardStreak', 'guardStagger'] as const satisfies ReadonlyArray<keyof CombatFlags>;
+const GUARD_FLAG_KEYS = ['guardMult', 'guardStreak', 'guardStagger', 'staggerEase', 'easeNow'] as const satisfies ReadonlyArray<keyof CombatFlags>;
 
 const withoutFlags = (player: Player, keys: ReadonlyArray<keyof CombatFlags>): Player => {
     const flags = player.combatFlags;

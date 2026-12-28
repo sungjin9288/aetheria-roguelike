@@ -1,12 +1,14 @@
 import { BALANCE } from '../data/constants.js';
 import { MSG } from '../data/messages.js';
-import type { Monster, Player } from '../types/index.js';
+import type { Monster, Player, RelicSynergy } from '../types/index.js';
 import type { LootLog } from './CombatEngine.loot.js';
 import { getClimbBlessingName, hasClimbBlessing } from './climbBlessing.js';
 import {
     advanceSliceIntent, fellCompanion, getPackCompanions, holdPackLeader, isSliceCounterDeclared, isSliceHeavyBroken, isSliceMechanicTurn, withCounterProvoked,
 } from './forestSlice.js';
-import { armStagger, endGuardStreak, getGuardMpGain, getGuardStreak, getTurnBlock, raiseGuard } from './sliceGuard.js';
+import { gainStagger, hasBranchRule, rewardFelled } from './branchRules.js';
+import { armRhythmByGuard, countPlainBeat, getBehaviorComboLabel, getBreakStunTurns, getChargeBreakMult } from './relicBehaviorCombos.js';
+import { endGuardStreak, getGuardMpGain, getGuardStreak, getTurnBlock, isGuardRaised, raiseGuard } from './sliceGuard.js';
 
 /**
  * 숲 조각 싸움 한 차례의 정리(2026-12-28, FOREST_SLICE_SPEC §3 ~ §6) — 막기 행동, 내 행동 뒤의 끊기 · 자세 무너뜨리기, 적 차례 뒤의
@@ -26,7 +28,7 @@ export interface GuardActionResult {
 }
 
 /** 막기 — 빙결 · 기절이면 다른 행동처럼 차례를 잃는다. 실명 · 공포는 막기를 흐트러뜨리지 않는다(난수가 없다). */
-export const resolveGuardAction = (player: Player, enemy: Monster, effectiveMaxMp: number): GuardActionResult => {
+export const resolveGuardAction = (player: Player, enemy: Monster, effectiveMaxMp: number, synergies: readonly RelicSynergy[] = []): GuardActionResult => {
     const outcome = { success: true, updatedEnemy: enemy, isCrit: false, isVictory: false } as const;
     const status = Array.isArray(player.status) ? player.status : [];
     const blocking = getTurnBlock(player);
@@ -40,11 +42,9 @@ export const resolveGuardAction = (player: Player, enemy: Monster, effectiveMaxM
     const streak = getGuardStreak(player);
     const mp = player.mp ?? 0;
     const nextMp = Math.max(mp, Math.min(effectiveMaxMp, mp + getGuardMpGain(streak, effectiveMaxMp)));
-    return {
-        ...outcome,
-        updatedPlayer: { ...raiseGuard(player), mp: nextMp },
-        logs: [{ type: 'combat', text: streak > 0 ? MSG.SLICE_GUARD_STANCE_REPEAT : MSG.SLICE_GUARD_STANCE(nextMp - mp) }],
-    };
+    const logs: LootLog[] = [{ type: 'combat', text: streak > 0 ? MSG.SLICE_GUARD_STANCE_REPEAT : MSG.SLICE_GUARD_STANCE(nextMp - mp) }];
+    const raised = armRhythmByGuard({ ...raiseGuard(player), mp: nextMp }, synergies);
+    return { ...outcome, updatedPlayer: raised, logs };
 };
 
 /** 반격 자세 앞에서 피해를 줬으면 건드린 것이다 — 그 행동으로 기절했으면 되받아치지 못한다. */
@@ -91,7 +91,12 @@ export interface SliceActionInput {
     dealt: number;
     /** 기술을 썼는가 — 강타는 기술의 피해로만 끊긴다. */
     bySkill: boolean;
+    /** 받아냄이 실린 행동이었는가(행동 앞의 플레이어). */
+    staggered: boolean;
+    effectiveMaxHp: number;
     effectiveMaxMp: number;
+    /** 켜진 유물 조합 — '끊는 일격'의 문턱이 읽는다. */
+    synergies?: readonly RelicSynergy[];
 }
 
 export interface SliceActionResult {
@@ -101,19 +106,42 @@ export interface SliceActionResult {
     heavyBroken: boolean;
 }
 
-/** 내 행동 뒤 — 자세 무너뜨리기 → 반격 자세를 건드림 → 끊기(피해 · 기절) → 끊는 숨. 적이 쓰러지지 않았을 때만 부른다. */
-export const settleSliceAction = ({ player, before, after, dealt, bySkill, effectiveMaxMp }: SliceActionInput): SliceActionResult => {
+/** 갈래 '숨 고르기' — 방어 자세인 적 앞에서 막았으면 받아냄을 얻는다(막기 자세가 서 있는 것은 이 행동이 막기였을 때뿐이다). */
+const readyByGuard = (player: Player, before: Monster, effectiveMaxHp: number, logs: LootLog[]): Player => {
+    if (!before.guarding || !isGuardRaised(player) || !hasBranchRule(player, before, 'guard_ready')) return player;
+    logs.push({ type: 'event', text: MSG.BRANCH_RULE_STAGGER(MSG.ENHANCE_BRANCH_RULES.guard_ready.name, RULES.STAGGER_MULT) });
+    return gainStagger(player, before, effectiveMaxHp, logs);
+};
+
+/** 갈래 '무릎 꿇리기' — 받아냄이 실린 일격을 맞은 적은 다음 행동을 잃는다(기절과 같은 칸이라 예고된 강타도 끊긴다). */
+const stunByStagger = (player: Player, before: Monster, after: Monster, struck: boolean, logs: LootLog[]): Monster => {
+    if (!struck || !hasBranchRule(player, before, 'stagger_stun')) return after;
+    logs.push({ type: 'event', text: MSG.BRANCH_RULE_STUN(MSG.ENHANCE_BRANCH_RULES.stagger_stun.name, after.name) });
+    return { ...after, stunnedTurns: Math.max(after.stunnedTurns ?? 0, 1) };
+};
+
+/** 내 행동 뒤 — 자세 무너뜨리기 · 갈래의 받아냄 → 반격 자세를 건드림 → 끊기(피해 · 기절) → 끊는 숨. 적이 쓰러지지 않았을 때만 부른다. */
+export const settleSliceAction = (input: SliceActionInput): SliceActionResult => {
+    const { player, before, after, dealt, bySkill, staggered, effectiveMaxHp, effectiveMaxMp, synergies = [] } = input;
     const logs: LootLog[] = [];
     const opened = openFight(after);
     const felled = toppleGuard(player, before, opened, dealt, logs);
-    const striker = felled === opened ? player : armStagger(player);
-    const toppled = provokeCounter(before, felled, dealt);
-    if (!isSliceHeavyBroken(before, toppled, bySkill ? dealt : 0)) return { player: striker, enemy: toppled, logs, heavyBroken: false };
+    //   셋째 박자 — 막기와 일반 공격은 여기서 한 번만 센다(위력 기술은 엔진이 센다). 강타를 끊은 행동은 아래에서 한 박자를 더 센다.
+    const counted = readyByGuard(bySkill ? player : countPlainBeat(player, synergies), before, effectiveMaxHp, logs);
+    const striker = felled === opened ? counted : gainStagger(counted, before, effectiveMaxHp, logs);
+    const toppled = provokeCounter(before, stunByStagger(player, before, felled, staggered && dealt > 0, logs), dealt);
+    if (!isSliceHeavyBroken(before, toppled, bySkill ? dealt : 0, getChargeBreakMult(synergies))) return { player: striker, enemy: toppled, logs, heavyBroken: false };
     logs.push({ type: 'success', text: MSG.SLICE_HEAVY_BROKEN(toppled.name) });
-    const enemy: Monster = toppled.slice ? { ...toppled, slice: { ...toppled.slice, broken: true } } : toppled;
-    if (!hasClimbBlessing(player, before, 'refill')) return { player: striker, enemy, logs, heavyBroken: true };
-    const refreshed = applyRefill(striker, effectiveMaxMp, logs);
-    return { player: refreshed, enemy: fellByBlessing(enemy, 'refill', logs), logs, heavyBroken: true };
+    const broken: Monster = toppled.slice ? { ...toppled, slice: { ...toppled.slice, broken: true } } : toppled;
+    //   조합 '끊는 일격' — 끊긴 차례에 더해 그다음 행동도 잃고(기절은 적 차례마다 하나씩 준다) 동료 하나가 쓰러진다.
+    const stun = getBreakStunTurns(synergies);
+    const enemy: Monster = stun > 0 ? { ...fellCompanion(broken), stunnedTurns: Math.max(broken.stunnedTurns ?? 0, 1 + stun) } : broken;
+    if (getPackCompanions(enemy) < getPackCompanions(broken)) logs.push({ type: 'event', text: MSG.SLICE_BLESSING_FELLS(getBehaviorComboLabel(synergies, 'break_strike'), broken.mechanics?.summon?.name ?? '', getPackCompanions(enemy)) });
+    const breaker = countPlainBeat(striker, synergies);
+    if (!hasClimbBlessing(player, before, 'refill')) return { player: breaker, enemy, logs, heavyBroken: true };
+    const refreshed = applyRefill(breaker, effectiveMaxMp, logs);
+    const scattered = fellByBlessing(enemy, 'refill', logs);
+    return { player: rewardFelled(refreshed, before, scattered === enemy ? 0 : 1, effectiveMaxHp, logs), enemy: scattered, logs, heavyBroken: true };
 };
 
 /** 적이 행동하지 않은 차례 — 그 차례에만 듣는 표시(건드린 반격 자세 · 벼랑 끝의 빈틈)를 지운다. 예고한 행동은 남는다. */
@@ -150,10 +178,11 @@ const applyRiposte = (player: Player, enemy: Monster, prevented: number, logs: L
  * `acting`은 이번 행동을 이미 센 적이다. 다음 예고의 추첨은 그 전투 행동의 난수(`random`) 한 번이다.
  */
 export const finishSliceEnemyTurn = (
-    { player, acting, enemy, prevented, random }: { player: Player; acting: Monster; enemy: Monster; prevented: number; random: () => number },
-): { enemy: Monster; logs: LootLog[] } => {
+    { player, acting, enemy, prevented, effectiveMaxHp, random }: { player: Player; acting: Monster; enemy: Monster; prevented: number; effectiveMaxHp: number; random: () => number },
+): { player: Player; enemy: Monster; logs: LootLog[] } => {
     const logs: LootLog[] = [];
     const struck = applyRiposte(player, enemy, prevented, logs);
-    if ((struck.hp ?? 0) <= 0) return { enemy: struck, logs };
-    return { enemy: isSliceMechanicTurn(acting) ? dropTurnMarks(openFight(struck)) : advanceSliceIntent(struck, random()), logs };
+    const rewarded = rewardFelled(player, acting, getPackCompanions(enemy) - getPackCompanions(struck), effectiveMaxHp, logs);
+    if ((struck.hp ?? 0) <= 0) return { player: rewarded, enemy: struck, logs };
+    return { player: rewarded, enemy: isSliceMechanicTurn(acting) ? dropTurnMarks(openFight(struck)) : advanceSliceIntent(struck, random()), logs };
 };
