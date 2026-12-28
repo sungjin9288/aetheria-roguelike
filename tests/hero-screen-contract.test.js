@@ -7,6 +7,11 @@ import { createElement } from 'react';
 import Dashboard from '../src/components/Dashboard.tsx';
 import { MSG } from '../src/data/messages.ts';
 import { CONSTANTS } from '../src/data/constants.ts';
+import { CLIMB_BLESSINGS, CLIMB_BLESSING_IDS } from '../src/data/climbBlessings.ts';
+import { PIXEL_ICONS } from '../src/components/ui/pixelIconMaps.ts';
+import { RELICS, RELIC_SYNERGIES } from '../src/data/relics.ts';
+import { getPrestigeUnlocks } from '../src/systems/prestigeUnlocks.ts';
+import { getHeroOrbit } from '../src/utils/heroOrbit.ts';
 import { HERO_GROUPS, HERO_MAP_TAB, getHeroGroup } from '../src/utils/heroScreen.ts';
 import { makePlayerFixture, renderStatic } from './helpers/render.ts';
 
@@ -49,6 +54,42 @@ test('무대: 이름 · 직업 · 레벨 · 골드 · 세 막대 · 끼운 장�
     }
     assert.equal(ids(html, 'equipment-character-preview').length, 0);
     assert.equal(ids(render('equipment', 'sheet'), 'equipment-character-preview').length, 1);
+});
+
+const relicsOf = (names) => names.map((name) => RELICS.find((relic) => relic.name === name));
+
+test('몸 둘레: 가진 유물과 이번 등반의 축복이 빠짐없이 놓이고, 빈 유물 칸은 상한까지만 보인다', () => {
+    for (const prestigeRank of [0, 2]) {
+        const capacity = getPrestigeUnlocks(prestigeRank).maxRelics;
+        for (const count of [0, 1, capacity]) {
+            const relics = RELICS.slice(0, count);
+            const overrides = { relics, meta: { ...player.meta, prestigeRank }, fieldMap: { loc: '고요한 숲', blessings: CLIMB_BLESSING_IDS.slice(0, 2) } };
+            const orbit = getHeroOrbit({ ...player, ...overrides });
+            assert.deepEqual([orbit.relics.length, orbit.emptySlots, orbit.capacity], [count, capacity - count, capacity]);
+            const html = render('inventory', 'hero', overrides);
+            assert.equal(ids(html, 'hero-relic').length, count);
+            assert.deepEqual(ids(html, 'hero-blessing-[a-z_]+'), CLIMB_BLESSING_IDS.slice(0, 2).map((id) => `hero-blessing-${id}`));
+            assert.ok(html.includes(MSG.HERO_ORBIT_RELIC_ARIA(count, capacity)));
+        }
+    }
+    // 떠난 지역의 지도에 남은 축복은 놓이지 않고, 축복이 없으면 그 기둥을 그리지 않는다
+    const gone = render('inventory', 'hero', { fieldMap: { loc: '서쪽 평원', blessings: ['sweep'] } });
+    assert.doesNotMatch(gone, /hero-orbit-blessings|hero-blessing-/u);
+    // 처음에는 돌판이 닫혀 있다 — 누른 칸만 말한다(누르기는 e2e가 잰다)
+    assert.doesNotMatch(gone, /hero-orbit-plate/u);
+});
+
+test('몸 둘레: 축복마다 이름 · 하는 일 · 그림이 있고, 켜진 조합은 그 조각들에만 붙는다', () => {
+    const { blessings } = getHeroOrbit({ ...player, fieldMap: { loc: '고요한 숲', blessings: CLIMB_BLESSING_IDS } });
+    assert.deepEqual(blessings.map(({ name, desc }) => ({ name, desc })), CLIMB_BLESSING_IDS.map((id) => CLIMB_BLESSINGS[id]));
+    assert.equal(new Set(blessings.map(({ icon }) => icon)).size, CLIMB_BLESSING_IDS.length);
+    for (const { icon } of blessings) assert.ok(PIXEL_ICONS[icon], icon);
+
+    const synergy = RELIC_SYNERGIES.find(({ requires }) => requires.length === 2);
+    const other = RELICS.find(({ name }) => !RELIC_SYNERGIES.some(({ requires }) => requires.includes(name)));
+    const full = getHeroOrbit({ ...player, relics: [...relicsOf(synergy.requires), other] }).relics;
+    assert.deepEqual(full.map(({ combos }) => combos.includes(synergy.label)), [true, true, false]);
+    assert.deepEqual(getHeroOrbit({ ...player, relics: relicsOf(synergy.requires.slice(0, 1)) }).relics[0].combos, []);
 });
 
 test('지도는 무대 · 묶음 없이 세계 지도이고, 길 잃은 여행이면 무대가 어디인지 말하지 않는다', () => {

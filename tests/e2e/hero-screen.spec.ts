@@ -65,11 +65,43 @@ for (const size of VIEWS) {
             await expect(page.getByTestId('world-shell')).toBeVisible();
         });
 
+        test('몸 둘레의 칸을 누르면 하는 일이 돌판에 뜨고, 다시 누르면 닫힌다', async ({ page }) => {
+            expect(await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedHeroScreenScenario('화염의 협곡', 5, 3))).toBe(true);
+            await page.locator('[data-world-command="bag"]').click();
+            await expect(page.getByTestId('hero-relic')).toHaveCount(5);
+            await expect(page.locator('[data-testid^="hero-blessing-"]')).toHaveCount(3);
+            const plate = page.getByTestId('hero-orbit-plate');
+            await expect(plate).toHaveCount(0);
+            // 칸끼리 · 주인공과 겹치지 않는다
+            const boxes = await page.evaluate(() => [...document.querySelectorAll('.ae-hero-slot, [data-testid="hero-stage-figure"]')].map((element) => { const { left, right, top, bottom } = element.getBoundingClientRect(); return { left, right, top, bottom }; }));
+            for (const [index, a] of boxes.entries()) for (const b of boxes.slice(index + 1)) {
+                expect(Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1, JSON.stringify([a, b])).toBe(false);
+            }
+            await page.getByTestId('hero-blessing-sweep').click();
+            await expect(plate).toContainText('되받아 쓸기');
+            await page.getByTestId('hero-relic').first().click();
+            await expect(plate).toContainText('공허의 용');
+            await expect(plate).not.toContainText('되받아 쓸기');
+            expect(await readScreen(page)).toEqual({ small: [], tiny: [], overflowX: 0 });
+            await page.getByTestId('hero-relic').first().click();
+            await expect(plate).toHaveCount(0);
+        });
+
         test('세계 지도는 무대 없이 뜨고, 누른 지역의 이름 · 이동 단추가 스크롤 없이 보인다', async ({ page }) => {
             await page.locator('[data-world-command="map"]').click();
             await page.getByTestId('control-map-open').click();
             await expect(page.getByTestId('world-region-map')).toBeVisible();
             await expect(page.getByTestId('hero-stage')).toHaveCount(0);
+            // 땅 그림이 지도 틀의 폭을 다 덮고(칸의 정수배) 여러 색으로 칠해져 있다
+            const ground = await page.getByTestId('world-region-ground').evaluate((canvas: HTMLCanvasElement) => {
+                const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+                const colors = new Set<number>();
+                for (let i = 0; i < data.length; i += 4) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+                return { colors: colors.size, gap: canvas.parentElement!.clientWidth - canvas.getBoundingClientRect().width, cell: canvas.getBoundingClientRect().width / canvas.width };
+            });
+            expect(ground.colors).toBeGreaterThan(100);
+            expect(ground.gap).toBeLessThanOrEqual(0);
+            expect(ground.cell).toBe(2);
             await page.locator('[data-place="고요한 숲"]').click();
             await expect(page.getByTestId('map-move-selected')).toBeInViewport({ ratio: 1 });
             await expect(page.getByTestId('map-move-selected')).toBeEnabled();

@@ -26,7 +26,7 @@ import { getAltarOffer, getClimbPlan, type ClimbPlan } from '../systems/fieldCli
 import { readClimbRecord } from '../systems/climbRecord';
 import { getPackCompanions, isForestSliceActive } from '../systems/forestSlice';
 import { getClimbSummary, type ClimbSummaryLine } from '../utils/climbSummary';
-import type { ClimbBlessingId } from '../data/climbBlessings';
+import { CLIMB_BLESSING_IDS, type ClimbBlessingId } from '../data/climbBlessings';
 import type { ClimbRecord } from '../types/fieldMap';
 import type { SlashSignal } from '../types/combatFeedback';
 import { buildFieldQaBelowClimbNode, buildFieldQaBesideChestMap, buildFieldQaMimicMap, buildFieldQaClimbedSummit, buildFieldQaSummitMap, pickFieldQaBiomeRegion,
@@ -498,6 +498,11 @@ export interface AetheriaTestApi {
     /** `loc`은 새 전투가 서는 사냥 지역(없으면 고요한 숲) — 그 지역의 레벨로 세운다. */
     seedForestSliceScenario: (kind: ForestSliceSeedKind, loc?: string) => boolean;
     getForestSliceSnapshot: () => ForestSliceSnapshot;
+    /**
+     * 2026-12-28 L5: 영웅 화면 · 세계 지도 — 여러 지역을 다녀온 중반의 캐릭터를 `loc`에 세운다. 유물 `relics`개(앞의 둘은 조합 '공허의 용')와
+     * 이번 등반의 축복 `blessings`개를 든다. 모르는 지역이면 false.
+     */
+    seedHeroScreenScenario: (loc: string, relics: number, blessings: number) => boolean;
     /** 2026-11 오늘의 시련: 입구를 열거나(본편) 걷는 시련의 끝을 앞당긴다. 성공 여부를 돌려준다. */
     seedDailyTrialScenario: (kind: DailyTrialSeedKind) => boolean;
     /**
@@ -2283,6 +2288,31 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_PENDING_RELICS, payload: null });
                 er.dispatch({ type: AT.SET_POST_COMBAT_RESULT, payload: null });
                 er.dispatch({ type: AT.SET_ENEMY, payload: null });
+                er.dispatch({ type: AT.SET_PLAYER, payload: { ...patch, hp: fullStats.maxHp, mp: fullStats.maxMp } });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return true;
+            },
+            seedHeroScreenScenario: (loc: string, relics: number, blessings: number) => {
+                const er = engineRef.current;
+                if (!DB.MAPS[loc]) return false;
+                const pair = RELIC_SYNERGIES.find((syn) => syn.bonus.effect === 'void_pursuit')?.requires ?? [];
+                const held = [...RELICS.filter((relic) => pair.includes(relic.name ?? '')), ...RELICS.filter((relic) => !pair.includes(relic.name ?? ''))];
+                const level = Number([DB.MAPS[loc]?.level].flat()[0]) || 1;
+                const visited = Object.entries(DB.MAPS).filter(([, map]) => (Number([map.level].flat()[0]) || 99) <= level).map(([name]) => name);
+                const base = { ...er.player, loc, level, fieldMap: null };
+                const patch = {
+                    loc, level, exp: 0, nextExp: getLevelExpRequirement(level), gold: 12840, status: [], activeExpedition: null,
+                    equip: {
+                        weapon: { ...DB.ITEMS.weapons.find((item) => item.tier === 3)!, id: 'hero-screen-weapon' },
+                        armor: { ...DB.ITEMS.armors.find((item) => item.tier === 3)!, id: 'hero-screen-armor' },
+                        offhand: null,
+                    },
+                    relics: held.slice(0, relics).map((relic) => ({ ...relic })),
+                    fieldMap: isFieldMapRegion(loc, DB.MAPS[loc]) ? { ...createFieldMapState(base, loc), blessings: CLIMB_BLESSING_IDS.slice(0, blessings) } : null,
+                    settings: { ...(er.player.settings || {}), forestSlice: true },
+                    stats: { ...er.player.stats, visitedMaps: visited, firstChestRelic: true },
+                };
+                const fullStats = calculateFullStats({ ...er.player, ...patch })!;
                 er.dispatch({ type: AT.SET_PLAYER, payload: { ...patch, hp: fullStats.maxHp, mp: fullStats.maxMp } });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                 return true;

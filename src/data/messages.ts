@@ -2689,5 +2689,11 @@ export const MSG = {
     HERO_SLOT_OFFHAND: '보조 장비',
     HERO_SLOT_ARIA: (slot: string, name: string | null) => `${slot}: ${name ?? '비어 있음'} — 장비 보기`,
     HERO_CRYSTAL_UNIT: '크리스탈',
+    // 2026-12-28 L5: 몸 둘레의 칸 — 유물 · 이번 등반의 축복. 누르면 하는 일 한 줄이 무대 아래 돌판에 뜬다
+    HERO_ORBIT_EQUIP_ARIA: '끼운 장비',
+    HERO_ORBIT_RELIC_ARIA: (count: number, capacity: number) => `가진 유물 ${count}/${capacity}`,
+    HERO_ORBIT_BLESSING_ARIA: '이번 등반의 축복',
+    HERO_ORBIT_BLESSING_TAG: '이번 등반',
+    HERO_ORBIT_COMBO: (names: readonly string[]) => `켜진 조합 · ${names.join(' · ')}`,
     // === /w4:world ===
 };

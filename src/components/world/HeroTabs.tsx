@@ -68,7 +68,7 @@ const HeroTabs = ({ items, current, onSelect, claimable }: HeroTabsProps) => {
                             data-active={id === current ? 'true' : 'false'}
                             aria-current={id === current ? 'page' : undefined}
                             onClick={() => onSelect(id)}
-                            className="ae-hero-inner-tab font-readable text-[13px] font-semibold"
+                            className={`ae-hero-inner-tab ae-stone-tablet font-readable text-[13px] font-semibold ${id === current ? 'is-lit' : ''}`}
                         >
                             {label}
                         </button>

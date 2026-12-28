@@ -8068,7 +8068,8 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   font-size: 13px;
 }
 
-/* 세계 지도(§4.6) — 지역 52곳이 길로 이어진 땅. 지금 자리에서 걸어갈 수 있는 길만 금빛이고 나머지는 옛길이다 */
+/* 세계 지도(§4.6 · 2026-12-28 L5) — 바이옴이 보이는 땅 한 장(`utils/worldMapTerrain`)이고 지역마다 표지가 서 있다. 가 보지 않은 땅은 안개에 잠긴다.
+   이 규칙들은 그 땅 위에 얹는 것(누르는 자리 · 주인공 · 이름 · 표식)만 그린다. */
 .ae-world-atlas {
   position: relative;
   display: flex;
@@ -8076,53 +8077,81 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   height: clamp(15rem, calc(100dvh - var(--aether-safe-area-top) - var(--aether-safe-area-bottom) - 12.5rem), 40rem);
   flex-direction: column;
   overflow: hidden;
-  border-radius: var(--aether-r-lg);
-  background:
-    radial-gradient(120% 60% at 20% 90%, rgb(var(--aether-good-rgb) / 0.12), transparent 70%),
-    radial-gradient(120% 60% at 90% 10%, rgb(var(--aether-ether-rgb) / 0.12), transparent 70%),
-    var(--aether-sunk);
-  box-shadow: inset 0 0 0 1px var(--aether-rim);
+  background: rgb(var(--aether-void-rgb));
 }
 
-.ae-world-atlas-scroll { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
-.ae-world-atlas-foot { display: flex; flex-shrink: 0; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; background: rgb(var(--aether-s1-rgb) / 0.96); box-shadow: inset 0 1px 0 var(--aether-rim); }
-.ae-world-atlas-track { position: relative; min-width: 100%; }
-.ae-world-atlas-roads { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ae-world-atlas-roads line { stroke: rgb(var(--aether-ink-rgb) / 0.32); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 8; }
-.ae-world-atlas-roads line[data-road-open] { stroke: rgb(var(--aether-gold-rgb) / 0.9); stroke-width: 4; stroke-dasharray: 2 9; }
+.ae-world-atlas-scroll { min-height: 0; flex: 1; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.ae-world-atlas-foot { position: relative; display: flex; flex-shrink: 0; align-items: center; gap: 10px; padding: 10px 6px 8px 12px; }
+.ae-world-atlas-foot .ae-stone-key { --ae-key: var(--ae-stone-key-gold); }
+.ae-world-atlas-track { position: relative; min-width: 100%; overflow: hidden; }
+.ae-world-atlas-ground { position: absolute; top: 0; left: 0; max-width: none; image-rendering: pixelated; }
 
+/* 누르는 자리 — 48px 표지 위에 겹치고, 이름은 그 아래에 선다. `--ae-place`가 바닥 고리의 색이다. */
 .ae-world-place {
   position: absolute;
   display: flex;
   width: 72px;
-  min-height: 64px;
+  min-height: 72px;
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  margin: -24px 0 0 -36px;
-  border-radius: var(--aether-r-md);
+  margin: -29px 0 0 -36px;
 }
 
-.ae-world-place-art {
+.ae-world-place-art { position: relative; width: 52px; height: 48px; flex: none; }
+.ae-world-place-art::before {
+  position: absolute;
+  z-index: 0;
+  bottom: -4px;
+  left: 50%;
+  width: 58px;
+  height: 18px;
+  margin-left: -29px;
+  border: 2px solid var(--ae-place, transparent);
+  border-top-color: transparent;
+  border-radius: 50%;
+  content: '';
+}
+.ae-world-place[data-place-exit="open"] { --ae-place: rgb(var(--aether-gold-rgb)); }
+.ae-world-place[aria-current] { --ae-place: rgb(var(--aether-ink-rgb)); }
+
+/* 고른 곳 — 되돌림의 빛이 든 네 모서리 */
+.ae-world-place[data-active="true"] .ae-world-place-art::after {
+  --ae-corner: rgb(var(--aether-ether-rgb));
+  position: absolute;
+  inset: -5px -5px -1px;
+  background:
+    linear-gradient(var(--ae-corner) 0 0) 0 0 / 12px 2px, linear-gradient(var(--ae-corner) 0 0) 0 0 / 2px 12px,
+    linear-gradient(var(--ae-corner) 0 0) 100% 0 / 12px 2px, linear-gradient(var(--ae-corner) 0 0) 100% 0 / 2px 12px,
+    linear-gradient(var(--ae-corner) 0 0) 0 100% / 12px 2px, linear-gradient(var(--ae-corner) 0 0) 0 100% / 2px 12px,
+    linear-gradient(var(--ae-corner) 0 0) 100% 100% / 12px 2px, linear-gradient(var(--ae-corner) 0 0) 100% 100% / 2px 12px;
+  background-repeat: no-repeat;
+  content: '';
+  filter: drop-shadow(0 0 0 rgb(var(--aether-void-rgb))) drop-shadow(0 1px 0 rgb(var(--aether-void-rgb)));
+}
+.ae-world-place:focus-visible { outline: 2px solid var(--aether-ink); outline-offset: 2px; }
+
+.ae-world-place-name {
   position: relative;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: 9999px;
-  background: var(--aether-s1);
-  box-shadow: 0 0 0 2px rgb(var(--aether-ink-rgb) / 0.22), var(--aether-e1);
+  z-index: 2;
+  color: var(--aether-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-shadow:
+    0 0 3px rgb(var(--aether-void-rgb)), 0 0 3px rgb(var(--aether-void-rgb)), 0 0 5px rgb(var(--aether-void-rgb)),
+    1px 1px 0 rgb(var(--aether-void-rgb)), -1px 1px 0 rgb(var(--aether-void-rgb)), 1px -1px 0 rgb(var(--aether-void-rgb)), -1px -1px 0 rgb(var(--aether-void-rgb));
 }
+.ae-world-place[data-place-state="unexplored"]:not([data-place-exit]) .ae-world-place-name { color: var(--aether-ink-2); }
+.ae-world-place[data-place-exit="open"] .ae-world-place-name { color: var(--aether-gold-text); }
 
-.ae-world-place-art > img:first-child { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; image-rendering: pixelated; }
-.ae-world-place[data-place-state="unexplored"]:not([data-place-exit]):not([aria-current]) .ae-world-place-art > img:first-child { filter: grayscale(0.85) brightness(0.6); }
-.ae-world-place[data-place-exit="open"] .ae-world-place-art { box-shadow: 0 0 0 2px rgb(var(--aether-gold-rgb) / 0.95), 0 0 14px rgb(var(--aether-gold-rgb) / 0.4); }
-.ae-world-place[data-active="true"] .ae-world-place-art { box-shadow: 0 0 0 3px var(--aether-ether-hi), 0 0 18px rgb(var(--aether-ether-hi-rgb) / 0.5); }
-.ae-world-place-name { padding: 0 2px; border-radius: 4px; background: rgb(var(--aether-bg-rgb) / 0.72); color: var(--aether-ink); font-size: 11px; font-weight: 600; line-height: 1.2; text-align: center; }
-.ae-world-place[data-place-state="unexplored"]:not([data-place-exit]) .ae-world-place-name { color: var(--aether-ink-3); }
-.ae-world-place-hero { position: absolute; left: 50%; bottom: 10px; width: 52px; max-width: none; height: 52px; margin-left: -26px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 3px 4px rgb(var(--aether-void-rgb) / 0.7)); }
-.ae-world-place-lock, .ae-world-place-done { position: absolute; left: -5px; bottom: -3px; width: 18px; height: 18px; padding: 3px; border-radius: 9999px; background: var(--aether-s1); color: var(--aether-ink-2); }
+/* 주인공은 표지의 앞에 비켜 선다 — 어디에 서 있는지와 무엇이 있는 곳인지가 함께 보인다 */
+.ae-world-place-hero { position: absolute; z-index: 1; bottom: -5px; left: 26px; width: 44px; max-width: none; height: 44px; object-fit: contain; object-position: 50% 100%; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgb(var(--aether-void-rgb) / 0.6)); }
+.ae-world-place-lock, .ae-world-place-done { position: absolute; z-index: 1; bottom: -4px; left: -4px; }
+.ae-world-place-lock { color: rgb(var(--aether-stone-glint-rgb)); }
 .ae-world-place-done { color: var(--aether-good); }
-.ae-world-place-marks { position: absolute; top: -6px; right: -8px; display: flex; gap: 2px; padding: 3px; border-radius: 9999px; background: var(--aether-gold); color: var(--aether-bg); }
+.ae-world-place-marks { position: absolute; z-index: 1; top: -8px; right: -8px; display: flex; gap: 1px; color: var(--aether-gold); }
 
 /* 마을 시설(ONE_WORLD_PLAN §4.2) — 그 사람과 가게가 시트 위쪽에 남는다. 시설 화면은 제 머리 · 제 스크롤을 그대로 쓴다 */
 .ae-world-sheet.is-facility {
@@ -8220,16 +8249,16 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 .ae-hero-title { display: flex; min-height: 44px; align-items: center; padding: 0 56px 0 4px; }
 .ae-hero-close { position: absolute; z-index: 2; top: calc(var(--aether-safe-area-top) + 8px); right: calc(var(--aether-safe-area-right) + 10px); }
 
+/* 무대(2026-12-28 L5) — 가운데 주인공, 왼쪽 장비 · 축복, 오른쪽 유물. 칸은 44px 돌 홈이고 세 줄이 한 기둥이다. */
 .ae-hero-stage {
   position: relative;
   display: flex;
   flex-shrink: 0;
   flex-direction: column;
-  justify-content: flex-end;
   gap: 8px;
-  min-height: calc(var(--aether-safe-area-top) + clamp(10rem, 25dvh, 15rem));
+  min-height: calc(var(--aether-safe-area-top) + clamp(14.5rem, 34dvh, 19rem));
   margin: 0 calc(-10px - var(--aether-safe-area-right)) 0 calc(-10px - var(--aether-safe-area-left));
-  padding: calc(var(--aether-safe-area-top) + 10px) calc(var(--aether-safe-area-right) + 14px) 10px calc(var(--aether-safe-area-left) + 14px);
+  padding: calc(var(--aether-safe-area-top) + 10px) calc(var(--aether-safe-area-right) + 12px) 10px calc(var(--aether-safe-area-left) + 12px);
   overflow: hidden;
 }
 .ae-hero-stage-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; image-rendering: pixelated; }
@@ -8237,31 +8266,38 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to top, rgb(var(--aether-void-rgb) / 0.9) 0, rgb(var(--aether-void-rgb) / 0.6) 2.5rem, rgb(var(--aether-void-rgb) / 0) 4.5rem),
-    linear-gradient(to right, rgb(var(--aether-void-rgb) / 0) 26%, rgb(var(--aether-void-rgb) / 0.68) 48%);
+    linear-gradient(to top, rgb(var(--aether-void-rgb) / 0.92) 0, rgb(var(--aether-void-rgb) / 0.62) 2.75rem, rgb(var(--aether-void-rgb) / 0) 5rem),
+    linear-gradient(to bottom, rgb(var(--aether-void-rgb) / 0.78) 0, rgb(var(--aether-void-rgb) / 0) 5.5rem);
   content: '';
 }
-.ae-hero-stage-row, .ae-hero-stage-vitals { position: relative; z-index: 1; }
-.ae-hero-stage-row { display: flex; min-height: 0; flex: 1; align-items: flex-end; gap: 12px; }
-.ae-hero-stage-ground { position: relative; display: flex; width: 34%; max-width: 150px; flex-shrink: 0; align-self: stretch; align-items: flex-end; justify-content: center; }
-.ae-hero-stage-ground::after { position: absolute; bottom: 0; left: 50%; width: 72px; height: 14px; border-radius: 50%; background: rgb(var(--aether-void-rgb) / 0.55); content: ''; transform: translateX(-50%); }
-.ae-hero-stage-figure { position: relative; z-index: 1; height: min(100%, 144px); min-height: 104px; margin-bottom: 4px; image-rendering: pixelated; object-fit: contain; object-position: 50% 100%; animation: ae-hero-stage-react 420ms var(--aether-ease); transform-origin: 50% 100%; }
+.ae-hero-stage-title, .ae-hero-stage-row, .ae-hero-stage-vitals { position: relative; z-index: 1; }
+.ae-hero-stage-title { text-shadow: 0 1px 2px rgb(var(--aether-void-rgb)); }
+.ae-hero-stage-row { display: flex; min-height: 0; flex: 1; align-items: flex-end; gap: 6px; }
+.ae-hero-stage-ground { position: relative; display: flex; min-width: 0; flex: 1; align-self: stretch; align-items: flex-end; justify-content: center; }
+.ae-hero-stage-ground::after { position: absolute; bottom: 0; left: 50%; width: 88px; height: 16px; border-radius: 50%; background: rgb(var(--aether-void-rgb) / 0.55); content: ''; transform: translateX(-50%); }
+.ae-hero-stage-figure { position: relative; z-index: 1; height: min(100%, 176px); min-height: 104px; max-width: 100%; margin-bottom: 4px; image-rendering: pixelated; object-fit: contain; object-position: 50% 100%; animation: ae-hero-stage-react 420ms var(--aether-ease); transform-origin: 50% 100%; }
 @keyframes ae-hero-stage-react {
   0% { filter: brightness(1.9); transform: scale(1.06, 0.94); }
   45% { filter: brightness(1.25); transform: scale(0.98, 1.04); }
   100% { filter: none; transform: none; }
 }
 .ae-hero-stage-vitals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.ae-hero-slot { display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: var(--aether-r-sm); background: rgb(var(--aether-void-rgb) / 0.6); box-shadow: inset 0 0 0 1px var(--aether-rim); }
-.ae-hero-slot-empty { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgb(var(--aether-ink-rgb) / 0.22); }
+.ae-hero-stage-vitals .ae-gauge { height: 10px; }
+.ae-hero-orbit { display: grid; flex: none; grid-auto-columns: 44px; grid-auto-flow: column; grid-template-rows: repeat(3, 44px); gap: 4px; }
+/* 유물은 몸에 가까운 기둥부터 찬다 */
+.ae-hero-slot { position: relative; display: flex; width: 44px; height: 44px; align-items: center; justify-content: center; }
+button.ae-hero-slot[aria-pressed='true'] { outline: 2px solid var(--aether-ink); outline-offset: 0; }
+.ae-hero-slot-empty { width: 10px; height: 10px; background: rgb(var(--aether-ink-rgb) / 0.14); transform: rotate(45deg); }
+.ae-hero-plate { position: relative; flex-shrink: 0; margin: 0 -10px; padding: 14px 14px 10px; }
 
-.ae-hero-groups { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin: 0 -10px; background: rgb(var(--aether-void-rgb) / 0.55); }
-.ae-hero-group { position: relative; display: flex; min-height: 52px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--aether-ink-3); }
-.ae-hero-group[data-active='true'] { color: var(--aether-ink); box-shadow: inset 0 2px 0 var(--aether-ether-hi); background: linear-gradient(to bottom, rgb(var(--aether-ether-rgb) / 0.16), rgb(var(--aether-ether-rgb) / 0)); }
+/* 묶음 줄은 돌판이고 고른 묶음 · 갈래만 빛이 든 돌이다(L2) */
+.ae-hero-groups { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin: 0 -10px; background: rgb(var(--aether-stone-rgb)) var(--ae-stone-grain) 0 0 / 128px 128px; image-rendering: pixelated; }
+.ae-hero-group { position: relative; display: flex; min-height: 52px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--aether-ink-2); }
+.ae-hero-group[data-active='true'] { color: var(--aether-ink); box-shadow: inset 0 2px 0 rgb(var(--aether-ether-rgb)); background: rgb(var(--aether-stone-lit-rgb)); }
 .ae-hero-group-dot { position: absolute; top: 7px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: var(--aether-gold); }
 .ae-hero-inner { display: flex; gap: 4px; margin-top: 6px; }
-.ae-hero-inner-tab { min-height: 44px; flex: 1; border-radius: var(--aether-r-sm); color: var(--aether-ink-2); }
-.ae-hero-inner-tab[data-active='true'] { background: var(--aether-s3); color: var(--aether-ink); box-shadow: inset 0 1px 0 var(--aether-rim); }
+.ae-hero-inner-tab { min-height: 44px; flex: 1; color: var(--aether-ink-2); }
+.ae-hero-inner-tab[data-active='true'] { color: var(--aether-ink); }
 
 /* 돌기둥의 축복(숲 조각, FOREST_SLICE_SPEC §6-1) — 사건과 같은 아래 시트이고 세 장이 같은 무게다. 카드는 이름 한 줄 · 하는 일 한 줄이다. */
 .ae-altar-cards {

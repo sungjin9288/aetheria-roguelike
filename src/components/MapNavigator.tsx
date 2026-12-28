@@ -362,7 +362,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
             data-testid="map-move-selected"
             disabled={!canMove}
             onClick={moveToSelectedMap}
-            className={worldPlaces ? 'min-w-0 shrink-0 px-3 text-[14px]' : 'mt-3 w-full px-3 text-[14px]'}
+            className={worldPlaces ? 'ae-stone-key min-w-0 shrink-0 px-3 text-[14px]' : 'mt-3 w-full px-3 text-[14px]'}
             label={(
                 <>
                     <span>{moveButtonLabel}</span>
