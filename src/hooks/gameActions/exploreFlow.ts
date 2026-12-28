@@ -17,6 +17,7 @@ import type { Player, StatusId } from '../../types/index.js';
 import type { Dispatch } from 'react';
 import type { GameAction } from '../../reducers/gameReducer.js';
 import type { AddLog, AddStoryLog, GameActionDeps } from '../actionDeps.js';
+import { slashOnMeeting } from './sliceWalk.js';
 import type { CommitExploreOutcome } from './_shared.js';
 
 /** 탐험 롤 계열이 공유하는 주입 조각 — 엔진 deps를 그대로 넘겨도 맞는다. */
@@ -493,6 +494,8 @@ export const runQuietRollAndCombat = (
         }
     }
     if (typeof addStoryLog === 'function') addStoryLog('encounter', { loc: player.loc, name: baseName });
+    // 2026-12-28 숲 조각: 한 번에 끝날 싸움이면 걸으며 벤다 — 리듀서가 정하고, 끄면 아무것도 보내지 않는다.
+    slashOnMeeting(player, dispatch);
 };
 
 // ─────────────────────────────────────────────────────────────────────────

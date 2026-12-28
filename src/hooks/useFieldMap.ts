@@ -5,7 +5,8 @@ import { DB } from '../data/db';
 import { MSG } from '../data/messages';
 import { GS } from '../reducers/gameStates';
 import { isFieldMapRegion } from '../systems/fieldMapWalk';
-import { getFieldNodeLayout, isQuietFieldNodeStep, planFieldNodeAutoRunStep } from '../systems/fieldNodeState';
+import { getAltarOffer, isQuietClimbStep, isUnusedAltar } from '../systems/fieldClimb';
+import { getFieldNodeLayout, planFieldNodeAutoRunStep } from '../systems/fieldNodeState';
 import { generateFieldRoad, isFieldRoadActive } from '../systems/fieldRoad';
 import { getRoadExitAt, openFieldRoad } from '../systems/fieldRoadExits';
 import { getRoadEaseMs } from '../systems/fieldRoadMotion';
@@ -137,6 +138,8 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
 
     // (2) 처리할 일 — 같은 일을 두 번 넘기지 않게 지도 순번 · 위치 · 종류로 표시한다(StrictMode의 두 번째 이펙트).
     const pending = regionField?.pending ?? null;
+    // 숲 조각의 제단이 축복을 보이고 있다 — 고르거나 지나칠 때까지 걷지 않는다(리듀서도 걸음을 받지 않는다).
+    const altarOpen = getAltarOffer(player) !== null;
     const pendingKey = pending && regionField ? `${regionField.seq}:${regionField.pos}:${pending.kind}` : null;
     const handledRef = useRef<string | null>(null);
     useEffect(() => {
@@ -209,12 +212,21 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
                             return;
                         }
                         if (current.pending) return; // 처리할 일 이펙트가 넘긴다
+                        if (getAltarOffer(latest.player)) {
+                            halt(stopText('altar'));
+                            return;
+                        }
                         // 자동 걷기는 자동 오르기(조우 최다 길, 상자 앞 · 꼭대기에서 멈춤), 자동 탐험은 상자 최대 경로(설계 §6).
                         const nodeMap = getFieldNodeLayout(current, currentMap);
                         if (walkMode) {
                             const climb = planNodeAutoClimb(nodeMap, current.pos, current.visited);
                             if (climb.kind === 'stop') {
                                 halt(getFieldWalkStopText(getFieldNodeWalkStopReason(climb.reason), latest.player));
+                                return;
+                            }
+                            // 제단은 상자처럼 플레이어가 고른다 — 그 앞에서 멈춘다.
+                            if (isUnusedAltar(latest.player, climb.nodeId)) {
+                                halt(stopText('altar'));
                                 return;
                             }
                             if (road) setAutoGoal(climb.nodeId);
@@ -224,6 +236,10 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
                         const nodeId = planFieldNodeAutoRunStep(current, nodeMap);
                         if (nodeId === null) {
                             halt(MSG.FIELD_AUTO_DONE_NODE);
+                            return;
+                        }
+                        if (isUnusedAltar(latest.player, nodeId)) {
+                            halt(stopText('altar'));
                             return;
                         }
                         if (road) setAutoGoal(nodeId);
@@ -252,7 +268,7 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         return () => document.removeEventListener('visibilitychange', onVisibility);
     }, [looping, halt, stopText]);
 
-    const { idle, canWalk, interrupted } = getFieldWalkGate(state, { hasMap: Boolean(regionField && nodeLayout), pending: Boolean(pending), looping, blocked });
+    const { idle, canWalk, interrupted } = getFieldWalkGate(state, { hasMap: Boolean(regionField && nodeLayout), pending: Boolean(pending), looping, blocked: blocked || altarOpen });
     // 노드를 누르면 그곳까지 오른다 — 한 걸음은 `fieldStepNode(…, false)`(판정은 리듀서)이고, 다음 노드는 `planNodeRouteTo`다
     //   (가는 길의 상자는 밟지 않고 목표인 상자만 연다). 도착 · 길 없음 · 조우 · 자동 진행 · 대기 상태가 아님이면 목표를 지우고
     //   (렌더 중 상태 조정 — 다시 걷지 않는다), 대화상자(지난 소식 시트 · 나가기 확인)가 열리면 그 뒤에서 걷지 않는다.
@@ -269,7 +285,7 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     const nodeStep = useMemo(() => (
         nodeTarget === null || !regionField || !nodeLayout ? null : planNodeRouteTo(nodeLayout, regionField.pos, nodeTarget, regionField.visited)
     ), [nodeTarget, regionField, nodeLayout]);
-    const nodeCleared = nodeTarget !== null && (!nodeStep || nodeStep.kind === 'stop' || Boolean(pending) || looping || !idle);
+    const nodeCleared = nodeTarget !== null && (!nodeStep || nodeStep.kind === 'stop' || Boolean(pending) || altarOpen || looping || !idle);
     if (nodeCleared) setNodeTarget(null);
     const nodeFrom = regionField?.pos ?? null;
     const goal = nodeStep && nodeStep.kind === 'step' && !nodeCleared && canWalk ? nodeStep.nodeId : null;
@@ -289,12 +305,12 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         road,
         layout: nodeLayout,
         field: regionField,
-        canWalk: canWalk || (looping && idle && !pending && !blocked && !paused),
+        canWalk: canWalk || (looping && idle && !pending && !altarOpen && !blocked && !paused),
         interrupted,
         stepMs,
         reducedMotion: useReducedMotion() === true,
         goal: !road ? null : looping ? autoGoal : goal,
-        isQuiet: (nodeId) => Boolean(regionField && nodeLayout && isQuietFieldNodeStep(regionField, nodeLayout, nodeId, { pathIsEncounter })),
+        isQuiet: (nodeId) => Boolean(regionField && nodeLayout && isQuietClimbStep(player, regionField, nodeLayout, nodeId, { pathIsEncounter })),
         onArrive: (nodeId) => {
             setNodeTarget((current) => (current === nodeId ? null : current));
             arrivedRef.current = looping;
@@ -341,7 +357,7 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         return () => window.clearInterval(timer);
     }, []);
     const availability = getFieldAutoAvailability(player || {}, loc, regionField, nodeLayout, clock);
-    const canStart = Boolean(regionField && nodeLayout && idle && !pending && !looping && !blocked && availability.lock === null);
+    const canStart = Boolean(regionField && nodeLayout && idle && !pending && !altarOpen && !looping && !blocked && availability.lock === null);
     const startAuto = useCallback(() => {
         const latestPlayer = stateRef.current.player;
         const current = latestPlayer?.fieldMap;
@@ -363,7 +379,7 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     }, [running, halt]);
 
     const walkUnlocked = isFieldAutoWalkUnlocked(player);
-    const canStartWalk = Boolean(regionField && nodeLayout && idle && !pending && !looping && !blocked && walkUnlocked);
+    const canStartWalk = Boolean(regionField && nodeLayout && idle && !pending && !altarOpen && !looping && !blocked && walkUnlocked);
     const startAutoWalk = useCallback(() => {
         const latestPlayer = stateRef.current.player;
         const current = latestPlayer?.fieldMap;

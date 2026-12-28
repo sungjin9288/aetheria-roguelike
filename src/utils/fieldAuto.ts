@@ -104,12 +104,13 @@ export const getFieldAutoButtonText = (auto: Pick<FieldAutoAvailability, 'left' 
         : MSG.FIELD_AUTO_BUTTON_CRYSTAL(auto.cost.amount);
 };
 
-/** 자동 탐험이 멈춘 이유 한 줄 — 행동을 권하지 않는다(Wave 88). */
+/** 자동 탐험이 멈춘 이유 한 줄 — 행동을 권하지 않는다(Wave 88). `altar`는 숲 조각의 제단 앞이다(축복은 플레이어가 고른다). */
 export const getFieldAutoStopText = (
-    reason: AutoExploreStopReason | 'manual' | 'hidden',
+    reason: AutoExploreStopReason | 'manual' | 'hidden' | 'altar',
     player: Parameters<typeof getAutoExploreHpStopRatio>[0],
 ): string => {
     if (reason === 'manual') return MSG.FIELD_AUTO_STOPPED_MANUAL;
+    if (reason === 'altar') return MSG.FIELD_AUTO_STOPPED(MSG.FIELD_WALK_STOP_REASON.altar);
     if (reason === 'hp_low') return MSG.FIELD_AUTO_STOPPED(MSG.FIELD_AUTO_STOP_HP_LOW(Math.round(getAutoExploreHpStopRatio(player) * 100)));
     return MSG.FIELD_AUTO_STOPPED(MSG.FIELD_AUTO_STOP_REASON[reason]);
 };
@@ -122,8 +123,8 @@ export const getFieldAutoStopText = (
 /** 자동 걷기를 쓸 수 있는가 — 연속 탐험(H1)과 같은 첫 전직 조건 */
 export const isFieldAutoWalkUnlocked = (player: Pick<Player, 'job'> | null | undefined): boolean => isAutoExploreUnlocked(player);
 
-/** 자동 오르기가 멈춘 지도 쪽 이유 — 꼭대기 마당 · 상자 앞 · 더 오를 곳 없음 */
-export type FieldWalkStopReason = 'chest' | 'stuck' | 'summit';
+/** 자동 오르기가 멈춘 지도 쪽 이유 — 꼭대기 마당 · 상자 앞 · 더 오를 곳 없음 · 숲 조각의 제단 앞 */
+export type FieldWalkStopReason = 'chest' | 'stuck' | 'summit' | 'altar';
 
 /**
  * 노드 지도 자동 오르기(`planNodeAutoClimb`)가 멈춘 이유를 자동 걷기의 낱말로 — 꼭대기는 '꼭대기', 상자는 '상자',
@@ -140,7 +141,7 @@ export const getFieldWalkStopText = (
 ): string => {
     if (reason === 'manual') return MSG.FIELD_WALK_STOPPED_MANUAL;
     if (reason === 'hp_low') return MSG.FIELD_WALK_STOPPED(MSG.FIELD_AUTO_STOP_HP_LOW(Math.round(getAutoExploreHpStopRatio(player) * 100)));
-    if (reason === 'chest' || reason === 'stuck' || reason === 'summit') {
+    if (reason === 'chest' || reason === 'stuck' || reason === 'summit' || reason === 'altar') {
         return MSG.FIELD_WALK_STOPPED(MSG.FIELD_WALK_STOP_REASON[reason]);
     }
     return MSG.FIELD_WALK_STOPPED(MSG.FIELD_AUTO_STOP_REASON[reason]);

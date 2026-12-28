@@ -2,6 +2,7 @@ import { MSG } from '../data/messages.js';
 import { CombatEngine } from '../systems/CombatEngine.js';
 import { getActiveHeavyStatus } from '../systems/bossMechanics.js';
 import { getChargeBreakMult } from '../systems/relicBehaviorCombos.js';
+import { getSliceBreakDamage } from '../systems/forestSlice.js';
 import { getActiveRelicSynergies } from '../data/relics.js';
 import type { Monster, Player, StatusId } from '../types/index.js';
 import { estimateEnemyNextHit, type EnemyTelegraphType } from './enemyThreat.js';
@@ -25,6 +26,8 @@ export interface EnemyIntent {
     hit: number | null;
     /** 맞으면 걸릴 수 있는 상태(일반 공격의 `statusOnHit`, 2페이즈 뒤 강타의 상태) — 기절이면 null. */
     status: string | null;
+    /** 숲 조각 싸움에서 강타가 예고됐을 때만 — 기술 한 번으로 이만큼 피해를 주면 그 강타가 끊긴다(엔진의 끊기 판정과 같은 값). */
+    breakDamage?: number;
 }
 
 const TELEGRAPH_TYPES: readonly EnemyTelegraphType[] = [
@@ -60,10 +63,12 @@ export const getEnemyIntent = (player: Player | null | undefined, enemy: Monster
     const kind = INTENT_KIND[telegraph.type];
     const hit = estimateEnemyNextHit(player, enemy, telegraph.type);
     const status = kind === 'stunned' || kind === 'charging' || kind === 'broken' ? null : getStatusThreat(enemy);
+    const breakDamage = kind === 'heavy' ? getSliceBreakDamage(enemy) : null;
     return {
         kind,
         label: telegraph.label,
         hit,
         status,
+        ...(breakDamage !== null ? { breakDamage } : {}),
     };
 };

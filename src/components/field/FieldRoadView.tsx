@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Chip from '../ui/Chip';
+import ClimbBlessingChip from './ClimbBlessingChip';
+import ClimbSummary from './ClimbSummary';
 import { SummitCard } from './NodeMapView';
 import RoadCanvas from './RoadCanvas';
 import RoadEventActor from './RoadEventActor';
@@ -9,12 +11,14 @@ import RoadHero from './RoadHero';
 import RoadPickup from './RoadPickup';
 import RoadPillarGlow from './RoadPillarGlow';
 import RoadNode from './RoadNode';
+import RoadSlash from './RoadSlash';
 import { useFieldRoadInput } from './useFieldRoadInput';
 import { useFieldRoadMotion } from './useFieldRoadMotion';
 import { useFieldRoadStick } from './useFieldRoadStick';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { FIELD_BIOME_ART, getFieldBiome } from '../../systems/fieldBiome';
+import { isGroundToned } from '../../utils/combatStageSetting';
 import { getVisibleFieldRoadAtmosphere } from '../../systems/fieldRoadAtmosphere';
 import {
     FIELD_ROAD_FOCUS_EDGE_PX, FIELD_ROAD_NODE_HALF_PX, FIELD_ROAD_OVERLAY_GAP_PX, fieldRoadEdgeKey, getFieldRoadCameraX, getFieldRoadFocusX, getFieldRoadFocusY,
@@ -38,6 +42,7 @@ import type { FieldNodeLayout } from '../../types/fieldNodeMap';
 import type { FieldRoadLayout } from '../../types/fieldRoad';
 import type { Player } from '../../types/index.js';
 import type { WorldInsets } from '../world/useWorldInsets';
+import type { SlashMoment } from '../../hooks/useCombatFeedbackBeats';
 import type { WorldPickupMoment } from '../../hooks/useWorldPickup';
 
 /**
@@ -78,6 +83,8 @@ interface FieldRoadViewProps {
     levelUp?: number | null;
     /** 지도 위 사건의 배우 — 주인공 옆 칸에 선다(넓은 지도 화면) */
     actor?: WorldEventActor | null;
+    /** 방금 걸으며 벤 적(숲 조각) — 주인공 옆 칸에서 튀었다 사라진다. 걷기는 기다리지 않는다 */
+    slash?: SlashMoment | null;
 }
 
 // 칸이 넉넉하면 말이 화면의 이 높이 비율에 오도록 굴린다(위로 오를 곳이 더 보이게 아래쪽). 칸이 짧아 갈 곳이 잘리면 `getFieldRoadFocusY`가 더 내린다.
@@ -96,9 +103,12 @@ const tilePosition = (road: FieldRoadLayout, index: number): { left: string; top
 
 const stay = (): void => undefined;
 
+/** 벤 적이 선 쪽 — 주인공이 그쪽으로 한 걸음 내딛는다 */
+const getSlashSide = (offset: number): 'left' | 'right' | 'up' => (offset === 1 ? 'right' : offset === -1 ? 'left' : 'up');
+
 const FieldRoadView = ({
     player, field, layout, road, canWalk, interrupted = false, choosingRoute = false, seasonActive, onNodeTap, onSummitChoose, target = null, tile = null,
-    onDrive, onRelease, stepMs = BALANCE.FIELD_ROAD_STEP_MS, insets, pickup = null, levelUp = null, actor = null,
+    onDrive, onRelease, stepMs = BALANCE.FIELD_ROAD_STEP_MS, insets, pickup = null, levelUp = null, actor = null, slash = null,
 }: FieldRoadViewProps) => {
     const scrollRef = useRef<HTMLDivElement>(null);
     const trackRef = useRef<HTMLDivElement>(null);
@@ -118,6 +128,8 @@ const FieldRoadView = ({
     const blind = isBlindMap(player);
     const mapData = DB.MAPS[layout.loc];
     const biome = getFieldBiome(layout.loc, mapData, blind);
+    // 숲 조각(설계서 L1) — 땅과 나무만 한 단계 가라앉혀 주인공 · 상자 · 제단 · 위험이 앞으로 나온다
+    const toned = isGroundToned(player);
     // 지도 한 장의 하늘(날씨 · 시간대 빛, 원장 §209) — 지도 씨앗에서 고르고 시간대는 그 지역의 장을 따른다(전투 무대와 같은 함수). 표시만이다.
     const atmosphere = useMemo(() => getVisibleFieldRoadAtmosphere(player, layout, biome), [player, layout, biome]);
     const heroSrc = useMemo(() => getAvatarSpriteCandidates(deriveCharacterAppearance(player))[0], [player]);
@@ -280,6 +292,11 @@ const FieldRoadView = ({
         panTo(Math.min(Math.max(0, edge), box.scrollWidth - box.clientWidth));
     };
 
+    // 걸으며 벤 자리 — 벤 순간의 칸에 남는다(주인공은 계속 걷는다)
+    const [slashSpot, setSlashSpot] = useState<{ key: string; tile: number; from: number } | null>(null);
+    if (slash && slashSpot?.key !== slash.key) setSlashSpot({ key: slash.key, tile: getEventActorTile(road, standing, solidTiles), from: standing });
+    const slashSide = slash && slashSpot ? getSlashSide(slashSpot.tile - slashSpot.from) : null;
+
     // 걷는 법은 입구에 서 있는 동안만 알린다 — 걷기 시작했거나 갈림길을 고르는 동안 남아 있으면 주인공을 덮는다
     const actorTile = getEventActorTile(road, standing, solidTiles);
     const showTapHint = Boolean(onNodeTap) && !interrupted && standing === nodeTile && field.visited.length <= 1 && !field.pending && !summitOpen;
@@ -295,6 +312,7 @@ const FieldRoadView = ({
                     {MSG.FIELD_ROAD_WALK_HINT}
                 </p>
             )}
+            {summitOpen && walkOut && <ClimbSummary lines={view.summit.climb} className="ae-card" />}
             {summitOpen && view.summit.exits.length > 0 && walkOut && (
                 <p data-testid="field-summit-hint" className="ae-field-map-news aether-type-meta font-readable">{isTrialPlayer(player) ? MSG.WORLD_SUMMIT_TRIAL_HINT : MSG.WORLD_SUMMIT_HINT}</p>
             )}
@@ -329,7 +347,7 @@ const FieldRoadView = ({
                 onContextMenu={(event) => event.preventDefault()}
             >
                 <div ref={trackRef} role="group" aria-label={MSG.FIELD_NODE_MAP_ARIA} className="ae-road-track" style={{ aspectRatio: `${road.width} / ${road.height}`, '--ae-road-cols': road.width, ...(wide ? { '--ae-world-skirt-top': WORLD_SKIRT_TOP_ROWS } : {}) } as CSSProperties}>
-                    <RoadCanvas tilemap={scene} biome={biome} walkedKeys={walkedKeys} chests={chests} style={sceneStyle} />
+                    <RoadCanvas tilemap={scene} biome={biome} walkedKeys={walkedKeys} chests={chests} toned={toned} style={sceneStyle} />
                     {atmosphere.time !== 'day' && <div className="ae-road-light" aria-hidden="true" data-testid="field-road-light" style={sceneStyle} />}
                     <RoadPillarGlow tilemap={tilemap} width={road.width} height={road.height} doorOpen={walkOut && view.summit.door.state === 'open'} />
                     {view.nodes.map((node) => (
@@ -338,6 +356,7 @@ const FieldRoadView = ({
                             node={node}
                             position={tilePosition(road, road.nodeTiles[node.id])}
                             biome={biome}
+                            toned={toned}
                             target={node.id === target}
                             onSelect={onNodeTap}
                             isPointerClick={isPointerClick}
@@ -352,6 +371,7 @@ const FieldRoadView = ({
                         <span key={`${hero.from}-${hero.tile}`} aria-hidden="true" className="ae-road-hero-dust" style={{ ...tilePosition(road, hero.from), '--ae-road-step-ms': `${stepMs}ms` } as CSSProperties} />
                     )}
                     {actor && <RoadEventActor actor={actor} biome={biome} ahead={actorTile === standing + road.width} style={tilePosition(road, actorTile)} />}
+                    {slash && slashSpot && <RoadSlash key={slash.key} moment={slash} style={tilePosition(road, slashSpot.tile)} heroStyle={tilePosition(road, slashSpot.from)} side={slashSide ?? 'up'} />}
                     {heroSrc && (
                         <div
                             ref={heroRef}
@@ -363,12 +383,13 @@ const FieldRoadView = ({
                             data-hero-facing={heroFacing}
                             data-hero-bump={bump ?? undefined}
                             aria-hidden="true"
-                            className={`ae-road-hero is-facing-${heroFacing}${hero.walking ? ' is-walking' : ''}${bump ? ` is-bump-${bump}` : ''}`}
+                            className={`ae-road-hero is-facing-${heroFacing}${hero.walking ? ' is-walking' : ''}${bump ? ` is-bump-${bump}` : slashSide ? ` is-slash-${slashSide}` : ''}`}
                             style={{ left: heroPos.left, top: heroPos.top, '--ae-road-step-ms': `${stepMs}ms`, '--ae-road-bump-ms': `${BALANCE.FIELD_ROAD_BUMP_MS}ms` } as CSSProperties}
                         >
                             <span className="ae-road-hero-shadow" />
                             <RoadHero src={heroSrc} facing={heroFacing} />
-                            {pickup && <RoadPickup moment={pickup} />}
+                            {/* 베는 모습이 끝난 뒤에 줍는다 — 벤 숫자와 얻은 것이 같은 자리에 겹치지 않는다 */}
+                            {pickup && !slash && <RoadPickup moment={pickup} />}
                             {levelUp !== null && <span key={levelUp} aria-hidden="true" data-testid="world-level-burst" className="ae-road-burst" />}
                         </div>
                     )}
@@ -395,6 +416,7 @@ const FieldRoadView = ({
                     <div className="ae-field-map-chips flex min-w-0 flex-wrap items-center gap-1">
                         <Chip tone="ether" data-testid="field-map-chests">{MSG.FIELD_CHESTS_LEFT(view.chestsOpened, view.chestsTotal)}</Chip>
                         {doorBoss && <Chip tone="threat" data-testid="field-door-chip">{MSG.FIELD_DOOR_CHIP(doorBoss)}</Chip>}
+                        <ClimbBlessingChip player={player} />
                         {chapter !== null && (
                             <Chip data-testid="field-stage-chapter" className="tabular-nums">{MSG.FIELD_STAGE_CHAPTER_CHIP(chapter)}</Chip>
                         )}

@@ -5,7 +5,9 @@ import WorldHud from './WorldHud';
 import { useSheetEscape } from './useSheetEscape';
 import { useWorldInsets } from './useWorldInsets';
 import { buildControlButtons } from '../control/controlButtons';
+import AltarSheet from '../field/AltarSheet';
 import FieldRoadView from '../field/FieldRoadView';
+import { useAltarSheet } from '../field/useAltarSheet';
 import { DB } from '../../data/db';
 import { GS, type GameMode } from '../../reducers/gameStates';
 import { getFieldBiome } from '../../systems/fieldBiome';
@@ -20,6 +22,7 @@ import { getWorldFieldActions, isEncounterAhead, type WorldFieldActionId, type W
 import { getPickupText } from '../../utils/worldPickup';
 import type { GameAction } from '../../reducers/gameReducer';
 import type { GameActions } from '../../hooks/actionDeps';
+import type { SlashMoment } from '../../hooks/useCombatFeedbackBeats';
 import type { WorldPickupMoment } from '../../hooks/useWorldPickup';
 import type { FieldMapControl, FieldNodeControl } from '../../hooks/useFieldMap';
 import type { GameEvent } from '../../types/session';
@@ -54,6 +57,8 @@ interface WorldShellProps {
     levelUp?: number | null;
     /** 받침돌로 고르는 유물 제안(`getPedestalRelics`) */
     relics?: Relic[] | null;
+    /** 방금 걸으며 벤 적(숲 조각) */
+    slash?: SlashMoment | null;
     dispatch: Dispatch<GameAction>;
 }
 
@@ -67,6 +72,7 @@ const getShellActions = (
     { player, grave, gameState, fieldMap }: Pick<WorldShellProps, 'player' | 'grave' | 'gameState' | 'fieldMap'>,
     view: FieldNodeViewModel,
     atNode: boolean,
+    altarWaiting: boolean,
 ): WorldFieldActions => {
     const idle = gameState === GS.IDLE;
     return getWorldFieldActions({
@@ -74,7 +80,8 @@ const getShellActions = (
         encounterAhead: isEncounterAhead(view.nodes, atNode),
         scout: getScoutAvailability(player, player.loc ? DB.MAPS[player.loc] : null, idle),
         ascensionDeferred: idle && player.ascensionOfferDeferred === true,
-        summit: view.summit.open ? { doorBoss: view.summit.door.state === 'open' ? view.summit.door.bossName : null, standing: atNode } : null,
+        summit: view.summit.open ? { doorBoss: view.summit.door.state === 'open' ? view.summit.door.bossName : null, standing: atNode, guardian: view.summit.guardian } : null,
+        altarWaiting,
         // 걸을 수 없는 동안(자동 진행 · 처리할 일)은 세우지 않는다
         busy: !fieldMap.canWalk,
         trial: isTrialPlayer(player),
@@ -87,7 +94,7 @@ const getShellActions = (
  * '지난 소식' 단추 · 빠른 칸 · 거부 줄은 기록 띠(TerminalView)의 것이고 CSS(`.is-world`)가 지도 위의 자리에 놓는다.
  */
 const WorldShell = ({
-    player, stats, grave, gameState, actions, fieldMap, node, epoch, onOpenArchive, event = null, sheet, banners, trialHud = null, pickup = null, levelUp = null, relics = null, dispatch,
+    player, stats, grave, gameState, actions, fieldMap, node, epoch, onOpenArchive, event = null, sheet, banners, trialHud = null, pickup = null, levelUp = null, relics = null, slash = null, dispatch,
 }: WorldShellProps) => {
     const { topRef, bottomRef, insets } = useWorldInsets();
     const choosingRoute = gameState === GS.MOVING;
@@ -96,18 +103,23 @@ const WorldShell = ({
         [player, node.field, node.layout, node.seasonActive, fieldMap.canWalk],
     );
     const fieldSheet = getWorldFieldSheet(player, gameState, event);
-    const covered = choosingRoute || fieldSheet !== null || relics !== null;
+    // 숲 조각의 제단 — 고르기는 아래 시트이고, 닫아 두면 금빛 단추가 다시 연다(고르기 전에는 걷지 못한다)
+    const altar = useAltarSheet(player);
+    const altarOpen = altar.open && !choosingRoute && fieldSheet === null && relics === null;
+    const covered = choosingRoute || fieldSheet !== null || relics !== null || altarOpen;
     // 사건 · 유물은 고르는 것이 먼저라 Escape로 덮지 않는다
     useSheetEscape(choosingRoute || (fieldSheet !== null && fieldSheet !== 'event'), () => actions.setGameState(GS.IDLE));
+    useSheetEscape(altarOpen, altar.close);
     const actor = useMemo(() => (fieldSheet ? getWorldEventActor(fieldSheet === 'event' ? event : null, player) : null), [fieldSheet, event, player]);
     const atNode = isStandingAtNode(node);
-    const shellActions = getShellActions({ player, grave, gameState, fieldMap }, view, atNode);
+    const shellActions = getShellActions({ player, grave, gameState, fieldMap }, view, atNode, altar.offer !== null);
     const { moveButton, bagButton, auxiliaryButtons } = buildControlButtons({
         actions, setGameState: actions.setGameState, onOpenArchiveConsole: onOpenArchive, showGraveRecovery: true,
     });
     const runAction = (id: WorldFieldActionId) => {
         switch (id) {
-            case 'door': case 'reclimb': node.chooseSummit({ kind: id }); return;
+            case 'door': case 'reclimb': case 'guardian': node.chooseSummit({ kind: id }); return;
+            case 'altar': altar.reopen(); return;
             case 'grave': auxiliaryButtons.find((button) => button.key === 'grave')?.onClick(); return;
             case 'scout': actions.scout(); return;
             case 'ascension': actions.reopenAscension();
@@ -116,13 +128,13 @@ const WorldShell = ({
     if (!node.road) return null;
 
     return (
-        <div data-testid="world-shell" data-world-mode={relics ? 'relic' : choosingRoute ? 'route' : fieldSheet ?? 'walk'} className="ae-world-shell">
+        <div data-testid="world-shell" data-world-mode={relics ? 'relic' : choosingRoute ? 'route' : altarOpen ? 'altar' : fieldSheet ?? 'walk'} className="ae-world-shell">
             <div inert={covered} className="ae-world-map">
                 <FieldRoadView
                     player={player} field={node.field} layout={node.layout} road={node.road}
                     canWalk={fieldMap.canWalk} interrupted={fieldMap.interrupted} choosingRoute={covered} seasonActive={node.seasonActive}
                     onNodeTap={node.walkTo} onSummitChoose={node.chooseSummit} target={node.target} tile={node.tile}
-                    onDrive={node.drive} onRelease={node.release} stepMs={node.stepMs} insets={insets} pickup={pickup} levelUp={levelUp} actor={actor}
+                    onDrive={node.drive} onRelease={node.release} stepMs={node.stepMs} insets={insets} pickup={pickup} levelUp={levelUp} actor={actor} slash={slash}
                 />
             </div>
             <p role="status" data-testid="world-pickup-status" className="sr-only">{pickup && getPickupText(pickup)}</p>
@@ -138,6 +150,8 @@ const WorldShell = ({
                     </Suspense>
                 ) : fieldSheet === 'event' ? (
                     <WorldEventSheet player={player} event={gameState === GS.EVENT ? event : null} actions={actions} />
+                ) : altarOpen && altar.offer ? (
+                    <AltarSheet offer={altar.offer} onChoose={(id) => actions.fieldChooseBlessing(id)} onClose={altar.close} />
                 ) : covered ? (
                     <div data-testid={choosingRoute ? 'world-route-sheet' : 'world-facility-sheet'} className={`ae-world-sheet${choosingRoute ? '' : ' is-facility'}`}>{sheet}</div>
                 ) : (

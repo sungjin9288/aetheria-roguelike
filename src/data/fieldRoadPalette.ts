@@ -162,4 +162,30 @@ export const FIELD_ROAD_PALETTES: Readonly<Record<FieldBiome, FieldRoadPalette>>
     ruin: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.ruin },
 };
 
-export const getFieldRoadPalette = (biome: FieldBiome): FieldRoadPalette => FIELD_ROAD_PALETTES[biome] ?? FIELD_ROAD_PALETTE;
+/** 가라앉히는 색 — 바닥 · 풀 · 길 · 나무 · 물 · 꽃. 상자 · 바위 · 돌기둥 · 에테르 · 외곽선은 그대로 두어 앞으로 나온다. */
+const GROUND_KEY = /^(grass|tall|dirt|leaf|pine|trunk|petal|water|shore)/;
+const GROUND_TONE = { light: 0.78, grey: 0.18 } as const;
+
+const toneDown = ([r, g, b]: FieldRoadColor): FieldRoadColor => {
+    const grey = r * 0.3 + g * 0.59 + b * 0.11;
+    const mute = (value: number) => Math.round((value * (1 - GROUND_TONE.grey) + grey * GROUND_TONE.grey) * GROUND_TONE.light);
+    return [mute(r), mute(g), mute(b)];
+};
+
+const tonedPalettes = new Map<FieldBiome, FieldRoadPalette>();
+
+/** 땅과 나무를 한 단계 가라앉힌 팔레트(2026-12-28 숲 조각, 설계서 L1) — 주인공 · 상자 · 제단 · 위험이 앞으로 나온다. 바이옴마다 한 번만 만든다. */
+const getTonedPalette = (biome: FieldBiome): FieldRoadPalette => {
+    const cached = tonedPalettes.get(biome);
+    if (cached) return cached;
+    const base = FIELD_ROAD_PALETTES[biome] ?? FIELD_ROAD_PALETTE;
+    const toned = Object.fromEntries((Object.keys(base) as FieldRoadColorKey[]).map((key) => (
+        [key, GROUND_KEY.test(key) ? toneDown(base[key]) : base[key]]
+    ))) as Record<FieldRoadColorKey, FieldRoadColor>;
+    tonedPalettes.set(biome, toned);
+    return toned;
+};
+
+export const getFieldRoadPalette = (biome: FieldBiome, toned = false): FieldRoadPalette => (
+    toned ? getTonedPalette(biome) : FIELD_ROAD_PALETTES[biome] ?? FIELD_ROAD_PALETTE
+);

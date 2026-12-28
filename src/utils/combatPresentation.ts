@@ -1,7 +1,8 @@
 import { BALANCE } from '../data/constants';
 import type { CombatMark } from '../data/combatMarks';
 import { MSG } from '../data/messages';
-import type { CombatFeedback, DefeatedEnemySnapshot, Monster } from '../types/index.js';
+import type { CombatFeedback, DefeatedEnemySnapshot, Monster, SliceTurnEvents } from '../types/index.js';
+import { getSliceCallouts } from './sliceCombatView';
 
 /**
  * 전투 연출의 박자와 문구 — 게임 필 감사 GF-01 · 02 · 06 · 11. 순수 함수만 둔다(타이머는 `useCombatFeedbackBeats`).
@@ -66,8 +67,10 @@ export const getCounterStagger = (
 /** 화면 낭독기용 이번 차례 요약 — 눈으로 보는 숫자 연출과 같은 사실을 말한다(권고 없음). */
 export const getCombatAnnouncement = (feedback: CombatFeedback | null | undefined): string => {
     if (!feedback) return '';
+    if (feedback.slash) return MSG.SLICE_SLASH_ARIA(feedback.slash.name, feedback.slash.damage);
     const parts: string[] = [];
     if (feedback.enemyDamage > 0) parts.push(MSG.COMBAT_FEEDBACK_ENEMY_DAMAGE(feedback.enemyDamage, feedback.playerCrit));
+    for (const { text } of getSliceCallouts(feedback.slice)) parts.push(text);
     if (feedback.defeatedEnemy) parts.push(MSG.COMBAT_FEEDBACK_KILL(feedback.defeatedEnemy.name));
     if (feedback.playerHpDelta < 0) {
         parts.push(MSG.COMBAT_FEEDBACK_PLAYER_DAMAGE(-feedback.playerHpDelta, feedback.enemyHeavy));
@@ -93,6 +96,8 @@ export interface CombatStageView {
     marks: readonly CombatMark[];
     /** 2026-12 V5: 주인공 공격 동작. */
     heroAttack: boolean;
+    /** 숲 조각 싸움의 이 차례 — 무대가 끊음 · 받아냄 · 쓰러진 동료를 짧게 알린다. 다른 싸움에는 없다. */
+    slice?: SliceTurnEvents;
 }
 
 export const getCombatStageView = (
@@ -100,12 +105,14 @@ export const getCombatStageView = (
     defeatedEnemy: DefeatedEnemySnapshot | null,
     marks: readonly CombatMark[] = [],
     heroAttack = false,
+    slice: SliceTurnEvents | null = null,
 ): CombatStageView => ({
     enemy: liveEnemy ?? defeatedEnemy,
     enemyDefeated: !liveEnemy && Boolean(defeatedEnemy),
     holdResultCards: Boolean(defeatedEnemy),
     marks,
     heroAttack,
+    ...(slice ? { slice } : {}),
 });
 
 /**

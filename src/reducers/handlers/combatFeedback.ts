@@ -124,5 +124,6 @@ export const buildCombatFeedback = ({
             }
             : null,
         marks: collectCombatMarks({ turnLogs, playerBefore, playerAfter, enemyBefore, enemyAfter }),
+        ...(signals?.slice ? { slice: signals.slice } : {}),
     };
 };

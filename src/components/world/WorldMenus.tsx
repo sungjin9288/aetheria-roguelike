@@ -1,4 +1,4 @@
-import { Binoculars, DoorOpen, Footprints, Ghost, Map as MapIcon, RotateCcw, Route, Sparkles, type LucideIcon } from 'lucide-react';
+import { Binoculars, DoorOpen, Footprints, Ghost, Landmark, Map as MapIcon, RotateCcw, Route, Sparkles, Swords, type LucideIcon } from 'lucide-react';
 import ActionButton from '../ui/ActionButton';
 import { MSG } from '../../data/messages';
 import { getFieldAutoButtonText, getFieldAutoLockText } from '../../utils/fieldAuto';
@@ -6,7 +6,7 @@ import type { FieldMapControl } from '../../hooks/useFieldMap';
 import type { WorldFieldAction, WorldFieldActionId } from '../../utils/worldContextAction';
 
 const ACTION_ICON: Readonly<Record<WorldFieldActionId, LucideIcon>> = {
-    door: DoorOpen, grave: Ghost, scout: Binoculars, ascension: Sparkles, reclimb: RotateCcw,
+    altar: Landmark, door: DoorOpen, guardian: Swords, grave: Ghost, scout: Binoculars, ascension: Sparkles, reclimb: RotateCcw,
 };
 
 /** 원정 행동의 그림 — 금빛 단추와 지도 묶음이 같은 것을 쓴다. */

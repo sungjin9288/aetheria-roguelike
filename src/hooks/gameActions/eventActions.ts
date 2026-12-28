@@ -11,6 +11,7 @@ import { CombatEngine } from '../../systems/CombatEngine';
 import { scaleProgressionExpReward } from '../../data/progressionProfiles';
 import { spawnEnemy } from '../../utils/exploreUtils';
 import { rollExplorationEvent, applyBattleStartRelics, runQuietRollAndCombat } from './exploreFlow';
+import { slashOnMeeting } from './sliceWalk';
 import { BALANCE } from '../../data/constants';
 import { getPrestigeUnlocks } from '../../systems/prestigeUnlocks';
 import { markBossGaugeEvaded, resetBossGaugeAfterChallenge } from '../../utils/bossGauge';
@@ -643,6 +644,7 @@ const handleScoutChoice = (idx: number, currentEvent: GameState['currentEvent'],
         dispatch({ type: AT.SET_GAME_STATE, payload: GS.COMBAT });
         addLog('combat', MSG.ENEMY_APPEAR(mStats.name));
         logAppearThreat(player, mStats, addLog);
+        slashOnMeeting(player, dispatch); // 숲 조각: 정예 카드의 적은 리듀서가 베지 않는다
         return;
     }
 

@@ -14,6 +14,8 @@ GPT 이미지 API로 만든 방향 컨셉이다. 결정 전 자료이고 게임 
 | `one-world-before-after.webp` | 하나의 세계 — 지금 화면과 목업 비교(`ONE_WORLD_PLAN.md`, 게임 전체로 진행) |
 | `one-world-actual-phone.webp` · `one-world-actual-desktop.webp` | 하나의 세계 — 12월 27일 오전 개발 서버에서 찍은 실제 화면(390 × 844 열 장 · 1440 × 900 두 장) |
 
+게임 전체 고도화(요즘 인기 게임 대조, 2026-12-28): `GAME_OVERHAUL_PLAN.md` — 첫 조각은 고요한 숲으로 결정했다. 규칙 · 측정 · 진행은 `FOREST_SLICE_SPEC.md`(설정 '숲 조각 시험', 처음에는 꺼져 있다)
+
 결정: **A 그림 지도**. B · C는 기각.
 
 미로 대체 근거: `docs/recon/MAP_STRUCTURE_BENCHMARK_2026-12.md`.

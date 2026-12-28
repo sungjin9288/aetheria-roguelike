@@ -3,6 +3,8 @@ import { MSG } from '../data/messages.js';
 import { CombatEngine } from '../systems/CombatEngine.js';
 import { getEffectiveMaxHp } from '../systems/vitals.js';
 import { getChargeFirstStrike } from '../systems/bossMechanics.js';
+import { tickAfterAction } from '../systems/combatTurnTick.js';
+import { getPackCompanions, withHeavyDeclared } from '../systems/forestSlice.js';
 import type { Monster, Player } from '../types/index.js';
 import { getEnemyRank } from './enemyRank.js';
 import { calculateFullStats } from './statsCalculator.js';
@@ -61,7 +63,8 @@ export const estimateEnemyMaxHit = (player: Player, enemy: Monster): number => {
             foe = { ...phased.updatedEnemy, mechanics: enemy.mechanics, hp: fullEnemyHp, stunnedTurns: 0, guarding: false };
             probe = { ...phased.updatedPlayer, hp: maxHp };
         }
-        const heavy = strike(probe, withoutCharge({ ...foe, pattern: { guardChance: 0, heavyChance: 1 } }), 0);
+        //   숲 조각 싸움은 패턴 대신 예고대로 행동한다 — 강타를 예고한 것으로 두고 굴린다(그 밖의 적은 그대로다).
+        const heavy = strike(probe, withHeavyDeclared(withoutCharge({ ...foe, pattern: { guardChance: 0, heavyChance: 1 } })), 0);
         const breathEvery = foe.mechanics?.breath?.every;
         const breath = breathEvery ? strike(probe, foe, breathEvery - 1) : null;
         // 2026-11 H5: 충전 강타 — 모은 상태(끊기지 않은 생명 표시)로 강타 차례를 굴린다. 브레스와 함께 선언한 보스는 이것이 브레스다.
@@ -90,22 +93,28 @@ const CHARGE_TELEGRAPHS: readonly EnemyTelegraphType[] = ['charge', 'charge_star
  * 장기전 강화 · 저주 중첩 · 하수인 포함)로 예고한 행동만 굴린다 — 맹공이면 강타 확정, 브레스 차례면 브레스, 일반 · 방어
  * 예고면 일반 공격(방어 예고는 공격할 때의 값이다). 페이즈 임박이면 다음 행동이 새 페이즈이므로 가장 센 한 방이다.
  * 기절이면 행동하지 않아 null이다. 게임 난수를 쓰지 않는다.
+ *
+ * 숲 조각 싸움(`enemy.slice`)은 다음 행동이 정해져 있다 — 엔진이 그 예고를 그대로 하므로 숫자도 그 행동의 피해다(동료 몫 포함). 우두머리가
+ * 방어 자세이거나 기절했거나 강타가 끊긴 차례는 남은 동료의 몫만이고, 없으면 null이다. 적은 내 행동 끝의 틱 뒤에 치므로 그 틱을 지난
+ * 플레이어로 잰다 — 이번 행동에 끝나는 방어 강화 · 저주는 그 타격에 듣지 않는다.
  */
 export const estimateEnemyNextHit = (player: Player, enemy: Monster, type: EnemyTelegraphType): number | null => {
-    if (type === 'stunned') return null;
+    const packStrikes = type === 'stunned' && getPackCompanions(enemy) > 0;
+    if (type === 'stunned' && !packStrikes) return null;
     if (type === 'phase2_imminent' || type === 'phase3_imminent') return estimateEnemyMaxHit(player, enemy);
     const maxHp = Math.max(1, getEffectiveMaxHp(player));
-    const probe: Player = { ...player, hp: maxHp };
-    const foe: Monster = { ...enemy, stunnedTurns: 0, guarding: false };
+    const rested: Player = { ...player, hp: maxHp };
+    const foe: Monster = packStrikes ? enemy : { ...enemy, stunnedTurns: 0, guarding: false };
     const asIs = type === 'breath' || CHARGE_TELEGRAPHS.includes(type);
     const pattern = type === 'heavy' ? { guardChance: 0, heavyChance: 1 } : asIs ? foe.pattern : { guardChance: 0, heavyChance: 0 };
     try {
+        const probe: Player = enemy.slice ? { ...tickAfterAction(rested, rested).updatedPlayer, hp: maxHp } : rested;
         const stats = calculateFullStats(probe);
         if (!stats) return null;
         const result = CombatEngine.enemyAttack(probe, { ...foe, pattern }, stats, probeRoll);
         const damage = Math.max(0, Math.floor(Number(result?.damage) || 0));
         // 충전 차례 · 끊긴 강타는 공격하지 않는다 — 함께 치는 하수인이 없으면 숫자를 그리지 않는다.
-        if ((type === 'charge_start' || type === 'charge_broken') && damage === 0) return null;
+        if (damage === 0 && (type === 'charge_start' || type === 'charge_broken' || (type === 'guard' && enemy.slice))) return null;
         return damage;
     } catch {
         return null;

@@ -8,6 +8,7 @@ import { getChapterRuleChip } from '../systems/chapterBossRule';
 import { getCombatSkillTray } from './combatSkillTray';
 import { getConsumableDescription } from './consumablePresentation';
 import { isConsumableItem } from '../systems/consumableRules';
+import { getSliceCombatView, withSkillBreakFacts } from './sliceCombatView';
 import type { DictRelic, FullStats, Item, Monster, Player } from '../types/index.js';
 
 /**
@@ -55,7 +56,7 @@ type ComboStackRelic = Extract<DictRelic, { effect: 'combo_stack' }>;
 export const buildCombatView = ({ player, enemy, stats, selectedSkill, skillCooldown, mobile }: CombatViewInput) => {
     const skillReadiness = getCombatSkillReadiness({ player, selectedSkill, skillCooldown, enemy });
     // 2026-10 감사 CL-03: 가진 기술 전부 — 칸마다 같은 준비 판정(재사용 대기 · 기력)과 약점 판정(전투 예고와 같은 판정).
-    const skillTray = getCombatSkillTray(player, { enemy, stats });
+    const skillTray = withSkillBreakFacts(player, enemy, getCombatSkillTray(player, { enemy, stats }));
     // 보스 카드(기믹 · 공략 요령)가 읽는다. 2026-10 감사 CL-06: '보스 전술' 신호(entryHint · hint · phaseHint)는 지웠다 — 데스크톱
     //   분기와 보스에서 숨는 신호 줄 안에만 있어 한 번도 그려지지 않았고(Wave 135 "그리지 않는 코드"), 들어가기 전 준비 조언이었다.
     const tacticalProfile = enemy ? getEnemyTacticalProfile(enemy, stats) : null;
@@ -125,5 +126,7 @@ export const buildCombatView = ({ player, enemy, stats, selectedSkill, skillCool
         skillTray,
         // 2026-11 B5: 장 보스 규칙 칩 — 싸우는 동안 늘 보인다. 규칙만 말한다.
         chapterRuleChip: getChapterRuleChip(enemy),
+        // 숲 조각 싸움(FOREST_SLICE_SPEC §7) — 막기 미리보기 · 받아냄 · 축복. 다른 싸움이면 null이고 조작판은 그대로다.
+        slice: getSliceCombatView(player, enemy),
     };
 };

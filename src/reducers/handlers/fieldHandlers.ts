@@ -8,8 +8,11 @@ import {
     getFieldNodeLayout,
     isAtFieldNodeSummit,
     isFieldNodeAutoResumable,
-    resolveFieldNodeStep,
 } from '../../systems/fieldNodeState';
+import { getClimbBlessingName } from '../../systems/climbBlessing';
+import { readClimbRecord } from '../../systems/climbRecord';
+import { getAltarOffer, resolveClimbStep, settleAltarOffer } from '../../systems/fieldClimb';
+import { isGuardianWaiting } from '../../systems/fieldGuardian';
 import { getFieldTraitOffer, isFieldTraitChoiceOpen, readFieldTrait } from '../../systems/fieldTrait';
 import { getFirstChestRelicOffer, isFirstChestRelicOpen } from '../../systems/firstChestRelic';
 import { createFieldMapState, isFieldMapRegion } from '../../systems/fieldMapWalk';
@@ -60,9 +63,12 @@ const fieldEnter = (state: GameState): GameState => {
     return { ...state, player: { ...state.player, fieldMap: createFieldMapState(state.player, loc) }, syncStatus: 'syncing' };
 };
 
-const isWalkingAllowed = (state: GameState): boolean => (
+const isIdleOnMap = (state: GameState): boolean => (
     state.gameState === GS.IDLE && !state.pendingRelics && !state.postCombatResult && !state.currentEvent
 );
+
+/** 걸음 · 마당의 고르기 · 자동 탐험을 받는가 — 숲 조각의 제단 앞에서는 축복을 고르거나 지나칠 때까지 받지 않는다. */
+const isWalkingAllowed = (state: GameState): boolean => isIdleOnMap(state) && getAltarOffer(state.player) === null;
 
 interface FieldChestOpen {
     loc: string;
@@ -112,8 +118,11 @@ const openFieldChest = (state: GameState, { loc, field, opened, chestId, auto, n
 const fieldNodeStep = (state: GameState, loc: string, field: FieldMapState, nodeId: number, auto: boolean, now: number): GameState => {
     const layout = getFieldNodeLayout(field, DB.MAPS[loc]);
     const trial = isTrialPlayer(state.player);
-    const { state: next, outcome } = resolveFieldNodeStep(field, layout, nodeId, { pathIsEncounter: trial });
+    const { state: next, outcome } = resolveClimbStep(state.player, field, layout, nodeId, { pathIsEncounter: trial });
     if (outcome.kind === 'blocked') return state;
+    if (outcome.kind === 'altar') {
+        return withLogs(state, { ...state.player, fieldMap: next }, [{ type: 'event', text: MSG.SLICE_ALTAR_FOUND }], now);
+    }
     if (outcome.kind === 'chest') return openFieldChest(state, { loc, field, opened: next, chestId: outcome.chestId, auto, now });
     const cleared = state.player.fieldClearedRegions || [];
     if (outcome.kind === 'summit' && !trial && !cleared.includes(loc)) {
@@ -153,6 +162,22 @@ const fieldChooseTrait = (state: GameState, action: ActionOf<typeof AT.FIELD_CHO
     if (trait === 'plain') return { ...state, player, syncStatus: 'syncing' };
     const now = Number.isFinite(action.payload.now) ? action.payload.now : 0;
     return withLogs(state, player, [{ type: 'system', text: MSG.FIELD_TRAIT_CHOSEN(MSG.FIELD_TRAIT_NAME[trait]) }], now);
+};
+
+/**
+ * 숲 조각의 제단(FOREST_SLICE_SPEC §6-1) — 지금 보인 축복 안의 하나를 받거나(`null`이면) 지나친다. 보인 것이 없거나 그 밖의 축복이면
+ * 동일 참조다. 고른 뒤 제단은 닫히므로 연타해도 한 번이다.
+ */
+const fieldChooseBlessing = (state: GameState, action: ActionOf<typeof AT.FIELD_CHOOSE_BLESSING>): GameState => {
+    if (!isIdleOnMap(state)) return state;
+    const walkable = getWalkableField(state);
+    const offer = getAltarOffer(state.player);
+    const blessingId = action.payload?.blessingId;
+    if (!walkable || !offer || blessingId === undefined || (blessingId !== null && !offer.includes(blessingId))) return state;
+    const now = Number.isFinite(action.payload.now) ? action.payload.now : 0;
+    const player: Player = { ...state.player, fieldMap: settleAltarOffer(state.player, walkable.field, blessingId) };
+    const text = blessingId === null ? MSG.SLICE_ALTAR_PASSED : MSG.SLICE_ALTAR_CHOSEN(getClimbBlessingName(blessingId));
+    return withLogs(state, player, [{ type: 'event', text }], now);
 };
 
 const fieldAutoStart = (state: GameState, action: ActionOf<typeof AT.FIELD_AUTO_START>): GameState => {
@@ -221,6 +246,12 @@ const fieldSummit = (state: GameState, action: ActionOf<typeof AT.FIELD_SUMMIT>)
         if (!isFieldDoorOpen(state.player, loc, mapData)) return state;
         return { ...state, player: { ...state.player, fieldMap: { ...field, pending: { kind: 'door' } } }, syncStatus: 'syncing' };
     }
+    if (choice.kind === 'guardian') {
+        // 숲 조각의 지킴이 — 도전한 순간에 적는다(등반마다 한 번). 전투는 처리할 일로 남아 다시 불러와도 이어진다.
+        if (!isGuardianWaiting(state.player)) return state;
+        const challenged: FieldMapState = { ...field, pending: { kind: 'guardian' }, climb: { ...readClimbRecord(field), guardian: 'challenged' } };
+        return { ...state, player: { ...state.player, fieldMap: challenged }, syncStatus: 'syncing' };
+    }
     if (trial) return state;
     return { ...state, player: { ...state.player, fieldMap: createFieldMapState(state.player, loc) }, syncStatus: 'syncing' };
 };
@@ -232,4 +263,5 @@ export const fieldActionMap = {
     FIELD_AUTO_START: fieldAutoStart,
     FIELD_CHOOSE_TRAIT: fieldChooseTrait,
     FIELD_SUMMIT: fieldSummit,
+    FIELD_CHOOSE_BLESSING: fieldChooseBlessing,
 } satisfies HandlerMap;

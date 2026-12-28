@@ -4,11 +4,16 @@ import type { CombatMark } from '../../data/combatMarks';
 import SignalBadge from '../SignalBadge';
 import Chip, { type ChipTone } from '../ui/Chip';
 import EnemyPortrait from './EnemyPortrait';
+import SliceCallouts from './SliceCallouts';
+import SliceIntent from './SliceIntent';
+import SliceLane from './SliceLane';
 import { useHitFlash } from '../../hooks/useHitFlash';
 import { getEnemyRank, type EnemyRank } from '../../utils/enemyRank';
 import { MSG } from '../../data/messages.js';
+import { getPackCompanions } from '../../systems/forestSlice';
 import type { EnemyIntent, EnemyIntentKind } from '../../utils/enemyIntent';
-import type { Monster } from '../../types/index.js';
+import { getSliceBreakNotch, getSliceLane, getSliceIntentView } from '../../utils/sliceCombatView';
+import type { Monster, SliceTurnEvents } from '../../types/index.js';
 
 // 감사 A11Y-06: 전투 화면의 적 정보는 제목이 있는 영역이다(화면 낭독기 영역 · 제목 이동).
 const ENEMY_STATUS_HEADING_ID = 'combat-enemy-status-heading';
@@ -36,6 +41,8 @@ interface EnemyStatusProps {
   hero?: CombatStageHero | null;
   /** 2026-12 V5: 이 차례의 전투 표식 — 무대에서만 그린다. */
   marks?: readonly CombatMark[];
+  /** 숲 조각 싸움의 이 차례(`CombatStageView.slice`) — 강타 끊음 · 받아냄 · 쓰러진 동료를 짧게 알린다. */
+  events?: SliceTurnEvents | null;
 }
 
 const INTENT_PRESENTATION: Record<EnemyIntentKind, { icon: LucideIcon; tone: ChipTone }> = {
@@ -81,11 +88,24 @@ interface EnemyHealthProps {
   safeValue: number;
   safeMax: number;
   percentage: number;
+  /** 숲 조각 — 우두머리를 감싸는 남은 동료 수(0이면 그리지 않는다) */
+  cover?: number;
+  /** 숲 조각 — 기술 한 번이 생명을 여기(%)까지 깎으면 예고된 강타가 끊긴다 */
+  breakNotch?: number | null;
 }
 
+/** 감싸기 — 동료가 남은 동안 생명 막대 앞에 방패와 남은 수가 선다. */
+const CoverBadge = ({ companions }: { companions: number }) => (
+  <span role="img" data-testid="enemy-cover" data-cover={companions} aria-label={MSG.SLICE_COVER_ARIA(companions)} className="ae-slice-cover font-readable tabular-nums">
+    <Shield size={13} strokeWidth={2.4} aria-hidden="true" />
+    <span aria-hidden="true">{MSG.SLICE_COVER(companions)}</span>
+  </span>
+);
+
 /** 막대 옆에 숫자 — 좁은 칸(데스크톱 왼쪽 열)에서 큰 숫자가 막대를 0으로 밀고 잘리지 않게, 막대가 6rem 아래로 줄면 숫자가 다음 줄로 내려간다. */
-const EnemyHealth = ({ safeValue, safeMax, percentage }: EnemyHealthProps) => (
+const EnemyHealth = ({ safeValue, safeMax, percentage, cover = 0, breakNotch = null }: EnemyHealthProps) => (
   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+    {cover > 0 && <CoverBadge companions={cover} />}
     <div className="aether-enemy-health-track ae-gauge ae-gauge-life ae-gauge-lg ae-sunk min-w-24 flex-1">
       {/* 잔상은 지금 값과 같은 폭이고 늦게 줄어든다(.ae-gauge-trail의 지연 전환) — 방금 깎인 양이 잠깐 보인다. */}
       <div className="ae-gauge-trail" aria-hidden="true" style={{ width: `${percentage}%` }} />
@@ -95,6 +115,7 @@ const EnemyHealth = ({ safeValue, safeMax, percentage }: EnemyHealthProps) => (
         style={{ width: `${percentage}%` }}
       />
       <div className="ae-gauge-ticks" aria-hidden="true" />
+      {breakNotch !== null && <span data-testid="enemy-break-notch" className="ae-slice-notch" aria-hidden="true" style={{ left: `${breakNotch}%` }} />}
     </div>
     <div className="ml-auto shrink-0 whitespace-nowrap text-right leading-tight">
       <span data-testid="enemy-health-label" className="font-readable text-[11px] text-ae-ink-3">{MSG.SHELL_LIFE}</span>{' '}
@@ -139,7 +160,7 @@ const EnemyTitle = ({ enemy, rank, centered }: EnemyTitleProps) => {
  * 교전 대상 — 적이 피해를 받으면 초상이 번쩍이고(치명타는 잠깐 멈췄다 흔들린다) 피해 숫자가 맞은 자리에서 떠오른다.
  * 연출은 적 생명의 변화(`useHitFlash`)와 그 차례의 치명타 사실만 읽는다 — 판정 · 난수 · 기록 줄은 바꾸지 않는다.
  */
-const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', scene = null, intent = null, hero = null, marks = [] }: EnemyStatusProps) => {
+const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', scene = null, intent = null, hero = null, marks = [], events = null }: EnemyStatusProps) => {
   const { flash, amount } = useHitFlash(enemy?.hp, enemy?.name, { crit: !!enemyHitCrit });
   if (!enemy) return null;
 
@@ -151,7 +172,22 @@ const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', s
   const rank = getEnemyRank(enemy);
   const isStage = layout === 'stage';
   const hitState = flash && !defeated ? (isCritHit ? 'crit' : 'hit') : undefined;
-  const intentChip = intent && !defeated ? <EnemyIntentChip intent={intent} centered={isStage} /> : null;
+  // 숲 조각 싸움(`enemy.slice`)의 확정 예고는 자기 그림이 있다 — 다른 싸움과 혼자 기절한 적 · 보스 기믹은 지금까지의 칩이다.
+  const sliceView = defeated ? null : getSliceIntentView(enemy, intent);
+  const sliceIntent = sliceView && <SliceIntent view={sliceView} />;
+  // 지나간 차례의 일은 생명 막대 위의 알림 줄에만 뜬다 — 예고 위에 겹치지 않는다. 쓰러진 적에는 숲 조각 표시가 없어 그 차례의 기록으로 안다.
+  const isSliceFight = Boolean(enemy.slice) || events !== null;
+  const lane = getSliceLane(events, marks, defeated ? null : intent?.kind);
+  const intentChip = intent && !defeated && !sliceView ? <EnemyIntentChip intent={intent} centered={isStage} /> : null;
+  const health = (
+    <EnemyHealth
+      safeValue={safeValue}
+      safeMax={safeMax}
+      percentage={percentage}
+      cover={defeated ? 0 : getPackCompanions(enemy)}
+      breakNotch={defeated ? null : getSliceBreakNotch(enemy)}
+    />
+  );
 
   // 적 피해 숫자 — 치명타는 금빛에 별표(✦)를 단다(전투 연출 계약이 이 글자를 읽는다). 무대에서는 초상 위, 카드에서는 오른쪽 위다.
   const damageNumber = amount && (
@@ -189,6 +225,7 @@ const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', s
     'data-hit-flash': flash ? 'true' : undefined,
     'data-hit-state': hitState,
     'data-enemy-rank': rank,
+    'data-slice-fight': isSliceFight ? 'true' : undefined,
   };
 
   if (isStage) {
@@ -199,12 +236,13 @@ const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', s
         defeated={defeated}
         rank={rank}
         hero={hero}
-        marks={marks}
+        marks={isSliceFight ? [] : marks}
         scene={scene}
         title={<><EnemyTitle enemy={enemy} rank={rank} centered />{intentChip}</>}
-        health={<EnemyHealth safeValue={safeValue} safeMax={safeMax} percentage={percentage} />}
+        health={isSliceFight ? <>{health}<SliceLane lane={lane} /></> : health}
         damageNumber={damageNumber}
         stamp={defeatedStamp}
+        headline={sliceIntent}
       />
     );
   }
@@ -224,9 +262,16 @@ const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', s
         </div>
       </div>
       {intentChip}
+      {sliceIntent && <div className="mt-1.5">{sliceIntent}</div>}
       <div className="mt-2">
-        <EnemyHealth safeValue={safeValue} safeMax={safeMax} percentage={percentage} />
+        {health}
       </div>
+      {events && (
+        <div className="ae-slice-card-callouts">
+          <SliceCallouts callouts={lane.callouts} target="enemy" />
+          <SliceCallouts callouts={lane.callouts} target="hero" />
+        </div>
+      )}
     </div>
   );
 };

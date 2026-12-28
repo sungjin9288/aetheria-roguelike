@@ -12,6 +12,7 @@ import { tickAfterAction } from './combatTurnTick';
 import { endCombatScope } from '../utils/combatScope';
 import { applyConsumableBehaviorCombos } from './relicBehaviorCombos';
 import { countRuleItemUse, getChapterRuleBlockedLog, isRuleItemSealed } from './chapterBossRule';
+import { endGuardStreak } from './sliceGuard';
 import type { GraveEntry } from '../utils/graveUtils';
 import type { RunSummary } from '../reducers/actionTypes';
 
@@ -69,7 +70,8 @@ export const resolveCombatItemTurn = ({
         };
     }
     // 2026-11 H4 행동 조합: 소모품은 교차 리듬의 '직전 기술'을 끊고, 전투 물약술이면 다음 기술 한 번을 준비한다.
-    const combo = applyConsumableBehaviorCombos(consumed.player);
+    //   숲 조각: 소모품은 이어서 막은 수를 끊는다(막지 않았으면 같은 참조).
+    const combo = applyConsumableBehaviorCombos(endGuardStreak(consumed.player));
     const turnTick = tickAfterAction(player, combo.player);
     const playerForEnemyTurn = turnTick.updatedPlayer;
     // W8-Z4: enemyAttack(CombatEngine.enemyAI.ts)이 any 타입에서 벗어나 stats로 FullStats(non-null)를

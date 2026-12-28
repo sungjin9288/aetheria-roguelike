@@ -1,7 +1,7 @@
 import { getSpriteSheet, type SpriteSheet } from './spriteArt';
 import combatStageArt from '../data/combatStageArt.json' with { type: 'json' };
 import {
-    STAGE_APPROACH_SCALE, STAGE_CELL_PX, STAGE_COMPACT_MAX_HEIGHT, STAGE_ENEMY_SIZE, STAGE_ENEMY_SIZE_COMPACT, STAGE_ENEMY_SIZE_ROW, STAGE_FLOAT_LIFT,
+    STAGE_APPROACH_SCALE, STAGE_CELL_PX, STAGE_COMPACT_MAX_HEIGHT, STAGE_COMPANION_DROP_SCALE, STAGE_COMPANION_SIZE, STAGE_COMPANION_SPOTS, STAGE_ENEMY_SIZE, STAGE_ENEMY_SIZE_COMPACT, STAGE_ENEMY_SIZE_ROW, STAGE_FLOAT_LIFT,
     STAGE_FLOOR_RATIO, STAGE_GAP, STAGE_HERO_ROWS, STAGE_LOW_MAX_HEIGHT, STAGE_REACH_OVERLAP, STAGE_ROW_ART_PX, STAGE_ROW_MAX_HEIGHT, STAGE_SCENE_STEP, STAGE_WIDE_MIN,
     type StageSizeLimit,
 } from '../data/combatStage';
@@ -248,4 +248,33 @@ export const getCombatStageLayout = ({ width, height, dpr, rank, hero, enemy }: 
         shift,
         scene: placeScene(width, height, cell, floorY, heroX, shift),
     };
+};
+
+/** 무대 밖(지도 위의 걸으며 베기)에 세울 한 사람 — 무대와 같은 격자로 옮기고, 칸 하나가 `cell` CSS px다. */
+export const placeStageFigure = (spec: StageArtSpec | null, limit: StageSizeLimit, cell: number): StageActorBox => {
+    const artSpec = spec ?? FALLBACK_MONSTER;
+    return placeActor(artSpec, fitScale(artSpec.body, limit), cell);
+};
+
+/** 무리의 동료 한 명이 설 자리 — `floorY`는 그 동료의 발이 닿는 줄이고, 클수록 앞이다. */
+export interface StageCompanionBox extends StageActorBox {
+    floorY: number;
+}
+
+/**
+ * 숲 조각의 무리 — 우두머리의 옆과 앞에 동료를 세운다. 우두머리 · 주인공의 자리(`getCombatStageLayout`)는 바꾸지 않고 그 위에 얹으며, 남은 수와
+ * 상관없이 자리가 같다(쓰러져도 남은 동료가 옮겨 서지 않는다). 주인공의 몸과 무대 밖으로는 나가지 않는다.
+ */
+export const getStageCompanions = (layout: CombatStageLayout, spec: StageArtSpec | null, stageWidth: number): StageCompanionBox[] => {
+    const { mode, cell, enemy, hero } = layout;
+    const artSpec = spec ?? FALLBACK_MONSTER;
+    const body = placeActor(artSpec, fitScale(artSpec.body, STAGE_COMPANION_SIZE[mode]), cell);
+    const least = (hero ? hero.centerX + hero.width / 2 : 0) + body.width / 2;
+    const most = (mode === 'row' ? 12 + STAGE_ROW_ART_PX : stageWidth - 2 * cell) - body.width / 2;
+    const snap = (value: number) => Math.round(value / cell) * cell;
+    return STAGE_COMPANION_SPOTS.map(({ dx, drop }) => ({
+        ...body,
+        centerX: snap(Math.min(most, Math.max(least, enemy.centerX + dx * enemy.width)) - body.width / 2) + body.width / 2,
+        floorY: layout.floorY + Math.round(drop * STAGE_COMPANION_DROP_SCALE[mode]) * cell,
+    }));
 };

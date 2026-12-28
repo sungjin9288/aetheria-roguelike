@@ -9,6 +9,8 @@ import { usePresentationHaptic } from '../../hooks/useHapticFeedback';
 import { getCombatTimeScale, isCombatSpeedFast, isHapticsEnabled } from '../../utils/playerSettings';
 import { getVisibleLocationName } from '../../utils/challengeRules';
 import { getPedestalRelics, getWorldShellKind, usesWorldShell } from '../../utils/worldShell';
+import { isForestSliceActive } from '../../systems/forestSlice';
+import { getPickupText } from '../../utils/worldPickup';
 import { useWorldPickup } from '../../hooks/useWorldPickup';
 import { getCombatBeatTiming, getCombatStageView, getPresentedVisualEffect } from '../../utils/combatPresentation';
 import { checkTitles, getTitleLabel } from '../../utils/gameUtils';
@@ -251,7 +253,7 @@ const GameRoot = ({
     const combatTimeScale = getCombatTimeScale(engine.player);
     const beats = useCombatFeedbackBeats(engine.combatFeedback, engine.presentationEpoch, combatTimeScale);
     const pulseMs = getCombatBeatTiming(false, combatTimeScale).pulseMs; // 비네트 길이는 모션 감소와 무관하다
-    const combatStage = getCombatStageView(engine.gameState === GS.COMBAT ? engine.enemy : null, beats.defeatedEnemy, beats.marks, beats.heroAttack);
+    const combatStage = getCombatStageView(engine.gameState === GS.COMBAT ? engine.enemy : null, beats.defeatedEnemy, beats.marks, beats.heroAttack, beats.slice);
     const visualEffect = getPresentedVisualEffect(engine.visualEffect, beats.shake);
 
     // slice 33: 보스 페이즈 전환 배너 — enemy.phase2Triggered/phase3Triggered
@@ -438,11 +440,15 @@ const GameRoot = ({
         covered: combatStage.enemy != null || (mobileArchiveDockVisible && archiveCovers),
     });
     // 판단할 것이 없는 승리는 결과 카드 없이 지도에서 줍는다(ONE_WORLD_PLAN §4.4) — 결과를 바로 치우므로 곧장 다시 걷는다.
+    // 숲 조각에서 걸으며 벤 싸움은 넓은 지도 화면을 껐어도 카드가 걸음을 멈추지 않는다.
+    const wideMap = worldShell === 'field' || worldShell === 'abyss';
     const worldPickup = useWorldPickup({
-        active: worldShell === 'field' || worldShell === 'abyss',
+        active: wideMap || Boolean(fieldMap.active && engine.combatFeedback?.slash),
+        chests: wideMap,
         player: engine.player,
         result: engine.postCombatResult,
         held: combatStage.holdResultCards,
+        waiting: beats.slash !== null,
         epoch: engine.presentationEpoch,
         timeScale: combatTimeScale,
         onTaken: engine.actions.clearPostCombat,
@@ -465,6 +471,7 @@ const GameRoot = ({
             // slice 30 → GF-01: 이번 차례 내 타격이 치명타면 적 피해 숫자를 금빛으로 강조한다
             //   (enemy.hp 변화와 같은 dispatch의 차례 기록이라 정합 — 적 강타에는 붙지 않는다).
             enemyHitCrit={beats.hitCrit}
+            enemyEvents={combatStage.slice ?? null}
             onCrystalClick={(engine.player?.premiumCurrency || 0) > 0 ? () => setPremiumShopOpen(true) : null}
             onOpenEquipment={engine.gameState === GS.COMBAT ? null : handleOpenEquipment}
             placement={isDesktopLayout ? 'column' : 'bar'}
@@ -567,6 +574,8 @@ const GameRoot = ({
                             onOpenCrystalExchange={() => setPremiumShopOpen(true)}
                             onOpenDailyTrial={() => setDailyTrialSheetOpen(true)}
                             inventoryFilterRequest={inventoryFilterRequest}
+                            slash={beats.slash}
+                            pickup={worldPickup.moment}
                         />
                         {premiumShop}
                     </>
@@ -609,12 +618,17 @@ const GameRoot = ({
                             worldPickup={worldPickup.moment}
                             worldRelics={pedestalRelics}
                             worldLevelUp={levelUpBanner}
+                            slash={beats.slash}
                         />
                     </DesktopWorldFrame>
                 )}
             </main>
 
             {/* Floating overlays */}
+            {/* 넓은 지도 화면은 자기 알림 줄이 주운 것을 읽는다 — 틀 안의 지도에서 걸으며 벤 싸움(숲 조각)은 여기가 읽는다. */}
+            {!wideMap && fieldMap.active && isForestSliceActive(engine.player) && (
+                <p role="status" data-testid="slash-pickup-status" className="sr-only">{worldPickup.moment && getPickupText(worldPickup.moment)}</p>
+            )}
             {/* 2026-10 (감사 GF-08 · GF-09): 보스 · 우두머리 등장과 유물 획득 순간 — 레벨 상승 띠가 떠 있으면 그 아래. */}
             <MomentBanners
                 enemy={engine.gameState === GS.COMBAT ? engine.enemy : null}
@@ -627,7 +641,7 @@ const GameRoot = ({
                 suppressStageItems={engine.postCombatResult != null || worldPickup.moment != null || engine.gameState === GS.SHOP || engine.gameState === GS.COMBAT}
             />
             {/* 2026-11 A1: 싸우는 동안 내 피해 · 회복 숫자는 조작판의 내 생명 막대 옆에서 뜬다(CombatVitalsStrip) — 화면 가운데에는 적 무대가 있다. */}
-            {damageAmount && engine.gameState !== GS.COMBAT && <DamageNumber amount={damageAmount} />}
+            {damageAmount && engine.gameState !== GS.COMBAT && <DamageNumber amount={damageAmount} claimed={beats.slash !== null} />}
             <LevelUpBanner level={levelUpBanner} classChangeReady={isLevelUpClassChangeReady(levelUpBanner, classChangeReadyLevel)} belowHud={worldShell !== null} />
             <CritPulse active={beats.critPulse} durationMs={pulseMs} />
             <CritPulse active={beats.heavyPulse} tone="heavy" durationMs={pulseMs} />

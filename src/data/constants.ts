@@ -310,6 +310,29 @@ export const BALANCE = {
     CHAPTER_RULE_SKILL_MP_MULT: 2,
     CHAPTER_RULE_BUFF_TURN_MULT: 0.5,
     CHAPTER_RULE_ITEM_LIMIT: 1,
+    // 2026-12-28 숲 조각(docs/design/overhaul-2026-12/FOREST_SLICE_SPEC.md, 소유자 결정 "숲부터 만들기") — 설정 '숲 조각 시험'을 켠
+    //   플레이어의 고요한 숲에서만 쓴다. 모두 시작값이고 §8의 자동 플레이로 맞춘다. 적의 생명 · 공격력을 올려서 맞추지 않는다.
+    FOREST_SLICE: Object.freeze({
+        REGION: '고요한 숲',
+        OUTLEVEL_GAP: 10,             // 지역 레벨보다 이만큼 높은 플레이어가 만난 무리는 걸으며 벤다(§2)
+        HEAVY_WITHIN: 3,              // 이 수의 예고 안에 강타가 한 번은 나온다(§3)
+        BREAK_RATIO: 0.18,            // 끊기 — 기술 한 번이 최대 생명의 이 비율 이상을 깎으면 예고된 강타가 사라진다
+        GUARD_MULT: 0.3,              // 막기 — 이번 적 행동(동료 포함)의 피해 배율(§4)
+        GUARD_REPEAT_MULT: 0.6,       // 이어서 막으면 두 번째부터 이 배율이고 기력을 돌려받지 못한다
+        GUARD_MP_RATIO: 0.2,          // 첫 막기가 돌려주는 기력(실효 최대 기력의 비율)
+        GUARD_MP_MIN: 3,
+        STAGGER_MULT: 1.75,           // 받아냄 — 강타를 막은 뒤 다음 피해 행동 한 번의 피해 배율
+        PACK_SIZE: 3,                 // 무리 — 우두머리에 붙는 동료 수(§5)
+        PACK_HIT_MULT: 0.25,          // 동료 한 명의 타격 — 방어력을 뺀 우두머리 일반 공격의 비율(최소 1)
+        PACK_FLOORS: 3,               // 지도마다 무리가 서는 층 수 — 그 층의 상자가 아닌 노드는 모두 무리다
+        ALTAR_OFFER_COUNT: 3,         // 제단이 보이는 축복 수(§6) — 아직 없는 것이 모자라면 남은 만큼
+        REFILL_RATIO: 0.3,            // 축복 '끊는 숨' — 강타를 끊으면 돌려받는 기력(실효 최대 기력의 비율)
+        DOUBLE_EDGE_HP_RATIO: 0.4,    // 축복 '벼랑 끝' — 생명이 실효 최대의 이 비율 아래일 때(§6)
+        RIPOSTE_RATIO: 1,             // 축복 '돌기둥의 몸' — 막아서 줄인 피해 가운데 돌려주는 비율
+        SWEEP_MULT: 1.3,              // 축복 '되받아 쓸기' — 막은 바로 다음 피해 행동의 피해 배율(동료도 모두 쓰러뜨린다)
+        GUARDIAN_HP_MULT: 1.6,        // 꼭대기 지킴이의 생명 배율(공격력은 그대로)
+        GUARDIAN_REWARD_MULT: 2.5,    // 꼭대기 지킴이의 경험 · 골드 배율
+    }),
     // 적의 강타 · 맹공 배율(이전에는 enemyAI의 리터럴 1.4) — 충전 강타의 배율 도출(`getChargeReleaseMult`)도 같은 값을 읽는다.
     ENEMY_HEAVY_HIT_MULT: 1.4,
     HUNT_CHAMPION_READY_MP_PCT: 0.3,

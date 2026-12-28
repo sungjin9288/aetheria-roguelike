@@ -412,6 +412,15 @@ interface CombatFlags {
     crossGuard?: number;
     potionReady?: boolean;
     beatCount?: number;
+    /**
+     * 막기(2026-12-28 숲 조각, `systems/sliceGuard.ts`) — 막기를 쓴 싸움에서만 세운다. 전투 범위다(`endCombatScope`가 비운다).
+     * - `guardMult`: 이번 적 행동의 피해 배율. 적 차례 한 번이 쓰고 지운다.
+     * - `guardStreak`: 이어서 막은 수 — 두 번째부터 약해진다. 다른 행동이 지운다.
+     * - `guardStagger`: 막은 강타로 다음 피해 행동 한 번이 강해진다(받아냄). 피해 행동이 쓴다.
+     */
+    guardMult?: number;
+    guardStreak?: number;
+    guardStagger?: boolean;
 }
 
 /**
@@ -474,6 +483,8 @@ interface PlayerSettings {
     fieldRoadPrototype?: boolean;
     /** 넓은 지도 화면(2026-12, ONE_WORLD_PLAN): 길 지도 · 마을 · 심연이 화면 전체를 쓴다 — 없으면 켬, `false`만 끔. 표시만 바꾼다. */
     worldShell?: boolean;
+    /** 숲 조각 시험(2026-12-28, FOREST_SLICE_SPEC §1) — 없으면 끔, `true`만 켬. 판정은 `isForestSliceActive`(`systems/forestSlice.ts`). */
+    forestSlice?: boolean;
 }
 
 export interface ExpeditionInventoryCheckpoint {

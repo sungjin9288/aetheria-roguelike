@@ -14,6 +14,7 @@ import {
     MessageSquare,
     Save,
     Shield,
+    Swords,
     Trophy,
     TreePine,
     Vibrate,
@@ -33,7 +34,7 @@ import { FeedbackValidator } from '../../systems/FeedbackValidator';
 import { trackRuntimeProductEvent } from '../../platform/productEventCoordinator';
 import { normalizeProductEventJob } from '../../platform/productEvents';
 import { MSG } from '../../data/messages';
-import { isCombatSpeedFast, isFieldRoadEnabled, isHapticsEnabled, isKeyboardShortcutsEnabled, isWorldShellEnabled } from '../../utils/playerSettings';
+import { isCombatSpeedFast, isFieldRoadEnabled, isForestSliceEnabled, isHapticsEnabled, isKeyboardShortcutsEnabled, isWorldShellEnabled } from '../../utils/playerSettings';
 import type { GameActions } from '../../hooks/actionDeps';
 import { getAutoExploreHpSetting } from '../../utils/autoExplore';
 import type { GameMode } from '../../reducers/gameStates';
@@ -102,7 +103,7 @@ const hasUserAgentData = (
 /** SystemTab이 실제로 호출하는 액션만 좁혀 받는다 (설정/칭호/순위/관리자). */
 type SystemTabActions = Pick<GameActions,
     'leaderboard' | 'setReadabilityMode' | 'setEquipmentDetailMode' | 'setActiveTitle' | 'liveConfig' | 'getUid' | 'isAdmin'
-    | 'setHapticsEnabled' | 'setKeyboardShortcutsEnabled' | 'setCombatSpeed' | 'setAutoExploreHpStop' | 'setFieldRoadEnabled' | 'setWorldShellEnabled'
+    | 'setHapticsEnabled' | 'setKeyboardShortcutsEnabled' | 'setCombatSpeed' | 'setAutoExploreHpStop' | 'setFieldRoadEnabled' | 'setWorldShellEnabled' | 'setForestSliceEnabled'
 >;
 
 /** 2026-10-26 소유자 결정 D3 · D23: 켬/끔 두 칸(기본 켬) — 진동 · 한 글자 단축키가 같이 쓴다. */
@@ -241,6 +242,12 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
     const handleSetWorldShell = useCallback((enabled: boolean) => {
         actions?.setWorldShellEnabled?.(enabled);
         setNotice({ type: 'success', text: MSG.SYSTEM_WORLD_SHELL_CHANGED(enabled) });
+    }, [actions]);
+
+    const forestSliceEnabled = isForestSliceEnabled(player);
+    const handleSetForestSlice = useCallback((enabled: boolean) => {
+        actions?.setForestSliceEnabled?.(enabled);
+        setNotice({ type: 'success', text: MSG.SYSTEM_FOREST_SLICE_CHANGED(enabled) });
     }, [actions]);
 
     const handleSetActiveTitle = useCallback((id: string) => {
@@ -609,6 +616,15 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                     desc={MSG.SYSTEM_WORLD_SHELL_DESC}
                     enabled={worldShellEnabled}
                     onChange={handleSetWorldShell}
+                />
+                <SettingToggleRow
+                    testId="forest-slice-settings"
+                    icon={<Swords size={16} />}
+                    iconTone="is-ether"
+                    title={MSG.SYSTEM_FOREST_SLICE_TITLE}
+                    desc={MSG.SYSTEM_FOREST_SLICE_DESC}
+                    enabled={forestSliceEnabled}
+                    onChange={handleSetForestSlice}
                 />
             </section>
 

@@ -2156,6 +2156,217 @@
 [data-skill-kind="support"] .ae-combat-skill-kind { color: rgb(var(--aether-will-rgb)); }
 .ae-combat-skill-chip:disabled .ae-combat-skill-kind { color: var(--aether-ink-3); }
 
+/* 숲 조각 싸움(2026-12-28, FOREST_SLICE_SPEC §7) — `enemy.slice`일 때만 그리는 조각이다. 다른 싸움의 조작판은 위의 규칙 그대로다.
+   도주는 내 생명 줄 옆의 작은 단추(44px)이고, 막기는 에테르 유리 + 이번에 받을 피해가 얼마가 되는지다. */
+.ae-slice-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.ae-slice-escape.ae-btn {
+  flex-direction: column;
+  gap: 2px;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 4px 0;
+  font-size: var(--aether-type-meta);
+  line-height: 1.2;
+}
+
+.ae-combat-action[data-combat-action="guard"]:not(:disabled) {
+  background: linear-gradient(180deg, rgb(var(--aether-ether-rgb) / 0.16) 0%, rgb(var(--aether-ether-rgb) / 0.06) 100%), var(--aether-s3);
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.34);
+}
+
+.ae-combat-action[data-combat-action="guard"]:not(:disabled) .aether-combat-action-icon {
+  color: var(--aether-ether);
+  background: rgb(var(--aether-ether-rgb) / 0.14);
+}
+
+.ae-combat-action[data-combat-action="guard"] .ae-combat-action-sublabel {
+  color: rgb(var(--aether-ether-hi-rgb));
+  font-size: var(--aether-type-meta);
+}
+
+.ae-combat-action[data-combat-action="guard"]:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* 기술 칸 — 예고된 강타를 끊는가. 끊으면 끊긴 고리 + 피해(초록), 모자라면 '피해/끊기'(옅은 글자)다. */
+.ae-slice-skill-break {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--aether-ink-2);
+  white-space: nowrap;
+}
+
+.ae-slice-skill-break.is-breaking {
+  padding: 0 5px 0 3px;
+  border-radius: var(--aether-r-xs);
+  color: rgb(var(--aether-good-rgb));
+  background: rgb(var(--aether-good-rgb) / 0.14);
+}
+
+/* 확정 예고 — 판의 모양이 행동이다: 공격은 둥근 판, 강타는 마름모, 방어 자세는 방패. 색은 그 위에 얹는다. */
+.ae-slice-intent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 4px;
+  border-radius: 9999px;
+  background: rgb(var(--aether-s1-rgb) / 0.9);
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-ink-rgb) / 0.16), 0 4px 10px rgb(var(--aether-void-rgb) / 0.5);
+  color: rgb(var(--aether-ink-rgb));
+  white-space: nowrap;
+}
+
+.ae-slice-intent-mark {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: rgb(var(--aether-ink-rgb) / 0.16);
+}
+
+.ae-slice-intent-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.ae-slice-intent-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: var(--aether-type-body);
+  font-weight: 700;
+}
+
+.ae-slice-intent-source { color: var(--aether-ink-2); }
+
+.ae-slice-intent-hit {
+  font-size: var(--aether-type-metric);
+}
+
+.ae-slice-intent-break,
+.ae-slice-intent-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--aether-type-label);
+  font-weight: 600;
+  color: var(--aether-ink-2);
+}
+
+.ae-slice-intent.is-heavy {
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-threat-rgb) / 0.55), 0 4px 10px rgb(var(--aether-void-rgb) / 0.5);
+}
+
+.ae-slice-intent.is-heavy .ae-slice-intent-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: rgb(var(--aether-threat-rgb));
+  color: rgb(var(--aether-void-rgb));
+}
+
+.ae-slice-intent.is-heavy .ae-slice-intent-hit {
+  color: rgb(var(--aether-threat-rgb));
+}
+
+.ae-slice-intent.is-guard {
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.45), 0 4px 10px rgb(var(--aether-void-rgb) / 0.5);
+}
+
+.ae-slice-intent.is-guard .ae-slice-intent-mark {
+  height: 38px;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 14%, 100% 58%, 50% 100%, 0 58%, 0 14%);
+  background: rgb(var(--aether-ether-rgb));
+  color: rgb(var(--aether-void-rgb));
+}
+
+/* 감싸기 — 남은 동료 수가 우두머리의 생명 막대 앞에 선다. 눈금은 강타를 끊는 자리다. */
+.ae-slice-cover {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px 1px 4px;
+  border-radius: 9999px;
+  background: rgb(var(--aether-ether-rgb) / 0.2);
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.42);
+  color: rgb(var(--aether-ether-hi-rgb));
+  font-size: var(--aether-type-label);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ae-slice-notch {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: rgb(var(--aether-ink-rgb));
+  box-shadow: 0 0 0 1px rgb(var(--aether-void-rgb) / 0.7);
+}
+
+/* 짧은 알림(강타 끊음 · 받아냄 · 동료 쓰러짐) — 표식과 같은 시간 동안 생명 막대 위의 알림 줄에 뜬다. */
+.ae-slice-callouts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.ae-slice-callout {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 9999px;
+  background: rgb(var(--aether-s1-rgb) / 0.92);
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-ink-rgb) / 0.2), 0 4px 10px rgb(var(--aether-void-rgb) / 0.55);
+  color: rgb(var(--aether-ink-rgb));
+  font-size: var(--aether-type-body);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  animation: ae-combat-mark-in calc(220ms * var(--ae-combat-time, 1)) cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.ae-slice-callout.is-broken {
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-good-rgb) / 0.6), 0 4px 10px rgb(var(--aether-void-rgb) / 0.55);
+  color: rgb(var(--aether-good-rgb));
+}
+
+.ae-slice-callout.is-guarded {
+  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.6), 0 4px 10px rgb(var(--aether-void-rgb) / 0.55);
+  color: rgb(var(--aether-gold-text-rgb));
+}
+
+.ae-slice-card-callouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.ae-slice-card-callouts .ae-slice-callouts {
+  flex-flow: row wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ae-slice-callout { animation: none; }
+}
+
 /* === /w3:combat === */
 
 /* === w3:stage === */
@@ -2506,6 +2717,111 @@
   .ae-combat-mark { animation: none; }
 }
 
+/* 숲 조각의 무리(2026-12-28, FOREST_SLICE_SPEC §7) — 우두머리 옆에 작게 선 같은 종의 동료. 쓰러진 동료는 칼이 닿는 순간 그 자리에서 한 번
+   튀었다 사라진다(`--ae-companion-delay`로 한 명씩). 감싸인 우두머리는 조금 어둡다 — 수는 생명 막대 앞의 방패가 말한다. */
+.ae-stage-companion {
+  position: absolute;
+}
+
+.ae-combat-stage[data-stage-covered] .ae-stage-foe .ae-stage-portrait {
+  filter: brightness(0.78) saturate(0.82);
+}
+
+.ae-combat-stage[data-stage-meeting] .ae-stage-companion .ae-stage-pose {
+  animation: ae-stage-leap calc(var(--ae-stage-beat) * 0.36) linear calc(var(--ae-stage-beat) * 0.24 + var(--ae-companion-delay, 0ms)) both;
+}
+
+.ae-combat-stage[data-stage-meeting] .ae-stage-companion .ae-stage-shadow {
+  animation: ae-stage-shadow-grow calc(var(--ae-stage-beat) * 0.36) ease-in calc(var(--ae-stage-beat) * 0.24 + var(--ae-companion-delay, 0ms)) both;
+}
+
+.ae-stage-companion.is-felled .ae-stage-pose {
+  animation: ae-stage-companion-fall calc(420ms * var(--ae-combat-time, 1)) ease-in calc((var(--ae-stage-contact, 0ms) + var(--ae-companion-delay, 0ms)) * var(--ae-combat-time, 1)) both;
+}
+
+.ae-stage-companion.is-felled .ae-stage-shadow {
+  animation: ae-stage-fade calc(240ms * var(--ae-combat-time, 1)) ease-in calc((var(--ae-stage-contact, 0ms) + 200ms) * var(--ae-combat-time, 1)) both;
+}
+
+@keyframes ae-stage-companion-fall {
+  0% { transform: translate(0, 0) scale(1, 1); opacity: 1; filter: brightness(2.2) saturate(0.3); }
+  28% { transform: translate(5px, -10px) scale(1, 1); opacity: 1; filter: none; }
+  60% { transform: translate(8px, 0) scale(1.12, 0.6); opacity: 0.9; filter: grayscale(0.8); }
+  100% { transform: translate(8px, 0) scale(1.16, 0.4); opacity: 0; filter: grayscale(1); }
+}
+
+/* 예고는 적의 머리 위이고 언제나 읽혀야 한다 — 피해 숫자는 몸 안에서만 뜨고, 지나간 차례의 일은 생명 막대 위의 알림 줄(`.ae-slice-lane`)에 선다. */
+.ae-stage-headline {
+  position: absolute;
+  left: 50%;
+  /* 머리 위 6px. 머리와 이름 줄(22px) 사이가 예고 두 줄(46px)보다 좁으면 이름 줄 아래에서 멈춘다 — 이름 · 레벨을 덮지 않는다. */
+  bottom: min(calc(100% + 6px), calc(100% + var(--ae-stage-foe-top) - var(--ae-stage-head, 0.5rem) - 22px - 4px - 46px));
+  transform: translateX(-50%);
+}
+
+.ae-combat-stage[data-stage-meeting] .ae-stage-headline,
+.ae-combat-stage[data-stage-meeting] .ae-stage-title .ae-slice-intent {
+  animation: ae-stage-headline-in calc(var(--ae-stage-beat) * 0.26) ease-out calc(var(--ae-stage-beat) * 0.74) both;
+}
+
+.ae-combat-stage[data-stage-meeting] .ae-stage-title .ae-slice-intent {
+  animation-name: ae-stage-reveal;
+}
+
+@keyframes ae-stage-headline-in {
+  0% { opacity: 0; transform: translate(-50%, 6px); }
+  100% { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.ae-combat-stage[data-slice-fight] .ae-stage-damage {
+  top: 45%;
+  animation-name: ae-stage-float-low;
+}
+
+@keyframes ae-stage-float-low {
+  0% { transform: translate(-50%, 6px) scale(0.85); opacity: 0; }
+  14% { transform: translate(-50%, -2px) scale(1.12); opacity: 1; }
+  71% { opacity: 1; }
+  100% { transform: translate(-50%, -14px) scale(1); opacity: 0; }
+}
+
+.ae-slice-lane {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: calc(100% + 6px);
+  left: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.ae-slice-lane-side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.ae-slice-lane-side.is-enemy,
+.ae-slice-lane-side.is-enemy > .ae-slice-callouts { align-items: flex-end; }
+.ae-slice-lane-side > .ae-slice-callouts { align-items: flex-start; }
+
+.ae-slice-lane-side > .ae-combat-marks {
+  position: static;
+  align-items: inherit;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ae-stage-companion.is-felled { display: none; }
+
+  .ae-combat-stage[data-stage-meeting] .ae-stage-headline { animation: none; }
+}
+
 /* 가장 낮은 무대(작은 기기의 보스전 등) — 교전 카드처럼 적이 왼쪽 96px 칸에 선다(경계는 `STAGE_ROW_MAX_HEIGHT`와 같다). */
 @container ae-stage (max-height: 180px) {
   .ae-combat-stage.aether-encounter-stage {
@@ -2520,6 +2836,11 @@
   .ae-combat-stage.aether-encounter-stage .ae-enemy-intent { margin-inline: 0; }
   .ae-combat-stage .ae-stage-title .justify-center { justify-content: flex-start; }
   .ae-combat-stage .ae-stage-health { align-self: start; }
+
+  /* 이름 · 예고 · 생명이 모두 오른쪽이다 — 알림은 왼쪽 그림의 발치에 쪽마다 하나만 선다. */
+  .ae-slice-lane { right: auto; bottom: 0; left: calc(-96px - 0.75rem); flex-direction: column; align-items: flex-start; gap: 3px; }
+  .ae-slice-lane-side.is-enemy, .ae-slice-lane-side.is-enemy > .ae-slice-callouts { align-items: flex-start; }
+  .ae-slice-lane-side :is(.ae-slice-callout, .ae-combat-mark):nth-child(n + 2), .ae-slice-lane-side > .ae-slice-callouts + .ae-combat-marks { display: none; }
 
   /* 가로 줄 배치에는 주인공이 설 자리가 없다 — 적만 그린다(주인공은 조작판의 내 생명 줄이 대신한다). */
   .ae-stage-hero { display: none; }
@@ -4588,6 +4909,230 @@
 @keyframes ae-road-glow {
   0%, 100% { opacity: 0.7; }
   50% { opacity: 1; }
+}
+
+/* 숲 조각의 자리(FOREST_SLICE_SPEC §7) — 제단은 청록 빛이 고인 돌기둥(칸 위로 한 칸 더 솟는다), 무리는 따로 흔들리는 풀숲 셋이다.
+   땅을 가라앉혀도 둘은 또렷하고 밤에도 덜 어둡다. 쓴 제단은 빛이 꺼지고 밟은 무리는 풀이 눕는다. */
+.ae-road-mark.is-altar,
+.ae-road-mark.is-altarSpent {
+  inset: auto 0 0;
+  height: 96px;
+}
+
+.ae-road-mark.is-packLeft { translate: -25px -9px; }
+.ae-road-mark.is-packRight { translate: 25px -7px; }
+.ae-road-mark.is-packFront { translate: 0 9px; }
+
+.ae-road-map[data-road-time='night'] .ae-road-mark.is-altar { filter: none; }
+.ae-road-map[data-road-time='night'] .ae-road-mark:is(.is-packLeft, .is-packRight, .is-packFront) { filter: brightness(0.86); }
+
+.ae-road-node.is-role-altar:not([data-role-spent])::before,
+.ae-road-node.is-role-pack:not([data-role-spent])::before {
+  content: '';
+  position: absolute;
+  display: block;
+  inset: -50px -22px -8px;
+  border-radius: 9999px;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(ellipse, rgb(var(--aether-ether-hi-rgb) / 0.44) 0%, rgb(var(--aether-ether-rgb) / 0.16) 46%, transparent 70%);
+}
+
+.ae-road-node.is-role-pack:not([data-role-spent])::before {
+  inset: -18px -36px -16px;
+  mix-blend-mode: normal;
+  background: radial-gradient(ellipse, rgb(var(--aether-threat-rgb) / 0.32) 0%, rgb(var(--aether-threat-rgb) / 0.1) 52%, transparent 72%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ae-road-node.is-role-altar:not([data-role-spent])::before { animation: ae-road-glow 3.2s ease-in-out infinite; }
+  .ae-road-node:is(.is-next, .is-ahead, .is-closed) .ae-road-mark.is-packLeft { animation: ae-road-sway 1.5s ease-in-out infinite; }
+  .ae-road-node:is(.is-next, .is-ahead, .is-closed) .ae-road-mark.is-packRight { animation: ae-road-sway 1.7s ease-in-out -0.5s infinite reverse; }
+  .ae-road-node:is(.is-next, .is-ahead, .is-closed) .ae-road-mark.is-packFront { animation: ae-road-sway 1.3s ease-in-out -0.9s infinite; }
+}
+
+/* 노드 지도의 같은 자리 — 제단은 에테르 고리, 무리는 위협 고리 두 겹이다. */
+.ae-node.is-role-altar:not(.is-current, .is-target) {
+  color: rgb(var(--aether-ether-hi-rgb));
+  box-shadow: inset 0 0 0 2px rgb(var(--aether-ether-rgb) / 0.7), 0 0 14px rgb(var(--aether-ether-rgb) / 0.4);
+}
+
+.ae-node.is-role-pack:not(.is-current, .is-target) {
+  color: rgb(var(--aether-threat-rgb));
+  box-shadow: inset 0 0 0 2px rgb(var(--aether-threat-rgb) / 0.6), 0 0 0 3px rgb(var(--aether-void-rgb) / 0.5), 0 0 0 5px rgb(var(--aether-threat-rgb) / 0.45);
+}
+
+.ae-node[data-role-spent]:not(.is-current) {
+  color: var(--aether-ink-3);
+  box-shadow: inset 0 0 0 1px var(--aether-rim);
+}
+
+/* 노드 지도에서 주운 것이 오르는 자리 — 주인공 그림의 칸(`.ae-node-hero`)과 같다. */
+.ae-node-pickup {
+  position: absolute;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  margin: -62px 0 0 -22px;
+  pointer-events: none;
+}
+
+/* 걸으며 베기 — 적이 튀어나와 베이고 사라지고 숫자가 오른다(약 0.9초, 전투 속도를 따른다). 움직임 줄이기에서는 숫자만 남는다. */
+.ae-road-slash {
+  position: absolute;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.ae-road-slash-foe {
+  position: absolute;
+  left: 0;
+  bottom: -12px;
+  transform-origin: 50% 100%;
+  animation: ae-road-slash-foe calc(520ms * var(--ae-combat-time, 1)) ease-out both;
+}
+
+.ae-road-slash-arc {
+  position: absolute;
+  left: -27px;
+  bottom: -8px;
+  width: 54px;
+  height: 54px;
+  border: 4px solid transparent;
+  border-top-color: rgb(var(--aether-ink-rgb));
+  border-radius: 9999px;
+  filter: drop-shadow(0 0 5px rgb(var(--aether-ether-hi-rgb) / 0.8));
+  animation: ae-road-slash-arc calc(220ms * var(--ae-combat-time, 1)) ease-out calc(110ms * var(--ae-combat-time, 1)) both;
+}
+
+.ae-road-slash-damage {
+  position: absolute;
+  left: 0;
+  bottom: 40px;
+  transform: translateX(-50%);
+  color: rgb(var(--aether-ink-rgb));
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 0 10px rgb(var(--aether-life-rgb) / 0.5), 0 2px 4px rgb(var(--aether-void-rgb) / 0.9);
+  animation: ae-stage-float calc(760ms * var(--ae-combat-time, 1)) cubic-bezier(.2, .8, .2, 1) calc(130ms * var(--ae-combat-time, 1)) both;
+}
+
+/* 베는 동안 잃은 생명 — 주인공 옆, 적의 반대쪽 */
+.ae-road-slash-lost {
+  position: absolute;
+  left: 20px;
+  bottom: -6px;
+  color: rgb(var(--aether-life-rgb));
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 0 10px rgb(var(--aether-void-rgb) / 0.9), 0 2px 4px rgb(var(--aether-void-rgb) / 0.9);
+  animation: ae-road-slash-lost calc(640ms * var(--ae-combat-time, 1)) cubic-bezier(.2, .8, .2, 1) calc(250ms * var(--ae-combat-time, 1)) both;
+}
+
+.ae-road-slash-lost.is-left { right: 20px; left: auto; }
+
+@keyframes ae-road-slash-lost {
+  0% { transform: translateY(6px) scale(0.85); opacity: 0; }
+  14% { transform: translateY(-2px) scale(1.12); opacity: 1; }
+  71% { opacity: 1; }
+  100% { transform: translateY(-18px) scale(1); opacity: 0; }
+}
+
+@keyframes ae-road-slash-foe {
+  0% { transform: translateY(8px) scale(0.5); opacity: 0; }
+  20% { transform: translateY(-4px) scale(1); opacity: 1; filter: none; }
+  30% { transform: translate(3px, 0) scale(1); opacity: 1; filter: brightness(2.4) saturate(0.3); }
+  58% { transform: translate(6px, -6px) scale(1.04); opacity: 1; filter: none; }
+  100% { transform: translate(10px, -10px) scale(0.7); opacity: 0; }
+}
+
+@keyframes ae-road-slash-arc {
+  0% { transform: rotate(-110deg) scale(0.7); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: rotate(50deg) scale(1.1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ae-road-hero[class*=' is-slash-'] { animation: ae-road-hero-bump calc(260ms * var(--ae-combat-time, 1)) ease-out 1; }
+  .ae-road-hero.is-slash-up { --ae-road-bump: 0 -12px; }
+  .ae-road-hero.is-slash-left { --ae-road-bump: -14px 0; }
+  .ae-road-hero.is-slash-right { --ae-road-bump: 14px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ae-road-slash-foe,
+  .ae-road-slash-arc { display: none; }
+
+  .ae-road-slash-damage,
+  .ae-road-slash-lost { animation: none; }
+}
+
+/* 이번 등반의 결산 — 꼭대기 고르기의 위쪽. 축복 · 위험했던 순간은 한 줄씩, 센 것은 이어서 적는다. */
+.ae-climb-summary {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 1px 10px;
+  padding: 7px 12px 8px;
+  border-radius: var(--aether-r-md);
+  color: rgb(var(--aether-ink-rgb));
+  font-size: var(--aether-type-meta);
+  line-height: 1.45;
+}
+
+.ae-node-summit > .ae-climb-summary {
+  background: rgb(var(--aether-sunk-rgb) / 0.4);
+}
+
+.ae-climb-summary-title {
+  flex: none;
+  font-weight: 700;
+}
+
+/* 제목과 첫 줄이 한 줄에 선다 — 목록의 줄이 제목과 같은 상자에서 줄을 넘긴다. */
+.ae-climb-summary-lines { display: contents; }
+
+.ae-climb-summary-lines > li {
+  color: var(--aether-ink-2);
+  list-style: none;
+}
+
+.ae-climb-summary-lines > :is([data-climb-line='blessings'], [data-climb-line='worst']) {
+  min-width: 0;
+  flex: 1 1 100%;
+}
+
+.ae-climb-summary-lines > :is([data-climb-line='blessings'], [data-climb-line='worst']):first-child {
+  flex-basis: calc(100% - 5rem);
+}
+
+.ae-climb-blessings {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
+/* 틀 안의 지도(넓은 지도 화면을 끈 플레이어 · 노드 지도)의 제단 — 시트가 지도 칸 위에 서고, 닫으면 다시 여는 단추가 남는다. */
+.ae-field-map-slot:has(> .ae-field-altar) {
+  position: relative;
+}
+
+.ae-field-altar {
+  position: absolute;
+  z-index: 4;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  max-height: calc(100% - 16px);
+  flex-direction: column;
+  align-items: center;
 }
 
 /* 지나온 자리는 흐리다 — 옆 갈래는 걸어서 갈 수 있는 자리라 그대로다 */
@@ -7775,7 +8320,7 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 .ae-world-combat.has-trial-hud { --ae-combat-top: calc(var(--aether-safe-area-top) + 50px); }
 .ae-world-combat .ae-trial-hud { position: absolute; z-index: 6; top: calc(var(--aether-safe-area-top) + 6px); right: calc(var(--aether-safe-area-right) + 8px); left: calc(var(--aether-safe-area-left) + 8px); background: rgb(var(--aether-s1-rgb) / 0.88); }
 .ae-world-combat > .ae-status-shell { position: absolute; top: calc(var(--ae-combat-top) + 6px); left: calc(var(--aether-safe-area-left) + 10px); width: auto; max-width: 70%; text-shadow: 0 1px 3px rgb(var(--aether-void-rgb) / 0.9); }
-.ae-world-combat .ae-combat-stage.aether-encounter-stage { border-radius: 0; padding-top: calc(var(--ae-combat-top) + 2rem); box-shadow: none; }
+.ae-world-combat .ae-combat-stage.aether-encounter-stage { --ae-stage-head: calc(var(--ae-combat-top) + 2rem); border-radius: 0; padding-top: var(--ae-stage-head); box-shadow: none; }
 .ae-world-combat .ae-combat-log-strip { padding: 0 10px; }
 .ae-world-combat .ae-combat-log-strip .ae-log-ticker-row { top: calc(var(--ae-combat-top) + 6px); right: calc(var(--aether-safe-area-right) + 8px); }
 .ae-world-combat .ae-mobile-dock { padding: 8px calc(var(--aether-safe-area-right) + 8px) calc(var(--aether-safe-area-bottom) + 8px) calc(var(--aether-safe-area-left) + 8px); }
@@ -7849,6 +8394,29 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 .ae-hero-inner { display: flex; gap: 4px; margin-top: 6px; }
 .ae-hero-inner-tab { min-height: 44px; flex: 1; border-radius: var(--aether-r-sm); color: var(--aether-ink-2); }
 .ae-hero-inner-tab[data-active='true'] { background: var(--aether-s3); color: var(--aether-ink); box-shadow: inset 0 1px 0 var(--aether-rim); }
+
+/* 돌기둥의 축복(숲 조각, FOREST_SLICE_SPEC §6-1) — 사건과 같은 아래 시트이고 세 장이 같은 무게다. 카드는 이름 한 줄 · 하는 일 한 줄이다. */
+.ae-altar-cards {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ae-altar-sheet .ae-choice-card-body { display: block; }
+.ae-altar-sheet .ae-choice-card[data-choice-layout="row"] { min-height: 56px; padding: 8px 12px; }
+.ae-altar-sheet .ae-altar-pass { flex-shrink: 0; }
+.ae-altar-sheet > .ae-world-speech { box-shadow: inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.4), var(--aether-e2); }
+.ae-field-altar > .ae-altar-sheet { max-height: 100%; padding: 0; }
+
+/* 꼭대기의 결산은 지도 위에 서서 누르기를 막지 않는다(걸어서 떠난다). */
+.ae-world-floor > .ae-climb-summary {
+  margin-bottom: 6px;
+  background: rgb(var(--aether-s1-rgb) / 0.92);
+  box-shadow: var(--aether-e2);
+}
+
+.ae-desktop-world-view .ae-altar-sheet { max-width: 36rem; margin-inline: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   .ae-world-sheet, .ae-world-event, .ae-hero-stage-figure, .ae-road-burst, .ae-world-night { animation: none; }

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { useDamageFlash } from '../hooks/useDamageFlash';
 
 /**
@@ -11,10 +12,14 @@ import type { useDamageFlash } from '../hooks/useDamageFlash';
 interface DamageNumberProps {
     /** `useDamageFlash`가 반환하는 damageAmount 그대로 — type-only import라 훅 모듈이 로드되지 않는다. */
     amount?: ReturnType<typeof useDamageFlash>['damageAmount'];
+    /** 이 피해는 지도의 주인공 옆에 뜬다(걸으며 베기) — 그 순간이 끝난 뒤에도 여기서 다시 띄우지 않는다. */
+    claimed?: boolean;
 }
 
-const DamageNumber = ({ amount }: DamageNumberProps) => {
-    if (!amount) return null;
+const DamageNumber = ({ amount, claimed = false }: DamageNumberProps) => {
+    const [shownElsewhere, setShownElsewhere] = useState<DamageNumberProps['amount']>(null);
+    if (claimed && amount && !amount.isHeal && amount !== shownElsewhere) setShownElsewhere(amount);
+    if (!amount || amount === shownElsewhere) return null;
 
     const isHeal = amount.isHeal;
 

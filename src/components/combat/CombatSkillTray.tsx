@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ChevronsDown, Flame, Heart, Hourglass, Leaf, Moon, Mountain, Shield, Snowflake, Sparkles, Sun, Sword, Wind, Zap, type LucideIcon } from 'lucide-react';
+import { ChevronsDown, Flame, Heart, Hourglass, Leaf, Moon, Mountain, Shield, Snowflake, Sparkles, Sun, Sword, Unlink, Wind, Zap, type LucideIcon } from 'lucide-react';
 import { MSG } from '../../data/messages.js';
 import { castTraySkill, isSkillReadinessLineShown, type CombatSkillKind, type CombatSkillTrayEntry } from '../../utils/combatSkillTray';
 import type { GameActions } from '../../hooks/actionDeps';
@@ -62,9 +62,29 @@ const KindIcon = ({ kind }: { kind: CombatSkillKind }) => {
   return <Icon size={13} strokeWidth={2.2} aria-hidden="true" data-testid="combat-skill-chip-kind" className="ae-combat-skill-kind shrink-0" />;
 };
 
-/** 칸의 접근성 이름 — 기술 이름 · 준비 상태, 약점을 찌르면 그것도. */
-const chipLabel = (entry: CombatSkillTrayEntry): string =>
-  [entry.name, kindLabel(entry.kind), entry.detailLabel, entry.weak ? MSG.COMBAT_SKILL_CHIP_WEAK : null].filter(Boolean).join(' · ');
+/**
+ * 숲 조각 싸움에서 강타가 예고된 동안 — 이 기술이 끊기에 닿는가(FOREST_SLICE_SPEC §7). 닿으면 끊긴 고리와 피해, 모자라면 '피해/끊기'다.
+ * 사실만 보인다: 숫자는 가장 약하게 맞은 피해라 '끊음'이면 언제나 끊긴다.
+ */
+const BreakFact = ({ fact }: { fact: NonNullable<CombatSkillTrayEntry['breakFact']> }) => (
+  <span
+    data-testid="combat-skill-chip-break"
+    data-breaks={fact.breaks ? 'true' : 'false'}
+    className={`ae-slice-skill-break aether-type-label font-readable font-semibold tabular-nums${fact.breaks ? ' is-breaking' : ''}`}
+  >
+    <Unlink size={11} strokeWidth={2.4} aria-hidden="true" />
+    {fact.byStun ? MSG.SLICE_SKILL_BREAKS_BY_STUN : fact.breaks ? MSG.SLICE_SKILL_BREAKS(fact.dealt) : MSG.SLICE_SKILL_SHORT(fact.dealt, fact.need)}
+  </span>
+);
+
+/** 칸의 접근성 이름 — 기술 이름 · 준비 상태, 약점을 찌르면 그것도. 강타가 예고된 동안에는 끊기에 닿는지도. */
+const chipLabel = (entry: CombatSkillTrayEntry): string => [
+  entry.name,
+  kindLabel(entry.kind),
+  entry.detailLabel,
+  entry.weak ? MSG.COMBAT_SKILL_CHIP_WEAK : null,
+  entry.breakFact ? MSG.SLICE_SKILL_BREAK_ARIA(entry.breakFact.dealt, entry.breakFact.need, entry.breakFact.breaks) : null,
+].filter(Boolean).join(' · ');
 
 /**
  * 고른 기술 칸이 줄 안에 보이게 가로로만 옮긴다 — `scrollIntoView`는 화면 전체를 세로로 움직일 수 있다.
@@ -157,6 +177,7 @@ const CombatSkillTray = ({ entries, actions, isAiThinking }: CombatSkillTrayProp
                   {MSG.COMBAT_SKILL_CHIP_WEAK}
                 </span>
               )}
+              {entry.breakFact && <BreakFact fact={entry.breakFact} />}
             </span>
           </button>
         ))}

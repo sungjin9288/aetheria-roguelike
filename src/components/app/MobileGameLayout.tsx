@@ -6,6 +6,7 @@ import ControlPanel from '../ControlPanel';
 import EnemyStatus from '../combat/EnemyStatus';
 import FieldStage from '../field/FieldStage';
 import NodeMapView from '../field/NodeMapView';
+import FieldAltarOverlay from '../field/FieldAltarOverlay';
 import FieldRoadView from '../field/FieldRoadView';
 import WorldShell from '../world/WorldShell';
 import WorldAbyssShell from '../world/WorldAbyssShell';
@@ -21,12 +22,14 @@ import { useStageGround } from '../../hooks/useStageGround';
 import { useStageMeeting } from '../../hooks/useStageMeeting';
 import { useStageSheetPreload } from '../../hooks/useStageSheetPreload';
 import { getEnemyIntent } from '../../utils/enemyIntent';
+import { isSetPieceEnemy } from '../../utils/sliceCombatView';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { usePreloadPostCombatCard, useStageEnterClass } from './stageLayoutHooks';
 import type { FullStats, Item, Relic } from '../../types/index.js';
 import type { useGameEngine } from '../../hooks/useGameEngine';
 import type { useDamageFlash } from '../../hooks/useDamageFlash';
+import type { SlashMoment } from '../../hooks/useCombatFeedbackBeats';
 import type { CombatStageView } from '../../utils/combatPresentation';
 import type { InventoryFilterRequest } from '../../utils/inventoryFilters';
 import { getAbyssRoom } from '../../systems/abyssRoom';
@@ -78,6 +81,8 @@ interface MobileGameLayoutProps {
     worldRelics?: Relic[] | null;
     /** 방금 오른 레벨 — 주인공 자리에서 빛이 터진다(§4.9) */
     worldLevelUp?: number | null;
+    /** 방금 걸으며 벤 적(숲 조각) — 지도 위에서 튀었다 사라진다 */
+    slash?: SlashMoment | null;
 }
 
 const MobileGameLayout = ({
@@ -99,6 +104,7 @@ const MobileGameLayout = ({
     worldTrialHud = null,
     worldPickup = null,
     worldRelics = null, worldLevelUp = null,
+    slash = null,
 }: MobileGameLayoutProps) => {
     const isCombat = engine.gameState === GS.COMBAT;
     // 2026-12 넓은 지도 화면: 마을 시설 · 지도 위 사건은 아래 시트로 연다 — 화면을 통째로 쓰는 집중 화면이 아니다.
@@ -116,7 +122,7 @@ const MobileGameLayout = ({
     // 만나는 순간 — 적이 없던 무대에 적이 나타난 그 한 번만(복원 · 첫 그림은 아니다).
     const stageMeeting = useStageMeeting({
         live: stageLive,
-        heavy: getEnemyRank(stageEnemy) !== 'normal',
+        heavy: getEnemyRank(stageEnemy) !== 'normal' || isSetPieceEnemy(stageEnemy),
         epoch: engine.presentationEpoch,
         turnKey: engine.combatFeedback?.key ?? null,
         timeScale: combatTimeScale,
@@ -267,6 +273,7 @@ const MobileGameLayout = ({
                                     intent={stageIntent}
                                     hero={stageHeroSrc ? { src: stageHeroSrc, hit: damageFlash, attack: Boolean(combatStage?.heroAttack) } : null}
                                     marks={combatStage?.marks ?? []}
+                                    events={combatStage?.slice ?? null}
                                 />
                             </div>
                         )}
@@ -288,6 +295,7 @@ const MobileGameLayout = ({
                                 pickup={worldPickup}
                                 levelUp={worldLevelUp}
                                 relics={worldRelics}
+                                slash={slash}
                                 dispatch={engine.dispatch}
                             />
                         ) : worldRoom ? (
@@ -332,8 +340,9 @@ const MobileGameLayout = ({
                         ) : showFieldMap && fieldMap?.node ? (
                             <div inert={stageInert} className="ae-field-map-slot flex min-h-0 min-w-0 flex-1">
                                 {fieldMap.node.road
-                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} interrupted={fieldMap.interrupted} choosingRoute={stageInert} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} tile={fieldMap.node.tile} onDrive={fieldMap.node.drive} onRelease={fieldMap.node.release} stepMs={fieldMap.node.stepMs} />
-                                    : <NodeMapView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} />}
+                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} interrupted={fieldMap.interrupted} choosingRoute={stageInert} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} tile={fieldMap.node.tile} onDrive={fieldMap.node.drive} onRelease={fieldMap.node.release} stepMs={fieldMap.node.stepMs} slash={slash} pickup={worldPickup} />
+                                    : <NodeMapView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} slash={slash} pickup={worldPickup} />}
+                                <FieldAltarOverlay player={engine.player} actions={engine.actions} />
                             </div>
                         ) : showFieldStage ? (
                             <div inert={stageInert} className="ae-field-stage-slot flex min-h-0 min-w-0 flex-1">

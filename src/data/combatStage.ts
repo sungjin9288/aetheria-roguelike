@@ -87,3 +87,25 @@ export const STAGE_HIT_STOP = { base: 70, heavy: 30, perRatio: 100, max: 120 } a
 export const STAGE_FALL_LIE_MAX_ASPECT = 0.97;
 /** 밀려나는 거리(칸) — 바탕에 피해 비율 몫을 더하고 상한에서 자른다. */
 export const STAGE_KNOCKBACK = { base: 3, perRatio: 12, max: 9 } as const;
+
+/**
+ * 숲 조각의 무리(2026-12-28, FOREST_SLICE_SPEC §7) — 동료 한 명의 가장 큰 크기(칸)와 설 자리. 우두머리와 같은 화소로 찍고 키만 작다.
+ * `dx`는 우두머리 가운데에서의 거리(우두머리 너비의 비율), `drop`은 바닥선에서 보는 사람 쪽으로 나온 칸 수다. **뒤의 자리부터 쓰러진다** —
+ * 주인공과 가장 가까운 동료가 마지막 자리다.
+ */
+export const STAGE_COMPANION_SIZE: Readonly<Record<'tall' | 'compact' | 'row', StageSizeLimit>> = {
+  tall: { height: 38, width: 38 },
+  compact: { height: 32, width: 32 },
+  row: { height: 24, width: 26 },
+};
+export const STAGE_COMPANION_SPOTS = [
+  { dx: 0.52, drop: 5 },
+  { dx: 0.02, drop: 14 },
+  { dx: -0.54, drop: 9 },
+] as const;
+/** 낮은 무대에서는 바닥선 아래가 좁다 — 앞으로 나온 거리를 이만큼 줄인다. */
+export const STAGE_COMPANION_DROP_SCALE = { tall: 1, compact: 0.5, row: 0.5 } as const;
+/** 지도 위에서 베인 적의 가장 큰 크기(칸, 칸 하나 = 1 CSS px) — 지도의 주인공(60칸)보다 조금 작다. */
+export const ROAD_SLASH_FOE_SIZE: StageSizeLimit = { height: 50, width: 56 };
+/** 동료가 때릴 때 · 쓰러질 때의 간격(ms) — 한꺼번에 움직이면 한 덩어리로 보인다. */
+export const STAGE_COMPANION_STAGGER_MS = 70;

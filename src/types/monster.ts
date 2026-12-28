@@ -42,6 +42,28 @@ export interface MonsterPattern {
     heavyChance: number;
 }
 
+/** 숲 조각(2026-12-28, FOREST_SLICE_SPEC §3)의 확정 예고 — 적의 다음 행동. */
+export type SliceIntent = 'attack' | 'heavy' | 'guard';
+
+/**
+ * 숲 조각 규칙을 따르는 싸움의 표시이자 상태 — 나타날 때 `prepareSliceEnemy`(`systems/forestSlice.ts`)가 한 번 찍는다. 이 값이 없는
+ * 적은 지금까지의 싸움 그대로다(전투 코드는 지역 · 설정을 다시 읽지 않는다).
+ */
+export interface SliceState {
+    /** 다음 적 차례에 그대로 할 행동(기절 · 끊김만 예외). 보스 기믹 차례(충전 · 브레스)에는 미뤄 둔다. */
+    readonly next: SliceIntent;
+    /** 바로 앞에 예고했던 행동 — 강타 · 방어 자세는 연속하지 않는다. */
+    readonly last?: SliceIntent;
+    /** 강타가 아닌 예고가 이어진 수 — 세 행동 안에 강타가 한 번은 나온다. */
+    readonly sinceHeavy: number;
+    /** 예고한 강타가 피해로 끊겼다 — 다음 적 차례는 비고 이 표시는 사라진다. */
+    readonly broken?: boolean;
+    /** 싸움의 첫 행동이 지나갔다(축복 '먼저 베기'가 읽는다). */
+    readonly opened?: boolean;
+    /** 동료를 거느린 무리의 우두머리 — 남은 동료 수는 `summons`다. */
+    readonly pack?: boolean;
+}
+
 /**
  * 몬스터 계열(2026-09 Wave 51, 소유자 결정 "성직자의 컨셉 — 언데드 · 마족에게 힐로 공격").
  * 이름 문자열로 추론하지 않고 데이터(`monsters.ts`)가 선언한다. 애매한 종(아누비스 수호자 · 강의 요괴 ·
@@ -117,6 +139,10 @@ export interface MonsterBase {
     isElite?: boolean;
     /** 2026-10 Wave 80: 토벌 의뢰 우두머리 인스턴스면 그 지역 이름(`applyHuntChampion`이 붙인다 — 데이터 템플릿에는 없다). */
     huntChampion?: string;
+    /** 숲 조각의 꼭대기 지킴이(2026-12-28, `systems/fieldGuardian.ts`) — 언제나 물러날 수 있다. 보스 · 정예가 아니다. */
+    climbGuardian?: boolean;
+    /** 숲 조각의 무리 노드가 세운 우두머리(2026-12-28, `systems/fieldGuardian.ts`) — 나타날 때 동료가 붙는다(`stampSliceEnemy`). */
+    climbPack?: boolean;
     dropMod?: number;
     /**
      * 강타(heavy hit) 적중 시 플레이어에게 부여하는 상태이상 키.
@@ -186,6 +212,8 @@ export interface MonsterBase {
     chargeHpMark?: number;
     /** 장 보스 규칙 '전투 중 소모품 한 번'(2026-11 B5) — 이 보스와의 전투에서 쓴 소모품 수. 적 인스턴스와 함께 끝난다. */
     ruleItemUses?: number;
+    /** 숲 조각(2026-12-28) — 확정 예고 · 끊기 · 막기 · 무리 규칙을 따르는 싸움. 없으면 지금까지의 싸움이다. */
+    slice?: SliceState;
 }
 
 // cycle 328: BossPhase export 제거 — phase2/phase3 필드 타입으로만 사용, 외부 import 0건.

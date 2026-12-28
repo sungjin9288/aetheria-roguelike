@@ -3,6 +3,7 @@ import { getCombatSkillReadiness, type CombatSkillReadinessState } from './comba
 import { getSkillElement, hitsEnemyWeakness, isDamagingSkill } from '../systems/skillPower';
 import type { GameActions } from '../hooks/actionDeps';
 import type { ElementKey, FullStats, Monster, Player } from '../types/index.js';
+import type { SkillBreakFact } from './sliceCombatView';
 
 /**
  * 기술 칸의 종류 표시(2026-12 컨셉 D) — 위력 기술은 피해를 줄 때의 원소(엔진 `getSkillElement`, 원소가 아니면 '물리'),
@@ -54,6 +55,8 @@ export interface CombatSkillTrayEntry {
     weak: boolean;
     /** 칸의 종류 아이콘(`getCombatSkillKind`). */
     kind: CombatSkillKind;
+    /** 숲 조각 싸움에서 강타가 예고된 동안만 — 이 기술이 끊기에 닿는가(`utils/sliceCombatView.ts`). */
+    breakFact?: SkillBreakFact;
 }
 
 /** 칸의 약점 표시가 보는 상대 — 전투 화면의 적과 실효 능력치(무기 원소). */

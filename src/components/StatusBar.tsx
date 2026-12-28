@@ -6,7 +6,7 @@ import { getEnemyIntent } from '../utils/enemyIntent';
 import { getExpeditionHudChips } from '../utils/expeditionHud';
 import { getVisibleLocationName } from '../utils/challengeRules';
 import { MSG } from '../data/messages.js';
-import type { FullStats, Player, Monster } from '../types/index.js';
+import type { FullStats, Player, Monster, SliceTurnEvents } from '../types/index.js';
 
 // 2026-10 에테르 유리 3차(shell): 지표 막대는 공용 게이지 부품의 클래스(`.ae-gauge-*`)를 쓴다 — 색은 토큰 한 곳이 정한다.
 const METER_THEME: Record<string, { gauge: string; label: string }> = {
@@ -107,6 +107,8 @@ interface StatusBarProps {
   stats?: FullStats | null;
   enemy?: Monster | null;
   enemyHitCrit?: boolean;
+  /** 숲 조각 싸움의 이 차례 — 적 카드가 강타 끊음 · 받아냄 · 쓰러진 동료를 알린다. */
+  enemyEvents?: SliceTurnEvents | null;
   /** `enemy`가 처치 순간의 쓰러진 적이다(게임 필 GF-02 — 전투는 이미 끝났다). */
   enemyDefeated?: boolean;
   onCrystalClick?: (() => void) | null;
@@ -130,6 +132,7 @@ const StatusBar = ({
   stats,
   enemy,
   enemyHitCrit,
+  enemyEvents = null,
   enemyDefeated = false,
   onCrystalClick,
   onOpenEquipment,
@@ -164,6 +167,7 @@ const StatusBar = ({
             enemyHitCrit={enemyHitCrit}
             defeated={enemyDefeated}
             intent={enemyDefeated ? null : getEnemyIntent(player, enemy)}
+            events={enemyEvents}
           />
         )}
       </section>

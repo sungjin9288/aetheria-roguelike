@@ -7,6 +7,7 @@ import { clampVitalsToEffectiveMax } from '../../utils/effectiveVitals';
 import { MSG } from '../../data/messages';
 import { getEliteTitleBonus, recordEliteEncounter } from '../../utils/eliteTitles';
 import { recordThreatAppearance } from '../../utils/judgmentLedger';
+import { stampSliceEnemy } from '../../systems/fieldClimb';
 import { formatPermanentStatBonus } from '../../utils/permanentStatSources';
 import { endMerchantVisit, getActiveMerchantVisit } from '../../utils/wanderingMerchant';
 import { appendRewardLogs } from './rewardLog';
@@ -123,7 +124,9 @@ export const entityActionMap = {
     //   2026-11 G3: 값 payload(= 새로 나타난 적)가 정예 · 보스면 판단 기록도 여기서 센다 — 함수 payload는 같은 적의 갱신이다.
     SET_ENEMY: (state, action) => {
         const appeared = typeof action.payload !== 'function';
-        const enemy = typeof action.payload === 'function' ? action.payload(state.enemy) : action.payload;
+        const given = typeof action.payload === 'function' ? action.payload(state.enemy) : action.payload;
+        // 2026-12-28 숲 조각: 숲에서 나타난 적은 여기 한 곳에서 새 싸움의 규칙을 받는다(`stampSliceEnemy` — 끄면 같은 참조).
+        const enemy = appeared && given ? stampSliceEnemy(state.player, given) : given;
         const judged = appeared ? recordThreatAppearance(state.player, enemy) : state.player;
         const recorded = recordEliteEncounter(judged, enemy);
         if (!recorded.unlockedMap) {

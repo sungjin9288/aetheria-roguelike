@@ -30,7 +30,8 @@ export const getEnemyLevelSpread = (regionLevel: number): number => (
     Math.max(0, Math.min(BALANCE.ENEMY_LEVEL_SPREAD, Math.floor(regionLevel / BALANCE.ENEMY_LEVEL_SPREAD_STEP)))
 );
 
-const speciesPower = (name: string): number => {
+/** 종의 강함 — 생명 × 공격력 배율. 레벨 치우침과 꼭대기 지킴이의 종(`systems/fieldGuardian.ts`)이 같이 읽는다. */
+export const getSpeciesPower = (name: string): number => {
     const profile = DB.MONSTERS?.[name];
     return (profile?.hpMult || 1) * (profile?.atkMult || 1);
 };
@@ -45,9 +46,9 @@ export const getSpeciesLevelBias = (baseName: string, mapData: GameMap, spread: 
     if (biasMax <= 0) return 0;
     const pool = (mapData.monsters || []).filter((name) => !isEncounterBoss(name, mapData));
     if (pool.length < 2 || !pool.includes(baseName)) return 0;
-    const power = speciesPower(baseName);
-    const below = pool.filter((name) => speciesPower(name) < power).length;
-    const tied = pool.filter((name) => speciesPower(name) === power).length;
+    const power = getSpeciesPower(baseName);
+    const below = pool.filter((name) => getSpeciesPower(name) < power).length;
+    const tied = pool.filter((name) => getSpeciesPower(name) === power).length;
     const position = below + (tied - 1) / 2;
     return (position / (pool.length - 1) * 2 - 1) * biasMax;
 };

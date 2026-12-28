@@ -8,12 +8,15 @@ import { endDevourBonus } from '../utils/adventureRelicBonuses';
 import { endCombatScope } from '../utils/combatScope';
 import { createSeededRandom } from './combatItemTurn';
 import { tickAfterAction } from './combatTurnTick';
-import type { CombatTurnSignals, Monster, Player } from '../types/index.js';
+import type { CombatTurnSignals, Monster, Player, SliceTurnEvents } from '../types/index.js';
 import type { GraveEntry } from '../utils/graveUtils.js';
 import { recordThreatEscape } from '../utils/judgmentLedger';
 import { getChapterRuleBlockedLog, isRuleEscapeSealed } from './chapterBossRule';
+import { getPackCompanions } from './forestSlice';
+import { endGuardStreak } from './sliceGuard';
+import { resolveGuardAction, settleSliceAction, skipFirstEnemyTurn } from './sliceTurn';
 
-export type CombatActionKind = 'attack' | 'skill' | 'escape';
+export type CombatActionKind = 'attack' | 'skill' | 'escape' | 'guard';
 
 /**
  * 지역 지도 미믹에게서 달아나면 그 상자는 이미 연 것으로 남아 보상이 없다(설계 §6) — 일반 도주 줄 뒤에 그 사실을 한 줄 더 남긴다.
@@ -37,7 +40,24 @@ interface CombatActionOutcome {
     logs?: LootLog[];
     isCrit?: boolean;
     isVictory?: boolean;
+    /** 숲 조각 싸움만 — 이 행동이 준 피해(감싸기로 막힌 몫 포함). */
+    damageDealt?: number;
 }
+
+/** 숲 조각 싸움이면 이 차례의 사실을 신호에 싣는다 — 아니면 빈 조각이다(신호의 모양이 지금까지와 같다). */
+const sliceSignals = (
+    before: Monster,
+    after: Monster | undefined,
+    outcome: CombatActionOutcome,
+    { heavyBroken = false, heavyGuarded = false }: Partial<Pick<SliceTurnEvents, 'heavyBroken' | 'heavyGuarded'>> = {},
+): Pick<CombatTurnSignals, 'slice'> => (before.slice ? {
+    slice: {
+        dealt: outcome.damageDealt ?? 0,
+        felled: getPackCompanions(before) - getPackCompanions(after ?? before),
+        heavyBroken,
+        heavyGuarded,
+    },
+} : {});
 
 export type CombatActionTurnResult = {
     kind: 'continue' | 'victory' | 'defeat' | 'escape' | 'rejected';
@@ -140,6 +160,17 @@ export const resolveCombatActionTurn = ({
             stories: [],
         };
     }
+    // 숲 조각: 막기는 그 규칙을 따르는 싸움에서만 받는다 — 그 밖에서는 적이 행동하지 않고 돌려보낸다(난수 없음).
+    if (kind === 'guard' && !enemy.slice) {
+        return {
+            kind: 'rejected',
+            player,
+            enemy,
+            logs: [{ type: 'warning', text: MSG.SLICE_GUARD_REJECTED }],
+            visualEffect: null,
+            stories: [],
+        };
+    }
     if (kind === 'escape') {
         const escapeResult = CombatEngine.attemptEscape(enemy, stats, random);
         if (escapeResult.success) {
@@ -181,7 +212,7 @@ export const resolveCombatActionTurn = ({
         }
         return {
             kind: 'continue',
-            player: protectedResult.updatedPlayer,
+            player: endGuardStreak(protectedResult.updatedPlayer),
             enemy,
             logs,
             visualEffect: null,
@@ -222,6 +253,8 @@ export const resolveCombatActionTurn = ({
                 stories: [],
             };
         }
+    } else if (kind === 'guard') {
+        actionResult = resolveGuardAction(player, enemy, CombatEngine.getEffectiveMaxMp(player, stats.relics || []));
     } else {
         actionResult = CombatEngine.attack(player, enemy, stats, random);
     }
@@ -257,17 +290,34 @@ export const resolveCombatActionTurn = ({
             victoryStats: stats,
             deadEnemy: enemy,
             stories: [],
-            signals: { playerCrit, enemyHeavy: false, enemyActed: false, enemyHpAfter: actionResult.updatedEnemy?.hp ?? 0, enemyHpAfterAction: actionResult.updatedEnemy?.hp ?? 0 },
+            signals: {
+                playerCrit, enemyHeavy: false, enemyActed: false, enemyHpAfter: actionResult.updatedEnemy?.hp ?? 0, enemyHpAfterAction: actionResult.updatedEnemy?.hp ?? 0,
+                ...sliceSignals(enemy, actionResult.updatedEnemy, actionResult),
+            },
         };
     }
 
     // 2026-10 Wave 59: 보스의 반응 — 내 피해 행동은 소환된 망자 하나를 쓰러뜨리고(네크론 "망자 소환"), 방어 자세 중에 맞은
     //   보스는 반격한다(아이스 드래곤 "강한 카운터" — 방어 무시 기술에는 반격하지 않는다). 피해를 못 준 행동(기절 · 빗나감)은 둘 다 없다.
-    let playerAfterAction = actionResult.updatedPlayer!;
+    let playerAfterAction = kind === 'guard' ? actionResult.updatedPlayer! : endGuardStreak(actionResult.updatedPlayer!);
     let enemyAfterAction = actionResult.updatedEnemy!;
+    // 숲 조각: 끊기 · 자세 무너뜨리기를 정산한다. 무리의 동료는 행동이 이미 쓰러뜨렸다(친 수만큼) — 아래 하수인 규칙은 보스 몫이다.
+    let heavyBroken = false;
+    if (enemy.slice) {
+        const settled = settleSliceAction({
+            player: playerAfterAction,
+            before: enemy,
+            after: enemyAfterAction,
+            dealt: actionResult.damageDealt ?? 0,
+            bySkill: kind === 'skill',
+            effectiveMaxMp: CombatEngine.getEffectiveMaxMp(playerAfterAction, stats.relics || []),
+        });
+        ({ player: playerAfterAction, enemy: enemyAfterAction, heavyBroken } = settled);
+        logs.push(...settled.logs);
+    }
     const enemyDamaged = (enemyAfterAction.hp ?? 0) < (enemy.hp ?? 0);
     const summonsLeft = enemyAfterAction.summons ?? 0;
-    if (enemyDamaged && summonsLeft > 0) {
+    if (enemyDamaged && summonsLeft > 0 && !enemy.slice?.pack) {
         enemyAfterAction = { ...enemyAfterAction, summons: summonsLeft - 1 };
         logs.push({ type: 'success', text: MSG.ENEMY_SUMMON_SLAIN(enemyAfterAction.mechanics?.summon?.name ?? '', summonsLeft - 1) });
     }
@@ -302,11 +352,30 @@ export const resolveCombatActionTurn = ({
             logs,
             visualEffect: null,
             stories: [],
-            signals: { playerCrit, enemyHeavy: false, enemyActed: false, enemyHpAfter: enemyAfterAction.hp ?? 0, enemyHpAfterAction: enemyAfterAction.hp ?? 0 },
+            signals: {
+                playerCrit, enemyHeavy: false, enemyActed: false, enemyHpAfter: enemyAfterAction.hp ?? 0, enemyHpAfterAction: enemyAfterAction.hp ?? 0,
+                ...sliceSignals(enemy, enemyAfterAction, actionResult, { heavyBroken }),
+            },
         };
     }
 
     const turnTick = tickAfterAction(player, playerAfterAction);
+    // 숲 조각 축복 '먼저 베기' — 싸움의 첫 행동이 피해 기술이면 적의 차례가 없다. 행동 끝의 틱(재사용 대기 · 상태이상)은 그대로 돈다.
+    const skipped = skipFirstEnemyTurn(turnTick.updatedPlayer, enemy, enemyAfterAction, kind === 'skill' && (actionResult.damageDealt ?? 0) > 0);
+    if (skipped) {
+        return {
+            kind: 'continue',
+            player: skipped.player,
+            enemy: skipped.enemy,
+            logs: [...logs, ...turnTick.logs, ...skipped.logs],
+            visualEffect: null,
+            stories: [],
+            signals: {
+                playerCrit, enemyHeavy: false, enemyActed: false, enemyHpAfter: enemyAfterAction.hp ?? 0, enemyHpAfterAction: enemyAfterAction.hp ?? 0,
+                ...sliceSignals(enemy, enemyAfterAction, actionResult, { heavyBroken }),
+            },
+        };
+    }
     const playerForEnemyTurn = turnTick.updatedPlayer;
     const counterStats = calculateFullStats(playerForEnemyTurn)!;
     const counterResult = CombatEngine.enemyAttack(
@@ -326,6 +395,7 @@ export const resolveCombatActionTurn = ({
         enemyActed: true,
         enemyHpAfter: counterResult.updatedEnemy?.hp ?? 0,
         enemyHpAfterAction: enemyAfterAction.hp ?? 0,
+        ...sliceSignals(enemy, enemyAfterAction, actionResult, { heavyBroken, heavyGuarded: Boolean(counterResult.guardedHeavy) }),
     };
 
     if (counterResult.isEnemyDead) {

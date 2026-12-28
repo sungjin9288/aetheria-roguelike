@@ -16,6 +16,7 @@ import type { DeathLoreView } from '../utils/deathLore.js';
 import type { DailyTrialSave } from './dailyTrial';
 import type { GameMode } from './gameStates';
 import type { FieldMapTrait, FieldPending, FieldSummitChoice } from '../types/fieldMap';
+import type { ClimbBlessingId } from '../data/climbBlessings';
 
 export type UseCombatItemPayload = {
     itemId: string;
@@ -165,6 +166,9 @@ export const AT = Object.freeze({
     FIELD_CHOOSE_TRAIT: 'FIELD_CHOOSE_TRAIT',
     // 2026-12 노드 지도의 꼭대기 마당 — 출구 · 보스 문 · 다시 오르기(`systems/fieldNodeState.ts`, 설정으로만 켠다).
     FIELD_SUMMIT: 'FIELD_SUMMIT',
+    // 2026-12-28 숲 조각(docs/design/overhaul-2026-12/FOREST_SLICE_SPEC.md) — 제단의 축복 고르기 · 걸으며 베기.
+    FIELD_CHOOSE_BLESSING: 'FIELD_CHOOSE_BLESSING',
+    FIELD_SLASH: 'FIELD_SLASH',
 
     // v4.0 — Relic / Prestige / Title / Daily
     SET_PENDING_RELICS: 'SET_PENDING_RELICS',
@@ -262,9 +266,9 @@ export interface LoadDataPayload {
     lastActive?: number | { toMillis?: () => number } | null;
 }
 
-/** `RESOLVE_COMBAT_ACTION` — 공격/기술/도주 1턴 (`systems/combatActionTurn.ts`). */
+/** `RESOLVE_COMBAT_ACTION` — 공격/기술/도주/막기 1턴 (`systems/combatActionTurn.ts`). 막기는 숲 조각 싸움에서만 받는다. */
 export interface ResolveCombatActionPayload {
-    kind: 'attack' | 'skill' | 'escape';
+    kind: 'attack' | 'skill' | 'escape' | 'guard';
     expectedTurn: number;
     seed: number;
     now: number;
@@ -436,6 +440,10 @@ export interface ActionPayloadMap {
     [AT.FIELD_CHOOSE_TRAIT]: { seq: number; trait: FieldMapTrait; now: number };
     /** 노드 지도의 꼭대기 마당에서 고르기 — `seq`는 화면이 본 지도 순번(그 사이 지도가 바뀌었으면 무시한다). */
     [AT.FIELD_SUMMIT]: { seq: number; choice: FieldSummitChoice; now: number };
+    /** 제단의 축복 하나를 고른다 — `null`은 지나치기다. 지금 보인 축복(`getAltarOffer`) 안의 것만 받는다. */
+    [AT.FIELD_CHOOSE_BLESSING]: { blessingId: ClimbBlessingId | null; now: number };
+    /** 막 나타난 적을 걸으며 벤다 — 벨 수 있는 싸움인지는 리듀서가 정한다(`systems/sliceSlash.ts`). 아니면 싸움이 그대로 열린다. */
+    [AT.FIELD_SLASH]: { seed: number; now: number };
 
     // ── v4.0 — Relic / Prestige / Title / Daily ──────────────────────────
     [AT.SET_PENDING_RELICS]: Relic[] | null;

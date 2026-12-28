@@ -2,6 +2,7 @@ import { getFieldRoadPalette, type FieldRoadColorKey } from '../data/fieldRoadPa
 import type { FieldBiome } from '../systems/fieldBiome';
 import type { FieldNodeOmen } from '../types/fieldNodeMap';
 import { FIELD_ROAD_TILE_PX, type FieldRoadPixels } from './fieldRoadPaint';
+import { getFieldRoadPillarSprite } from './fieldRoadPillar';
 import { TALL_TUFTS, blank, fillRect, outline, setPx, shadeClumps, type FieldRoadSprite, ROCK, ROCK_STYLE } from './fieldRoadSprites';
 
 /**
@@ -10,8 +11,14 @@ import { TALL_TUFTS, blank, fillRect, outline, setPx, shadeClumps, type FieldRoa
  * 탐험이 정한다(원장 §202). 지도 그림(`utils/fieldRoadPaint.ts`)과 같은 밀도(칸당 48픽셀) · 같은 바이옴 팔레트다. 순수 함수이고 난수를 쓰지 않는다.
  */
 
+/**
+ * 숲 조각의 자리(FOREST_SLICE_SPEC §7) — 제단은 제국 돌기둥이고(쓴 제단은 빛이 꺼진다) 칸 위로 한 칸 더 솟는다. 무리는 따로 흔들리는 풀숲 셋이고
+ * 포기마다 눈이 한 쌍 빛난다: 여럿이라는 것만 말하고 종은 말하지 않는다.
+ */
+export type FieldRoadClimbLayer = 'altar' | 'altarSpent' | 'packLeft' | 'packRight' | 'packFront';
+
 /** 풀숲 두 겹 — 뒤 포기는 물건 뒤에 서고, 앞 포기(물건이 있으면 맨 아랫줄 `grassLow`만)는 물건 밑동을 가린다. 겹마다 따로 흔들린다(CSS). */
-export type FieldRoadMarkLayer = 'grassBack' | 'grassFront' | 'grassLow' | 'elite' | 'campfire' | 'flame' | 'event' | 'pedestal';
+export type FieldRoadMarkLayer = 'grassBack' | 'grassFront' | 'grassLow' | 'elite' | 'campfire' | 'flame' | 'event' | 'pedestal' | FieldRoadClimbLayer;
 
 const T = FIELD_ROAD_TILE_PX;
 
@@ -129,17 +136,40 @@ export const getFieldRoadMarkLayers = (omen: FieldNodeOmen | null, passed = fals
     return omen ? ['grassBack', omen, 'grassLow'] : ['grassBack', 'grassFront'];
 };
 
+/** 무리의 포기 하나 — 칸 가운데에 모인 봉긋한 덤불과 그 안의 두 눈(왼쪽 위 자리). 겹마다 CSS가 옆 · 앞으로 비켜 세운다. */
+const PACK_CLUMP: readonly Tuft[] = [
+    [13, 25, 0], [22, 24, 1], [8, 31, 1], [17, 32, 0], [26, 31, 1], [5, 38, 0], [13, 39, 1], [21, 38, 0], [30, 39, 0], [9, 44, 0], [18, 45, 1], [27, 44, 0],
+];
+const PACK_EYES: Readonly<Record<'packLeft' | 'packRight' | 'packFront', readonly [x: number, y: number]>> = {
+    packLeft: [19, 26], packRight: [17, 27], packFront: [18, 28],
+};
+const isPackLayer = (layer: FieldRoadMarkLayer): layer is keyof typeof PACK_EYES => layer in PACK_EYES;
+
+/** 제단이 바닥에 닿는 줄 — 칸의 가운데 뒤쪽이라 앞에 선 주인공이 기둥을 가리지 않는다. */
+const ALTAR_BOTTOM = T + 30;
+/** 꺼진 제단 — 꼭대기에 떠 있던 빛(이 줄 위)이 없고, 홈의 에테르는 돌빛이다. */
+const ALTAR_LIGHT_ROWS = 13;
+const SPENT_COLORS: Partial<Record<FieldRoadColorKey, FieldRoadColorKey>> = { aether: 'stone', aetherLight: 'stoneLight', aetherDeep: 'rockDark' };
+
+/** 숲 조각의 자리를 그리는 겹 — 무리는 밟으면 풀이 눕는다(아무것도 없다). */
+export const getFieldRoadClimbLayers = (role: 'altar' | 'pack', spent: boolean): readonly FieldRoadClimbLayer[] => {
+    if (role === 'altar') return [spent ? 'altarSpent' : 'altar'];
+    return spent ? [] : ['packLeft', 'packRight', 'packFront'];
+};
+
 const cache = new Map<string, FieldRoadPixels>();
 
-/** 한 겹의 픽셀(칸 하나 크기, 빈 곳은 비침) */
-export const paintFieldRoadMark = (layer: FieldRoadMarkLayer, biome: FieldBiome): FieldRoadPixels => {
-    const key = `${layer}:${biome}`;
+/** 한 겹의 픽셀(칸 하나 크기, 제단은 위로 한 칸 더, 빈 곳은 비침). `toned`면 풀을 지도와 함께 가라앉힌다 — 제단 · 무리는 언제나 또렷하다. */
+export const paintFieldRoadMark = (layer: FieldRoadMarkLayer, biome: FieldBiome, toned = false): FieldRoadPixels => {
+    const key = `${layer}:${biome}:${toned}`;
     const cached = cache.get(key);
     if (cached) return cached;
-    const palette = getFieldRoadPalette(biome);
-    const data = new Uint8ClampedArray(T * T * 4);
+    const isAltar = layer === 'altar' || layer === 'altarSpent';
+    const palette = getFieldRoadPalette(biome, toned && !isPackLayer(layer));
+    const height = isAltar ? T * 2 : T;
+    const data = new Uint8ClampedArray(T * height * 4);
     const put = (x: number, y: number, color: FieldRoadColorKey): void => {
-        if (x < 0 || x >= T || y < 0 || y >= T) return;
+        if (x < 0 || x >= T || y < 0 || y >= height) return;
         data.set([...palette[color], 255], (y * T + x) * 4);
     };
     const stamp = (sprite: FieldRoadSprite, left: number, bottom: number): void => {
@@ -147,12 +177,23 @@ export const paintFieldRoadMark = (layer: FieldRoadMarkLayer, biome: FieldBiome)
             if (color) put(left + (i % sprite.w), bottom - sprite.h + Math.floor(i / sprite.w), color);
         });
     };
-    if (isGrassLayer(layer)) TUFTS[layer].forEach(([left, bottom, shape]) => stamp(TALL_TUFTS[shape], left, bottom));
+    if (isAltar) {
+        const pillar = getFieldRoadPillarSprite();
+        const spent = layer === 'altarSpent';
+        const px = spent ? pillar.px.map((color, i) => (i < ALTAR_LIGHT_ROWS * pillar.w || !color ? null : SPENT_COLORS[color] ?? color)) : pillar.px;
+        stamp({ ...pillar, px }, Math.round((T - pillar.w) / 2), ALTAR_BOTTOM);
+    } else if (isPackLayer(layer)) {
+        PACK_CLUMP.forEach(([left, bottom, shape]) => stamp(TALL_TUFTS[shape], left, bottom));
+        const [x, y] = PACK_EYES[layer];
+        for (const eye of [x, x + 7]) {
+            for (let dy = -1; dy < 3; dy += 1) for (let dx = -1; dx < 4; dx += 1) put(eye + dx, y + dy, dy >= 0 && dy < 2 && dx >= 0 && dx < 3 ? 'goldLight' : 'void');
+        }
+    } else if (isGrassLayer(layer)) TUFTS[layer].forEach(([left, bottom, shape]) => stamp(TALL_TUFTS[shape], left, bottom));
     else {
         const { sprite, bottom } = OBJECTS[layer];
         stamp(sprite, Math.round((T - sprite.w) / 2), bottom);
     }
-    const pixels = { width: T, height: T, data };
+    const pixels = { width: T, height, data };
     cache.set(key, pixels);
     return pixels;
 };

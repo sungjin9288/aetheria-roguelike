@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sword, Zap, ArrowRight, Sparkles, Backpack, ChevronsDown, ChevronDown, Flame, ScrollText } from 'lucide-react';
+import { Sword, Zap, ArrowRight, Sparkles, Backpack, ChevronsDown, ChevronDown, Flame, Landmark, ScrollText, Shield, ShieldCheck } from 'lucide-react';
 import { motion as Motion } from 'framer-motion';
 import { buildCombatView, type CombatSignalTone } from '../../utils/combatView';
 import CombatSkillTray from '../combat/CombatSkillTray';
@@ -37,7 +37,7 @@ interface CombatPanelProps {
     damageAmount?: VitalsFloatAmount;
 }
 
-type CombatActionKey = 'attack' | 'skill' | 'item' | 'escape';
+type CombatActionKey = 'attack' | 'skill' | 'guard' | 'item' | 'escape';
 
 interface CombatActionButton {
   key: CombatActionKey;
@@ -84,6 +84,22 @@ const ACTION_BUTTONS: CombatActionButton[] = [
     variant: 'ghost',
     className: 'ae-combat-action-escape',
   },
+];
+
+/**
+ * 숲 조각 싸움(`enemy.slice`)의 큰 단추 넷 — 도주 자리에 막기가 서고, 도주는 구석의 작은 단추다(FOREST_SLICE_SPEC §7). 나머지 셋은 위와 같다.
+ */
+const SLICE_ACTION_BUTTONS: CombatActionButton[] = [
+  ...ACTION_BUTTONS.filter((action) => action.key === 'attack' || action.key === 'skill'),
+  {
+    key: 'guard',
+    label: MSG.SLICE_ACTION_GUARD,
+    mobileLabel: MSG.SLICE_ACTION_GUARD,
+    icon: Shield,
+    variant: 'glass',
+    className: 'ae-combat-action-guard',
+  },
+  ...ACTION_BUTTONS.filter((action) => action.key === 'item').map((action) => ({ ...action, label: MSG.SLICE_ACTION_ITEM, mobileLabel: MSG.SLICE_ACTION_ITEM })),
 ];
 
 /** 신호 칩(행동 조합 · 연속 공격)의 의미 → 칩 색. */
@@ -147,9 +163,11 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
     skillTray,
     combatConsumables,
     chapterRuleChip,
+    slice,
   } = combatView;
   const enemyDebuffs = enemy ? getEnemyDebuffs(enemy) : [];
-  const hasSignals = mobileCombatSignals.length > 0 || enemyDebuffs.length > 0 || Boolean(primarySignatureDrop) || Boolean(chapterRuleChip);
+  const hasSignals = mobileCombatSignals.length > 0 || enemyDebuffs.length > 0 || Boolean(primarySignatureDrop) || Boolean(chapterRuleChip)
+    || Boolean(slice && (slice.staggerMult !== null || slice.blessings.length > 0));
 
   const handleAction = (key: CombatActionKey) => {
     if (key === 'item') {
@@ -167,6 +185,19 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
     actions?.useItem?.(item);
   };
 
+  const vitals = (
+    <CombatVitalsStrip
+      hp={Math.max(0, player.hp || 0)}
+      maxHp={Math.max(1, stats?.maxHp || player.maxHp || 1)}
+      mp={Math.max(0, player.mp || 0)}
+      maxMp={Math.max(1, stats?.maxMp || player.maxMp || 1)}
+      damageFlash={damageFlash}
+      healFlash={healFlash}
+      damageAmount={damageAmount}
+      threat={threat}
+    />
+  );
+
   return (
     <>
     <h2 id={COMBAT_ACTIONS_HEADING_ID} className="sr-only">{MSG.A11Y_COMBAT_ACTIONS_HEADING}</h2>
@@ -178,16 +209,21 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
       data-testid="combat-focus-panel"
       className={`ae-combat-deck relative z-10 w-full space-y-2.5 ${mobile ? 'ae-card p-3' : 'mt-2.5'}`}
     >
-      <CombatVitalsStrip
-        hp={Math.max(0, player.hp || 0)}
-        maxHp={Math.max(1, stats?.maxHp || player.maxHp || 1)}
-        mp={Math.max(0, player.mp || 0)}
-        maxMp={Math.max(1, stats?.maxMp || player.maxMp || 1)}
-        damageFlash={damageFlash}
-        healFlash={healFlash}
-        damageAmount={damageAmount}
-        threat={threat}
-      />
+      {slice ? (
+        <div className="ae-slice-top">
+          {vitals}
+          <ActionButton
+            variant="ghost"
+            data-testid="combat-action-escape"
+            data-combat-action="escape"
+            disabled={isAiThinking}
+            onClick={() => handleAction('escape')}
+            className="ae-combat-action ae-slice-escape"
+            icon={<ArrowRight size={16} strokeWidth={2.2} />}
+            label={<span className="font-readable">{MSG.COMBAT_ACTION_ESCAPE}</span>}
+          />
+        </div>
+      ) : vitals}
 
       {/* 행동 조합 · 연속 공격 · 장 보스 규칙 · 적 약화(cycle 113) · 전설 각인(도감에 오른 것만 — Wave 103)이 한 줄에 칩으로 이어진다.
           적의 위협(가장 센 한 방)은 문장 칩이 아니라 위의 내 생명 막대가 보인다(2026-12 화면 다듬기 묶음 D). */}
@@ -207,6 +243,22 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
               </Chip>
             );
           })}
+          {slice && slice.staggerMult !== null && (
+            <Chip data-testid="combat-stagger-chip" tone="gold" icon={<ShieldCheck size={13} strokeWidth={2.2} />} className="ae-combat-signal">
+              {MSG.SLICE_STAGGER_READY(slice.staggerMult)}
+            </Chip>
+          )}
+          {slice && slice.blessings.length > 0 && (
+            <Chip
+              data-testid="combat-blessings-chip"
+              tone="ether"
+              icon={<Landmark size={13} strokeWidth={2.2} />}
+              className="ae-combat-signal"
+              aria-label={MSG.SLICE_BLESSINGS_ARIA(slice.blessings)}
+            >
+              {slice.blessings.join(' · ')}
+            </Chip>
+          )}
           {chapterRuleChip && (
             <Chip
               data-testid="combat-chapter-rule-chip"
@@ -247,7 +299,7 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
       )}
 
       <div className="ae-combat-actions grid grid-cols-2 gap-2">
-        {ACTION_BUTTONS.map((action) => {
+        {(slice ? SLICE_ACTION_BUTTONS : ACTION_BUTTONS).map((action) => {
           const Icon = action.icon;
           const isDisabled = isAiThinking
             || (action.key === 'skill' && !skillReadiness.canUse)
@@ -257,6 +309,8 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
             : action.mobileLabel || action.label;
           // 2026-12 컨셉 D: '기술' 단추는 누르면 쓰는 기술(고른 기술)의 이름을 아래 줄에 보인다 — 칸과 단추가 같은 기술을 가리킨다.
           const actionSublabel = action.key === 'skill' && selectedSkill?.name ? selectedSkill.name : undefined;
+          // 숲 조각: '막기'는 이번에 받을 피해가 얼마가 되는지를 아래 줄에 보인다(엔진의 고정 굴림 값).
+          const guardPreview = action.key === 'guard' ? slice?.guard ?? null : null;
 
           return (
             <ActionButton
@@ -266,6 +320,7 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
               data-combat-action={action.key}
               aria-expanded={action.key === 'item' ? itemsOpen : undefined}
               aria-describedby={action.key === 'skill' && selectedSkill ? 'combat-skill-readiness' : undefined}
+              aria-label={guardPreview?.aria ? `${actionLabel} · ${guardPreview.aria}` : undefined}
               title={action.key === 'skill' && !skillReadiness.canUse ? skillReadiness.buttonLabel : undefined}
               disabled={isDisabled}
               onClick={() => handleAction(action.key)}
@@ -278,6 +333,8 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
               label={<span className="ae-combat-action-label min-w-0 text-left font-readable">{actionLabel}</span>}
               sublabel={actionSublabel ? (
                 <span data-testid="combat-action-skill-name" className="ae-combat-action-sublabel block min-w-0 text-left font-readable">{actionSublabel}</span>
+              ) : guardPreview?.text ? (
+                <span data-testid="combat-guard-preview" className="ae-combat-action-sublabel block min-w-0 text-left font-readable tabular-nums">{guardPreview.text}</span>
               ) : undefined}
             />
           );

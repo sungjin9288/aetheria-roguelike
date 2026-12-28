@@ -14,6 +14,9 @@ import {
     isBreathAction, isBreathNext, isChargeBrokenByDamage, isChargeTurn, isChargeTurnNext, isResistPierced,
 } from './bossMechanics.js';
 import { getBehaviorCombo, getBehaviorComboLabel, getBreakStunTurns, getChargeBreakMult, getCrossGuard, spendCrossGuard } from './relicBehaviorCombos.js';
+import { getCompanionHit, getSliceAct, getSliceActPattern, getSliceTelegraph, holdPackLeader } from './forestSlice.js';
+import { armStagger, guardDamage, isGuardRaised, spendGuard } from './sliceGuard.js';
+import { finishSliceEnemyTurn } from './sliceTurn.js';
 
 interface EnemyAttackResult {
     updatedPlayer: Player;
@@ -23,6 +26,9 @@ interface EnemyAttackResult {
     isEnemyDead?: boolean;
     isCrit?: boolean;
     logs: LootLog[];
+    /** 숲 조각 막기 — 막아서 줄인 피해 · 강타를 막아 냈는가. 막지 않은 차례에는 없다. */
+    guardPrevented?: number;
+    guardedHeavy?: boolean;
 }
 
 interface EscapeResult {
@@ -66,6 +72,20 @@ interface EnemyAIMixin {
     /** `breakMult` — 끊는 일격 조합의 충전 끊기 배율(2026-11 H4, 생략하면 1). 끊기까지 남은 피해 예고가 읽는다. */
     predictEnemyNextAction(enemy: Monster, breakMult?: number): EnemyTelegraph | null;
 }
+
+/** 숲 조각(2026-12-28) 적 차례의 마무리 — 막은 피해 기록 · 막기 축복 · 다음 예고. 숲 조각 싸움이 아니거나 쓰러졌으면 그대로다. */
+const finishSliceTurn = (result: EnemyAttackResult, acting: Monster, random: () => number): EnemyAttackResult => {
+    if (!acting.slice || result.isDead || result.isEnemyDead) return result;
+    const prevented = result.guardPrevented ?? 0;
+    const settled = finishSliceEnemyTurn({ player: result.updatedPlayer, acting, enemy: result.updatedEnemy, prevented, random });
+    const blocked = prevented > 0 ? [{ type: 'success', text: MSG.SLICE_GUARD_BLOCKED(result.damage + prevented, result.damage) }] : [];
+    return {
+        ...result,
+        updatedEnemy: settled.enemy,
+        isEnemyDead: (settled.enemy.hp ?? 0) <= 0,
+        logs: [...result.logs, ...blocked, ...settled.logs],
+    };
+};
 
 /** 모은 강타 상태를 지운 적(H5) — 강타를 냈거나 끊겼다. */
 const clearCharge = (enemy: Monster): Monster => {
@@ -186,24 +206,31 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
         const actingEnemy: Monster = { ...enemy, actionCount: (enemy.actionCount ?? 0) + 1 };
         const acted = this.enemyAction(player, actingEnemy, stats, random);
         // 2026-11 H4: 교차 리듬의 받는 피해 감소는 이 적 행동 한 번(하수인 공격 포함)이 쓴다 — 지운 플레이어를 돌려준다.
-        const result: EnemyAttackResult = { ...acted, updatedPlayer: spendCrossGuard(acted.updatedPlayer) };
+        //   숲 조각의 막기 자세도 같은 범위다(`spendGuard` — 막지 않았으면 같은 참조).
+        const result: EnemyAttackResult = { ...acted, updatedPlayer: spendGuard(spendCrossGuard(acted.updatedPlayer)) };
 
         // 소환된 하수인(망자)이 함께 친다 — 이번 행동 전에 있던 수만큼(이번 행동에 깨어난 하수인은 다음 행동부터).
         const summons = Math.max(0, enemy.summons ?? 0);
         const summon = result.updatedEnemy.mechanics?.summon;
-        if (!summon || summons === 0 || result.isDead || result.isEnemyDead) return result;
+        if (!summon || summons === 0 || result.isDead || result.isEnemyDead) return finishSliceTurn(result, actingEnemy, random);
         const logs = [...result.logs];
-        const perHit = enemyHitAfterDefense((result.updatedEnemy.atk ?? 0) * summon.hitMult, stats.def);
-        const total = applyIncomingDamageMods(perHit * summons, result.updatedEnemy, acted.updatedPlayer, stats, logs, { elemental: false, quiet: true });
+        const leaderAtk = result.updatedEnemy.atk ?? 0;
+        // 숲 조각의 무리만 다르게 센다 — 보스 하수인은 공격력 × 비율에서 방어력을 뺀다(그대로).
+        const perHit = enemy.slice?.pack
+            ? getCompanionHit(enemyHitAfterDefense(leaderAtk, stats.def), summon.hitMult)
+            : enemyHitAfterDefense(leaderAtk * summon.hitMult, stats.def);
+        const guarded = guardDamage(acted.updatedPlayer, applyIncomingDamageMods(perHit * summons, result.updatedEnemy, acted.updatedPlayer, stats, logs, { elemental: false, quiet: true }));
+        const total = guarded.damage;
         const protectedResult = this.applyFatalProtection(result.updatedPlayer, stats.relics || [], total, logs, stats.activeSynergies || []);
         logs.push({ type: ENEMY_ACTION_LOG_TYPE, text: MSG.ENEMY_SUMMON_HIT(summon.name, summons, total) });
-        return {
+        return finishSliceTurn({
             ...result,
             updatedPlayer: protectedResult.updatedPlayer,
             damage: result.damage + total,
             isDead: protectedResult.isDead,
             logs,
-        };
+            ...(guarded.prevented > 0 ? { guardPrevented: (result.guardPrevented ?? 0) + guarded.prevented } : {}),
+        }, actingEnemy, random);
     },
 
     resolveGuardCounter(player, enemy, stats) {
@@ -256,12 +283,21 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
             bleed: getRelicDotMult(relics, 'bleed'), curse: getRelicDotMult(relics, 'curse'),
         };
         const enemyTickResult = this.tickEnemyStatus(updatedEnemy, [], curseAmpMult, synergyDotMult, relicDotMults);
-        updatedEnemy = enemyTickResult.updatedEnemy;
+        // 숲 조각의 감싸기(동료가 남은 우두머리는 1 아래로 내려가지 않는다)는 적 생명이 깎이는 곳마다 건다 — 지속 피해 · 반사 · 거울 · 반격.
+        updatedEnemy = holdPackLeader(enemyTickResult.updatedEnemy);
         enemyTickResult.logs.forEach((l) => logs.push(l));
         // DoT로 인해 이미 사망한 경우
         if ((updatedEnemy.hp ?? 0) <= 0) {
             return { updatedPlayer, updatedEnemy, damage: 0, isDead: false, isEnemyDead: true, logs };
         }
+
+        // 숲 조각(2026-12-28): 이번 차례에 할 일은 예고가 이미 정했다(`null`이면 지금까지의 판정 — 숲 조각 싸움이 아니거나 보스 기믹 차례).
+        //   공격하지 않는 차례(방어 자세 · 끊김 · 기절)에는 장비 회피를 굴리지 않는다 — 예고한 행동을 회피가 바꾸지 않는다.
+        const sliceAct = getSliceAct(enemy);
+        const sliceStunned = sliceAct !== null && (updatedEnemy.stunnedTurns || 0) > 0;
+        const sliceIdle = sliceAct === 'guard' || sliceAct === 'broken' || sliceStunned;
+        //   방어 자세가 아닌 예고는 서 있던 자세를 푼다 — 회피당한 공격도 그 행동을 한 것이다. 기절이면 행동하지 않아 그대로다.
+        if (sliceAct && sliceAct !== 'guard' && !sliceStunned) updatedEnemy = { ...updatedEnemy, guarding: false };
 
         // cycle 226: 장비 evasion roll — 2 armors(암영 망토 / 공허의 전투 외투)의 evasion 필드가
         //   desc_stat에 '회피+N%'를 표시하지만 dispatch path 0건이던 silent dead config fix.
@@ -279,7 +315,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
         const evasionSealed = isRuleEvasionSealed(updatedEnemy);
         const evadeSealedLog = () => ({ type: 'info', text: MSG.CHAPTER_RULE_EVADE_SEALED(getChapterBossRule(updatedEnemy)?.name ?? '') });
         // 충전 차례 · 끊긴 강타는 공격이 아니라 장비 회피를 굴리지 않는다(H5).
-        if (!stealthActive && !chargeTurn && !chargeBroken && armorEvasion > 0 && random() < armorEvasion) {
+        if (!stealthActive && !chargeTurn && !chargeBroken && !sliceIdle && armorEvasion > 0 && random() < armorEvasion) {
             if (!evasionSealed) {
                 return {
                     updatedPlayer, updatedEnemy, damage: 0, isDead: false,
@@ -397,7 +433,8 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
         if (charge && chargeTurn) {
             random();
             const armed: Monster = { ...updatedEnemy, guarding: false, chargeArmed: true, chargeHpMark: updatedEnemy.hp ?? 0 };
-            const probe = this.enemyAttack(updatedPlayer, armed, stats, () => BALANCE.ENEMY_THREAT_PROBE_ROLL);
+            //   이번 차례의 막기 자세는 다음 행동을 막지 않는다(막지 않았으면 같은 참조).
+            const probe = this.enemyAttack(spendGuard(updatedPlayer), armed, stats, () => BALANCE.ENEMY_THREAT_PROBE_ROLL);
             const hit = Math.max(0, Math.floor(Number(probe.damage) || 0));
             const pct = Math.ceil((hit / Math.max(1, stats.maxHp || updatedPlayer.maxHp || 1)) * 100);
             return {
@@ -409,8 +446,11 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
             };
         }
 
-        // taunt: 적이 반드시 강타만 사용 (#5)
-        const effectivePattern = tauntActive
+        // 숲 조각: 끊긴 강타의 차례는 빈다(끊을 때 이미 알렸다).
+        if (sliceAct === 'broken') return { updatedPlayer, updatedEnemy, damage: 0, isDead: false, logs };
+
+        // taunt: 적이 반드시 강타만 사용 (#5) — 숲 조각에서는 이미 예고한 행동을 바꾸지 않고 다음 예고부터 듣는다(`planNextIntent`).
+        const effectivePattern = sliceAct ? getSliceActPattern(sliceAct) : tauntActive
             ? { guardChance: 0, heavyChance: 1.0 }
             : (updatedEnemy.pattern || { guardChance: 0.2, heavyChance: 0.2 });
 
@@ -538,7 +578,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
         const reflectDmg = (reflectRelic || absoluteReflectSyn) ? Math.floor(stats.def * reflectMult) : 0;
         const enemyHpAfterReflect = reflectDmg > 0 ? Math.max(0, (updatedEnemy.hp ?? 0) - reflectDmg) : (updatedEnemy.hp ?? 0);
         if (reflectDmg > 0) {
-            updatedEnemy = { ...updatedEnemy, hp: enemyHpAfterReflect };
+            updatedEnemy = holdPackLeader({ ...updatedEnemy, hp: enemyHpAfterReflect });
             logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.REFLECT_DAMAGE_PROC(reflectDmg) });
             // 스턴 확률
             if (absoluteReflectSyn && random() < (absoluteReflectSyn.bonus.stunOnReflect || 0)) {
@@ -582,6 +622,10 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
             }
         }
 
+        // 숲 조각의 막기 — 다른 보정을 모두 마친 한 방을 줄인다. 뒤의 거울 반사 · 치명상 판정은 실제로 받은 피해를 읽는다.
+        const guarded = guardDamage(updatedPlayer, enemyDmg);
+        enemyDmg = guarded.damage;
+
         // 2026-09 N3: `pattern.statusEffect` + `pattern.statusChance` 분기 제거 — MONSTERS의
         //   pattern 187개 중 두 키를 정의한 것이 0개라 한 번도 실행되지 않았다(조건이
         //   `updatedEnemy.pattern?.statusEffect`에서 단락되어 random()도 소비하지 않았으므로
@@ -595,12 +639,18 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
             const mirrorRatio = absoluteReflectSyn ? (absoluteReflectSyn.bonus.reflect || mirrorRelic.val.reflect) : mirrorRelic.val.reflect;
             const mirrorDmg = Math.floor(enemyDmg * mirrorRatio);
             if (mirrorDmg > 0) {
-                updatedEnemy = { ...updatedEnemy, hp: Math.max(0, (updatedEnemy.hp ?? 0) - mirrorDmg) };
+                updatedEnemy = holdPackLeader({ ...updatedEnemy, hp: Math.max(0, (updatedEnemy.hp ?? 0) - mirrorDmg) });
                 logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.MIRROR_REFLECT_PROC(mirrorDmg) });
             }
         }
 
         const protectedResult = this.applyFatalProtection(updatedPlayer, relics, enemyDmg, logs, activeSynergies);
+        // 받아냄 — 몸에 닿은 강타를 막았을 때만이다(피한 강타 · 빗나간 강타는 막은 것이 아니다).
+        const guardedHeavy = heavy && !protectedResult.isDead && isGuardRaised(updatedPlayer);
+        if (guardedHeavy) {
+            protectedResult.updatedPlayer = armStagger(protectedResult.updatedPlayer);
+            logs.push({ type: 'success', text: MSG.SLICE_GUARD_HEAVY(BALANCE.FOREST_SLICE.STAGGER_MULT) });
+        }
 
         // cycle 227: monster.statusOnHit dispatch — 27 monsters define statusOnHit (poison/curse/
         //   burn/freeze) but no handler. Heavy hit + 미보유 시 status 부여 (cycle 106 phase
@@ -673,7 +723,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
             && (finalEnemy.hp ?? 0) > 0
             && random() < (playerBuff?.counterChance ?? 0)) {
             const counterDmg = Math.max(1, Math.floor(stats.atk));
-            finalEnemy = { ...finalEnemy, hp: Math.max(0, (finalEnemy.hp ?? 0) - counterDmg) };
+            finalEnemy = holdPackLeader({ ...finalEnemy, hp: Math.max(0, (finalEnemy.hp ?? 0) - counterDmg) });
             // playerBuff는 위 조건(counterChance > 0)이 참일 때만 여기 도달 — 실존 보장.
             logs.push({ type: 'event', text: MSG.PLAYER_COUNTER_PROC(String(playerBuff!.name), finalEnemy.name, counterDmg) });
         }
@@ -685,6 +735,8 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
             isDead: protectedResult.isDead,
             isEnemyDead: !protectedResult.isDead && (finalEnemy.hp ?? 0) <= 0,
             isCrit: heavyResolved,
+            ...(guarded.prevented > 0 ? { guardPrevented: guarded.prevented } : {}),
+            ...(guardedHeavy ? { guardedHeavy } : {}),
             logs: [...logs, {
                 type: heavyResolved || breathTurn || chargeRelease ? ENEMY_HEAVY_LOG_TYPE : ENEMY_ACTION_LOG_TYPE,
                 text: breathTurn
@@ -705,6 +757,10 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
         const roll = random();
         if (enemy.huntChampion) {
             return { success: true, logs: [{ type: 'info', text: MSG.ESCAPE_SUCCESS }, { type: 'event', text: MSG.HUNT_CHAMPION_ESCAPE }] };
+        }
+        // 2026-12-28 숲 조각의 꼭대기 지킴이도 뒤쫓지 않는다(FOREST_SLICE_SPEC §6-3) — 굴림은 위와 같이 한 번 쓴다.
+        if (enemy.climbGuardian) {
+            return { success: true, logs: [{ type: 'info', text: MSG.ESCAPE_SUCCESS }, { type: 'event', text: MSG.SLICE_GUARDIAN_ESCAPE }] };
         }
         const success = roll > BALANCE.ESCAPE_CHANCE;
         if (success) {
@@ -764,6 +820,10 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
 
         // Wave 59: 다음 행동이 브레스면 브레스를 알린다(행동 판정과 같은 `isBreathNext`).
         if (isBreathNext(enemy)) return { type: 'breath', label: MSG.ENEMY_TELEGRAPH_BREATH, color: 'red' };
+
+        // 숲 조각: 다음 행동은 이미 정해져 있다 — 확률 대신 그 행동을 말한다(행동 판정과 같은 `enemy.slice`).
+        const declared = getSliceTelegraph(enemy);
+        if (declared) return declared;
 
         const pattern = isEnemyTauntActive(enemy)
             ? { guardChance: 0, heavyChance: 1.0 }

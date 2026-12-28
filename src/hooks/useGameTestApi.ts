@@ -22,7 +22,14 @@ import { createFieldMapState, isFieldMapRegion } from '../systems/fieldMapWalk';
 import { getFieldNodeLayout } from '../systems/fieldNodeState';
 import { isFieldDoorOpen } from '../systems/fieldDoor';
 import { getFieldBiome } from '../systems/fieldBiome';
-import { buildFieldQaBesideChestMap, buildFieldQaMimicMap, buildFieldQaSummitMap, pickFieldQaBiomeRegion,
+import { getAltarOffer, getClimbPlan, type ClimbPlan } from '../systems/fieldClimb';
+import { readClimbRecord } from '../systems/climbRecord';
+import { getPackCompanions, isForestSliceActive } from '../systems/forestSlice';
+import { getClimbSummary, type ClimbSummaryLine } from '../utils/climbSummary';
+import type { ClimbBlessingId } from '../data/climbBlessings';
+import type { ClimbRecord } from '../types/fieldMap';
+import type { SlashSignal } from '../types/combatFeedback';
+import { buildFieldQaBelowClimbNode, buildFieldQaBesideChestMap, buildFieldQaMimicMap, buildFieldQaClimbedSummit, buildFieldQaSummitMap, pickFieldQaBiomeRegion,
     pickFieldQaMimicRegion, pickFieldQaTraitRegion } from './fieldQaSeeds';
 import { createDailyTrialField } from '../systems/dailyTrial';
 import { getLevelExpRequirement } from '../systems/expCurve';
@@ -383,6 +390,23 @@ export type FieldMapSeedKind = 'walk' | 'mimic' | 'opened' | 'cleared' | 'paid' 
  */
 export type NodeMapSeedKind = 'walk' | 'summit' | 'door';
 
+/**
+ * 2026-12-28 숲 조각(FOREST_SLICE_SPEC) — 설정을 켠 채 고요한 숲에 선다. `altar` · `pack`: 제단 · 무리 노드 바로 아래 · `slash`: 무리 노드
+ * 바로 아래, 지역보다 훨씬 높은 레벨(무리도 걸으며 벤다) · `summit`: 꼭대기 마당(지킴이가 기다린다)
+ */
+export type ForestSliceSeedKind = 'altar' | 'pack' | 'slash' | 'summit';
+
+/** 숲 조각의 지금 상태 — 계획 · 보인 축복 · 기록 · 결산 줄 · 방금 벤 싸움. */
+export interface ForestSliceSnapshot {
+    active: boolean;
+    plan: ClimbPlan | null;
+    offer: ClimbBlessingId[] | null;
+    record: ClimbRecord;
+    summary: ClimbSummaryLine[];
+    slash: SlashSignal | null;
+    companions: number;
+}
+
 /** 2026-11 오늘의 시련 — `entry`: 첫 전직 뒤 시작의 마을 대기 · `door`: 걷는 시련의 셋째 지도 꼭대기 마당(문이 열린다, 한 번 치면 쓰러지는 공격력) · `doomed`: 생명 1 */
 export type DailyTrialSeedKind = 'entry' | 'door' | 'doomed';
 
@@ -407,6 +431,8 @@ export interface AetheriaTestApi {
     setFieldRoadEnabled: (on: boolean) => void;
     /** 넓은 지도 화면 설정(기본 켬) — 옛 화면을 보는 스펙은 끈다(`tests/e2e/classicScreen.ts`). */
     setWorldShellEnabled: (on: boolean) => void;
+    /** 숲 조각 시험 설정(기본 끔, FOREST_SLICE_SPEC §1). */
+    setForestSliceEnabled: (on: boolean) => void;
     seedEnhanceScenario: (params: { gold: number; materialCount: number; weaponEnhance: number }) => void;
     seedItemInvestmentScenario: () => void;
     seedSeasonJourneyScenario: () => void;
@@ -467,6 +493,9 @@ export interface AetheriaTestApi {
      */
     seedFieldMapScenario: (kind?: FieldMapSeedKind) => boolean;
     seedNodeMapScenario: (kind?: NodeMapSeedKind) => boolean;
+    /** 2026-12-28 숲 조각 — 그런 노드가 있는 지도를 찾아 세운다. */
+    seedForestSliceScenario: (kind: ForestSliceSeedKind) => boolean;
+    getForestSliceSnapshot: () => ForestSliceSnapshot;
     /** 2026-11 오늘의 시련: 입구를 열거나(본편) 걷는 시련의 끝을 앞당긴다. 성공 여부를 돌려준다. */
     seedDailyTrialScenario: (kind: DailyTrialSeedKind) => boolean;
     /**
@@ -1108,6 +1137,7 @@ export const useGameTestApi = (
             setSideTab: (tab: string) => engineRef.current.actions.setSideTab?.(tab),
             setFieldRoadEnabled: (on: boolean) => engineRef.current.actions.setFieldRoadEnabled?.(on),
             setWorldShellEnabled: (on: boolean) => engineRef.current.actions.setWorldShellEnabled?.(on),
+            setForestSliceEnabled: (on: boolean) => engineRef.current.actions.setForestSliceEnabled?.(on),
             // cycle 605: 4 defaults batch 제거 (gold/materialCount/weaponEnhance
             //   inner + outer {}) — 3 production caller (smoke-gameplay:275/279/
             //   283) 모두 완전 object 명시 (3 fields 모두 전달)이라 outer/inner
@@ -2215,6 +2245,52 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_PLAYER, payload: { ...patch, hp: fullStats.maxHp, mp: fullStats.maxMp } });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                 return true;
+            },
+            seedForestSliceScenario: (kind: ForestSliceSeedKind) => {
+                const er = engineRef.current;
+                const loc = BALANCE.FOREST_SLICE.REGION;
+                const mapData = DB.MAPS[loc];
+                const first = createFieldMapState({ ...er.player, fieldMap: null }, loc);
+                const layoutFor = (seed: number) => getFieldNodeLayout({ ...first, seed }, mapData);
+                const seeds = Array.from({ length: 50 }, (_, index) => (first.seed + index) >>> 0);
+                const fieldMap = kind === 'summit'
+                    ? buildFieldQaClimbedSummit(first, layoutFor(first.seed))
+                    : seeds.map((seed) => buildFieldQaBelowClimbNode({ ...first, seed }, layoutFor(seed), kind === 'altar' ? 'altar' : 'pack')).find(Boolean);
+                if (!fieldMap) return false;
+                const level = kind === 'slash' ? BALANCE.FOREST_SLICE.OUTLEVEL_GAP + 5 : 3;
+                const patch = {
+                    loc,
+                    level,
+                    exp: 0,
+                    nextExp: getLevelExpRequirement(level),
+                    atk: kind === 'slash' ? 500 : 30,
+                    inv: (er.player.inv || []).slice(0, 5),
+                    status: [],
+                    activeExpedition: null,
+                    fieldMap,
+                    settings: { ...(er.player.settings || {}), forestSlice: true },
+                    stats: { ...er.player.stats, firstChestRelic: true },
+                };
+                const fullStats = calculateFullStats({ ...er.player, ...patch })!;
+                er.dispatch({ type: AT.SET_PENDING_RELICS, payload: null });
+                er.dispatch({ type: AT.SET_POST_COMBAT_RESULT, payload: null });
+                er.dispatch({ type: AT.SET_ENEMY, payload: null });
+                er.dispatch({ type: AT.SET_PLAYER, payload: { ...patch, hp: fullStats.maxHp, mp: fullStats.maxMp } });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return true;
+            },
+            getForestSliceSnapshot: () => {
+                const { player, enemy, combatFeedback } = engineRef.current;
+                const field = player.fieldMap?.loc === player.loc ? player.fieldMap : null;
+                return {
+                    active: isForestSliceActive(player),
+                    plan: field ? getClimbPlan(field) : null,
+                    offer: getAltarOffer(player),
+                    record: readClimbRecord(field),
+                    summary: getClimbSummary(player),
+                    slash: combatFeedback?.slash ?? null,
+                    companions: enemy ? getPackCompanions(enemy) : 0,
+                };
             },
             seedDailyTrialScenario: (kind: DailyTrialSeedKind) => {
                 const er = engineRef.current;

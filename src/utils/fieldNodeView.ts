@@ -1,11 +1,14 @@
 import { DB } from '../data/db';
 import { MSG } from '../data/messages';
+import { getActiveClimbRole, getAltarOffer, isUnusedAltar, type ClimbNodeRole } from '../systems/fieldClimb';
 import { isFieldDoorOpen } from '../systems/fieldDoor';
+import { isGuardianWaiting, pickGuardianSpecies } from '../systems/fieldGuardian';
 import { getAvailableFieldNodeOmens, getFieldNodeOmens } from '../systems/fieldNodeOmen';
 import { isAtFieldNodeSummit } from '../systems/fieldNodeState';
 import { canReachFieldNode, isFieldNodeKindVisible } from '../systems/fieldNodeWalk';
 import { getAreaBossName, getBossGaugeValue, isAreaBossChallengeable } from './bossGauge';
 import { getVisibleLocationName } from './challengeRules';
+import { getClimbSummary, type ClimbSummaryLine } from './climbSummary';
 import { getMapAccess } from './mapAccess';
 import { isTrialPlayer } from './trialPlayer';
 import type { FieldMapState } from '../types/fieldMap';
@@ -32,6 +35,10 @@ export interface FieldNodeViewNode {
     state: FieldNodeViewState;
     /** 기척(원장 §204) — 종류가 보이는 조우 노드에만. 안개 속이면 null(종류처럼 새지 않는다) */
     omen: FieldNodeOmen | null;
+    /** 숲 조각의 자리(제단 · 무리) — 종류가 보이는 노드에만. 숲 조각이 서지 않으면 언제나 null이다 */
+    role: ClimbNodeRole | null;
+    /** 이미 쓴 제단 · 이미 밟은 무리 */
+    roleSpent: boolean;
     /** 누르면 그 노드까지 걷는다(바로 위 층이면 한 걸음, 멀면 한 걸음씩) */
     tappable: boolean;
     label: string;
@@ -63,6 +70,10 @@ export interface FieldSummitView {
     exits: FieldSummitExitView[];
     /** 같은 지역의 새 지도 — 오늘의 시련에는 없다 */
     reclimb: boolean;
+    /** 숲 조각의 꼭대기 지킴이 — 지금 도전할 수 있으면 그 종, 아니면 null */
+    guardian: string | null;
+    /** 숲 조각의 이번 등반 결산(고르기의 위쪽) — 적을 것이 없으면 비어 있다 */
+    climb: readonly ClimbSummaryLine[];
 }
 
 export interface FieldNodeViewModel {
@@ -79,10 +90,23 @@ export interface FieldNodeViewModel {
 
 const getNodeKindName = (kind: FieldNodeVisibleKind): string => MSG.FIELD_NODE_KIND_NAME[kind];
 
+/** 숲 조각의 자리 — 그 노드가 맡은 일과, 이미 썼는가. 안개 속이면 말하지 않는다. */
+const getNodeRole = (player: Player, field: FieldMapState, id: number, kind: FieldNodeVisibleKind): { role: ClimbNodeRole | null; roleSpent: boolean } => {
+    const role = kind === 'fog' ? null : getActiveClimbRole(player, id);
+    if (role === null) return { role, roleSpent: false };
+    if (role === 'pack') return { role, roleSpent: field.visited.includes(id) };
+    const choosing = id === field.pos && getAltarOffer(player) !== null;
+    return { role, roleSpent: !choosing && !isUnusedAltar(player, id) };
+};
+
+const getRoleName = (role: ClimbNodeRole, spent: boolean): string => (
+    role === 'altar' && spent ? MSG.SLICE_NODE_ALTAR_SPENT : MSG.SLICE_NODE_ROLE_NAME[role]
+);
+
 const getNodeLabel = (
-    row: number, kind: FieldNodeVisibleKind, state: FieldNodeViewState, isEdgeRow: boolean, omen: FieldNodeOmen | null,
+    row: number, kind: FieldNodeVisibleKind, state: FieldNodeViewState, isEdgeRow: boolean, omen: FieldNodeOmen | null, roleName: string | null,
 ): string => {
-    const name = omen ? MSG.FIELD_NODE_OMEN_NAME[omen] : getNodeKindName(kind);
+    const name = roleName ?? (omen ? MSG.FIELD_NODE_OMEN_NAME[omen] : getNodeKindName(kind));
     const place = isEdgeRow ? name : MSG.FIELD_NODE_ROW_LABEL(row, name);
     return MSG.FIELD_NODE_ARIA(place, MSG.FIELD_NODE_STATE_LABEL[state]);
 };
@@ -126,11 +150,13 @@ export const getFieldNodeViewModel = (
 ): FieldNodeViewModel => {
     const mapData = DB.MAPS[field.loc];
     const omens = mapData ? getFieldNodeOmens(layout, getAvailableFieldNodeOmens(player, mapData)) : new Map<number, FieldNodeOmen>();
+    const climber: Player = { ...player, fieldMap: field };
     const nodes = layout.nodes.map((node) => {
         const state = getNodeState(layout, field, node.id);
         const kind: FieldNodeVisibleKind = isFieldNodeKindVisible(layout, field.pos, node.id, field.visited) ? node.kind : 'fog';
         const isEdgeRow = node.kind === 'entrance' || node.kind === 'summit';
-        const omen = kind === 'encounter' ? omens.get(node.id) ?? null : null;
+        const { role, roleSpent } = getNodeRole(climber, field, node.id, kind);
+        const omen = kind === 'encounter' && role === null ? omens.get(node.id) ?? null : null;
         // 내려온 뒤에는 밟은 노드도 위쪽이면 고른다 — 막히면 단추만 쓰는 사람이 제자리에 갇힌다
         const above = state === 'visited' && canReachFieldNode(layout, field.pos, node.id);
         return {
@@ -140,8 +166,10 @@ export const getFieldNodeViewModel = (
             kind,
             state,
             omen,
+            role,
+            roleSpent,
             tappable: options.canWalk && (state === 'next' || state === 'ahead' || above),
-            label: getNodeLabel(node.row, kind, state, isEdgeRow, omen),
+            label: getNodeLabel(node.row, kind, state, isEdgeRow, omen, role && getRoleName(role, roleSpent)),
         };
     });
     const visited = new Set(field.visited);
@@ -168,6 +196,8 @@ export const getFieldNodeViewModel = (
                 blockedText: getExitBlockedText(player, field.loc, to, options.seasonActive),
             })),
             reclimb: !trial,
+            guardian: isGuardianWaiting(climber) ? pickGuardianSpecies(mapData) : null,
+            climb: atSummit ? getClimbSummary(climber) : [],
         },
     };
 };

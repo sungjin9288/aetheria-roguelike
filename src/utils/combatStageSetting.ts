@@ -1,5 +1,8 @@
 import type { FieldRoadTime, FieldRoadWeather } from '../data/fieldRoadAtmosphere';
 import type { FieldBiome } from '../systems/fieldBiome';
+import { isForestSliceActive } from '../systems/forestSlice';
+import type { Player } from '../types/index.js';
+import { isBlindMap } from './challengeRules';
 import { deriveSeed } from './seededRandom';
 import { getVisibleSky, type SkyPlayer } from './visibleSky';
 
@@ -13,12 +16,17 @@ export interface CombatStageSetting {
     seed: number;
     time: FieldRoadTime;
     weather: FieldRoadWeather;
+    /** 땅과 나무를 한 단계 가라앉힌다(숲 조각, 설계서 L1) — 싸움이 끝나는 순간에도 색이 바뀌지 않게 자리와 함께 정한다 */
+    toned?: boolean;
 }
 
-export type CombatStagePlayer = SkyPlayer;
+export type CombatStagePlayer = SkyPlayer & Pick<Player, 'settings' | 'trialRun'>;
+
+/** 지도와 무대의 땅 · 나무를 가라앉히는가 — 숲 조각이 선 숲에서만이고, 위치를 가린 회차는 그대로다. */
+export const isGroundToned = (player: CombatStagePlayer): boolean => isForestSliceActive(player) && !isBlindMap(player);
 
 export const getCombatStageSetting = (player: CombatStagePlayer): CombatStageSetting => {
     const { biome, seed, time, weather } = getVisibleSky(player);
     const spot = player.fieldMap?.loc === player.loc ? player.fieldMap?.pos : player.stats?.explores;
-    return { biome, seed: deriveSeed(seed, 'combat-stage-spot', spot ?? 0), time, weather };
+    return { biome, seed: deriveSeed(seed, 'combat-stage-spot', spot ?? 0), time, weather, ...(isGroundToned(player) ? { toned: true } : {}) };
 };

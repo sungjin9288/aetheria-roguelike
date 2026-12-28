@@ -24,6 +24,8 @@ export interface StageSceneInput {
     /** 바닥선 위 · 아래의 칸 수 */
     above: number;
     below: number;
+    /** 땅과 나무를 한 단계 가라앉힌다(숲 조각 싸움, 설계서 L1) — 지도와 같은 색이다 */
+    toned?: boolean;
 }
 
 export interface StageScene {
@@ -206,7 +208,7 @@ const paintFront = (input: StageSceneInput, palette: FieldRoadPalette, rng: Rand
 
 /** 무대의 땅 두 장 — 뒤(바닥 · 나무)와 앞(풀 · 돌). 같은 입력이면 같은 그림이다. */
 export const paintCombatStageScene = (input: StageSceneInput): StageScene => {
-    const palette = getFieldRoadPalette(input.biome);
+    const palette = getFieldRoadPalette(input.biome, input.toned);
     const rng = createDomainRandom(input.seed, 'combat-stage', input.biome);
     const c = createCanvas(input.width, input.above + input.below, palette);
     paintStageGround(c, input.above);

@@ -34,6 +34,12 @@ export const isFieldRoadEnabled = (player: SettingsSource): boolean => player?.s
  */
 export const isWorldShellEnabled = (player: SettingsSource): boolean => player?.settings?.worldShell !== false;
 
+/**
+ * 숲 조각 시험(2026-12-28, docs/design/overhaul-2026-12/FOREST_SLICE_SPEC.md §1) — **기본 끔**이다(위 둘과 반대: 값이 없으면 끔, `true`만 켬).
+ * 언제 서는지(지역 · 오늘의 시련)는 `isForestSliceActive`(`systems/forestSlice.ts`)가 정한다.
+ */
+export const isForestSliceEnabled = (player: SettingsSource): boolean => player?.settings?.forestSlice === true;
+
 /** 전투 연출 시간에 곱하는 배율 — 보통 1, 빠르게 `BALANCE.COMBAT_FAST_TIME_SCALE`. */
 export const getCombatTimeScale = (player: SettingsSource): number => (
     isCombatSpeedFast(player) ? BALANCE.COMBAT_FAST_TIME_SCALE : 1

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { DoorOpen, Flame, Package, Skull } from 'lucide-react';
 import Chip from '../ui/Chip';
+import ClimbBlessingChip from '../field/ClimbBlessingChip';
 import { MSG } from '../../data/messages';
 import { getCombatMarkIconSrc } from '../../data/combatMarks';
 import { getBossGaugeChip, getBossGaugeTicks } from '../../utils/expeditionHud';
@@ -85,6 +86,7 @@ const WorldHudChips = ({ player, view, summitOpen }: WorldHudChipsProps) => {
                 <IconChip testId="world-kill-streak" tone="gold" name={MSG.SHELL_KILL_STREAK(streak)} icon={<Flame size={13} />} value={streak} />
             )}
             <AilmentChips player={player} />
+            {view && <ClimbBlessingChip player={player} className="ae-world-chip" />}
         </div>
     );
 };

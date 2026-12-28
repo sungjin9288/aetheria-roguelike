@@ -1,6 +1,7 @@
 import type { Player } from '../types/index.js';
 import { endCombatScopedRelics } from './combatScopedRelics.js';
 import { endBehaviorComboScope } from '../systems/relicBehaviorCombos.js';
+import { endGuardScope } from '../systems/sliceGuard.js';
 
 /**
  * 전투 한 판의 범위를 끝낸다(2026-10 Wave 66) — 전투가 끝나는 모든 경로가 이것 하나를 부른다:
@@ -13,10 +14,12 @@ import { endBehaviorComboScope } from '../systems/relicBehaviorCombos.js';
  *
  * - 행동 조합의 세는 수 · 준비 플래그를 지운다(2026-11 H4, `endBehaviorComboScope`) — 셋째 박자 2/3을 다음 전투로 들고 가지 않는다.
  *
+ * - 막기의 상태(자세 · 이어서 막은 수 · 받아냄)를 지운다(2026-12-28 숲 조각, `endGuardScope`).
+ *
  * 끝낼 것이 없으면 같은 참조를 돌려준다.
  */
 export const endCombatScope = (player: Player): Player => {
-    const relicEnded = endBehaviorComboScope(endCombatScopedRelics(player));
+    const relicEnded = endGuardScope(endBehaviorComboScope(endCombatScopedRelics(player)));
     const loadout = relicEnded.skillLoadout;
     if (!loadout || !Object.values(loadout.cooldowns || {}).some((turns) => turns > 0)) return relicEnded;
     return { ...relicEnded, skillLoadout: { ...loadout, cooldowns: {} } };

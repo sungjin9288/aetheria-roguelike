@@ -24,6 +24,33 @@ export interface CombatTurnSignals {
     enemyHpAfter: number;
     /** 내 행동 직후(적의 차례 전)의 적 생명 — 뒤이은 지속 피해 · 반사 피해와 내가 직접 준 피해를 가른다. */
     enemyHpAfterAction: number;
+    /** 숲 조각 싸움의 차례에만 있다 — 적 생명 차이로 알 수 없는 사실(감싸기로 막힌 피해 · 쓰러진 동료 · 끊고 막은 강타). */
+    slice?: SliceTurnEvents;
+}
+
+/** 숲 조각(2026-12-28) 한 차례의 사실 — 등반 결산과 전투 화면이 읽는다. 게임 판정은 읽지 않는다. */
+export interface SliceTurnEvents {
+    /** 내 행동이 준 피해 — 우두머리가 동료 덕에 버틴 몫도 센다. */
+    readonly dealt: number;
+    /** 이번 행동이 쓰러뜨린 동료 수. */
+    readonly felled: number;
+    /** 예고된 강타를 끊었다(기술의 피해 · 기절). */
+    readonly heavyBroken: boolean;
+    /** 강타를 막기로 받아 냈다. */
+    readonly heavyGuarded: boolean;
+}
+
+/** 걸으며 베기(FOREST_SLICE_SPEC §2) — 전투 화면을 열지 않고 끝난 싸움이다. 지도 화면이 베는 모습을 그리는 데만 쓴다(전리품은 `postCombatResult`). */
+export interface SlashSignal {
+    readonly name: string;
+    readonly baseName: string;
+    /** 준 피해의 합(넘친 피해 · 감싸기로 막힌 몫 포함). */
+    readonly damage: number;
+    /** 베는 동안 줄어든 내 생명 — 늘었거나 그대로면 0. */
+    readonly lost: number;
+    /** 쓴 행동 수 — 무리가 아니면 언제나 1. */
+    readonly actions: number;
+    readonly pack: boolean;
 }
 
 /**
@@ -56,4 +83,8 @@ export interface CombatFeedback {
      * `COMBAT_MARK_MAX_PER_TARGET`이고 일어난 순서다. 피해 · 회복 숫자는 표식이 아니다(무대가 숫자를 띄운다).
      */
     marks: CombatMark[];
+    /** 숲 조각 싸움의 차례에만 있다(`CombatTurnSignals.slice` 그대로). */
+    slice?: SliceTurnEvents;
+    /** 걸으며 벤 싸움에만 있다(`AT.FIELD_SLASH`). */
+    slash?: SlashSignal;
 }

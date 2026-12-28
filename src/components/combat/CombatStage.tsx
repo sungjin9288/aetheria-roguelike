@@ -1,23 +1,25 @@
 import { useMemo, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import CombatMarkStack from './CombatMarkStack';
 import PixelCanvas from './PixelCanvas';
-import MonsterIcon from '../icons/MonsterIcon';
+import { MonsterSprite, StageActor } from './StageActor';
+import StagePack from './StagePack';
+import { boxStyle, spriteStyle } from './stageActorStyle';
 import {
   STAGE_APPROACH_SCALE, STAGE_FALL_LIE_MAX_ASPECT, STAGE_MEETING_HEAVY_MS, STAGE_MEETING_MS, STAGE_STRIKE_OUT_MS,
 } from '../../data/combatStage';
 import type { CombatMark } from '../../data/combatMarks';
-import { HERO_POSE, MONSTER_POSE, type HeroPose, type MonsterPose } from '../../data/spriteSheets';
+import { HERO_POSE, type HeroPose, type MonsterPose } from '../../data/spriteSheets';
 import { useStageBox } from '../../hooks/useStageBox';
 import { useStageMeeting } from '../../hooks/useStageMeeting';
-import { useStageMonsterPixels } from '../../hooks/useStageMonsterPixels';
 import { useStageTurnMotion } from '../../hooks/useStageTurnMotion';
 import {
   getCombatStageLayout, getStageHeroArt, getStageMonsterArt, type CombatStageLayout, type StageActorBox, type StageArtSpec,
 } from '../../utils/combatStageLayout';
 import type { CombatStageSetting } from '../../utils/combatStageSetting';
-import { paintActorShadow, paintAlert, paintDust, paintLeaves } from '../../utils/combatStageEffects';
+import { paintAlert, paintDust, paintLeaves } from '../../utils/combatStageEffects';
 import { paintCombatStageScene } from '../../utils/combatStageScene';
 import type { EnemyRank } from '../../utils/enemyRank';
+import { getSlicePackView, isSetPieceEnemy } from '../../utils/sliceCombatView';
 import type { CombatFeedback, Monster } from '../../types/index.js';
 
 /**
@@ -54,85 +56,14 @@ interface CombatStageProps {
   health: ReactNode;
   damageNumber: ReactNode;
   stamp: ReactNode;
+  /** 숲 조각 싸움의 확정 예고 — 적 머리 위에 뜬다(가장 낮은 무대에서는 이름 아래). 다른 싸움이면 없다. */
+  headline?: ReactNode;
 }
 
 /** 장소를 모르는 렌더(시험 · 미리보기) — 어디인지 말하지 않는 폐허 */
 const NEUTRAL_SCENE: CombatStageScene = {
   setting: { biome: 'ruin', seed: 0, time: 'day', weather: 'clear' },
   meeting: false, feedback: null, epoch: 0, timeScale: 1, playerMaxHp: 1,
-};
-
-const boxStyle = (actor: StageActorBox, floorY: number): CSSProperties => ({
-  left: actor.centerX - actor.width / 2,
-  top: floorY - actor.lift - actor.height,
-  width: actor.width,
-  height: actor.height,
-});
-
-/** 그림을 몸 상자에 맞춰 놓는다 — 뒤집을 때는 몸의 가운데를 축으로 */
-const spriteStyle = (actor: StageActorBox, cell: number, flip: boolean): CSSProperties => ({
-  left: -actor.plan.body.x * cell,
-  top: -actor.plan.body.y * cell,
-  transformOrigin: `${(actor.plan.body.x + actor.plan.body.w / 2) * cell}px 50%`,
-  transform: flip ? 'scaleX(-1)' : undefined,
-});
-
-interface ActorProps {
-  actor: StageActorBox;
-  cell: number;
-  rank: EnemyRank | 'hero';
-  stepRef: RefObject<HTMLSpanElement | null>;
-  children: ReactNode;
-}
-
-/** 한 사람 — 나서기 · 밀리기(step)는 그림자까지, 튀어나오기 · 쓰러지기(pose)와 숨쉬기(idle)는 그림만 움직인다. */
-const StageActor = ({ actor, cell, rank, stepRef, children }: ActorProps) => {
-  const shadowCells = Math.round(actor.shadowWidth / cell);
-  const shadow = useMemo(() => paintActorShadow(shadowCells, rank), [shadowCells, rank]);
-  return (
-    <span ref={stepRef} className="ae-stage-step">
-      <PixelCanvas
-        pixels={shadow}
-        cell={cell}
-        className="ae-stage-shadow"
-        style={{
-          left: actor.width / 2 + actor.shadowX - (shadow.width * cell) / 2,
-          top: actor.height + actor.lift - Math.round(shadow.height * 0.62) * cell,
-        }}
-      />
-      <span className="ae-stage-pose">
-        <span className="ae-stage-idle">{children}</span>
-      </span>
-    </span>
-  );
-};
-
-interface MonsterSpriteProps {
-  enemy: Monster;
-  actor: StageActorBox;
-  spec: StageArtSpec | null;
-  cell: number;
-  pose: MonsterPose;
-}
-
-/** 적의 그림 — 원본(`MonsterIcon`)을 무대 격자로 옮긴 캔버스다. 옮기지 못하면(모르는 종 · 불러오기 실패) 원본을 몸 상자에 그대로 그린다. */
-const MonsterSprite = ({ enemy, actor, spec, cell, pose }: MonsterSpriteProps) => {
-  const { pixels, failed } = useStageMonsterPixels(spec, actor.plan, MONSTER_POSE[pose]);
-  // 새 격자를 옮기는 동안의 직전 그림도 지금 격자의 자리에 맞춘다.
-  const gridStyle: CSSProperties = pixels ? { width: actor.plan.cols * cell, height: actor.plan.rows * cell } : {};
-  return (
-    <>
-      <span className={`ae-stage-source${failed ? ' is-shown' : ''}`} style={failed && spec?.flip ? { transform: 'scaleX(-1)' } : undefined}>
-        <MonsterIcon
-          name={enemy.baseName || enemy.name || ''}
-          discovered
-          isBoss={Boolean(enemy.isBoss)}
-          size={Math.round(Math.max(actor.width, actor.height))}
-        />
-      </span>
-      {!failed && <PixelCanvas pixels={pixels} cell={cell} testId="combat-stage-foe-pixels" className="ae-stage-sprite" style={{ ...spriteStyle(actor, cell, Boolean(spec?.flip)), ...gridStyle }} />}
-    </>
-  );
 };
 
 interface MeetingEffectsProps {
@@ -254,7 +185,10 @@ const getStageVars = ({ cell, floorY, focusX, shift, enemy: foe }: CombatStageLa
   '--ae-stage-fall-y': `${Math.round(foe.width * -0.4 + foe.lift)}px`,
 } as CSSProperties);
 
-const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, title, health, damageNumber, stamp }: CombatStageProps) => {
+/** 확정 예고가 키 큰 적의 머리 위에서도 이름 줄을 덮지 않게 — 적의 머리 끝이다(`.ae-stage-headline`). 예고가 없는 싸움에는 넘기지 않는다. */
+const getHeadlineVars = ({ floorY, enemy: foe }: CombatStageLayout): CSSProperties => ({ '--ae-stage-foe-top': `${floorY - foe.lift - foe.height}px` } as CSSProperties);
+
+const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, title, health, damageNumber, stamp, headline = null }: CombatStageProps) => {
   const { setting, meeting: arrived, feedback, epoch, timeScale, playerMaxHp } = scene ?? NEUTRAL_SCENE;
   const { ref, box } = useStageBox();
   const species = enemy.baseName || enemy.name || '';
@@ -267,12 +201,14 @@ const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, ti
     [box, rank, heroArt, foeArt],
   );
   const { cell, floorY, enemy: foe, hero: lead, scene: ground } = layout;
-  const { biome, seed } = setting;
+  const { biome, seed, toned = false } = setting;
   const painted = useMemo(
-    () => (box.measured ? paintCombatStageScene({ biome, seed, width: ground.width, center: ground.center, above: ground.above, below: ground.below }) : null),
-    [box.measured, biome, seed, ground.width, ground.center, ground.above, ground.below],
+    () => (box.measured ? paintCombatStageScene({ biome, seed, width: ground.width, center: ground.center, above: ground.above, below: ground.below, toned }) : null),
+    [box.measured, biome, seed, ground.width, ground.center, ground.above, ground.below, toned],
   );
-  const heavy = rank !== 'normal';
+  const pack = getSlicePackView(enemy, feedback, defeated);
+  // 무리 · 꼭대기 지킴이와의 만남은 정예처럼 더 멀리서 다가간다(등반에서 멈추는 순간이다).
+  const heavy = rank !== 'normal' || isSetPieceEnemy(enemy);
   // 쓰러뜨린 적의 자리에 곧바로 선 다른 적(마왕 뒤의 진 보스) — 무대가 비지 않아 바깥의 만남이 열리지 않는다.
   const replaced = useStageMeeting({ live: !defeated, species: enemy.baseName, heavy, epoch, turnKey: feedback?.key ?? null, timeScale });
   const meeting = arrived || replaced;
@@ -290,8 +226,9 @@ const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, ti
       data-stage-mode={layout.mode}
       data-stage-biome={biome}
       data-stage-meeting={meeting ? (heavy ? 'heavy' : 'normal') : undefined}
+      data-stage-covered={pack && pack.left > 0 ? 'true' : undefined}
       data-stage-fall={foe.width > foe.height * STAGE_FALL_LIE_MAX_ASPECT ? 'sink' : 'lie'}
-      style={getStageVars(layout, heavy)}
+      style={headline ? { ...getStageVars(layout, heavy), ...getHeadlineVars(layout) } : getStageVars(layout, heavy)}
       className="aether-encounter-stage ae-encounter-stage ae-combat-stage relative h-full min-h-0 w-full overflow-hidden rounded-ae-lg px-3 pb-2.5 pt-2"
     >
       <div className="ae-stage-world" data-testid="combat-stage-world" data-stage-time={setting.time} aria-hidden="true">
@@ -308,6 +245,7 @@ const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, ti
             <HeroOnStage hero={hero} actor={lead} spec={heroArt} cell={cell} floorY={floorY} meeting={meeting} stepRef={actors.hero} pose={actors.poses.hero} onSheetError={() => setBrokenSheet(heroSrc)} />
           )}
           <FoeOnStage enemy={enemy} rank={rank} actor={foe} spec={foeArt} cell={cell} floorY={floorY} stepRef={actors.enemy} pose={actors.poses.enemy} />
+          {pack && <StagePack enemy={enemy} pack={pack} layout={layout} spec={foeArt} stageWidth={box.width} />}
         </div>
         <div className="ae-stage-layer is-front">
           {meeting && <MeetingEffects setting={setting} cell={cell} foe={foe} floorY={floorY} />}
@@ -317,13 +255,14 @@ const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, ti
           <div className="ae-road-map ae-stage-sky is-weather" data-road-weather={setting.weather}><div className="ae-road-weather" /></div>
         )}
       </div>
-      <div className="ae-stage-title relative z-[2] min-w-0">{title}</div>
+      <div className="ae-stage-title relative z-[2] min-w-0">{title}{layout.mode === 'row' && headline}</div>
       <div className="ae-stage-health relative z-[2] min-w-0">{health}</div>
       {/* 숫자 · 표식은 땅과 함께 확대되거나 밀리지 않는다 — 두 사람의 자리 위에 따로 뜬다. */}
       {lead && <div className="ae-stage-over" style={boxStyle(lead, floorY)}><CombatMarkStack marks={marks} target="hero" /></div>}
       <div className="ae-stage-over" style={boxStyle(foe, floorY)}>
         {damageNumber}
         <CombatMarkStack marks={marks} target="enemy" />
+        {layout.mode !== 'row' && headline && <div className="ae-stage-headline">{headline}</div>}
       </div>
       {stamp}
     </div>
