@@ -185,7 +185,7 @@ export const COMPANIONS: Readonly<Record<string, CompanionDef>> = Object.freeze(
     '고문관': { when: { guarded: 1, climb: 'low' }, chance: 0.45, habit: '감옥 아래층에서 한 번 버텨 낸 이 앞에 열쇠를 떨군다.' },
     '사슬 마왕': { when: { foeActed: 4, guarded: 2 }, chance: 0.55, habit: '사슬을 네 번 휘두르고 두 번 잇달아 막히면 제 몸이 엉킨다.' },
     '타락 기사': { when: { friend: '빛' }, chance: 0.45, habit: '빛의 길동무를 보면 잊었던 맹세를 더듬는다.' },
-    '어둠 수호자': { when: { intent: 'guard', time: 'night' }, chance: 0.5, habit: '깊은 밤 방패를 세우면 지킬 것이 무엇이었는지 떠올린다.' },
+    '어둠 수호자': { when: { intent: 'guard', weather: 'motes' }, chance: 0.5, habit: '빛 알갱이가 떠도는 감방에서 방패를 세우면 지킬 것이 무엇이었는지 떠올린다.' },
     '감옥 골렘': { when: { guarded: 1, chest: 'opened' }, chance: 0.5, habit: '열린 상자를 두고도 저를 막아서는 이를 간수로 안다.' },
     // 마왕성
     '마왕의 사도': { when: { foeUnhurt: true, blessed: 'none' }, chance: 0.4, habit: '축복의 냄새가 나지 않으면, 다치기 전까지는 칼을 반쯤만 뽑는다.' },
@@ -196,7 +196,7 @@ export const COMPANIONS: Readonly<Record<string, CompanionDef>> = Object.freeze(
     '미궁의 마왕': { when: { guarded: 2, climb: 'high' }, chance: 0.5, habit: '위층까지 올라와 두 번을 잇달아 버틴 이는 처음 본다.' },
     '돌 거인': { when: { intent: 'guard', foeActed: 4 }, chance: 0.55, habit: '네 번 움직이고 나면 웅크린 채 그대로 바위가 되려 한다.' },
     '독 지네': { when: { foeHpAtMost: 0.5, guarded: 1 }, chance: 0.5, habit: '지친 채 한 번 튕겨 나가면 몸을 둥글게 만다.' },
-    '그림자 사냥꾼': { when: { staggerHeld: true, time: 'night' }, chance: 0.5, habit: '밤에 제 기습을 받아 낸 이의 그림자가 되기로 한다.' },
+    '그림자 사냥꾼': { when: { staggerHeld: true, weather: 'motes' }, chance: 0.5, habit: '빛 알갱이가 떠돌아 그림자가 드러난 날, 제 기습을 받아 낸 이를 따라붙는다.' },
     // 공중 신전
     '번개 골렘': { when: { intent: 'guard', weather: 'rain' }, chance: 0.6, habit: '빗속에서 웅크리면 제 번개에 저도 놀란다.' },
     '바람 드레이크': { when: { climb: 'high', friend: '자연' }, chance: 0.5, habit: '높은 하늘에서 풀 냄새 나는 길동무를 보면 내려앉는다.' },

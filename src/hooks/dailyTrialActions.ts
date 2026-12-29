@@ -74,6 +74,7 @@ const TRIAL_ACTION_ACCESS: Record<keyof GameActions, 'allow' | 'block'> = {
     chooseTownMeal: 'block',
     chooseCompanion: 'block',
     fieldOpenCache: 'block',
+    fieldTurnSluice: 'block',
     fieldChallengeGuardian: 'block',
     completeQuest: 'block',
     claimAchievement: 'block',

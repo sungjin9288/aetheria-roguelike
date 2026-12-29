@@ -2,7 +2,7 @@ import type { FieldRoadColorKey } from '../data/fieldRoadPalette';
 import type { FieldBiome } from '../systems/fieldBiome';
 import { hash01 } from './fieldRoadScene';
 import {
-    CAVE_TUFTS, LEAF, PINE, ROCK, TALL_TUFTS, blank, fillRect, getFieldRoadPropSprite, grain, outline, paintTrunk, setPx,
+    CAVE_TUFTS, HALL_TUFTS, LEAF, PINE, ROCK, TALL_TUFTS, blank, fillRect, getFieldRoadPropSprite, grain, outline, paintTrunk, setPx,
     type FieldRoadPropSpriteKind, type FieldRoadSprite, type Ramp,
 } from './fieldRoadSprites';
 
@@ -349,6 +349,72 @@ const makeStalagmites = (variant: 0 | 1): FieldRoadSprite => {
     return outline(s);
 };
 
+type Color3 = readonly [face: Key, light: Key, dark: Key];
+const SPINES: readonly Color3[] = [['dirt', 'dirtLight', 'dirtDark'], ['leafMid', 'leafLight', 'leafDark'], ['wood', 'woodLight', 'woodDark'], ['rockMid', 'rockLight', 'rockDark'], ['petalGold', 'goldLight', 'wood']];
+
+/** 실내의 높은 선반 — 네 단에 책 · 단지가 꽂혔고 몇 칸은 비었다. 감옥 · 연구소 · 도서관 어디에나 있을 물건이다. */
+const makeShelf = (variant: 0 | 1): FieldRoadSprite => {
+    const s = blank(46, 64);
+    fillRect(s, 3, 3, 40, 59, 'woodDark');
+    fillRect(s, 3, 3, 40, 3, 'wood');
+    fillRect(s, 3, 3, 40, 1, 'woodLight');
+    [0, 1, 2, 3].forEach((tier) => {
+        const top = 8 + tier * 13;
+        const floor = top + 10;
+        fillRect(s, 6, top, 34, 10, 'rockDeep');
+        let x = 7;
+        for (let i = 0; x < 38; i += 1) {
+            const roll = hash01(tier * 17 + i, 230 + variant);
+            const w = 2 + Math.floor(hash01(tier * 17 + i, 231 + variant) * 3);
+            // 빈 자리 — 뽑아 간 책
+            if (roll < 0.2) { x += w + 2; continue; }
+            const h = 6 + Math.floor(hash01(tier * 17 + i, 232 + variant) * 4);
+            const [face, light, dark] = SPINES[Math.floor(roll * 97) % SPINES.length];
+            const width = Math.min(w, 39 - x);
+            fillRect(s, x, floor - h, width, h, face);
+            fillRect(s, x, floor - h, 1, h, light);
+            fillRect(s, x, floor - 2, width, 1, dark);
+            x += width + 1;
+        }
+        fillRect(s, 4, floor, 38, 3, 'wood');
+        fillRect(s, 4, floor, 38, 1, 'woodLight');
+    });
+    fillRect(s, 3, 3, 2, 59, 'wood');
+    fillRect(s, 41, 3, 2, 59, 'woodDark');
+    return outline(s);
+};
+
+/** 실내의 나무 상자 · 통 — 낮은 자리 */
+const makeCrates = (variant: 0 | 1): FieldRoadSprite => {
+    const s = blank(38, 27);
+    const crate = (x: number, y: number, w: number, h: number): void => {
+        fillRect(s, x, y, w, h, 'wood');
+        fillRect(s, x, y, w, 2, 'woodLight');
+        fillRect(s, x + w - 2, y + 2, 2, h - 2, 'woodDark');
+        fillRect(s, x, y + h - 2, w, 2, 'woodDark');
+        for (let i = 3; i < Math.min(w, h) - 3; i += 1) fillRect(s, x + i, y + 1 + i, 2, 1, 'woodDark');
+        fillRect(s, x, y, 2, h, 'woodLight');
+    };
+    if (variant === 0) { crate(3, 9, 16, 16); crate(20, 13, 14, 12); crate(8, 2, 10, 8); }
+    else { crate(17, 8, 17, 17); crate(3, 13, 13, 12); fillRect(s, 6, 9, 7, 4, 'stone'); fillRect(s, 6, 9, 7, 1, 'stoneLight'); }
+    return outline(s);
+};
+
+/** 실내의 촛대 — 꽃 자리. 초 셋이 타고 있다. */
+const makeCandles = (variant: 0 | 1): FieldRoadSprite => {
+    const s = blank(20, 16);
+    const heights = variant === 0 ? [5, 8, 4] : [7, 4, 6];
+    fillRect(s, 2, 12, 16, 2, 'rockDark');
+    heights.forEach((h, i) => {
+        const x = 3 + i * 5;
+        fillRect(s, x, 12 - h, 3, h, 'petalWhite');
+        fillRect(s, x + 2, 12 - h, 1, h, 'tallTip');
+        setPx(s, x + 1, 11 - h, 'petalGold');
+        setPx(s, x + 1, 10 - h, 'goldLight');
+    });
+    return outline(s);
+};
+
 const both = (make: (variant: 0 | 1) => FieldRoadSprite): Pair => [make(0), make(1)];
 const base = (kind: FieldRoadPropSpriteKind): Pair => [getFieldRoadPropSprite(kind, 0), getFieldRoadPropSprite(kind, 1)];
 const snowy = (pair: Pair): Pair => [snowCap(pair[0]), snowCap(pair[1])];
@@ -372,10 +438,13 @@ const BIOME_PROP_SPRITES: Readonly<Record<FieldBiome, Partial<Record<FieldRoadPr
     abyss: { oak: both((v) => makeDeadTree(v, 'petalPink')), pine: both((v) => makeSpire(v, PINE, 'waterLight')), bush: both((v) => makeDeadBush(v)) },
     ruin: { oak: both(makeWall), pine: COLUMNS, bush: both(makeRubble), stump: COLUMN_STUB },
     cave: { oak: both(makeStalagmites), pine: both((v) => makeSpire(v, PINE)), bush: both(makeMushrooms), stump: both(makeRubble) },
+    hall: { oak: both(makeWall), pine: both((v) => (v === 0 ? makeShelf(0) : makeColumn(52, 3))), bush: both(makeCrates), stump: COLUMN_STUB, flowers: both(makeCandles) },
 };
 
-/** 풀숲 자리에 빽빽하게 나는 것 — 굴에는 풀이 자라지 않는다(작은 버섯밭). 나머지는 풀 포기다. */
-export const getFieldRoadTufts = (biome: FieldBiome): readonly FieldRoadSprite[] => (biome === 'cave' ? CAVE_TUFTS : TALL_TUFTS);
+/** 풀숲 자리에 빽빽하게 나는 것 — 굴은 작은 버섯밭, 실내는 먼지와 잔해다. 나머지는 풀 포기다. */
+export const getFieldRoadTufts = (biome: FieldBiome): readonly FieldRoadSprite[] => (
+    biome === 'cave' ? CAVE_TUFTS : biome === 'hall' ? HALL_TUFTS : TALL_TUFTS
+);
 
 /** 물 위에 연잎을 띄우는 바이옴 — 용암 · 얼음 · 핏빛 물에는 띄우지 않는다. */
 export const FIELD_ROAD_LILY_BIOMES: readonly FieldBiome[] = ['forest', 'water', 'sky', 'arcane', 'ruin'];

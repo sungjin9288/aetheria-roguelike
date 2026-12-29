@@ -180,7 +180,11 @@ export const buildFieldRoadTilemap = (road: FieldRoadLayout): FieldRoadTilemap =
     // 출구의 푯말이 설 칸(`systems/fieldRoadExits.ts`)에는 연못을 파지 않는다
     const exitSignCells = new Set((road.exits ?? []).map(({ signTile }) => roadTileToCell(road, signTile)));
     // 굴의 횃불대(`systems/caveTorch.ts`) · 막힌 샛길(`systems/fieldSpur.ts`)이 설 칸은 비워 둔다 — 켜지고 열리므로 지도 그림이 아니라 그 위의 층이다
-    const layerTiles = [...(road.torches ?? []).map(({ tile }) => tile), ...(road.spurs ?? []).flatMap(({ gateTile, cacheTile }) => [gateTile, cacheTile])];
+    const layerTiles = [
+        ...(road.torches ?? []).map(({ tile }) => tile), ...(road.spurs ?? []).flatMap(({ gateTile, cacheTile }) => [gateTile, cacheTile]),
+        // 땅의 규칙(`systems/fieldLand.ts`)이 놓는 빙판 · 바위 · 물레 · 돌기둥도 나무 · 연못과 겹치지 않는다
+        ...(road.land ? [...road.land.slick, ...road.land.rocks, ...(road.land.device ? [road.land.device.tile] : [])] : []),
+    ];
     const layerCells = new Set(layerTiles.map((tile) => roadTileToCell(road, tile)));
     const walkSet = new Set([...ground.flatMap((kind, cell) => (kind === 'grass' ? [] : [cell])), ...exitSignCells, ...layerCells]);
     pickPonds(width, height, walkSet).forEach((cell) => { ground[cell] = 'water'; });

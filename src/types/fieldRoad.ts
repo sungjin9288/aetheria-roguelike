@@ -35,7 +35,24 @@ export interface FieldRoadTorch {
 }
 
 /** 샛길을 막은 것 — 덤불 · 바위 · 거미줄(설원에서는 눈벽) · 웅덩이 */
-export type FieldRoadSpurKind = 'thicket' | 'boulder' | 'web' | 'pool';
+export type FieldRoadSpurKind = 'thicket' | 'boulder' | 'web' | 'pool' | FieldLandRule;
+
+/** 땅마다 하나인 걷는 규칙(LAND_RULES_SPEC) — 물레 · 열쇠와 문 · 굳은 용암 · 빙판 · 짝 돌기둥 */
+export type FieldLandRule = 'flood' | 'door' | 'crust' | 'ice' | 'rift';
+
+/** 길에 그려 넣은 땅의 규칙(`systems/fieldLand.ts`) — 샛길은 `spurs`에 함께 있다 */
+export interface FieldRoadLand {
+    readonly rule: FieldLandRule;
+    /** 물레 · 짝 돌기둥이 선 칸(노드 옆 한 칸) — 언제나 걷는 칸이다 */
+    readonly device?: { readonly nodeId: number; readonly tile: number };
+    /** 미끄러운 칸 — 화염 길동무가 녹였으면 비어 있다(그 칸들은 그냥 걷는다) */
+    readonly slick: readonly number[];
+    /** 빙판 전체(그림) */
+    readonly ice: readonly number[];
+    readonly rocks: readonly number[];
+    /** 물레를 돌린 뒤인가 */
+    readonly turned: boolean;
+}
 
 /** 막힌 샛길 하나(COMPANION_LOOP_SPEC §3) — 노드 옆으로 두 칸이다 */
 export interface FieldRoadSpur {
@@ -48,6 +65,8 @@ export interface FieldRoadSpur {
     readonly cacheTile: number;
     /** 지금 길동무가 여는 샛길인가 — 아니면 두 칸 모두 걷지 못한다 */
     readonly open: boolean;
+    /** 땅의 규칙으로 열렸다 — 길동무가 다녀오지 않으므로 끝 칸까지 걸어야 한다 */
+    readonly walkOnly?: boolean;
 }
 
 export interface FieldRoadLayout {
@@ -65,6 +84,8 @@ export interface FieldRoadLayout {
     torches?: readonly FieldRoadTorch[];
     /** 막힌 샛길(`systems/fieldSpur.ts`) — 새 전투가 서는 길 지도에만 있다 */
     spurs?: readonly FieldRoadSpur[];
+    /** 땅의 규칙 — 규칙이 있는 땅의 길 지도에만 있다 */
+    land?: FieldRoadLand;
     /**
      * 손으로 짠 땅(걷는 마을, `systems/townWalk.ts`)의 걸을 수 있는 칸 — 있으면 이 칸들을 걷고, 없으면 길 지도의 그림이 길로 칠한 칸을 읽는다
      * (`systems/fieldTileWalk.ts`의 `readGround`). 씨앗에서 만드는 길 지도에는 없다.

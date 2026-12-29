@@ -1,7 +1,8 @@
 import { getFieldRoadPalette, type FieldRoadColorKey } from '../data/fieldRoadPalette';
 import type { FieldBiome } from '../systems/fieldBiome';
 import type { FieldNodeOmen } from '../types/fieldNodeMap';
-import type { FieldRoadSpurKind } from '../types/fieldRoad';
+import type { FieldRoadSpur } from '../types/fieldRoad';
+import { LAND_OBJECTS, type LandMarkLayer } from './fieldRoadLandSprites';
 import { FIELD_ROAD_TILE_PX, type FieldRoadPixels } from './fieldRoadPaint';
 import { getFieldRoadPillarSprite } from './fieldRoadPillar';
 import { getFieldRoadTufts } from './fieldRoadBiomeSprites';
@@ -14,7 +15,7 @@ import { blank, fillRect, outline, setPx, shadeClumps, type FieldRoadSprite, LEA
  */
 
 /** 물건 뒤 · 앞의 풀 — 앞 포기는 물건 밑동을 가리는 맨 아랫줄만이다. 겹마다 따로 흔들린다(CSS). */
-export type FieldRoadMarkLayer = 'grassBack' | 'grassLow' | 'campfire' | 'flame' | 'event' | 'pedestal' | 'altar' | 'altarSpent' | 'torch' | 'torchFlame' | 'thicket' | 'boulder' | 'web' | 'snowWall' | 'pool' | 'poolIce' | 'cache';
+export type FieldRoadMarkLayer = 'grassBack' | 'grassLow' | 'campfire' | 'flame' | 'event' | 'pedestal' | 'altar' | 'altarSpent' | 'torch' | 'torchFlame' | 'thicket' | 'boulder' | 'web' | 'snowWall' | 'pool' | 'poolIce' | 'cache' | LandMarkLayer;
 
 const T = FIELD_ROAD_TILE_PX;
 
@@ -192,7 +193,7 @@ const makeCache = (): FieldRoadSprite => {
     return outline(s);
 };
 
-const OBJECTS: Readonly<Record<'campfire' | 'flame' | 'event' | 'pedestal' | 'torch' | 'torchFlame' | 'thicket' | 'boulder' | 'web' | 'snowWall' | 'pool' | 'poolIce' | 'cache', { sprite: FieldRoadSprite; bottom: number }>> = {
+const OBJECTS: Readonly<Record<'campfire' | 'flame' | 'event' | 'pedestal' | 'torch' | 'torchFlame' | 'thicket' | 'boulder' | 'web' | 'snowWall' | 'pool' | 'poolIce' | 'cache' | LandMarkLayer, { sprite: FieldRoadSprite; bottom: number }>> = {
     campfire: { sprite: makeCampfire(), bottom: 40 },
     flame: { sprite: makeFlame(), bottom: 33 },
     event: { sprite: makeStandingStone(), bottom: 40 },
@@ -206,10 +207,24 @@ const OBJECTS: Readonly<Record<'campfire' | 'flame' | 'event' | 'pedestal' | 'to
     pool: { sprite: makePool(false), bottom: 45 },
     poolIce: { sprite: makePool(true), bottom: 45 },
     cache: { sprite: makeCache(), bottom: 36 },
+    ...LAND_OBJECTS,
 };
 
-/** 샛길을 막은 것의 그림 — 설원의 거미줄은 눈벽이다 */
-export const getSpurMarkLayer = (kind: FieldRoadSpurKind, biome: FieldBiome): FieldRoadMarkLayer => (kind === 'web' && biome === 'frost' ? 'snowWall' : kind);
+/**
+ * 샛길 어귀의 그림 — 설원의 거미줄은 눈벽이다. 땅의 규칙(LAND_RULES_SPEC)은 열려도 남는 것이 있다: 문은 열린 문, 굳은 용암은 건너는 동안 판이고 무너지면
+ * 용암이다. 빙판 · 외딴 칸의 어귀에는 막은 것이 없다.
+ */
+export const getSpurMarkLayer = ({ kind, open }: Pick<FieldRoadSpur, 'kind' | 'open'>, biome: FieldBiome): FieldRoadMarkLayer | null => {
+    switch (kind) {
+        case 'web': return biome === 'frost' ? 'snowWall' : 'web';
+        case 'flood': return 'pool';
+        case 'door': return open ? 'doorOpen' : 'door';
+        case 'crust': return open ? 'crust' : 'pool';
+        case 'ice':
+        case 'rift': return null;
+        default: return kind;
+    }
+};
 
 const isGrassLayer = (layer: FieldRoadMarkLayer): layer is 'grassBack' | 'grassLow' => layer in TUFTS;
 

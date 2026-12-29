@@ -1,7 +1,8 @@
 import type { FieldNodeLayout } from '../types/fieldNodeMap';
 import type { FieldRoadLayout } from '../types/fieldRoad';
 import { NO_STEER_MEMORY, getSteerDirection, steerFieldTile, type FieldSteerVector } from './fieldSteer';
-import { planFieldTapPath, type FieldWalkDirection } from './fieldTileWalk';
+import { isIceTile, isSlickTile } from './fieldLandWalk';
+import { getNeighborFieldTile, getWalkableFieldTiles, planFieldTapPath, type FieldWalkDirection } from './fieldTileWalk';
 
 /**
  * 길 지도에서 주인공을 모는 것(2026-12-26, FREE_WALK_PLAN §3) — 누른 자리로 걷기 · 손가락 따라가기 · 조이스틱(밀기 · 방향키). 선 칸을 받아 다음 칸을 고른다.
@@ -14,6 +15,8 @@ export type FieldWalkChoice = number | null | 'done';
 export interface FieldWalkDriver {
     /** `rolling`은 아직 앞 칸을 걷는 중인가다 */
     readonly next: (tile: number, rolling: boolean) => FieldWalkChoice;
+    /** 빙판에서 미끄러지는가 — 없으면 조심히 걷는다(노드 단추 · 빙판 밖으로 나오기) */
+    readonly slides?: () => boolean;
     /** 더는 몰지 않는다 — 다 왔거나, 놓았거나, 다른 것이 열려 무효가 됐다. 한 번 부른다 */
     readonly onEnd: () => void;
 }
@@ -26,13 +29,22 @@ export interface FieldWalkMap {
 }
 
 /** 누른 칸까지 — 떼고 나서도 끝까지 걷는다 */
-export const createTapDriver = (map: () => FieldWalkMap, goal: number, onEnd: () => void): FieldWalkDriver => ({
-    next: (tile) => {
-        const { road, layout, visited } = map();
-        return planFieldTapPath(road, layout, visited, tile, goal)[0] ?? 'done';
-    },
-    onEnd,
-});
+export const createTapDriver = (map: () => FieldWalkMap, goal: number, onEnd: () => void): FieldWalkDriver => {
+    // 빙판을 누르면 한 번만 미끄러진다 — 끝 칸까지 가는 답은 플레이어가 찾는다
+    let slid = false;
+    return {
+        next: (tile) => {
+            const { road, layout, visited } = map();
+            if (slid) return 'done';
+            const to = planFieldTapPath(road, layout, visited, tile, goal)[0];
+            if (to === undefined) return 'done';
+            slid = isIceTile(road, goal) && isIceTile(road, to);
+            return to;
+        },
+        slides: () => isIceTile(map().road, goal),
+        onEnd,
+    };
+};
 
 export interface FieldFollowDriver extends FieldWalkDriver {
     /** 손가락이 움직였다 — 목적지를 다시 잡는다 */
@@ -47,8 +59,12 @@ export const createFollowDriver = (map: () => FieldWalkMap, aim: () => number, o
     let goal: number | null = null;
     let reached = new Set<number>();
     let fresh = true;
+    let slid = false;
     return {
         next: (tile) => {
+            // 빙판에서는 손가락이 움직일 때마다 한 번 미끄러진다
+            if (fresh) slid = false;
+            if (slid && isSlickTile(map().road, tile)) return null;
             if (fresh) reached = new Set([tile]);
             if (fresh || goal === null || tile === goal) {
                 if (goal !== null && tile === goal) reached.add(goal);
@@ -59,8 +75,11 @@ export const createFollowDriver = (map: () => FieldWalkMap, aim: () => number, o
                 goal = aimed;
             }
             const { road, layout, visited } = map();
-            return planFieldTapPath(road, layout, visited, tile, goal)[0] ?? null;
+            const to = planFieldTapPath(road, layout, visited, tile, goal)[0] ?? null;
+            slid = to !== null && isIceTile(road, goal) && isIceTile(road, to);
+            return to;
         },
+        slides: () => goal !== null && isIceTile(map().road, goal),
         moved: () => {
             fresh = true;
         },
@@ -98,7 +117,12 @@ export const createStickDriver = (
             if (closing && walked) return 'done';
             const heading = closing ? last : vector;
             if (!heading) return closing ? 'done' : null;
-            const steer = steerFieldTile(road(), tile, heading, memory);
+            const ground = road();
+            // 빙판에서는 미는 쪽으로만 나선다 — 길을 따라 돌아 주지 않는다
+            const ahead = isSlickTile(ground, tile) ? getNeighborFieldTile(ground, tile, getSteerDirection(heading)) : null;
+            const steer = isSlickTile(ground, tile)
+                ? { next: ahead !== null && getWalkableFieldTiles(ground).has(ahead) ? ahead : null, memory: NO_STEER_MEMORY }
+                : steerFieldTile(ground, tile, heading, memory);
             memory = steer.memory;
             if (steer.next !== null) {
                 walked = true;
@@ -112,6 +136,7 @@ export const createStickDriver = (
             bumped = direction;
             return closing ? 'done' : null;
         },
+        slides: () => true,
         onEnd,
     };
 };

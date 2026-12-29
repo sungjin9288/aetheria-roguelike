@@ -24,6 +24,7 @@ export const FIELD_ROAD_WEATHER_WEIGHTS: Readonly<Record<FieldBiome, Weighted<Fi
     abyss: { clear: 3, motes: 3, mist: 3 },
     ruin: { clear: 5, dust: 3, mist: 1 },
     cave: { clear: 1 }, // 굴에는 하늘이 없다
+    hall: { clear: 4, motes: 2 }, // 지붕 아래라 비 · 눈이 없다 — 묵은 마력의 빛 알갱이만 떠돈다
 };
 
 /**
@@ -54,6 +55,7 @@ export const FIELD_ROAD_TIME_WEIGHTS: Readonly<Record<FieldBiome, Weighted<Field
     abyss: { dusk: 1, night: 1 },
     ruin: { day: 4, dusk: 2, dawn: 2, night: 2 },
     cave: { day: 1 }, // 시간대 빛을 얹지 않는다 — 어둠은 횃불이 정한다
+    hall: { day: 1 }, // 지붕 아래라 하루의 빛이 닿지 않는다
 };
 
 /**

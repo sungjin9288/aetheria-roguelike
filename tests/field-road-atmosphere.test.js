@@ -89,6 +89,8 @@ const SKY_BEFORE_CHAPTERS = {
     ruin: 'day/clear day/clear dusk/clear night/clear dusk/dust night/clear day/clear day/clear',
     // 굴에는 하늘이 없다(2026-12-29)
     cave: Array(8).fill('day/clear').join(' '),
+    // 실내는 지붕 아래라 낮빛 그대로이고, 빛 알갱이만 떠돈다(2026-12-30)
+    hall: 'day/clear day/clear day/clear day/clear day/motes day/clear day/clear day/clear',
 };
 const CHAPTERS = CHAPTER_BANDS.map((band) => band.chapter);
 

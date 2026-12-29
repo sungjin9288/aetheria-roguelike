@@ -9,6 +9,7 @@ import ClimbSummary from './ClimbSummary';
 import { SummitCard } from './NodeMapView';
 import RoadCanvas from './RoadCanvas';
 import RoadCompanion, { type RoadCompanionHandle } from './RoadCompanion';
+import RoadLand from './RoadLand';
 import RoadSpurs from './RoadSpurs';
 import RoadEventActor from './RoadEventActor';
 import RoadExits from './RoadExits';
@@ -389,6 +390,7 @@ const FieldRoadView = ({
                     <RoadPillarGlow tilemap={tilemap} width={road.width} height={road.height} doorOpen={walkOut && view.summit.door.state === 'open'} />
                     {lostGuest && <CaveGuest guest={lostGuest} nodeTile={road.nodeTiles[lostGuest.nodeId]} torches={road.torches ?? []} positionOf={(at) => tilePosition(road, at)} />}
                     {cave && <CaveTorches layer="stand" torches={road.torches ?? []} visited={field.visited} biome={biome} toned={toned} positionOf={(at) => tilePosition(road, at)} />}
+                    {road.land && <RoadLand land={road.land} width={road.width} biome={biome} toned={toned} positionOf={(at) => tilePosition(road, at)} />}
                     {road.spurs && <RoadSpurs spurs={road.spurs} visited={field.visited} caches={field.caches ?? []} biome={biome} toned={toned} positionOf={(at) => tilePosition(road, at)} />}
                     {nodes.map((node) => (
                         <RoadNode

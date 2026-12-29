@@ -125,10 +125,30 @@ const GRASS_RAMP: readonly FieldRoadColorKey[] = ['grassDark', 'grassB', 'grassB
 const DIRT_RAMP: readonly FieldRoadColorKey[] = ['dirtEdge', 'dirtDark', 'dirt', 'dirt', 'dirtLight'];
 
 /** 잔디 — 큰 얼룩과 잔 얼룩이 겹치고 경계는 디더로 섞인다 */
-export const grassKey = (x: number, y: number): FieldRoadColorKey => pick(
+const grassKey = (x: number, y: number): FieldRoadColorKey => pick(
     GRASS_RAMP,
     fbm(x / 44, y / 44, 31) * 0.62 + fbm(x / 9, y / 9, 33) * 0.3 + (bayer(x, y) - 0.5) * 0.16 + 0.04,
 );
+
+const FLAG_PX = 24;
+
+/** 실내의 바닥 — 어긋나게 깐 네모 돌. 줄눈이 어둡고 돌마다 밝기가 다르며, 몇은 깨졌다 */
+const flagstoneKey = (x: number, y: number): FieldRoadColorKey => {
+    const row = Math.floor(y / FLAG_PX);
+    const shifted = x + (row % 2) * (FLAG_PX / 2);
+    const col = Math.floor(shifted / FLAG_PX);
+    const rx = shifted - col * FLAG_PX;
+    const ry = y - row * FLAG_PX;
+    if (rx === FLAG_PX - 1 || ry === FLAG_PX - 1) return 'grassDark';
+    const tone = lattice(col, row, 81);
+    if (tone < 0.12 && Math.abs(rx - ry + (valueNoise(x / 5, y / 5, 83) - 0.5) * 8) < 1) return 'grassDark';
+    if (rx === 0 || ry === 0) return tone < 0.35 ? 'grassA' : 'grassLight';
+    const worn = tone * 0.5 + fbm(x / 9, y / 9, 82) * 0.5 + (bayer(x, y) - 0.5) * 0.12;
+    return worn > 0.72 ? 'grassLight' : worn > 0.42 ? 'grassA' : 'grassB';
+};
+
+/** 길이 아닌 땅의 색 — 실내만 돌바닥이고 나머지는 잔디의 붓질이다 */
+export const groundKey = (biome: FieldBiome, x: number, y: number): FieldRoadColorKey => (biome === 'hall' ? flagstoneKey(x, y) : grassKey(x, y));
 
 /** 흙 — 가운데가 밝고 가장자리(덮임이 옅은 곳)는 이끼 낀 어두운 흙이다 */
 export const dirtKey = (x: number, y: number, cover: number): FieldRoadColorKey => pick(
@@ -192,7 +212,7 @@ const getCellsNear = ({ width, height, ground }: FieldRoadTilemap, target: Field
     return false;
 });
 
-const paintGround = (c: Canvas, tilemap: FieldRoadTilemap): void => {
+const paintGround = (c: Canvas, tilemap: FieldRoadTilemap, biome: FieldBiome): void => {
     const { width } = tilemap;
     const trails = buildTrails(tilemap);
     const nearWater = getCellsNear(tilemap, 'water');
@@ -226,7 +246,7 @@ const paintGround = (c: Canvas, tilemap: FieldRoadTilemap): void => {
             if (cover > 0 && cover >= bayer(x, y) * 0.7 + lattice(x, y, 12) * 0.3) {
                 c.put(x, y, dirtKey(x, y, cover));
                 c.kind[i] = DIRT;
-            } else c.put(x, y, grassKey(x, y));
+            } else c.put(x, y, groundKey(biome, x, y));
         }
     }
 };
@@ -242,9 +262,10 @@ const scatter = (c: Canvas, grid: number, chance: number, salt: number, place: (
     }
 };
 
-export const paintGroundDetail = (c: Canvas): void => {
+export const paintGroundDetail = (c: Canvas, biome: FieldBiome): void => {
     const onGrass = (x: number, y: number, key: FieldRoadColorKey) => { if (c.kindAt(x, y) === GRASS) c.put(x, y, key); };
-    scatter(c, BLADE_GRID_PX, BLADE_CHANCE, 41, (x, y, roll) => {
+    // 돌바닥에는 풀잎이 나지 않는다
+    if (biome !== 'hall') scatter(c, BLADE_GRID_PX, BLADE_CHANCE, 41, (x, y, roll) => {
         if (roll < GROUND_FLOWER_CHANCE / BLADE_CHANCE) {
             onGrass(x, y, roll < GROUND_FLOWER_CHANCE / BLADE_CHANCE / 2 ? 'petalWhite' : 'petalGold');
             onGrass(x, y + 1, 'grassDark');
@@ -419,8 +440,8 @@ const getGroundLayer = (tilemap: FieldRoadTilemap, biome: FieldBiome, palette: F
     const cached = byBiome.get(key);
     if (cached) return cached;
     const c = createCanvas(tilemap.width * T, tilemap.height * T, palette);
-    paintGround(c, tilemap);
-    paintGroundDetail(c);
+    paintGround(c, tilemap, biome);
+    paintGroundDetail(c, biome);
     paintTallGrass(c, getFieldRoadTufts(biome));
     if (FIELD_ROAD_LILY_BIOMES.includes(biome)) paintLilies(c, tilemap);
     const layer = { data: c.data, kind: c.kind };

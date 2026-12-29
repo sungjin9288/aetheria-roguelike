@@ -855,6 +855,10 @@ export const BALANCE = {
         ENTRANCE_SIGHT: 3,     // 입구는 언제나 밝다
         FADE: 1.5,             // 다 보이는 곳에서 완전한 어둠까지
     }),
+    // 실내(2026-12-30, docs/design/overhaul-2026-12/LAND_RULES_SPEC.md §5) — 풀밭이 아니라 돌바닥 · 벽으로 칠하는 지역. 표시만이고 어둠은 없다
+    FIELD_HALL: Object.freeze({
+        REGIONS: Object.freeze(['고대 하수도', '고대 보물고', '폐기된 연구소', '어둠의 지하 감옥', '지하 미궁', '금지된 도서관'] as readonly string[]),
+    }),
     // 길동무(COMPANION_LOOP_SPEC §3) — 샛길 끝의 골드는 그 지역 일반 적 한 마리의 몫이고, 지역 재료 하나가 함께 있다
     COMPANION: Object.freeze({ CACHE_GOLD_MULT: 1 }),
     FIELD_CHEST_BASE: 3,

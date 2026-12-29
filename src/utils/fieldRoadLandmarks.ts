@@ -299,6 +299,31 @@ const makeMineCart = (variant: 0 | 1): FieldRoadSprite => {
     return outline(s);
 };
 
+/** 실내 — 쇠창살 문이 닫힌 돌 아치. 창살 너머는 어둡고, 창살 하나가 휘어 있다. */
+const makeIronGate = (variant: 0 | 1): FieldRoadSprite => {
+    const s = blank(64, 78);
+    paintBlocks(s, 5, 14, 13, 62, 4);
+    paintBlocks(s, 46, 14, 13, 62, 5);
+    paintBlocks(s, 3, 4, 58, 13, 6);
+    fillRect(s, 3, 4, 58, 1, 'rockGlint');
+    fillRect(s, 18, 17, 28, 57, 'void');
+    fillRect(s, 18, 17, 28, 3, 'rockDeep');
+    const bent = variant === 0 ? 2 : 4;
+    [21, 26, 31, 36, 41].forEach((x, i) => {
+        for (let y = 17; y < 74; y += 1) {
+            const lean = i === bent ? Math.round(Math.sin(((y - 17) / 57) * Math.PI) * (variant === 0 ? 3 : -3)) : 0;
+            setPx(s, x + lean, y, 'rockLight');
+            setPx(s, x + lean + 1, y, 'rockDark');
+        }
+    });
+    [28, 50].forEach((y) => { fillRect(s, 18, y, 28, 2, 'rockMid'); fillRect(s, 18, y + 2, 28, 1, 'rockDeep'); });
+    // 자물쇠
+    fillRect(s, 29, 46, 7, 8, 'gold');
+    fillRect(s, 29, 46, 7, 1, 'goldLight');
+    fillRect(s, 32, 49, 1, 3, 'woodDark');
+    return outline(s);
+};
+
 const both = (make: (variant: 0 | 1) => FieldRoadSprite): Pair => [make(0), make(1)];
 
 const LANDMARKS: Readonly<Record<FieldBiome, Pair>> = {
@@ -311,6 +336,7 @@ const LANDMARKS: Readonly<Record<FieldBiome, Pair>> = {
     abyss: both(makeRift),
     ruin: both(makeBrokenArch),
     cave: both(makeMineCart),
+    hall: both(makeIronGate),
 };
 
 /** 이 바이옴의 큰 조각 */

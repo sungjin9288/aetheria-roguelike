@@ -9,9 +9,9 @@ import type { GameMap } from '../types/map';
  * 숨기므로(`getVisibleRegionTheme`) 바이옴도 가장 중립적인 폐허로 그린다. 판정 · 난수와 무관한 표시 도출이다.
  */
 
-export type FieldBiome = 'forest' | 'water' | 'ember' | 'frost' | 'sky' | 'arcane' | 'abyss' | 'ruin' | 'cave';
+export type FieldBiome = 'forest' | 'water' | 'ember' | 'frost' | 'sky' | 'arcane' | 'abyss' | 'ruin' | 'cave' | 'hall';
 
-export const FIELD_BIOMES: readonly FieldBiome[] = ['forest', 'water', 'ember', 'frost', 'sky', 'arcane', 'abyss', 'ruin', 'cave'];
+export const FIELD_BIOMES: readonly FieldBiome[] = ['forest', 'water', 'ember', 'frost', 'sky', 'arcane', 'abyss', 'ruin', 'cave', 'hall'];
 
 /** 노드 지도의 바이옴 배경 그림(public/assets/node-map, 원본 · 생성은 scripts/node_map_biomes.py). 길 · 노드는 화면이 겹쳐 그린다. */
 export const FIELD_BIOME_ART: Readonly<Record<FieldBiome, string>> = {
@@ -23,8 +23,9 @@ export const FIELD_BIOME_ART: Readonly<Record<FieldBiome, string>> = {
     arcane: '/assets/node-map/arcane.webp',
     abyss: '/assets/node-map/abyss.webp',
     ruin: '/assets/node-map/ruin.webp',
-    // 굴의 배경 그림은 따로 없다 — 길 지도를 끈 플레이어만 보고, 이 지역이 지금까지 쓰던 폐허다
+    // 굴 · 실내의 배경 그림은 따로 없다 — 길 지도를 끈 플레이어만 보고, 이 지역이 지금까지 쓰던 폐허다
     cave: '/assets/node-map/ruin.webp',
+    hall: '/assets/node-map/ruin.webp',
 };
 
 const THEME_TO_BIOME: Readonly<Record<string, FieldBiome>> = {
@@ -44,5 +45,7 @@ export const getFieldBiome = (loc: string | null | undefined, mapData: GameMap |
     if (hidden) return 'ruin';
     // 하늘이 없는 굴(LIVING_LOOP_SPEC §2)은 지역 색 테마로 가를 수 없어 이름으로 적는다. 길 지도는 여기서 어둡다(`systems/caveTorch.ts`)
     if (loc && BALANCE.FIELD_CAVE.REGIONS.includes(loc)) return 'cave';
+    // 지붕 있는 곳(LAND_RULES_SPEC §5)도 이름으로 적는다 — 돌바닥 · 벽이고 하늘이 없다
+    if (loc && BALANCE.FIELD_HALL.REGIONS.includes(loc)) return 'hall';
     return THEME_TO_BIOME[getRegionTheme(loc, mapData).key] ?? 'ruin';
 };

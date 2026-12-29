@@ -53,6 +53,8 @@ export interface FieldMapActions {
     fieldStartAuto: () => unknown;
     /** 길동무가 연 샛길 끝의 것을 찾는다 */
     fieldOpenCache?: (nodeId: number) => unknown;
+    /** 물레 칸을 밟았다 */
+    fieldTurnSluice?: (seq: number) => unknown;
     /** 처리할 일을 넘긴다 — `auto`면 안전한 싸움을 지도 위에서 끝낸다 */
     processFieldPending: (auto?: boolean) => unknown;
     combat: (kind: string) => unknown;
@@ -137,9 +139,9 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     const road = useMemo(() => {
         if (!roadActive || !nodeLayout) return null;
         const plain = generateFieldRoad(nodeLayout);
-        const generated = spurs ? withFieldSpurs(plain, nodeLayout, roadWork) : plain;
+        const generated = spurs ? withFieldSpurs(plain, nodeLayout, roadWork, regionField ?? undefined) : plain;
         return walkOut ? openFieldRoad(generated, nodeLayout) : generated;
-    }, [roadActive, nodeLayout, walkOut, spurs, roadWork]);
+    }, [roadActive, nodeLayout, walkOut, spurs, roadWork, regionField]);
 
     const stateRef = useRef(state);
     const actionsRef = useRef(actions);
@@ -362,8 +364,9 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     }, [exitTo, canWalk, stepMs, chooseSummit]);
 
     // 길동무가 연 샛길 끝을 밟으면 거기 있는 것을 찾는다 — 자동 걷기 · 자동 탐험은 들르지 않고, 곁 노드에 서면 길동무가 다녀온다
-    const openSpur = regionField && road?.spurs?.find(({ open, nodeId, cacheTile }) => (
-        open && regionField.visited.includes(nodeId) && !isCacheTaken(regionField, nodeId) && (looping ? regionField.pos === nodeId : tile === cacheTile)
+    const openSpur = regionField && road?.spurs?.find(({ open, nodeId, cacheTile, walkOnly }) => (
+        open && !isCacheTaken(regionField, nodeId)
+        && (walkOnly ? tile === cacheTile : regionField.visited.includes(nodeId) && (looping ? regionField.pos === nodeId : tile === cacheTile))
     ));
     const cacheNode = openSpur ? openSpur.nodeId : null;
     useEffect(() => {
@@ -373,6 +376,17 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         }, looping ? 0 : stepMs + getRoadEaseMs(stepMs));
         return () => window.clearTimeout(timer);
     }, [cacheNode, steps, looping, stepMs]);
+
+    // 물레 칸에 들어설 때마다 물길이 바뀐다(LAND_RULES_SPEC §2)
+    const onWheel = road?.land?.rule === 'flood' && road.land.device?.tile === tile;
+    const wheelSeq = onWheel && regionField ? regionField.seq : null;
+    useEffect(() => {
+        if (wheelSeq === null || !steps) return undefined;
+        const timer = window.setTimeout(() => {
+            if (!isModalFocusScopeOpen()) actionsRef.current.fieldTurnSluice?.(wheelSeq);
+        }, stepMs + getRoadEaseMs(stepMs));
+        return () => window.clearTimeout(timer);
+    }, [wheelSeq, steps, stepMs]);
 
     // 하루 횟수의 날짜 — 렌더에서 시계를 읽지 않고 1분마다 다시 읽는다.
     const [clock, setClock] = useState(() => Date.now());

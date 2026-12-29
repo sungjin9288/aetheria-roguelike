@@ -3,7 +3,7 @@ import type { FieldBiome } from '../systems/fieldBiome';
 import { getFieldRoadBiomePropSprite, getFieldRoadTufts } from './fieldRoadBiomeSprites';
 import { getFieldRoadLandmarkSprite } from './fieldRoadLandmarks';
 import {
-    DIRT, createCanvas, dirtKey, fbm, grassKey, lattice, paintGroundDetail, paintShadow, stamp,
+    DIRT, createCanvas, dirtKey, fbm, groundKey, lattice, paintGroundDetail, paintShadow, stamp,
     type Canvas, type FieldRoadPixels,
 } from './fieldRoadPaint';
 import { bayer, type FieldRoadSprite } from './fieldRoadSprites';
@@ -99,7 +99,7 @@ const stampShaded = (
 };
 
 /** 바닥 — 잔디 위에 가로로 넓은 흙길. 지도와 같은 붓질이라 색 · 결이 이어진다. */
-const paintStageGround = (c: Canvas, floor: number): void => {
+const paintStageGround = (c: Canvas, floor: number, biome: FieldBiome): void => {
     for (let y = 0; y < c.height; y += 1) {
         for (let x = 0; x < c.width; x += 1) {
             const wobble = (fbm(x / 23, y / 17, 71) - 0.5) * PATH_WOBBLE * 2;
@@ -107,7 +107,7 @@ const paintStageGround = (c: Canvas, floor: number): void => {
             const cover = Math.min(1, inside / PATH_FADE);
             const isDirt = cover > 0 && cover >= bayer(x, y) * 0.7 + lattice(x, y, 12) * 0.3;
             if (isDirt) c.kind[y * c.width + x] = DIRT;
-            c.put(x, y, isDirt ? dirtKey(x, y, cover) : grassKey(x, y));
+            c.put(x, y, isDirt ? dirtKey(x, y, cover) : groundKey(biome, x, y));
         }
     }
 };
@@ -212,8 +212,8 @@ export const paintCombatStageScene = (input: StageSceneInput): StageScene => {
     const palette = getFieldRoadPalette(input.biome, input.toned);
     const rng = createDomainRandom(input.seed, 'combat-stage', input.biome);
     const c = createCanvas(input.width, input.above + input.below, palette);
-    paintStageGround(c, input.above);
-    paintGroundDetail(c);
+    paintStageGround(c, input.above, input.biome);
+    paintGroundDetail(c, input.biome);
     shadeGround(c, input.above, palette);
     paintTreeRows(c, input, palette, rng);
     return { back: { width: c.width, height: c.height, data: c.data }, front: paintFront(input, palette, rng) };

@@ -365,6 +365,34 @@ const PROP_SPRITES: Readonly<Record<FieldRoadPropSpriteKind, readonly [FieldRoad
 
 export const getFieldRoadPropSprite = (kind: FieldRoadPropSpriteKind, variant: 0 | 1): FieldRoadSprite => PROP_SPRITES[kind][variant];
 
+/** 실내의 먼지 · 잔해 더미(풀 포기와 같은 크기 · 같은 key) — 깨진 돌 조각과 쌓인 먼지 */
+export const HALL_TUFTS: readonly FieldRoadSprite[] = [
+    spriteFromRows([
+        '..........',
+        '...tt.....',
+        '..tmmt.t..',
+        '.tmmmb.tm.',
+        'tmmmbbtmmb',
+        'mmmbbtmmmb',
+        'mbbbtmmmbb',
+        'bbbbmmmbbb',
+        'dbbbbbbbbd',
+        'dddddddddd',
+    ]),
+    spriteFromRows([
+        '..........',
+        '.....ttt..',
+        '.tt.tmmmb.',
+        'tmmtmmmmbb',
+        'mmmbmmmbbb',
+        'mmbbtmbbbt',
+        'mbbttmmbtm',
+        'bbtmmmbbmb',
+        'dbbmmbbbbd',
+        'dddddddddd',
+    ]),
+];
+
 /** 굴의 버섯밭 포기(풀 포기와 같은 크기 · 같은 key) — 갓이 빛나는 작은 버섯 두셋 */
 export const CAVE_TUFTS: readonly FieldRoadSprite[] = [
     spriteFromRows([

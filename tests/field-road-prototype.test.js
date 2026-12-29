@@ -291,7 +291,7 @@ test('숲길: 노드 지도 지역 전부에서 길이 노드 그래프를 끊�
     });
 });
 
-test('길 지도 팔레트: 바이옴 9종이 같은 key를 모두 갖고, 바꾸는 것은 바닥 · 수관 · 줄기 · 물 · 꽃 · 반딧불뿐이다', async () => {
+test('길 지도 팔레트: 바이옴마다 같은 key를 모두 갖고, 바꾸는 것은 바닥 · 수관 · 줄기 · 물 · 꽃 · 반딧불뿐이다', async () => {
     const { FIELD_ROAD_PALETTE, FIELD_ROAD_PALETTES, getFieldRoadPalette } = await import('../src/data/fieldRoadPalette.ts');
     const { FIELD_BIOMES } = await import('../src/systems/fieldBiome.ts');
     const keys = Object.keys(FIELD_ROAD_PALETTE).sort();
@@ -343,7 +343,9 @@ test('길 지도 그림: 숲은 기본과 같은 픽셀이고, 다른 바이옴�
             const ground = `${groundOnly.data[i]},${groundOnly.data[i + 1]},${groundOnly.data[i + 2]}`;
             // 굴의 풀숲 자리는 풀 포기 대신 버섯밭이다 — 포기의 모양만 다르다
             const isTuft = biome === 'cave' && [key, allowed.get(ground)].some((name) => /^(tall|grassShadow)/.test(name));
-            if (i % 1028 === 0 && !isTuft && ground !== target[key].join(',')) {
+            // 실내의 바닥은 깔린 돌이고(잔디의 붓질이 아니다) 풀숲 자리는 먼지 더미다
+            const isFloor = biome === 'hall' && [key, allowed.get(ground)].some((name) => /^(grass|tall)/.test(name));
+            if (i % 1028 === 0 && !isTuft && !isFloor && ground !== target[key].join(',')) {
                 assert.ok(!FIELD_ROAD_LILY_BIOMES.includes(biome) && allowed.get(ground).startsWith('water'), `${biome} 픽셀 ${i / 4}`);
             }
             if (rgb !== `${base.data[i]},${base.data[i + 1]},${base.data[i + 2]}`) changed += 1;

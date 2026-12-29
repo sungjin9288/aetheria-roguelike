@@ -127,7 +127,7 @@ const chooseDoor = (state) => gameReducer(state, {
 
 // ── 지역 · 바이옴 ─────────────────────────────────────────────────────────────
 
-test('바이옴: 지도 지역마다 8종 중 하나이고 8종 모두 쓰인다 — 길 잃은 여행은 폐허, 첫 숲은 2단계 그대로 숲', () => {
+test('바이옴: 지도 지역마다 목록 중 하나이고 모두 쓰인다 — 길 잃은 여행은 폐허, 첫 숲은 2단계 그대로 숲', () => {
     const used = new Set();
     for (const loc of FIELD_REGIONS) {
         const biome = getFieldBiome(loc, DB.MAPS[loc]);
@@ -135,7 +135,7 @@ test('바이옴: 지도 지역마다 8종 중 하나이고 8종 모두 쓰인다
         used.add(biome);
         assert.equal(getFieldBiome(loc, DB.MAPS[loc], true), 'ruin', `${loc}: 길 잃은 여행이면 중립`);
     }
-    assert.deepEqual([...used].sort(), [...FIELD_BIOMES].sort(), '바이옴 9종이 모두 어느 지역에 쓰인다');
+    assert.deepEqual([...used].sort(), [...FIELD_BIOMES].sort(), '바이옴이 모두 어느 지역에 쓰인다');
     assert.equal(getFieldBiome('고요한 숲', DB.MAPS['고요한 숲']), 'forest');
 });
 

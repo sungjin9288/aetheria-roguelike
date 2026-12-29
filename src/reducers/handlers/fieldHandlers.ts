@@ -17,10 +17,10 @@ import { getFieldTraitOffer, isFieldTraitChoiceOpen, readFieldTrait } from '../.
 import { getFirstChestRelicOffer, isFirstChestRelicOpen } from '../../systems/firstChestRelic';
 import { getLostGuest } from '../../systems/townGuest';
 import { bindMeal, getTownGuests } from '../../systems/townMeal';
-import { COMPANION_TEXT } from '../../data/companions';
+import { LAND_TEXT } from '../../data/landText';
 import { getActiveCompanion } from '../../systems/companion';
 import { generateFieldRoad } from '../../systems/fieldRoad';
-import { findOpenSpur, getCacheReward } from '../../systems/fieldSpur';
+import { canTurnSluice, findOpenSpur, getCacheReward, getCrustSide, isKeyFoundAt } from '../../systems/fieldSpur';
 import { TOWN_LIFE_TEXT } from '../../data/townLife';
 import { createFieldMapState, isFieldMapRegion } from '../../systems/fieldMapWalk';
 import { getMapAccess } from '../../utils/mapAccess';
@@ -30,6 +30,7 @@ import { createDomainRandom } from '../../utils/seededRandom';
 import { isTrialPlayer } from '../../utils/trialPlayer';
 import type { FieldMapState } from '../../types/fieldMap';
 import type { FieldNodeLayout } from '../../types/fieldNodeMap';
+import type { FieldRoadSpur } from '../../types/fieldRoad';
 import type { Player } from '../../types/player';
 import type { LogEntry } from '../../types/session.js';
 import { GS } from '../gameStates';
@@ -119,6 +120,11 @@ const openFieldChest = (state: GameState, { loc, field, opened, chestId, auto, n
     };
 };
 
+/** 이 걸음이 주운 열쇠(LAND_RULES_SPEC §2) — 열쇠는 저장하지 않는다. 그 노드를 지났는가가 곧 열쇠다. `before`는 걷기 전의 지도다 */
+const findKey = (state: GameState, before: FieldMapState, layout: FieldNodeLayout, nodeId: number, now: number): GameState => (
+    isKeyFoundAt(state.player, before, layout, nodeId) ? withLogs(state, state.player, [{ type: 'event', text: LAND_TEXT.KEY_FOUND }], now) : state
+);
+
 /** 이 걸음이 데려온 사람(LIVING_LOOP_SPEC §3) — 길 잃은 사람 곁의 횃불을 켜면 함께 돌아온다. 없으면 같은 참조다. */
 const rescueGuest = (state: GameState, layout: FieldNodeLayout, nodeId: number, now: number): GameState => {
     const guest = getLostGuest(state.player, layout);
@@ -137,7 +143,8 @@ const fieldNodeStep = (before: GameState, loc: string, field: FieldMapState, nod
     if (outcome.kind === 'blocked') return before;
     // 걷기 시작한 지도가 한 끼를 쓴다 · 횃불이 켜진다
     const bound = bindMeal(before.player);
-    const state = rescueGuest(bound === before.player ? before : { ...before, player: bound }, layout, nodeId, now);
+    const walked = findKey(bound === before.player ? before : { ...before, player: bound }, field, layout, nodeId, now);
+    const state = rescueGuest(walked, layout, nodeId, now);
     if (outcome.kind === 'altar') {
         return withLogs(state, { ...state.player, fieldMap: next }, [{ type: 'event', text: MSG.SLICE_ALTAR_FOUND }], now);
     }
@@ -274,8 +281,25 @@ const fieldSummit = (state: GameState, action: ActionOf<typeof AT.FIELD_SUMMIT>)
     return { ...state, player: { ...state.player, fieldMap: createFieldMapState(state.player, loc) }, syncStatus: 'syncing' };
 };
 
+const describeCache = (player: Player, spur: FieldRoadSpur, gold: number, items: readonly string[]): string => {
+    if (!spur.walkOnly) return LAND_TEXT.FRIEND_FOUND(getActiveCompanion(player) ?? '', gold, items);
+    return spur.kind === 'crust' ? LAND_TEXT.CRUST_FOUND(gold, items) : LAND_TEXT.FOUND(gold, items);
+};
+
+/** 물레를 돌린다(LAND_RULES_SPEC §2) — 잠긴 샛길과 마른 샛길이 바뀐다. 물 지도의 물레 곁 노드를 밟은 뒤이고, 몇 번이든 된다 */
+const fieldTurnSluice = (state: GameState, action: ActionOf<typeof AT.FIELD_TURN_SLUICE>): GameState => {
+    if (!isWalkingAllowed(state)) return state;
+    const walkable = getWalkableField(state);
+    if (!walkable || walkable.field.pending || walkable.field.seq !== action.payload?.seq) return state;
+    const { sluice, ...field } = walkable.field;
+    const layout = getFieldNodeLayout(walkable.field, DB.MAPS[walkable.loc]);
+    if (!canTurnSluice(state.player, walkable.field, generateFieldRoad(layout), layout)) return state;
+    const player: Player = { ...state.player, fieldMap: sluice ? field : { ...field, sluice: true } };
+    return withLogs(state, player, [{ type: 'event', text: LAND_TEXT.SLUICE_TURNED }], Number.isFinite(action.payload.now) ? action.payload.now : 0);
+};
+
 /**
- * 길동무가 연 샛길 끝(COMPANION_LOOP_SPEC §3) — 곁 노드를 밟았고, 지금 길동무가 여는 샛길이고, 아직 찾지 않았을 때 한 번이다. 아니면 동일 참조다.
+ * 샛길 끝(COMPANION_LOOP_SPEC §3 · LAND_RULES_SPEC) — 들어서는 노드를 밟았고, 길동무나 땅의 규칙이 연 샛길이고, 아직 찾지 않았을 때 한 번이다. 아니면 동일 참조다.
  * 지역 재료와 골드는 지도 씨앗의 도메인 난수가 정한다.
  */
 const fieldOpenCache = (state: GameState, action: ActionOf<typeof AT.FIELD_OPEN_CACHE>): GameState => {
@@ -285,17 +309,20 @@ const fieldOpenCache = (state: GameState, action: ActionOf<typeof AT.FIELD_OPEN_
     if (!walkable || walkable.field.pending || typeof nodeId !== 'number') return state;
     const { field, loc } = walkable;
     const layout = getFieldNodeLayout(field, DB.MAPS[loc]);
-    if (!findOpenSpur(state.player, field, generateFieldRoad(layout), layout, nodeId)) return state;
+    const road = generateFieldRoad(layout);
+    const spur = findOpenSpur(state.player, field, road, layout, nodeId);
+    if (!spur) return state;
     const now = Number.isFinite(action.payload.now) ? action.payload.now : 0;
     const found: Player = { ...state.player, fieldMap: { ...field, caches: [...(field.caches ?? []), nodeId] } };
-    const grant = grantFieldChestReward(found, getCacheReward(field, nodeId), createDomainRandom(field.seed, loc, nodeId, 'cache-item'), now);
-    const lines: LogLine[] = [{ type: 'success', text: COMPANION_TEXT.CACHE_FOUND(getActiveCompanion(state.player) ?? '', grant.gold, grant.admitted) }];
+    const grant = grantFieldChestReward(found, getCacheReward(field, nodeId, getCrustSide(road, layout, nodeId)), createDomainRandom(field.seed, loc, nodeId, 'cache-item'), now);
+    const lines: LogLine[] = [{ type: 'success', text: describeCache(state.player, spur, grant.gold, grant.admitted) }];
     if (grant.dropped.length > 0) lines.push({ type: 'warning', text: MSG.FIELD_CHEST_BAG_FULL(grant.dropped) });
     return withLogs(state, grant.player, lines, now);
 };
 
 export const fieldActionMap = {
     FIELD_OPEN_CACHE: fieldOpenCache,
+    FIELD_TURN_SLUICE: fieldTurnSluice,
     FIELD_ENTER: fieldEnter,
     FIELD_STEP: fieldStep,
     FIELD_CLEAR_PENDING: fieldClearPending,

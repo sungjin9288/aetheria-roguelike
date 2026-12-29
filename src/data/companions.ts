@@ -84,7 +84,6 @@ export const COMPANION_TEXT = {
         scent: '미믹이 든 상자 앞에서 경계합니다.',
         altar: '제단이 축복을 하나 더 보입니다.',
     } satisfies Record<CompanionRoadWork, string>,
-    CACHE_FOUND: (name: string, gold: number, items: readonly string[]): string => `${withJosa(name, '이/가')} 연 샛길 끝 — ${[`골드 ${gold}`, ...items].join(' · ')}`,
     WARY: '길동무가 경계합니다',
     SHEET_DESC: '하나만 함께 걷고, 나머지는 광장에서 기다립니다.',
     SHEET_CLOSE_ARIA: '길동무 닫기',

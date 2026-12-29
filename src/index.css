@@ -7645,6 +7645,8 @@ button.ab-tile:hover { filter: brightness(1.1); }
 .ae-road-spur.is-thicket.is-open { transform: scale(1.1, 0.3); }
 .ae-road-spur.is-boulder.is-open { transform: translateY(-22px) rotate(-24deg); }
 .ae-road-spur.is-web.is-open { filter: sepia(1) saturate(5) brightness(1.3); transform: scale(1, 0.15); }
+.ae-road-spur.is-device { transition: transform 320ms ease-out; }
+.ae-road-spur.is-device.is-turned { transform: rotate(45deg); }
 .ae-road-spur.is-ice { opacity: 0; }
 .ae-road-spur.is-ice.is-open { opacity: 1; }
 
@@ -7681,6 +7683,7 @@ button.ab-tile:hover { filter: brightness(1.1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ae-road-spur.is-open { transition: none; }
+  .ae-road-spur.is-open,
+  .ae-road-spur.is-device { transition: none; }
 }
 /* === /w6:companion === */

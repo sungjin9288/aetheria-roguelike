@@ -6,6 +6,7 @@ import {
     confirmFieldArrival, getFieldTileWalkKey, isFieldArrivalPending, isFieldTileWalkLive, planFieldTilePath, settleFieldArrival, startFieldTileWalk, walkFieldTile,
     type FieldTileWalkState,
 } from '../systems/fieldTileWalk';
+import { getRiftCrossing, getRiftReturn, getSlideTile } from '../systems/fieldLandWalk';
 import type { FieldWalkDriver } from '../systems/fieldWalkDrivers';
 import type { FieldMapState } from '../types/fieldMap';
 import type { FieldNodeLayout } from '../types/fieldNodeMap';
@@ -74,6 +75,8 @@ export function useFieldTileWalk(input: FieldTileWalkInput): FieldTileWalk {
     // 지금 정한 칸(들)을 다 걷는 때 — 그림도 같은 시간에 걷는다
     const busyUntilRef = useRef(0);
     const pumpTimerRef = useRef<number | undefined>(undefined);
+    // 빙판에서 미끄러지는 중인가 — 손을 떼도 막힐 때까지 간다
+    const slidingRef = useRef(false);
     const arrivalTimersRef = useRef(new Set<number>());
 
     const commit = useCallback((next: FieldTileWalkState) => {
@@ -144,7 +147,11 @@ export function useFieldTileWalk(input: FieldTileWalkInput): FieldTileWalk {
         const { input: now, key: currentKey } = latestRef.current;
         const current = read();
         const driver = driverRef.current;
-        if (!current || !now.road || !now.field || (!driver && now.goal === null)) return;
+        if (!current || !now.road || !now.field) return;
+        const slideTo = slidingRef.current ? getSlideTile(now.road, current.from, current.tile) : null;
+        if (slideTo === null) slidingRef.current = false;
+        const crossTo = getRiftCrossing(now.road, current.from, current.tile);
+        if (!driver && now.goal === null && slideTo === null && crossTo === null) return;
         if (isModalFocusScopeOpen()) {
             setDriver(null);
             if (now.goal !== null) now.onGoalLost();
@@ -160,6 +167,20 @@ export function useFieldTileWalk(input: FieldTileWalkInput): FieldTileWalk {
             again(RETRY_MS);
             return;
         }
+        // 짝 돌기둥 — 돌기둥에 다 들어선 뒤 건너가고, 외딴 칸에서 떠나려 하면 돌아온다
+        const jumpTo = crossTo ?? getRiftReturn(now.road, current.tile);
+        if (jumpTo !== null) {
+            const rest = busyUntilRef.current - performance.now();
+            if (rest > TIMER_SLACK_MS) {
+                again(rest);
+                return;
+            }
+            commit({ ...current, tile: jumpTo, from: jumpTo });
+            if (crossTo !== null) setDriver(null);
+            busyUntilRef.current = performance.now() + now.stepMs;
+            again(now.stepMs);
+            return;
+        }
         const lead = now.reducedMotion ? 0 : now.stepMs / 2 + BALANCE.FIELD_ROAD_STEP_LEAD_MS;
         const wait = busyUntilRef.current - lead - performance.now();
         if (wait > TIMER_SLACK_MS) {
@@ -169,14 +190,18 @@ export function useFieldTileWalk(input: FieldTileWalkInput): FieldTileWalk {
         // 고른 노드의 칸에 들어섰다 — 밟는 순간을 알리면 다음에 갈 곳이 온다
         if (!driver && now.goal !== null && current.tile === now.road.nodeTiles[now.goal]) return;
         const rolling = busyUntilRef.current - performance.now() > TIMER_SLACK_MS;
-        const to = driver ? driver.next(current.tile, rolling) : planFieldTilePath(now.road, now.field.pos, current.tile, now.goal ?? -1, now.field.visited)[0] ?? 'done';
+        const to = slideTo ?? (driver ? driver.next(current.tile, rolling) : planFieldTilePath(now.road, now.field.pos, current.tile, now.goal ?? -1, now.field.visited)[0] ?? 'done');
         if (to === 'done') {
             if (driver) setDriver(null);
             else now.onGoalLost();
             return;
         }
-        if (to === null || !advance(current, to)) again(RETRY_MS);
-        else again(Math.max(0, busyUntilRef.current - lead - performance.now()));
+        if (to === null || !advance(current, to)) {
+            again(RETRY_MS);
+            return;
+        }
+        slidingRef.current = slideTo !== null || Boolean(driver?.slides?.());
+        again(Math.max(0, busyUntilRef.current - lead - performance.now()));
     }, [again, advance, commit, read, setDriver]);
     useEffect(() => {
         pumpRef.current = pump;
@@ -203,7 +228,10 @@ export function useFieldTileWalk(input: FieldTileWalkInput): FieldTileWalk {
     useEffect(() => {
         if (interrupted) setDriver(null);
     }, [interrupted, setDriver]);
-    useEffect(() => () => setDriver(null), [key, setDriver]);
+    useEffect(() => () => {
+        slidingRef.current = false;
+        setDriver(null);
+    }, [key, setDriver]);
     // 리듀서가 노드를 받았다 — 그 뒤에 앞 노드로 되돌아간 지도(세이브)는 다른 지도다
     useEffect(() => {
         const current = walkRef.current;

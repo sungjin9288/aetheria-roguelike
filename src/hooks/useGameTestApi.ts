@@ -19,6 +19,7 @@ import type { GraveEntry } from '../utils/graveUtils';
 import type { RunSummary } from '../reducers/actionTypes';
 import { BALANCE, CONSTANTS } from '../data/constants';
 import { generateFieldRoad } from '../systems/fieldRoad';
+import { planFieldLand, type FieldLandPlan } from '../systems/fieldLand';
 import { planFieldSpurs } from '../systems/fieldSpur';
 import type { FieldRoadSpur } from '../types/fieldRoad';
 import { createFieldMapState, isFieldMapRegion } from '../systems/fieldMapWalk';
@@ -467,6 +468,8 @@ export interface AetheriaTestApi {
     seedCompanionScenario: (loc: string, active: string | null, met: string[], level?: number, explores?: number) => boolean;
     setCompanions: (active: string | null, met: string[]) => void;
     /** 막힌 샛길의 곁 노드 바로 아래에 선다 — 샛길이 난 노드와 샛길 끝의 칸을 돌려준다(없으면 null) */
+    /** 땅의 규칙이 선 지도 — 꼭대기와 열쇠의 조우만 남기고 모두 밟았다. 물레 · 돌기둥 곁(없으면 샛길 곁)에 선다 */
+    seedFieldLandScenario: (loc: string) => (FieldLandPlan & { pos: number }) | null;
     seedFieldSpurScenario: (loc: string, active: string | null, kind: FieldRoadSpur['kind']) => { nodeId: number; cacheTile: number } | null;
     seedDailyMissionRewardScenario: () => boolean;
     seedExpeditionDebriefScenario: () => boolean | undefined;
@@ -1764,6 +1767,27 @@ export const useGameTestApi = (
                     er.dispatch({ type: AT.SET_PLAYER, payload: { ...base, exp: 0, nextExp: getLevelExpRequirement(20), fieldMap } });
                     er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                     return { nodeId: spur.nodeId, cacheTile: spur.cacheTile };
+                }
+                return null;
+            },
+            seedFieldLandScenario: (loc: string) => {
+                const er = engineRef.current;
+                const base: Player = {
+                    ...er.player, loc, level: 20, companions: undefined, townGuests: [], challengeModifiers: [], fieldMap: null, activeExpedition: null,
+                    status: [], settings: { ...(er.player.settings || {}), forestSlice: true }, stats: { ...er.player.stats, firstChestRelic: true },
+                };
+                for (let explores = 0; explores < 40; explores += 1) {
+                    const fresh = createFieldMapState({ ...base, stats: { ...base.stats, explores } }, loc);
+                    const layout = getFieldNodeLayout(fresh, DB.MAPS[loc]);
+                    const plan = planFieldLand(generateFieldRoad(layout), layout);
+                    if (!plan) continue;
+                    // 꼭대기와 열쇠의 조우만 남기고 모두 밟은 지도 — 걸어 다녀도 싸움이 열리지 않는다
+                    const pos = plan.device?.nodeId ?? plan.spurs[0].nodeId;
+                    const visited = layout.nodes.map(({ id }) => id).filter((id) => id !== layout.summit && id !== plan.keyNode);
+                    const openedChests = layout.nodes.filter(({ kind }) => kind === 'chest').map(({ id }) => id);
+                    er.dispatch({ type: AT.SET_PLAYER, payload: { ...base, exp: 0, nextExp: getLevelExpRequirement(20), fieldMap: { ...fresh, pos, visited, openedChests } } });
+                    er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                    return { ...plan, pos };
                 }
                 return null;
             },

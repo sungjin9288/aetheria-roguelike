@@ -28,7 +28,7 @@ test('[땅] 같은 씨앗은 같은 그림, 다른 씨앗은 다른 그림이고
     assert.equal(same(paint('forest', 7).back, paint('forest', 8).back), false);
 }));
 
-test('[땅] 바이옴 아홉 곳 모두 뒤 그림은 빈틈이 없고, 두 사람의 몸 높이에는 앞 그림이 없다', () => {
+test('[땅] 바이옴마다 뒤 그림은 빈틈이 없고, 두 사람의 몸 높이에는 앞 그림이 없다', () => {
     const seen = new Set();
     for (const biome of FIELD_BIOMES) {
         const { back, front } = paint(biome);

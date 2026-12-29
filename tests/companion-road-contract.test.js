@@ -17,6 +17,7 @@ import { FIELD_BIOMES } from '../src/systems/fieldBiome.ts';
 import { getAltarOfferCount } from '../src/systems/fieldClimb.ts';
 import { getSpurMarkLayer, paintFieldRoadMark } from '../src/utils/fieldRoadMarks.ts';
 import { getCacheReward, hasFieldSpurs, planFieldSpurs, withFieldSpurs } from '../src/systems/fieldSpur.ts';
+import { LAND_WORK, getFieldLandRule, planFieldLand } from '../src/systems/fieldLand.ts';
 import { getWalkableFieldTiles, getWalkableNeighbors } from '../src/systems/fieldTileWalk.ts';
 
 /**
@@ -62,8 +63,10 @@ test('[샛길] 자리는 같은 씨앗이면 같고, 다른 길과 닿지 않으
         }
         const counts = Object.values(found);
         assert.equal(counts.length, 2, `${loc}: 땅마다 두 종류다`);
-        assert.ok(Math.max(...counts) > SEEDS.length * 0.8, `${loc}: 그 땅에 흔한 샛길이 거의 언제나 있다 (${counts})`);
-        assert.ok(Math.min(...counts) > SEEDS.length * 0.4, `${loc} (${counts})`);
+        // 땅의 규칙(LAND_RULES_SPEC)이 먼저 자리를 잡는다 — 작은 지도에서는 남는 자리가 적다
+        const [common, rare] = getFieldLandRule(loc) ? [0.4, 0.1] : [0.8, 0.4];
+        assert.ok(Math.max(...counts) > SEEDS.length * common, `${loc}: 그 땅에 흔한 샛길이 거의 언제나 있다 (${counts})`);
+        assert.ok(Math.min(...counts) > SEEDS.length * rare, `${loc} (${counts})`);
     }
 });
 
@@ -71,9 +74,12 @@ test('[샛길] 맞는 길동무일 때만 두 칸이 걷는 칸이 되고, 노�
     for (const loc of REGIONS) for (const seed of SEEDS.slice(0, 20)) {
         const layout = layoutOf(loc, seed);
         const road = generateFieldRoad(layout);
-        const before = getWalkableFieldTiles(road);
+        // 땅의 규칙(LAND_RULES_SPEC)이 여는 칸은 길동무와 무관하게 있다 — 그것까지가 기준이다
+        const before = getWalkableFieldTiles(withFieldSpurs(road, layout, null));
+        const landRule = planFieldLand(road, layout)?.rule;
         for (const work of [null, 'scent', 'altar']) assert.deepEqual(getWalkableFieldTiles(withFieldSpurs(road, layout, work)), before);
         for (const opens of KINDS) {
+            if (landRule && LAND_WORK[landRule] === WORK[opens]) continue;
             const open = withFieldSpurs(road, layout, WORK[opens]);
             const after = getWalkableFieldTiles(open);
             const added = [...after].filter((tile) => !before.has(tile));
@@ -137,9 +143,9 @@ test('[자리] 새 전투가 서는 사냥 지역마다 있고, 새 전투를 �
 test('[그림] 막은 것마다 그림이 다르고, 설원의 거미줄은 눈벽이며, 언 웅덩이는 물이 아니다', () => {
     const paint = (layer, biome) => Buffer.from(paintFieldRoadMark(layer, biome).data).toString('base64');
     for (const biome of FIELD_BIOMES) {
-        const all = [...KINDS.map((kind) => getSpurMarkLayer(kind, biome)), 'poolIce'].map((layer) => paint(layer, biome));
+        const all = [...KINDS.map((kind) => getSpurMarkLayer({ kind, open: false }, biome)), 'poolIce'].map((layer) => paint(layer, biome));
         assert.equal(new Set(all).size, all.length, biome);
-        assert.equal(getSpurMarkLayer('web', biome), biome === 'frost' ? 'snowWall' : 'web');
+        assert.equal(getSpurMarkLayer({ kind: 'web', open: false }, biome), biome === 'frost' ? 'snowWall' : 'web');
     }
 });
 

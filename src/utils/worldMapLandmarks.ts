@@ -225,4 +225,5 @@ export const WORLD_SCATTER = {
     abyss: [smallDead(), smallRock()],
     ruin: [smallPillar(), smallTree(LEAF)],
     cave: [smallRock(), smallShard()],
+    hall: [smallPillar(), smallRock()],
 } as const satisfies Record<string, WorldScatter>;
