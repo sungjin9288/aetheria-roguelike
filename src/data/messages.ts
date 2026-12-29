@@ -2562,11 +2562,18 @@ export const MSG = {
     FIELD_WALK_START: '자동 걷기',
     FIELD_WALK_STOP: '자동 걷기 멈추기',
     FIELD_WALK_STOP_REASON: {
-        chest: '보물상자 앞이라',
         stuck: '더 걸을 곳이 없어',
-        summit: '꼭대기에 닿아',
-        altar: '돌기둥 앞이라',
+        summit: '지도를 다 돌고 꼭대기에 닿아',
     },
+    // 2026-12-29 자동 걷기 · 자동 탐험이 싸움을 넘긴다(WILD_WALK_PLAN §2) — 꺼지지 않고 기다렸다가 이어 걷는다.
+    FIELD_AUTO_HELD_REASON: {
+        boss: '보스가 나타났습니다',
+        elite: '정예가 나타났습니다',
+        champion: '토벌 우두머리가 나타났습니다',
+        not_one_shot: '만만치 않은 적입니다',
+        status: '상태이상에 걸려 있습니다',
+    } as Readonly<Record<string, string>>,
+    FIELD_AUTO_HELD: (why: string) => `${why} — 싸움이 끝나면 이어 걷습니다.`,
     FIELD_WALK_STOPPED: (why: string) => `${why} 자동 걷기를 멈췄습니다.`,
     FIELD_WALK_STOPPED_MANUAL: '자동 걷기를 멈췄습니다.',
 
@@ -2578,7 +2585,8 @@ export const MSG = {
         path: '오솔길',
         summit: '꼭대기',
         fog: '안개 속',
-    } as Record<'entrance' | 'encounter' | 'chest' | 'path' | 'summit' | 'fog', string>,
+        wild: '풀숲',
+    } as Record<'entrance' | 'encounter' | 'chest' | 'path' | 'summit' | 'fog' | 'wild', string>,
     // 2026-12 랜드마크(원장 §204) — 기척이 붙은 조우 노드의 이름. 결과를 약속하지 않는다(그 쪽으로 기운다).
     FIELD_NODE_OMEN_NAME: {
         elite: '정예의 기척',
@@ -2607,7 +2615,7 @@ export const MSG = {
     FIELD_SUMMIT_TRIAL_NEXT: '다음 지도',
     FIELD_SUMMIT_RECLIMB: '이 지역 다시 오르기',
     FIELD_SUMMIT_RECLIMB_HINT: '같은 지역의 새 지도를 입구부터 오릅니다.',
-    FIELD_AUTO_DONE_NODE: '자동 탐험을 마쳤습니다 — 꼭대기에 닿았습니다.',
+    FIELD_AUTO_DONE_NODE: '자동 탐험을 마쳤습니다 — 지도를 다 돌고 꼭대기에 닿았습니다.',
 
     // === 2026-11 오늘의 시련 (docs/PRE_PLAYTEST_FEATURES_2026-11.md §3) — 하루에 하나, 누구나 같은 조건의 짧은 판. 보상은 없고 기록만 남는다 ===
     DAILY_TRIAL_TITLE: '오늘의 시련',

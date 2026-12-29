@@ -814,9 +814,12 @@ export const BALANCE = {
     // 2026-12 길 필드 시제품(docs/recon/FIELD_ADVENTURE_BENCHMARK_2026-12.md, 소유자 결정 "C안 숲 시제품") — 설정에서 켠 플레이어의
     //   이 지역 지도만 노드 그래프를 숲길로 그린다(`systems/fieldRoad.ts`). 표시만 — 걷는 규칙 · 판정은 노드 지도 그대로(조우 = `explore()` 한 번).
     FIELD_ROAD_WIDTH_BY_BAND: [12, 12, 14, 14, 16, 16, 18, 18], // 가로 칸 수(레벨 10구간마다) — 화면(8칸 남짓)보다 넓어 옆으로도 굴린다. 2026-12 소유자 결정 "세로로만 길지 않게, 가로로도 크게 — 모험하는 느낌"
-    FIELD_ROAD_ROW_STRIDE: 3,              // 노드 층 사이의 칸 수 — 고요한 숲(중간 7층)이 27칸, 가장 높은 지도(13층)는 45칸
+    FIELD_ROAD_ROW_STRIDE: 4,              // 노드 층 사이의 칸 수 — 고요한 숲(중간 7층)이 35칸, 가장 높은 지도(13층)는 59칸
+    FIELD_ROAD_FOCUS_ROWS: 3,              // 다음 층까지 담지 못하는 낮은 칸에서 주인공 위로 비워 두는 높이(칸)
     FIELD_ROAD_STEP_MS: 180,               // 한 칸 걷는 시간(전투 속도 배율을 곱한다)
-    FIELD_ROAD_GRASS_RADIUS: 2,            // 그림자(조우) 둘레 이 거리 안의 길은 풀숲으로 그린다(표시만)
+    // 풀숲(2026-12-29, docs/design/overhaul-2026-12/WILD_WALK_PLAN.md §1) — 조우와 무관하게 얼룩으로 자란다(표시만)
+    FIELD_ROAD_GRASS_PATCH: 2.6,           // 얼룩 하나의 크기(칸)
+    FIELD_ROAD_GRASS_SHARE: 0.46,          // 이 값보다 낮은 잡음이면 풀숲이다
     // 2026-12-26 조이스틱 걷기(docs/design/overhaul-2026-12/FREE_WALK_PLAN.md §3, `systems/fieldTileWalk.ts` · `systems/fieldSteer.ts`) —
     //   길로 그린 칸은 모두 걷고, 누른 곳까지 이어 걷거나 민 쪽으로 몬다. 표시 · 입력만 정한다(판정은 노드 칸을 밟는 순간의 `AT.FIELD_STEP` 그대로).
     FIELD_ROAD_PRESS_MS: 180,              // 밀지 않고 이만큼 대고 있으면 손가락을 따라 걷는다 — 그 전에 떼면 누른 곳까지 끝까지 간다
@@ -836,6 +839,7 @@ export const BALANCE = {
     FIELD_ROAD_BUMP_MS: 160,               // 막힌 쪽에 부딪히는 동작
     // 걷는 모습(2026-12-25, `systems/fieldRoadMotion.ts`) — 주인공 · 화면 · 발이 한 시계로 움직인다
     FIELD_ROAD_EASE_MS: 90,                // 걷기 시작하고 설 때 빠르기를 올리고 내리는 시간(빠른 걸음은 한 칸 시간의 절반까지)
+    FIELD_ROAD_LONG_STRIDE_MS: 150,        // 한 칸이 이보다 짧으면(자동 진행) 한 걸음이 두 칸이다 — 발이 떨리지 않는다
     FIELD_ROAD_LIFT_PX: 2,                 // 걸음마다 몸이 솟는 높이
     FIELD_ROAD_SWAY_PX: 1,                 // 앞 · 뒤로 걸을 때 디딘 발 쪽으로 기우는 폭
     FIELD_ROAD_FOLLOW_EDGE_TILES: 2,       // 옆으로 걸을 때 화면 가장자리에서 이만큼 남으면 화면이 함께 간다
@@ -865,9 +869,13 @@ export const BALANCE = {
     FIELD_AUTO_EXTRA_GOLD_PER_LEVEL: 200,
     FIELD_AUTO_EXTRA_CRYSTAL_COSTS: [10, 20, 40],
     FIELD_AUTO_STEP_MS: 200,           // 자동 탐험 걸음 박자(전투 속도 ×2면 절반) — 걷는 모습을 빠르게 보인다(설계 §7)
+    // 자동 걷기 · 자동 탐험이 지도 위에서 끝내는 싸움(2026-12-29, WILD_WALK_PLAN §2) — 이 안에서 끝나지 않으면 전투 화면을 연다
+    FIELD_AUTO_FIGHT_MAX_ACTIONS: 6,   // 행동 수
+    FIELD_AUTO_FIGHT_MAX_LOSS: 0.2,    // 잃어도 되는 생명(실효 최대의 몫)
+    FIELD_AUTO_CARD_MS: 1600,          // 그 싸움의 결과 카드를 보이는 시간 — 지나면 이어 걷는다(직접 싸운 결과는 닫을 때까지 기다린다)
     FIELD_WALK_REPEAT_MS: 170,         // 누른 노드까지 오를 때 다음 걸음까지(`planNodeRouteTo`)
-    // 2026-11 오버월드 3단계(소유자 결정 2026-11-16) — 자동 걷기(첫 전직 뒤, 하루 횟수 없음)의 걸음 박자. 2026-12부터 노드 지도의
-    //   자동 오르기다 — 상자를 열지 않고 상자 앞 · 꼭대기 마당에서 멈춘다(`planNodeAutoClimb`).
+    // 2026-11 오버월드 3단계(소유자 결정 2026-11-16) — 자동 걷기(첫 전직 뒤, 하루 횟수 없음)의 걸음 박자. 2026-12-29부터 지도
+    //   전체를 돈다(`planFieldSweep`).
     FIELD_AUTO_WALK_STEP_MS: 200,
     // 2026-11 지도 갈래(docs/PRE_PLAYTEST_FEATURES_2026-11.md §1, `systems/fieldTrait.ts`) — 이번 여정에서 클리어한 지역의 다음 지도에서
     //   보통 지도 1장 + 다른 성격 1 ~ 2장 중 하나를 고른다. 새 추첨 없이 이미 있는 문턱 · 지도 상자 수만 바꾼다.

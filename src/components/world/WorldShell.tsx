@@ -97,7 +97,7 @@ const WorldShell = ({
     const { topRef, bottomRef, insets } = useWorldInsets();
     const choosingRoute = gameState === GS.MOVING;
     const view = useMemo(
-        () => getFieldNodeViewModel(player, node.field, node.layout, { canWalk: fieldMap.canWalk, seasonActive: node.seasonActive }),
+        () => getFieldNodeViewModel(player, node.field, node.layout, { canWalk: fieldMap.canWalk, seasonActive: node.seasonActive, hideMonsters: true }),
         [player, node.field, node.layout, node.seasonActive, fieldMap.canWalk],
     );
     const fieldSheet = getWorldFieldSheet(player, gameState, event);

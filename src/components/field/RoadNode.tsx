@@ -1,7 +1,7 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
 import type { FieldBiome } from '../../systems/fieldBiome';
 import type { FieldNodeViewNode } from '../../utils/fieldNodeView';
-import { getFieldRoadClimbLayers, getFieldRoadMarkLayers, paintFieldRoadMark, type FieldRoadMarkLayer } from '../../utils/fieldRoadMarks';
+import { getFieldRoadMarkLayers, paintFieldRoadMark, type FieldRoadMarkLayer } from '../../utils/fieldRoadMarks';
 
 /** 길 위의 표식 한 겹 — 지도 그림과 같은 밀도의 픽셀 캔버스 */
 export const MarkLayer = ({ layer, biome, toned = false }: { layer: FieldRoadMarkLayer; biome: FieldBiome; toned?: boolean }) => {
@@ -14,16 +14,16 @@ export const MarkLayer = ({ layer, biome, toned = false }: { layer: FieldRoadMar
 };
 
 const getNodeLayers = (node: FieldNodeViewNode): readonly FieldRoadMarkLayer[] => {
-    // 숲 조각의 제단 · 무리는 조우의 풀숲 대신 자기 표식이 선다(조용한 길 노드에도)
-    if (node.role) return getFieldRoadClimbLayers(node.role, node.roleSpent);
-    // 밟은 풀숲은 납작해진다(지도 그림의 맨바닥) — 기척의 물건만 남아 지나온 길을 읽게 한다
-    return node.kind === 'encounter' ? getFieldRoadMarkLayers(node.omen, node.state === 'visited' || node.state === 'current') : [];
+    // 숲 조각의 제단은 돌기둥이 선다(조용한 길 노드에도)
+    if (node.role === 'altar') return [node.roleSpent ? 'altarSpent' : 'altar'];
+    // 모닥불 · 사건의 선돌만 풀숲에 놓인다. 조우 자리에는 아무것도 그리지 않는다 — 몬스터는 걷다가 만난다(WILD_WALK_PLAN §1)
+    return node.omen && node.omen !== 'elite' ? getFieldRoadMarkLayers(node.omen, node.state === 'visited' || node.state === 'current') : [];
 };
 
 /**
- * 길 지도의 노드 자리 — 보이는 것은 바닥의 표식(흔들리는 풀숲 · 기척의 물건 · 안개)뿐이고, 단추는 키보드 · 화면 읽기의 것이다(투명, 초점
+ * 길 지도의 노드 자리 — 보이는 것은 바닥의 표식(돌기둥 · 모닥불 · 선돌)뿐이고, 단추는 키보드 · 화면 읽기의 것이다(투명, 초점
  * 테두리만). 손가락 · 마우스로 그 자리를 누르면 지도의 다른 곳처럼 그 칸까지 걷는다(`isPointerClick`).
- * 조우 자리는 종을 그리지 않는다 — 결과(전투 · 사건 · 빈 결과)는 밟았을 때 탐험이 정한다(원장 §202, 소유자 결정 "정체 모를 실루엣으로").
+ * 조우 자리 · 정예의 기척 · 무리는 그리지 않는다(2026-12-29 소유자 결정 "포켓몬스터처럼 랜덤으로").
  * 상자 · 입구 푯말 · 마당의 돌문은 지도 그림에 있다 — 여기는 고인 빛뿐이다.
  */
 const RoadNode = ({ node, position, biome, toned = false, target, onSelect, isPointerClick }: {

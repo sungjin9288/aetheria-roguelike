@@ -5,17 +5,17 @@ import { DB } from '../data/db';
 import { MSG } from '../data/messages';
 import { GS } from '../reducers/gameStates';
 import { isFieldMapRegion } from '../systems/fieldMapWalk';
-import { getAltarOffer, isQuietClimbStep, isUnusedAltar } from '../systems/fieldClimb';
-import { getFieldNodeLayout, planFieldNodeAutoRunStep } from '../systems/fieldNodeState';
+import { getAltarOffer, isQuietClimbStep } from '../systems/fieldClimb';
+import { getFieldNodeLayout } from '../systems/fieldNodeState';
 import { generateFieldRoad, isFieldRoadActive } from '../systems/fieldRoad';
 import { getRoadExitAt, openFieldRoad } from '../systems/fieldRoadExits';
 import { getRoadEaseMs } from '../systems/fieldRoadMotion';
 import { createTapDriver, type FieldWalkDriver } from '../systems/fieldWalkDrivers';
-import { planNodeAutoClimb, planNodeRouteTo } from '../systems/fieldNodeWalk';
+import { planFieldSweep, planNodeRouteTo } from '../systems/fieldNodeWalk';
 import { isModalFocusScopeOpen } from '../platform/modalFocus';
-import { getAutoExploreStep, type AutoExploreState } from '../utils/autoExplore';
+import { getAutoExploreStep, isSwiftResult, type AutoExploreState } from '../utils/autoExplore';
 import {
-    getFieldAutoAvailability, getFieldAutoStopText, getFieldNodeWalkStopReason, getFieldWalkStopText, isFieldAutoWalkUnlocked,
+    getFieldAutoAvailability, getFieldAutoHeldText, getFieldAutoStopText, getFieldWalkStopText, isFieldAutoHold, isFieldAutoWalkUnlocked,
     type FieldAutoAvailability,
 } from '../utils/fieldAuto';
 import { getFieldWalkGate } from '../utils/fieldWalkGate';
@@ -31,8 +31,9 @@ import { MOMENT_HOLD_MS, getClimbKey, type MediumMoment } from '../utils/momentS
 /**
  * 사냥 지역 지도(2026-12 노드 지도, 설계 docs/design/overhaul-2026-12/NODE_MAP_RULES.md §3 · §6)의 화면 쪽 배선. 걷기 · 상자 · 클리어는
  * 리듀서가 소유하고 이 훅은 (1) 지도 지역에 지도가 없으면 만들고 (2) 리듀서가 남긴 처리할 일(조우 · 출구 · 미믹 · 문)을 기존 액션으로
- * 넘기며 (3) 노드를 눌러 오르기 · 자동 탐험 · 자동 걷기(자동 오르기) 걸음을 박자마다 부른다. 켜짐은 화면 상태다(세이브 봉투 밖 —
+ * 넘기며 (3) 노드를 눌러 오르기 · 자동 탐험 · 자동 걷기(지도 전체, `planFieldSweep`) 걸음을 박자마다 부른다. 켜짐은 화면 상태다(세이브 봉투 밖 —
  * 리로드하면 멈춰 있다, 이어 가기는 횟수를 쓰지 않는다). 자동 걷기(하루 횟수 없음 · 첫 전직 뒤)의 조우는 연속 탐험(H1) 판정 그대로다.
+ * 고르거나 싸울 차례가 오면 자동은 꺼지지 않고 기다렸다가 이어 걷는다(WILD_WALK_PLAN §2).
  * 길 지도(기본 켬)에서는 길로 그린 칸을 어디든 걷는다 — 노드 사이의 칸은 `useFieldTileWalk`가 화면 상태로 들고, 노드의 칸을 밟은 순간만 걸음이다.
  * 자동 걷기 · 자동 탐험도 길 지도에서는 다음 노드까지 한 칸씩(더 빠르게) 걷고, 밟은 순간 걸음을 보낸다 — 노드가 먼저 바뀌던 동안 주인공은 조우
  * 자리에 닿기도 전에 전투로 넘어갔다.
@@ -47,7 +48,8 @@ export interface FieldMapActions {
     /** 노드 지도 꼭대기 마당의 고르기 — `seq`는 화면이 본 지도 순번 */
     fieldSummit: (seq: number, choice: FieldSummitChoice) => unknown;
     fieldStartAuto: () => unknown;
-    processFieldPending: () => unknown;
+    /** 처리할 일을 넘긴다 — `auto`면 안전한 싸움을 지도 위에서 끝낸다 */
+    processFieldPending: (auto?: boolean) => unknown;
     combat: (kind: string) => unknown;
     clearPostCombat?: () => void;
 }
@@ -56,7 +58,7 @@ export interface UseFieldMapInput {
     state: AutoExploreState;
     actions: FieldMapActions;
     addLog?: AddLog;
-    /** 판단을 기다리는 화면이 덮고 있다 — 자동 탐험이 멈추고 처리할 일을 미룬다. */
+    /** 판단을 기다리는 화면이 덮고 있다 — 자동이 기다리고 처리할 일을 미룬다. */
     blocked: boolean;
     /** 처치 박자 — 끝날 때까지 다음 걸음을 미룬다. */
     paused: boolean;
@@ -147,16 +149,6 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     // 숲 조각의 제단이 축복을 보이고 있다 — 고르거나 지나칠 때까지 걷지 않는다(리듀서도 걸음을 받지 않는다).
     const altarOpen = getAltarOffer(player) !== null;
     const pendingKey = pending && regionField ? `${regionField.seq}:${regionField.pos}:${pending.kind}` : null;
-    const handledRef = useRef<string | null>(null);
-    useEffect(() => {
-        if (!pendingKey || blocked || paused || gameState !== GS.IDLE) return;
-        if (handledRef.current === pendingKey) return;
-        handledRef.current = pendingKey;
-        void actionsRef.current.processFieldPending();
-    }, [pendingKey, blocked, paused, gameState]);
-    useEffect(() => {
-        if (!pendingKey) handledRef.current = null;
-    }, [pendingKey]);
 
     // (3) 자동 탐험 · 자동 걷기 — 지역을 떠나거나 지도가 바뀌면(사망 · 새 지도) 켜짐이 풀린다. 자동 탐험은 그 지도의 `autoRun`과
     // 함께일 때만, 자동 걷기는 켠 지도(순번)에서만 켜져 있다.
@@ -165,6 +157,16 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     const running = mode === 'run' && inRegion && Boolean(regionField?.autoRun);
     const walking = mode === 'walk' && inRegion && Boolean(regionField) && regionField?.seq === walkSeq;
     const looping = running || walking;
+    const handledRef = useRef<string | null>(null);
+    useEffect(() => {
+        if (!pendingKey || blocked || paused || gameState !== GS.IDLE) return;
+        if (handledRef.current === pendingKey) return;
+        handledRef.current = pendingKey;
+        void actionsRef.current.processFieldPending(looping);
+    }, [pendingKey, blocked, paused, gameState, looping]);
+    useEffect(() => {
+        if (!pendingKey) handledRef.current = null;
+    }, [pendingKey]);
     // 길 지도의 자동 진행이 걸어가는 다음 노드 — 밟거나 더 걸을 수 없으면 null
     const [autoGoal, setAutoGoal] = useState<number | null>(null);
     if (!looping && autoGoal !== null) setAutoGoal(null);
@@ -172,6 +174,10 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     const arrivedRef = useRef(false);
     const [tick, setTick] = useState(0);
     const busyRef = useRef(false);
+    // 플레이어에게 넘긴 싸움 — 그 싸움 동안은 자동이 끼어들지 않고, 한 줄은 한 번만 남긴다
+    const heldFightRef = useRef(false);
+    // 그렇게 직접 싸운 결과 카드가 떠 있다 — 닫을 때까지 기다린다. 자동이 지도 위에서 끝낸 싸움의 카드는 잠깐 보이고 이어 걷는다.
+    const ownResultRef = useRef(false);
     // 스스로 멈춘 이유는 `warn`이다 — 휴대폰 무대 아래에는 기록 줄이 없어(2026-12 V2) `system`으로만 남기면 눌러도 무반응으로 보인다.
     //   직접 멈춘 것은 방금 누른 단추가 답이라 기록에만 남긴다.
     const halt = useCallback((text: string | null, logType: 'warn' | 'system' = 'warn') => {
@@ -183,24 +189,30 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     ), [mode]);
 
     useEffect(() => {
-        if (!looping || paused || busyRef.current || (autoGoal !== null && !blocked)) return undefined;
+        if (heldFightRef.current && gameState !== GS.COMBAT) ownResultRef.current = true;
+        if (gameState !== GS.COMBAT || !looping) heldFightRef.current = false;
+        if (gameState === GS.IDLE && !postCombatResult) ownResultRef.current = false;
+        // 덮은 화면은 닫힐 때까지 기다린다
+        if (!looping || paused || blocked || busyRef.current || autoGoal !== null || heldFightRef.current) return undefined;
         const walkMode = mode === 'walk';
-        const beat = (walkMode ? BALANCE.FIELD_AUTO_WALK_STEP_MS : BALANCE.FIELD_AUTO_STEP_MS) * timeScale;
+        const reading = postCombatResult && !isSwiftResult(postCombatResult);
+        const beat = (reading ? BALANCE.FIELD_AUTO_CARD_MS : walkMode ? BALANCE.FIELD_AUTO_WALK_STEP_MS : BALANCE.FIELD_AUTO_STEP_MS) * timeScale;
         const timer = window.setTimeout(() => {
             arrivedRef.current = false;
-            if (blocked) {
-                halt(stopText('mode'));
-                return;
-            }
             const latest = stateRef.current;
             const step = getAutoExploreStep(latest, { requireJob: walkMode });
             if (step.kind === 'stop') {
-                halt(stopText(step.reason));
+                if (!isFieldAutoHold(step.reason)) halt(stopText(step.reason));
+                else if (step.reason === 'decision_card' && !ownResultRef.current && !isModalFocusScopeOpen()) actionsRef.current.clearPostCombat?.();
+                else if (latest.gameState === GS.COMBAT) {
+                    heldFightRef.current = true;
+                    addLog?.('warn', getFieldAutoHeldText(step.reason));
+                }
                 return;
             }
-            // GameRoot가 모르는 대화상자(지난 소식 시트 · 나가기 확인)도 판단을 기다리는 덮개다 — 그 뒤에서 걷지 않는다.
+            // GameRoot가 모르는 대화상자(지난 소식 시트 · 나가기 확인)도 덮개다 — 닫힐 때까지 그 뒤에서 걷지 않는다.
             if (isModalFocusScopeOpen()) {
-                halt(stopText('mode'));
+                setTick((value) => value + 1);
                 return;
             }
             busyRef.current = true;
@@ -218,38 +230,14 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
                             return;
                         }
                         if (current.pending) return; // 처리할 일 이펙트가 넘긴다
-                        if (getAltarOffer(latest.player)) {
-                            halt(stopText('altar'));
-                            return;
-                        }
-                        // 자동 걷기는 자동 오르기(조우 최다 길, 상자 앞 · 꼭대기에서 멈춤), 자동 탐험은 상자 최대 경로(설계 §6).
-                        const nodeMap = getFieldNodeLayout(current, currentMap);
-                        if (walkMode) {
-                            const climb = planNodeAutoClimb(nodeMap, current.pos, current.visited);
-                            if (climb.kind === 'stop') {
-                                halt(getFieldWalkStopText(getFieldNodeWalkStopReason(climb.reason), latest.player));
-                                return;
-                            }
-                            // 제단은 상자처럼 플레이어가 고른다 — 그 앞에서 멈춘다.
-                            if (isUnusedAltar(latest.player, climb.nodeId)) {
-                                halt(stopText('altar'));
-                                return;
-                            }
-                            if (road) setAutoGoal(climb.nodeId);
-                            else actionsRef.current.fieldStepNode(climb.nodeId, false);
-                            return;
-                        }
-                        const nodeId = planFieldNodeAutoRunStep(current, nodeMap);
+                        if (getAltarOffer(latest.player)) return; // 축복은 플레이어가 고른다 — 고르면 이어 걷는다
+                        const nodeId = planFieldSweep(getFieldNodeLayout(current, currentMap), current);
                         if (nodeId === null) {
-                            halt(MSG.FIELD_AUTO_DONE_NODE);
-                            return;
-                        }
-                        if (isUnusedAltar(latest.player, nodeId)) {
-                            halt(stopText('altar'));
+                            halt(walkMode ? getFieldWalkStopText('summit', latest.player) : MSG.FIELD_AUTO_DONE_NODE);
                             return;
                         }
                         if (road) setAutoGoal(nodeId);
-                        else actionsRef.current.fieldStepNode(nodeId, true);
+                        else actionsRef.current.fieldStepNode(nodeId, !walkMode);
                     } else {
                         actionsRef.current.combat(step.kind);
                     }
@@ -261,9 +249,9 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
                 }
             };
             void run();
-        }, blocked || (arrivedRef.current && !pending) ? 0 : beat);
+        }, arrivedRef.current && !pending ? 0 : beat);
         return () => window.clearTimeout(timer);
-    }, [looping, mode, paused, blocked, pending, road, autoGoal, tick, timeScale, halt, stopText, gameState, player, state.enemy, postCombatResult, pendingRelics, currentEvent, state.isAiThinking]);
+    }, [looping, mode, paused, blocked, pending, road, autoGoal, tick, timeScale, halt, stopText, addLog, gameState, player, state.enemy, postCombatResult, pendingRelics, currentEvent, state.isAiThinking]);
 
     useEffect(() => {
         if (!looping || typeof document === 'undefined') return undefined;

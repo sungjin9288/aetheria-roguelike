@@ -4,7 +4,7 @@ import type { GameState } from '../gameReducer';
 import { getSliceCarry } from '../../systems/blessingTurn';
 import { addClimbTurn, readClimbRecord } from '../../systems/climbRecord';
 import { getTurnBlock } from '../../systems/sliceGuard';
-import { planSlash } from '../../systems/sliceSlash';
+import { isSafeSlash, planSlash } from '../../systems/sliceSlash';
 import { getEffectiveMaxHp } from '../../systems/vitals';
 import { deriveSeed } from '../../utils/seededRandom';
 import type { SlashSignal } from '../../types/combatFeedback';
@@ -71,7 +71,7 @@ export const resolveSlash = (state: GameState, action: ActionOf<typeof AT.FIELD_
     const seed = Number(action.payload?.seed);
     const now = Number(action.payload?.now);
     if (state.gameState !== GS.COMBAT || !state.enemy || !Number.isFinite(seed) || !Number.isFinite(now)) return state;
-    const plan = planSlash(state);
+    const plan = planSlash(state, { auto: Boolean(action.payload?.auto) });
     if (!plan) return state;
     let draft = state;
     let damage = 0;
@@ -80,8 +80,10 @@ export const resolveSlash = (state: GameState, action: ActionOf<typeof AT.FIELD_
         const turnSeed = index === 0 ? seed : deriveSeed(seed, 'slash', index);
         const resolved = resolveTurn(draft, { type: AT.RESOLVE_COMBAT_ACTION, payload: { kind: plan.kind, expectedTurn, seed: turnSeed, now } });
         const kind = resolved.combatFeedback?.kind;
-        damage += resolved.combatFeedback?.slice?.dealt ?? 0;
+        damage += resolved.combatFeedback?.slice?.dealt ?? resolved.combatFeedback?.strikeDamage ?? 0;
         draft = recordClimbTurn(draft, resolved, plan.kind, { slashed: true });
+        // 이겨도 많이 다친 싸움은 자동이 끝낼 싸움이 아니다 — 처음부터 플레이어가 싸운다
+        if (kind === 'victory' && !isSafeSlash(plan, state.player, draft.player)) return state;
         if (kind === 'victory') return withSlashSignal(draft, state.enemy, { damage, lost: Math.max(0, (state.player.hp ?? 0) - (draft.player.hp ?? 0)), actions: index + 1 });
         if (kind !== 'continue') return state;
     }

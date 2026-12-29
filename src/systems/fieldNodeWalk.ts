@@ -5,7 +5,7 @@ import type { FieldNode, FieldNodeKind, FieldNodeLayout } from '../types/fieldNo
  * 2026-12 노드 지도 걷기(docs/design/overhaul-2026-12/NODE_MAP_RULES.md §3 · §6). 순수 함수이고 게임 난수를 쓰지 않는다 —
  * 같은 지도 · 같은 자리면 같은 걸음이다. 밟을 수 있는 노드는 밟은 노드와 밟은 가장 높은 층 + 1 이하의 노드다(2026-12-26 소유자 결정 "길 모양은 전부
  * 다 갈 수 있어야", FREE_WALK_PLAN §2) — 층 건너뛰기는 없다. 안개는 밟은 가장 높은 층 + 2층이다(정할 사항 3 (a)).
- * 자동 걸음 · 노드 단추는 이어진 위쪽 노드만 고른다. 자동 오르기는 조우 최다 경로를 오르되 상자를 고르지 않고(정할 사항 8 (a), 원장 §196), 하루 자동 탐험은 상자 최대 경로를 오른다(§6).
+ * 노드 단추는 이어진 위쪽 노드만 고르고, 자동 걷기 · 자동 탐험은 지도 전체를 돈다(`planFieldSweep`).
  */
 
 export type FieldNodeStopReason = 'summit' | 'chest' | 'arrived' | 'unreachable';
@@ -98,16 +98,17 @@ const scoreFieldNodeRoutes = (
 };
 
 /**
- * 자동 오르기 한 걸음 — 지금 노드에서 꼭대기까지 조우가 가장 많은 길(같으면 왼쪽 열)의 다음 노드다. 그 노드가 상자면 밟지 않고
- * 멈춘다(이유 '상자') — 상자는 플레이어가 고른다. 꼭대기 마당에서 멈춘다.
- * 바로 다음 층만 보고 조우 > 오솔길을 고르던 첫 규칙은 지도당 조우가 적은 길로 빠져 상자 ÷ 조우가 격자 자동 걷기보다 +18%였다(원장 §196).
- * `visited`의 상자는 이미 열린 상자라 지나간다 — 되돌아온 뒤 켠 자동 걷기가 빈 상자 앞에서 멈추지 않는다.
+ * 자동 걷기 · 자동 탐험의 다음 노드(2026-12-29 소유자 요청 "해당 맵을 자동으로 탐험하게", WILD_WALK_PLAN §2) — 지도 전체를 돈다. 밟지 않은 노드가 남은
+ * 가장 낮은 층부터, 한 층은 왼쪽 → 오른쪽 · 다음 층은 오른쪽 → 왼쪽이고, 다 밟았으면 꼭대기 마당이다. 마당까지 끝났으면 null이다. 순서는 지금 선
+ * 자리를 읽지 않는다 — 가까운 곳부터 고르면 돌아가는 길에 밟은 노드마다 목표가 바뀌어 두 곳 사이를 끝없이 오간다.
+ * 아래층을 다 밟은 뒤에 오르므로 언제나 밟을 수 있는 노드다(`canStepToFieldNode`).
  */
-export const planNodeAutoClimb = (layout: FieldNodeLayout, pos: number, visited: readonly number[] = []): FieldNodeStep => {
-    if (layout.nodes[pos]?.kind === 'summit') return { kind: 'stop', reason: 'summit' };
-    const next = scoreFieldNodeRoutes(layout, (a, b) => b.encounters - a.encounters).get(pos)?.next ?? null;
-    if (next === null) return { kind: 'stop', reason: 'unreachable' };
-    return layout.nodes[next].kind === 'chest' && !visited.includes(next) ? { kind: 'stop', reason: 'chest' } : { kind: 'step', nodeId: next };
+export const planFieldSweep = (layout: FieldNodeLayout, field: { readonly pos: number; readonly visited: readonly number[] }): number | null => {
+    const rest = layout.nodes
+        .filter((node) => node.kind !== 'summit' && !field.visited.includes(node.id) && node.id !== field.pos)
+        .sort((a, b) => a.row - b.row || (a.row % 2 === 1 ? a.col - b.col : b.col - a.col));
+    if (rest.length > 0) return rest[0].id;
+    return field.pos === layout.summit ? null : layout.summit;
 };
 
 /**
@@ -124,23 +125,10 @@ export const planNodeRouteTo = (layout: FieldNodeLayout, pos: number, target: nu
     return safe.length > 0 ? { kind: 'step', nodeId: safe[0].id } : { kind: 'stop', reason: 'chest' };
 };
 
-/** 하루 자동 탐험의 경로 — from 다음 노드부터 꼭대기까지. 상자가 가장 많은 길, 같으면 조우가 많은 길, 같으면 왼쪽이다. */
+/** 상자가 가장 많은 길 — from 다음 노드부터 꼭대기까지. 상자가 가장 많은 길, 같으면 조우가 많은 길, 같으면 왼쪽이다. */
 export const planNodeChestRoute = (layout: FieldNodeLayout, from: number): number[] => {
     const best = scoreFieldNodeRoutes(layout, (a, b) => b.chests - a.chests || b.encounters - a.encounters);
     const route: number[] = [];
     for (let id = best.get(from)?.next ?? null; id !== null; id = best.get(id)?.next ?? null) route.push(id);
     return route;
-};
-
-/** 자동 오르기를 멈출 때까지 — 지나간 노드(시작 노드 제외)와 멈춘 이유 */
-export const walkNodeAutoClimb = (layout: FieldNodeLayout, from: number): { path: number[]; stop: FieldNodeStopReason } => {
-    const path: number[] = [];
-    let pos = from;
-    for (let guard = 0; guard < layout.nodes.length; guard += 1) {
-        const step = planNodeAutoClimb(layout, pos);
-        if (step.kind === 'stop') return { path, stop: step.reason };
-        path.push(step.nodeId);
-        pos = step.nodeId;
-    }
-    return { path, stop: 'unreachable' };
 };

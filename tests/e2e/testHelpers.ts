@@ -225,6 +225,20 @@ export const exploreOnce = async (page: Page, options: { maxSteps?: number } = {
     await expect.poll(async () => (await readFieldSnapshot(page)).explores, { timeout: 5_000 }).toBeGreaterThan(start.explores);
 };
 
+/** 자동 걷기 · 자동 탐험이 켜진 채 기다리는 것 하나에 답한다 — 싸우고, 넘기고, 닫는다 */
+export const answerFieldInterruption = async (page: Page) => {
+    for (const testId of ['combat-action-attack', 'post-combat-close', 'post-combat-primary-action', 'relic-choice-skip', 'mobile-console-return-log']) {
+        const button = page.getByTestId(testId);
+        if (await button.isVisible().catch(() => false)) {
+            await button.click({ timeout: 1_000 }).catch(() => undefined);
+            return;
+        }
+    }
+    if (await page.getByTestId('event-panel').isVisible().catch(() => false)) {
+        await page.locator('[data-testid^="event-choice-"]').last().click({ timeout: 1_000 }).catch(() => undefined);
+    }
+};
+
 /**
  * 지도 오르기 중 끼어든 화면을 정리한다 — 전투는 공격, 결과 카드는 주 행동(지도 지역은 '닫기'), 유물 선택은 넘기기,
  * 지도 갈래는 고르지 않기, 이벤트는 마지막 선택지(지나친다). 오를 노드나 꼭대기 마당의 단추를 다시 누를 수 있으면 끝난다.

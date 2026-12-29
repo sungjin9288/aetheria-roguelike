@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { climbFieldTo, findReachableChest, openTownFacilities, readFieldSnapshot, settleFieldInterruption, startE2ERun, waitForModeTransition } from './testHelpers';
+import { climbFieldTo, findReachableChest, openTownFacilities, readFieldSnapshot, startE2ERun, waitForModeTransition } from './testHelpers';
 
 /**
  * 화면 전수 점검(screen-text-clipping · screen-english-words)이 같이 쓰는 2026-11 신규 화면 순회 —
@@ -11,7 +11,7 @@ type Check = (screen: string) => Promise<void>;
 
 const readState = (page: Page) => page.evaluate(() => JSON.parse(window.render_game_to_text?.() || '{}'));
 
-const seedField = async (page: Page, kind: 'biome' | 'door' | 'trait' | 'firstChest') => {
+const seedField = async (page: Page, kind: 'biome' | 'door' | 'trait' | 'firstChest' | 'weary') => {
     const ok = await page.evaluate((value) => window.__AETHERIA_TEST_API__?.seedFieldMapScenario?.(value), kind);
     expect(ok, `${kind} 씨앗`).toBe(true);
     await expect(page.getByTestId('field-map')).toBeVisible({ timeout: 8_000 });
@@ -66,17 +66,12 @@ export const visitNewScreens = async (page: Page, check: Check) => {
     await expect(page.getByTestId('field-trait-panel')).toHaveCount(0);
     await check('오버월드 지도 · 고른 성격');
 
-    // 첫 여정의 첫 상자 — 그 상자 바로 아래 노드에서 자동 걷기가 멈춘 상태(멈춘 이유 줄은 기록에 남는다) → 상자를 열면 유물 선택.
+    // 첫 여정의 첫 상자 — 그 상자 바로 아래 노드에서 시작한다 → 상자를 열면 유물 선택.
     await seedField(page, 'firstChest');
     // 지도는 앞 시드(지도 갈래) 때부터 보이므로 지도가 보이는 것으로는 이 시드가 반영됐는지 모른다 — 성격 없는 첫 지도를 읽을 때까지 기다린다.
     await expect.poll(async () => (await readState(page)).player?.fieldMap?.trait ?? null, { timeout: 8_000 }).toBeNull();
     await expect(page.getByTestId('field-walk-start')).toBeEnabled();
     await check('자동 걷기 전');
-    await page.getByTestId('field-walk-start').click();
-    await expect.poll(async () => (await readState(page)).logTail.some((log: { text: string }) => /자동 걷기를 멈췄습니다/.test(log.text)), { timeout: 8_000 }).toBe(true);
-    await expect(page.getByTestId('field-walk-start')).toBeVisible({ timeout: 8_000 });
-    await check('자동 걷기 멈춤');
-    await settleFieldInterruption(page);
     const chest = findReachableChest(await readFieldSnapshot(page));
     expect(chest, '위로 닿는 열지 않은 상자').not.toBeNull();
     await climbFieldTo(page, chest!.id);
@@ -84,6 +79,17 @@ export const visitNewScreens = async (page: Page, check: Check) => {
     await check('첫 상자 유물 선택');
     await page.getByTestId('relic-choice-skip').click();
     await expect(page.getByTestId('relic-choice-skip')).toHaveCount(0);
+
+    // 자동 걷기 — 걷는 동안(멈추는 단추)과, 생명이 문턱 아래라 스스로 멈춘 이유 줄.
+    await page.getByTestId('field-walk-start').click();
+    await expect(page.getByTestId('field-walk-stop')).toBeVisible({ timeout: 8_000 });
+    await check('자동 걷기 중');
+    await seedField(page, 'weary');
+    await expect.poll(async () => { const { player } = await readState(page); return player.hp / player.maxHp; }, { timeout: 8_000 }).toBeLessThan(0.5);
+    await expect(page.getByTestId('field-walk-start')).toBeEnabled({ timeout: 8_000 });
+    await page.getByTestId('field-walk-start').click();
+    await expect.poll(async () => (await readState(page)).logTail.some((log: { text: string }) => /자동 걷기를 멈췄습니다/.test(log.text)), { timeout: 8_000 }).toBe(true);
+    await check('자동 걷기 멈춤');
 
     // 강화 갈래 카드(+3) — 새 부팅에서 상태 콘솔을 열고 시작한다(강화 스펙과 같은 경로).
     await startE2ERun(page, { openStatusConsole: true });

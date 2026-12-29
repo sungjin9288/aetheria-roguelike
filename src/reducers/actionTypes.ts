@@ -443,7 +443,7 @@ export interface ActionPayloadMap {
     /** 제단의 축복 하나를 고른다 — `null`은 지나치기다. 지금 보인 축복(`getAltarOffer`) 안의 것만 받는다. */
     [AT.FIELD_CHOOSE_BLESSING]: { blessingId: ClimbBlessingId | null; now: number };
     /** 막 나타난 적을 걸으며 벤다 — 벨 수 있는 싸움인지는 리듀서가 정한다(`systems/sliceSlash.ts`). 아니면 싸움이 그대로 열린다. */
-    [AT.FIELD_SLASH]: { seed: number; now: number };
+    [AT.FIELD_SLASH]: { seed: number; now: number; /** 자동 걷기 · 자동 탐험 — 안전한 싸움을 지도 위에서 끝낸다 */ auto?: boolean };
 
     // ── v4.0 — Relic / Prestige / Title / Daily ──────────────────────────
     [AT.SET_PENDING_RELICS]: Relic[] | null;

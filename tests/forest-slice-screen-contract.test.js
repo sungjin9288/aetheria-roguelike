@@ -312,17 +312,23 @@ const framed = (player, node = {}) => renderStatic(createElement(FieldMapContext
     mobileConsoleMode: 'log', setMobileConsoleMode: noop, onOpenMirror: noop, onOpenCrystalExchange: noop, onOpenDailyTrial: noop,
 })));
 
-test('지도: 제단은 돌기둥, 무리는 흔들리는 풀숲 셋이고 이름이 읽힌다 — 끈 지도에는 없다', () => {
-    for (const [role, layers] of [['altar', 1], ['pack', 3]]) {
+test('지도: 제단은 돌기둥이고 이름이 읽힌다, 무리는 노드 지도에만 보인다 — 끈 지도에는 없다', () => {
+    for (const role of ['altar', 'pack']) {
         const { player, node } = beside(role);
         for (const [name, html] of [['길 지도', roadMap(player)], ['노드 지도', nodeMap(player)]]) {
             const button = tag(html, `field-node-${node.id}`);
+            assert.doesNotMatch(button, /data-node-omen/, '맡은 일이 있는 노드에는 기척이 없다');
+            if (role === 'pack' && name === '길 지도') {
+                // 몬스터가 있는 자리를 말하지 않는다(WILD_WALK_PLAN §1)
+                assert.doesNotMatch(button, /data-node-role/, name);
+                assert.ok(button.includes(MSG.FIELD_NODE_KIND_NAME.wild) && !button.includes(MSG.SLICE_NODE_ROLE_NAME.pack), `${name}: ${button}`);
+                continue;
+            }
             assert.match(button, new RegExp(`data-node-role="${role}"`), name);
             assert.ok(button.includes(MSG.SLICE_NODE_ROLE_NAME[role]), `${name}: ${button}`);
-            assert.doesNotMatch(button, /data-node-omen/, '맡은 일이 있는 노드에는 기척이 없다');
         }
         const marks = sliceElementByTestId(roadMap(player), `field-node-${node.id}`).match(/<canvas/gu) ?? [];
-        assert.equal(marks.length, layers, `${role}의 표식 겹`);
+        assert.equal(marks.length, role === 'altar' ? 1 : 0, `${role}의 표식 겹`);
         const off = beside(role, {}).player;
         assert.doesNotMatch(roadMap(off), SLICE_TRACE);
         assert.doesNotMatch(nodeMap(off), SLICE_TRACE);
@@ -346,7 +352,7 @@ test('기척이 겹칠 자리라도 제단 · 무리에는 기척을 그리지 �
     assert.ok(overlaps > 0, '겹치는 지도가 있어야 이 시험이 뜻이 있다');
 });
 
-test('표식: 제단은 칸 위로 솟고 쓰면 빛이 꺼진다, 무리의 풀숲마다 눈이 한 쌍 있다', () => {
+test('표식: 제단은 칸 위로 솟고 쓰면 빛이 꺼진다', () => {
     const lit = paintFieldRoadMark('altar', 'forest');
     const spent = paintFieldRoadMark('altarSpent', 'forest');
     assert.equal(lit.height, lit.width * 2);
@@ -354,7 +360,6 @@ test('표식: 제단은 칸 위로 솟고 쓰면 빛이 꺼진다, 무리의 풀
     const has = ({ data }, [r, g, b]) => { for (let i = 0; i < data.length; i += 4) if (data[i + 3] && data[i] === r && data[i + 1] === g && data[i + 2] === b) return true; return false; };
     assert.equal(has(lit, aether), true);
     assert.equal(has(spent, aether), false);
-    for (const layer of ['packLeft', 'packRight', 'packFront']) assert.equal(has(paintFieldRoadMark(layer, 'forest'), getFieldRoadPalette('forest').goldLight), true, layer);
 });
 
 test('제단 시트: 카드 셋은 이름과 하는 일 한 줄이고 같은 무게다 — 추천 · 처음 고름 · 금빛 단추가 없다', () => {

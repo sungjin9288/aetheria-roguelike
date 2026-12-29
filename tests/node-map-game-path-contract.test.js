@@ -16,8 +16,8 @@ import { getFieldChestReward, isFieldChestMimic, isFieldMimicRegion } from '../s
 import { deriveSeed } from '../src/utils/seededRandom.ts';
 import { getFieldTraitOffer, isFieldTraitChoiceOpen } from '../src/systems/fieldTrait.ts';
 import { createFieldMapState } from '../src/systems/fieldMapWalk.ts';
-import { getFieldNodeLayout, isFieldNodeAutoResumable, planFieldNodeAutoRunStep } from '../src/systems/fieldNodeState.ts';
-import { planNodeAutoClimb, planNodeRouteTo } from '../src/systems/fieldNodeWalk.ts';
+import { getFieldNodeLayout, isFieldNodeAutoResumable } from '../src/systems/fieldNodeState.ts';
+import { planFieldSweep, planNodeRouteTo } from '../src/systems/fieldNodeWalk.ts';
 import { generateFieldNodeMap } from '../src/systems/fieldNodeMapGen.ts';
 import { getAreaBossName } from '../src/utils/bossGauge.ts';
 import { getMapAccess } from '../src/utils/mapAccess.ts';
@@ -159,50 +159,39 @@ test('이미 밟은 노드는 자리만 바뀐다 — 조우 · 상자 · 클리
     });
 });
 
-test('되돌아간 뒤 자동 걷기 · 자동 탐험 · 노드 단추를 켜도 막히거나 맴돌지 않는다 — 언제나 위로 오르고, 마당에 닿았던 지도는 자동 탐험을 이어 가지 않는다', () => {
+test('되돌아간 뒤 자동 걷기 · 자동 탐험 · 노드 단추를 켜도 막히거나 맴돌지 않고, 마당에 닿았던 지도는 자동 탐험을 이어 가지 않는다', () => {
     withThrowingRandom(() => {
-        let stoppedAtChest = 0;
         for (let seed = 1; seed <= 40; seed += 1) {
             const base = stateOf(basePlayer());
             const field = { ...base.player.fieldMap, seed };
             const layout = getFieldNodeLayout(field, MAP);
             const chest = layout.nodes.find((node) => node.kind === 'chest');
-            // 열린 상자까지 올랐다가 입구로 돌아왔다
+            // 열린 상자까지 올랐다가 아래로 돌아왔다
             const visited = [layout.entrance, ...climbTo(layout, chest.id)];
             for (const from of visited) {
-                let pos = from;
-                for (let i = 0; pos !== layout.summit; i += 1) {
-                    assert.ok(i <= layout.rows + 1, `씨앗 ${seed}: 자동 걷기가 맴돈다`);
-                    const plan = planNodeAutoClimb(layout, pos, visited);
-                    if (plan.kind === 'stop') {
-                        assert.equal(plan.reason, 'chest');
-                        const ahead = layout.nodes[pos].next.filter((id) => layout.nodes[id].kind === 'chest' && !visited.includes(id));
-                        assert.ok(ahead.length > 0, '이미 연 상자 앞에서는 멈추지 않는다');
-                        stoppedAtChest += 1;
-                        break;
-                    }
-                    assert.ok(layout.nodes[pos].next.includes(plan.nodeId));
-                    pos = plan.nodeId;
+                const at = { pos: from, visited: [...visited] };
+                for (let i = 0; at.pos !== layout.summit; i += 1) {
+                    assert.ok(i <= layout.nodes.length, `씨앗 ${seed}: 자동 걷기가 맴돈다`);
+                    at.pos = planFieldSweep(layout, at);
+                    at.visited.push(at.pos);
                 }
+                assert.equal(new Set(at.visited).size, layout.nodes.length, '남은 노드를 모두 밟는다');
                 const route = planNodeRouteTo(layout, from, layout.summit, visited);
                 if (from !== chest.id && layout.nodes[from].next.includes(chest.id) && layout.nodes[from].next.length === 1) assert.deepEqual(route, { kind: 'step', nodeId: chest.id });
                 assert.notEqual(route.reason, 'unreachable');
             }
-            // 상자를 다 연 지도에서는 어디서 켜도 마당까지 오른다
+            // 다 밟은 지도에서는 어디서 켜도 마당까지 오른다
             const everything = layout.nodes.map((node) => node.id);
             for (const from of everything.filter((id) => id !== layout.summit)) {
-                for (const plan of [(pos) => planNodeAutoClimb(layout, pos, everything), (pos) => planNodeRouteTo(layout, pos, layout.summit, everything)]) {
-                    let pos = from;
-                    for (let i = 0; i <= layout.rows + 1 && pos !== layout.summit; i += 1) pos = plan(pos).nodeId ?? pos;
-                    assert.equal(pos, layout.summit, `씨앗 ${seed}: ${from}에서 마당에 닿지 못했다`);
-                }
+                assert.equal(planFieldSweep(layout, { pos: from, visited: everything }), layout.summit);
+                let pos = from;
+                for (let i = 0; i <= layout.rows + 1 && pos !== layout.summit; i += 1) pos = planNodeRouteTo(layout, pos, layout.summit, everything).nodeId ?? pos;
+                assert.equal(pos, layout.summit, `씨앗 ${seed}: ${from}에서 마당에 닿지 못했다`);
             }
             const running = { ...field, autoRun: true, pos: layout.entrance, visited };
             assert.equal(isFieldNodeAutoResumable(running, layout), true);
-            assert.notEqual(planFieldNodeAutoRunStep(running, layout), null);
             assert.equal(isFieldNodeAutoResumable({ ...running, visited: [...visited, layout.summit] }, layout), false, '마당에 닿았던 지도');
         }
-        assert.ok(stoppedAtChest > 0);
     });
 });
 

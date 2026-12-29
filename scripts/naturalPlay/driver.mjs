@@ -58,8 +58,8 @@ import { getFieldAutoRunsUsed, isFieldAutoWalkUnlocked } from '../../src/utils/f
 import { isFieldDoorOpen } from '../../src/systems/fieldDoor.ts';
 import { FIELD_OTHER_TRAITS, getFieldTraitOffer, isFieldTraitChoiceOpen } from '../../src/systems/fieldTrait.ts';
 import { getFieldMapOmens } from '../../src/systems/fieldNodeOmen.ts';
-import { getFieldNodeLayout, isAtFieldNodeSummit, isFieldNodeAutoResumable, planFieldNodeAutoRunStep } from '../../src/systems/fieldNodeState.ts';
-import { planNodeAutoClimb, planNodeChestRoute } from '../../src/systems/fieldNodeWalk.ts';
+import { getFieldNodeLayout, isAtFieldNodeSummit, isFieldNodeAutoResumable } from '../../src/systems/fieldNodeState.ts';
+import { planFieldSweep, planNodeChestRoute } from '../../src/systems/fieldNodeWalk.ts';
 import { getMapAccess } from '../../src/utils/mapAccess.ts';
 import { getAltarOffer } from '../../src/systems/fieldClimb.ts';
 import { isGuardianWaiting } from '../../src/systems/fieldGuardian.ts';
@@ -78,7 +78,9 @@ import { playScreen, readScreen } from './slice.mjs';
 //   게임 기본 모양이 노드로 바뀐 뒤(2026-12 전환)에도 드라이버 기본은 `grid`다 — 모양을 늘 명시로 고정하므로 v5 결과와 그대로 짝 비교한다.
 // v6 (2026-12 칸 지도 정리): 칸 지도가 게임에서 사라졌다 — 지도 지역은 언제나 노드 지도이고 `--map-shape`는 없다. 걷는 정책은 v5의
 //   `--map-shape node`와 같다. v5 격자(기본) 결과와는 짝 비교하지 말 것 — 지도 모양이 다르다.
-export const DRIVER_VERSION = 6;
+// v7 (2026-12-29 지도 전체 자동 걷기): `--field-auto`와 `--field-walk-auto`가 게임처럼 지도의 모든 노드를 돌고(`planFieldSweep`) 만난 적과의
+//   안전한 싸움을 지도 위에서 끝낸다(`processFieldPending(true)`). 두 옵션을 켜지 않은 결과는 v6과 같다(`driverVersion` 제외).
+export const DRIVER_VERSION = 7;
 
 /**
  * 이벤트 화면의 틀과 정체(H7, 2026-11) — 회차 기록 `events`의 입력이다(관찰 전용, 상태만 읽는다).
@@ -216,7 +218,7 @@ const installClock = (clock) => {
  *   행동 수 그대로 — 걸음 수만 회차 기록 `field`에 남기고 걷는 시간은 요약기가 환산한다). 출구로 나간 뒤 되돌아오는 이동은 행동이다.
  *   옵션이라 `DRIVER_VERSION`은 그대로다.
  * @param {'off'|'on'|'unlimited'} [options.fieldAuto] 지도 자동 탐험(설계 §7) — `on`은 클리어한 지역의 새 지도에서 하루 횟수가 남아 있으면 켜 둔
- *   사람이다: 상자 최대 경로(`planFieldNodeAutoRunStep`)로 오르고, 조우는 연속 탐험과 같은 판정(`getAutoExploreStep`)이 일반 공격 · 고른 기술을 내면
+ *   사람이다: 지도 전체(`planFieldSweep`)를 돌고, 조우는 연속 탐험과 같은 판정(`getAutoExploreStep`)이 일반 공격 · 고른 기술을 내면
  *   그것을 쓴다. 멈추면 손으로 처리하고, 판정이 다시 탐험이면 같은 지도에서 이어 간다(횟수를 쓰지 않는다). `field`가 `off`면 쓸 수 없다.
  *   가짜 시계로 1회차가 하루 남짓이라 `on`은 회차당 몇 번뿐이다. `unlimited`는 측정 전용으로 하루 횟수를 지운다(횟수 결정 — 설계 §11-1).
  * @param {'off'|'strongest'|'read'} [options.slice] 새 전투(설정 '새 전투 시험', FOREST_SLICE_SPEC §11) — `off`(기본)는 꺼 둔 게임이다. 켜면 제단에서
@@ -1335,7 +1337,7 @@ export const runNaturalPlay = async (options) => {
                 }
                 if (kind === 'pack' && record.slice) record.slice.packs += 1;
                 if (kind === 'door' && fieldWalkRunning) stopFieldWalk('door_open');
-                await buildActions().processFieldPending();
+                await buildActions().processFieldPending(fieldAutoRunning || fieldWalkRunning);
                 return;
             }
             if (choosesTrait) {
@@ -1352,8 +1354,8 @@ export const runNaturalPlay = async (options) => {
     }
 
     /**
-     * 노드 지도 한 걸음(v5) — 처리할 일은 호출자(`walkField`)가 넘긴다. 하루 자동 탐험 중이면 상자 최대 경로, 자동 걷기 중이면 자동
-     * 오르기(앞이 상자뿐이면 멈추고 손 정책이 고른다), 아니면 손 정책(`nodePath`). 꼭대기 마당에서는 열린 문 → 다시 오르기 → 출구.
+     * 노드 지도 한 걸음(v5) — 처리할 일은 호출자(`walkField`)가 넘긴다. 하루 자동 탐험 · 자동 걷기 중이면 지도 전체를
+     * 돌고, 아니면 손 정책(`nodePath`). 꼭대기 마당에서는 열린 문 → 다시 오르기 → 출구.
      * 'continue' = 다음 걸음, 'return' = 행동 끝(유물 선택), 'break' = 걸을 곳이 없다(탐험으로 넘어간다).
      */
     function walkFieldNode(current, mapData) {
@@ -1373,7 +1375,7 @@ export const runNaturalPlay = async (options) => {
         let auto = false;
         let walked = false;
         if (fieldAutoRunning) {
-            nodeId = planFieldNodeAutoRunStep(current, layout);
+            nodeId = planFieldSweep(layout, current);
             if (nodeId !== null) auto = true;
         }
         if (nodeId === null && useWalkAuto && isFieldAutoWalkUnlocked(state.player)) {
@@ -1382,8 +1384,8 @@ export const runNaturalPlay = async (options) => {
                 record.walk.starts += 1;
             }
             if (fieldWalkRunning) {
-                const plan = planNodeAutoClimb(layout, current.pos);
-                if (plan.kind === 'step') { nodeId = plan.nodeId; walked = true; } else stopFieldWalk(plan.reason);
+                nodeId = planFieldSweep(layout, current);
+                walked = nodeId !== null;
             }
         }
         if (nodeId === null && nodeOmen === 'seek') {

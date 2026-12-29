@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObje
 import { BALANCE } from '../../data/constants';
 import { getFieldRoadHeroFacing, type FieldRoadFacing } from '../../systems/fieldRoad';
 import {
-    NO_DRIFT, advanceRoadWalk, getRoadStride, getRoadTilePoint, getRoadWalkPoint, isRoadDriftSettled, pushRoadWalk, settleRoadDrift, standRoadWalk,
+    NO_DRIFT, advanceRoadWalk, getRoadStride, getRoadTilePoint, getRoadWalkFacing, getRoadWalkPoint, isRoadDriftSettled, pushRoadWalk, settleRoadDrift, standRoadWalk,
     type RoadDrift, type RoadPoint, type RoadWalk,
 } from '../../systems/fieldRoadMotion';
 import { getFieldTilePath } from '../../systems/fieldTileWalk';
@@ -77,6 +77,8 @@ export function useFieldRoadMotion({ scrollRef, heroRef, road, tile, stepMs, isT
     const lastTileRef = useRef(tile);
     /** React가 주인공을 세워 둔 칸 */
     const renderedTileRef = useRef(tile);
+    /** 지금 보는 쪽 — 그림마다 다시 정하므로 React 상태를 기다리지 않는다 */
+    const facingRef = useRef<FieldRoadFacing>('up');
     const cameraRef = useRef<FieldRoadCamera | null>(null);
     const driftRef = useRef<{ left: RoadDrift; top: RoadDrift }>({ left: NO_DRIFT, top: NO_DRIFT });
     /** 옆을 비추는 동안 머물 어긋남 — 다시 걸으면 0 */
@@ -154,8 +156,10 @@ export function useFieldRoadMotion({ scrollRef, heroRef, road, tile, stepMs, isT
             const walk = advanceRoadWalk(before, ms);
             walkRef.current = walk;
             const [head] = walk.queue;
-            if (head && head !== before.queue[0]) {
-                setHero((prev) => ({ tile: head.tile, from: walk.from, walking: true, facing: getFieldRoadHeroFacing(roadRef.current, walk.from, head.tile, prev.facing) }));
+            const facing = getRoadWalkFacing(roadRef.current, walk, facingRef.current);
+            if (head && (head !== before.queue[0] || facing !== facingRef.current)) {
+                facingRef.current = facing;
+                setHero({ tile: head.tile, from: walk.from, walking: true, facing });
             }
             const { left, top } = driftRef.current;
             driftRef.current = { left: settleRoadDrift(left, lookRef.current, ms), top: settleRoadDrift(top, 0, ms) };
@@ -191,7 +195,8 @@ export function useFieldRoadMotion({ scrollRef, heroRef, road, tile, stepMs, isT
             walkRef.current = standRoadWalk(tile, steps);
             driftRef.current = { left: NO_DRIFT, top: NO_DRIFT };
             manualRef.current = false;
-            setHero((prev) => ({ tile, from: tile, walking: false, facing: sameRoad ? getFieldRoadHeroFacing(road, last, tile, prev.facing) : 'up' }));
+            facingRef.current = sameRoad ? getFieldRoadHeroFacing(road, last, tile, facingRef.current) : 'up';
+            setHero({ tile, from: tile, walking: false, facing: facingRef.current });
             return;
         }
         const idle = walkRef.current.queue.length === 0;
@@ -200,7 +205,10 @@ export function useFieldRoadMotion({ scrollRef, heroRef, road, tile, stepMs, isT
             adopt();
         }
         walkRef.current = path.reduce((walk, step) => pushRoadWalk(walk, { tile: step, ms: stepMs }), walkRef.current);
-        if (idle) setHero((prev) => ({ tile: path[0], from: last, walking: true, facing: getFieldRoadHeroFacing(road, last, path[0], prev.facing) }));
+        if (idle) {
+            facingRef.current = getRoadWalkFacing(road, walkRef.current, facingRef.current);
+            setHero({ tile: path[0], from: last, walking: true, facing: facingRef.current });
+        }
         run();
     }, [road, tile, stepMs, adopt, run]);
     // React가 주인공을 다음 칸으로 옮긴 그 그림에서 지금 자리로 되돌려 놓는다

@@ -19,7 +19,7 @@ import { buildClimbGuardian, buildClimbPackLeader, isGuardianWaiting, pickGuardi
 import { createFieldMapState } from '../src/systems/fieldMapWalk.js';
 import { generateFieldNodeMap } from '../src/systems/fieldNodeMapGen.js';
 import { getFieldMapOmens } from '../src/systems/fieldNodeOmen.js';
-import { planNodeAutoClimb } from '../src/systems/fieldNodeWalk.js';
+import { planFieldSweep } from '../src/systems/fieldNodeWalk.js';
 import { getFieldNodeLayout } from '../src/systems/fieldNodeState.js';
 import { getPackCompanions } from '../src/systems/forestSlice.js';
 import { planSlash } from '../src/systems/sliceSlash.js';
@@ -344,7 +344,7 @@ test('제단의 세이브 — 다시 불러와도 같은 셋이고, 망가진 �
     assert.notEqual(step(off, altar.next[0]), off);
 });
 
-test('자동 걷기는 쓰지 않은 제단 앞에서 멈추고, 축복이 보이는 동안에는 손으로도 걷지 못한다 — 실제 훅', async () => {
+test('자동 걷기는 제단까지 걸어가고, 축복이 보이는 동안에는 손으로도 자동으로도 걷지 못한다 — 실제 훅', async () => {
     const base = onState({ settings: { forestSlice: true, fieldRoadPrototype: false } });
     let start = null;
     let altar = null;
@@ -353,8 +353,9 @@ test('자동 걷기는 쓰지 않은 제단 앞에서 멈추고, 축복이 보�
         const layout = layoutOf(state);
         for (const node of nodesOn(layout, planClimb(layout).altarFloors[0] ?? -1)) {
             const at = below(state, node);
-            const climb = planNodeAutoClimb(layout, at.player.fieldMap.pos, at.player.fieldMap.visited);
-            if (climb.kind === 'step' && climb.nodeId === node.id) [start, altar] = [at, node];
+            // 아래층을 모두 밟았다 — 다음은 이 제단이다
+            const swept = withField(at, { visited: layout.nodes.filter(({ row }) => row < node.row).map(({ id }) => id) });
+            if (planFieldSweep(layout, swept.player.fieldMap) === node.id) [start, altar] = [swept, node];
         }
     }
     assert.ok(start, '자동 걷기가 제단으로 가는 지도가 있어야 한다');
@@ -374,14 +375,11 @@ test('자동 걷기는 쓰지 않은 제단 앞에서 멈추고, 축복이 보�
             await hook.unmount();
         }
     };
-    const halted = await run(start);
-    assert.deepEqual([halted.steps, halted.canWalk, halted.canStart, halted.running], [[], true, true, false]);
-    assert.equal(halted.stops.length, 1);
-    assert.ok(halted.stops[0].includes(MSG.FIELD_WALK_STOP_REASON.altar), halted.stops[0]);
-    const off = await run(withPlayer(start, { settings: { fieldRoadPrototype: false } }));
-    assert.ok(off.steps.includes(altar.id), '끄면 그 노드로 걷는다');
+    const walked = await run(start);
+    assert.ok(walked.steps.length > 0 && walked.steps.every((id) => id === altar.id), '제단도 지도의 한 곳이다 — 걸어가면 축복이 열린다');
+    assert.deepEqual([walked.running, walked.stops], [true, []]);
     const offering = await run(step(start, altar.id));
-    assert.deepEqual([offering.steps, offering.canWalk, offering.canStart, offering.running], [[], false, false, false]);
+    assert.deepEqual([offering.steps, offering.canWalk, offering.canStart, offering.running], [[], false, false, true], '고르기를 기다린다');
 });
 
 // ── 4. 숲에서 나타난 적 ─────────────────────────────────────────────────────

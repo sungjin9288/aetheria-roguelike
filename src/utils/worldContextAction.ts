@@ -49,10 +49,10 @@ export interface WorldFieldActionInput {
     trial?: boolean;
 }
 
-/** 노드에 서 있고, 바로 갈 수 있는 노드 가운데 조우가 보이는가 */
+/** 노드에 서 있고, 바로 앞에 조우할 수 있는 곳이 있는가 — 길 지도의 풀숲(`wild`)은 조우인지 빈 길인지 가르지 않는다(단추가 자리를 새지 않는다) */
 export const isEncounterAhead = (nodes: readonly (Pick<FieldNodeViewNode, 'state' | 'kind'> & Partial<Pick<FieldNodeViewNode, 'role'>>)[], atNode: boolean): boolean => (
     // 숲 조각의 제단 · 무리는 탐험하지 않는다 — 살필 조우가 아니다
-    atNode && nodes.some((node) => node.state === 'next' && node.kind === 'encounter' && !node.role)
+    atNode && nodes.some((node) => node.state === 'next' && (node.kind === 'encounter' || node.kind === 'wild') && !node.role)
 );
 
 export const getWorldFieldActions = ({

@@ -39,7 +39,7 @@ export const getFieldTileDirection = (road: RoadSize, from: number, to: number):
 
 interface WalkGround {
     readonly walkable: ReadonlySet<number>;
-    /** 칸 → 그 칸의 노드. 꼭대기 마당은 공터(3×2) 전체가 마당이다 — 옆으로 들어서도 마당에 선 것이다 */
+    /** 칸 → 그 칸을 밟으면 오르는 노드(노드의 칸 · 조우가 터지는 풀숲 칸). 꼭대기 마당은 공터(3×2) 전체가 마당이다 — 옆으로 들어서도 마당에 선 것이다 */
     readonly nodes: ReadonlyMap<number, number>;
 }
 
@@ -51,6 +51,8 @@ const buildRoadGround = (road: FieldRoadLayout): WalkGround => {
     const { ground, plaza } = buildFieldRoadTilemap(road);
     const toTile = (cell: number): number => roadTileToCell(road, cell); // 위아래를 뒤집는 같은 식이라 거꾸로도 쓴다
     const nodes = new Map(plaza.map((cell) => [toTile(cell), road.nodeTiles.length - 1]));
+    // 풀숲에서 조우가 터지는 칸 — 노드의 칸보다 먼저 밟힌다
+    Object.entries(road.meetTiles ?? {}).forEach(([tile, id]) => nodes.set(Number(tile), id));
     road.nodeTiles.forEach((tile, id) => nodes.set(tile, id));
     return { walkable: new Set(ground.flatMap((kind, cell) => (kind === 'path' || kind === 'tall' ? [toTile(cell)] : []))), nodes };
 };
@@ -117,14 +119,16 @@ export const getFieldTilePath = (road: FieldRoadLayout, from: number, to: number
 
 /**
  * 이어진 다음 노드 `nextId`까지 걸을 칸들 — 노드 단추 · 자동 걷기 · 자동 탐험의 걸음이다. 가는 길에 다른 노드를 밟지 않는다(밟으면 그 노드로 오른 것이
- * 된다). `pos`(마지막으로 밟은 노드)는 지나가도 된다 — 지금 칸은 언제나 그 노드에서 다른 노드를 밟지 않고 온 자리라 길이 늘 있다.
+ * 된다). 이미 밟은 노드(`visited`)와 `pos`(마지막으로 밟은 노드)는 지나가도 된다 — 옆 갈래로 돌아가려면 아래 노드를 거친다.
  */
-export const planFieldTilePath = (road: FieldRoadLayout, pos: number, tile: number, nextId: number): readonly number[] => {
+export const planFieldTilePath = (
+    road: FieldRoadLayout, pos: number, tile: number, nextId: number, visited: readonly number[] = [],
+): readonly number[] => {
     const goal = road.nodeTiles[nextId];
     if (goal === undefined) return [];
     return findCheapestPath(road, tile, goal, (to) => {
         const node = getFieldTileNode(road, to);
-        return node === null || node === pos || to === goal ? 1 : Infinity;
+        return node === null || node === pos || node === nextId || visited.includes(node) ? 1 : Infinity;
     });
 };
 
@@ -143,7 +147,7 @@ export const planFieldTapPath = (
     const node = getFieldTileNode(road, to);
     if (node === null || to === goal) return 1;
     if (layout.nodes[node]?.kind === 'chest' && !visited.includes(node)) return CLOSED_CHEST_COST;
-    return to === road.nodeTiles[node] ? 1 : 1 + PLAZA_EDGE_COST;
+    return node === road.nodeTiles.length - 1 && to !== road.nodeTiles[node] ? 1 + PLAZA_EDGE_COST : 1;
 });
 
 /** 화면의 한 자리에서 가장 가까운 걸을 수 있는 칸 — 자리는 지도 왼쪽 위에서 잰 칸 단위(칸의 가운데는 + 0.5) */

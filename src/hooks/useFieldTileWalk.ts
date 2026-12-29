@@ -169,7 +169,7 @@ export function useFieldTileWalk(input: FieldTileWalkInput): FieldTileWalk {
         // 고른 노드의 칸에 들어섰다 — 밟는 순간을 알리면 다음에 갈 곳이 온다
         if (!driver && now.goal !== null && current.tile === now.road.nodeTiles[now.goal]) return;
         const rolling = busyUntilRef.current - performance.now() > TIMER_SLACK_MS;
-        const to = driver ? driver.next(current.tile, rolling) : planFieldTilePath(now.road, now.field.pos, current.tile, now.goal ?? -1)[0] ?? 'done';
+        const to = driver ? driver.next(current.tile, rolling) : planFieldTilePath(now.road, now.field.pos, current.tile, now.goal ?? -1, now.field.visited)[0] ?? 'done';
         if (to === 'done') {
             if (driver) setDriver(null);
             else now.onGoalLost();

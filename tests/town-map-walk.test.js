@@ -35,7 +35,7 @@ import { makePlayerFixture, renderStatic, sliceElementByTestId } from './helpers
 
 /**
  * 걷는 마을(2026-12, ONE_WORLD_PLAN.md 4단계) — 손으로 짠 마을이 길 지도와 같은 걷기 · 같은 화가로 서고, 모든 시설이 가깝고, 걸어가 닿으면 한 번 열린다.
- * 필드의 걷기 · 그림은 마을을 더하기 전과 같아야 한다(아래 두 해시는 바꾸기 전의 값이다).
+ * 필드의 걷기 · 그림은 마을 때문에 바뀌지 않는다(아래 두 해시는 필드의 길을 일부러 바꿀 때만 다시 고정한다 — 2026-12-29 풀숲 · 굽은 길).
  */
 
 const HOME = '시작의 마을';
@@ -145,16 +145,16 @@ test('걷는 마을은 실제 안전지대에만 있고, 길 잃은 여행이면
     assert.equal(getVisibleTownWorld(townPlayer({ loc: '고요한 숲', challengeModifiers: ['blindMap'] })), null);
 });
 
-test('필드의 걷는 칸 · 노드 칸은 마을을 더하기 전과 같다(사냥 지역 전부)', () => {
+test('필드의 걷는 칸 · 노드 칸은 고정값 그대로다(사냥 지역 전부)', () => {
     const hash = createHash('sha256');
     for (const loc of BALANCE.FIELD_MAP_REGIONS) {
         const road = generateFieldRoad(generateFieldNodeMap(loc, 4242, DB.MAPS[loc].level, DB.MAPS[loc].exits ?? [], 'plain'));
         hash.update(JSON.stringify([loc, [...getWalkableFieldTiles(road)].sort((a, b) => a - b).map((tile) => [tile, getFieldTileNode(road, tile)])]));
     }
-    assert.equal(hash.digest('hex'), '74ccbaa2ba0fe6a51e1abc6b78aa14f187bb98914731d361d5a9dec220ad66e5');
+    assert.equal(hash.digest('hex'), '0867b35701772adb58e66dd54cc1db92c6c2edadf95dadb2ce6c2886afb1317b');
 });
 
-test('필드의 그림은 마을을 더하기 전과 화소까지 같다', () => {
+test('필드의 그림은 고정값과 화소까지 같다', () => {
     const hash = createHash('sha256');
     for (const loc of ['고요한 숲', '신성한 호수', '용암 지대']) {
         const map = buildFieldRoadTilemap(generateFieldRoad(generateFieldNodeMap(loc, 4242, DB.MAPS[loc].level, DB.MAPS[loc].exits ?? [], 'plain')));
@@ -163,7 +163,7 @@ test('필드의 그림은 마을을 더하기 전과 화소까지 같다', () =>
         hash.update(loc);
         hash.update(paintFieldRoad(map, { biome: getFieldBiome(loc, DB.MAPS[loc]), walked, chests }).data);
     }
-    assert.equal(hash.digest('hex'), '1a00f3d872bd1d10568cf2a7bc7f38d8e3fe12dba2dbf6c0ad0babcf996a96c8');
+    assert.equal(hash.digest('hex'), '9c32006861bef45cb8726f3c94beb3c3b2ad561d3fb41595cffa47c2f81fee3a');
 });
 
 const GRASS_COLORS = new Set(Object.entries(FIELD_ROAD_PALETTE).filter(([key]) => key.startsWith('grass')).map(([, rgb]) => rgb.join()));

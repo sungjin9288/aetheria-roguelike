@@ -21,8 +21,8 @@ import type { Player } from '../types/player';
  * 무엇을 누를 수 있는지만 정한다. 안개(정할 사항 3 (a)): 위치 · 길은 늘 보이고 종류는 밟은 가장 높은 층 + 안개 층 수 · 밟은 노드만 보인다.
  */
 
-/** 보이는 종류 — 안개 속이면 `fog`(종류를 새지 않는다) */
-export type FieldNodeVisibleKind = FieldNodeKind | 'fog';
+/** 보이는 종류 — 안개 속이면 `fog`, 길 지도의 조우 · 빈 길은 `wild`(둘을 가르지 않는다 — 조우는 걷다가 만난다) */
+export type FieldNodeVisibleKind = FieldNodeKind | 'fog' | 'wild';
 
 /** current = 지금 자리 · visited = 지나온 곳 · next = 바로 갈 수 있음 · ahead = 위로 닿을 수 있음 · closed = 위로 이어지지 않음(길 지도에서는 걸어서 돌아간다) */
 export type FieldNodeViewState = 'current' | 'visited' | 'next' | 'ahead' | 'closed';
@@ -146,17 +146,22 @@ export const getFieldNodeViewModel = (
     player: Player,
     field: FieldMapState,
     layout: FieldNodeLayout,
-    options: { canWalk: boolean; seasonActive: boolean },
+    options: { canWalk: boolean; seasonActive: boolean; /** 길 지도 — 몬스터가 있는 자리를 말하지 않는다(WILD_WALK_PLAN §1) */ hideMonsters?: boolean },
 ): FieldNodeViewModel => {
     const mapData = DB.MAPS[field.loc];
     const omens = mapData ? getFieldNodeOmens(layout, getAvailableFieldNodeOmens(player, mapData)) : new Map<number, FieldNodeOmen>();
     const climber: Player = { ...player, fieldMap: field };
     const nodes = layout.nodes.map((node) => {
         const state = getNodeState(layout, field, node.id);
-        const kind: FieldNodeVisibleKind = isFieldNodeKindVisible(layout, field.pos, node.id, field.visited) ? node.kind : 'fog';
+        const known: FieldNodeVisibleKind = isFieldNodeKindVisible(layout, field.pos, node.id, field.visited) ? node.kind : 'fog';
         const isEdgeRow = node.kind === 'entrance' || node.kind === 'summit';
-        const { role, roleSpent } = getNodeRole(climber, field, node.id, kind);
-        const omen = kind === 'encounter' && role === null ? omens.get(node.id) ?? null : null;
+        const held = getNodeRole(climber, field, node.id, known);
+        const sign = known === 'encounter' && held.role === null ? omens.get(node.id) ?? null : null;
+        const hidden = Boolean(options.hideMonsters);
+        const kind: FieldNodeVisibleKind = hidden && (known === 'encounter' || known === 'path') ? 'wild' : known;
+        const role = hidden && held.role === 'pack' ? null : held.role;
+        const roleSpent = role !== null && held.roleSpent;
+        const omen = hidden && sign === 'elite' ? null : sign;
         // 내려온 뒤에는 밟은 노드도 위쪽이면 고른다 — 막히면 단추만 쓰는 사람이 제자리에 갇힌다
         const above = state === 'visited' && canReachFieldNode(layout, field.pos, node.id);
         return {

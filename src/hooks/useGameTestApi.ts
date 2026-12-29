@@ -2211,6 +2211,8 @@ export const useGameTestApi = (
                     // 미믹 시드는 처치 보상을 보는 시험이다 — 미믹은 초반 구간 밖(신성한 호수 Lv7, 공격력 ×2.5)이라 기본 생명으로는 진다.
                     // 바이옴 시드는 지도 쪽 멈춤을 보는 시험이다 — 조우 한 번에 생명이 자동 걷기 문턱(50%) 아래로 내려가면 다시 켜도 곧바로 멈춘다.
                     ...(kind === 'mimic' || kind === 'biome' ? { maxHp: 5_000 } : {}),
+                    // 지도 전체를 도는 시험이다 — 가방이 차면 자동 걷기 · 자동 탐험이 꺼진다.
+                    ...(kind === 'opened' || kind === 'biome' ? { maxInv: 60 } : {}),
                 };
                 const fullStats = calculateFullStats({ ...er.player, ...patch })!;
                 er.dispatch({ type: AT.SET_PENDING_RELICS, payload: null });

@@ -50,7 +50,7 @@ import type { WorldPickupMoment } from '../../hooks/useWorldPickup';
 /**
  * 2026-12 길 필드 시제품(소유자 결정 "C안 숲 시제품", docs/recon/FIELD_ADVENTURE_BENCHMARK_2026-12.md) — 노드 지도를 숲길로 그린다.
  * 걸음 · 마당의 고르기는 노드 지도와 같은 판정(`utils/fieldNodeView.ts`)과 같은 콜백이다.
- * 다른 것은 (1) 잔디 · 흙길 · 풀숲 · 연못 · 나무의 픽셀 타일 지도(`utils/fieldRoadScene.ts` 배치 + `utils/fieldRoadPaint.ts` 그림) (2) 노드가 바닥의 물건 · 흔들리는 풀숲인 것(`RoadNode`, 종은 그리지 않는다 — 원장 §202)
+ * 다른 것은 (1) 잔디 · 흙길 · 풀숲 · 연못 · 나무의 픽셀 타일 지도(`utils/fieldRoadScene.ts` 배치 + `utils/fieldRoadPaint.ts` 그림) (2) 조우 자리를 그리지 않는 것 — 풀숲은 조우와 무관하게 자라고 걷다가 만난다(WILD_WALK_PLAN §1). 상자 · 제단 · 모닥불 · 사건만 보인다(`RoadNode`)
  * (3) **길로 그린 칸은 어디든 걷는다**(누르기 · 조이스틱 · 방향키, `useFieldRoadInput`) — 노드의 칸을 밟는 순간이 노드 지도의 한 걸음이다 (4) 지도 한 장의 날씨 · 시간대 빛(원장 §209)이다.
  */
 
@@ -124,7 +124,7 @@ const FieldRoadView = ({
     const coveredTop = insets?.top ?? 0;
     const coveredBottom = insets?.bottom ?? 0;
     const view = useMemo(
-        () => getFieldNodeViewModel(player, field, layout, { canWalk: canWalk && Boolean(onNodeTap), seasonActive }),
+        () => getFieldNodeViewModel(player, field, layout, { canWalk: canWalk && Boolean(onNodeTap), seasonActive, hideMonsters: true }),
         [player, field, layout, canWalk, onNodeTap, seasonActive],
     );
     const blind = isBlindMap(player);
@@ -259,9 +259,12 @@ const FieldRoadView = ({
         // 다음 층 높이만큼 늘 비운다 — 다가갈수록 덜 비우면 걷는 동안 주인공이 화면 위로 떠올랐다가 노드에서 다시 가라앉는다
         // 갈림길을 고르는 동안은 갈 곳을 누를 수 없다 — 낮아진 칸에서 갈 곳을 비추느라 주인공을 자르지 않는다
         // 걸어 나가는 마당은 위로 난 길이 갈 곳이다
-        const riseTiles = atTop ? road.height - 1 - Math.floor(nodeTile / road.width) : summitOpen ? 0 : BALANCE.FIELD_ROAD_ROW_STRIDE;
-        const riseY = choosingRoute ? 0 : riseTiles * size;
         const viewHeight = box.clientHeight;
+        // 다음 층과 주인공을 다 담을 수 있으면 다음 층까지, 아니면(낮은 칸) 그 앞까지 비춘다
+        const holdsNextRow = BALANCE.FIELD_ROAD_ROW_STRIDE * size + 2 * (FIELD_ROAD_NODE_HALF_PX + FIELD_ROAD_FOCUS_EDGE_PX) <= viewHeight;
+        const ahead = holdsNextRow ? BALANCE.FIELD_ROAD_ROW_STRIDE : BALANCE.FIELD_ROAD_FOCUS_ROWS;
+        const riseTiles = atTop ? road.height - 1 - Math.floor(nodeTile / road.width) : summitOpen ? 0 : ahead;
+        const riseY = choosingRoute ? 0 : riseTiles * size;
         const viewTiles = box.clientWidth / size;
         const maxTop = wide
             ? getWorldRoadMaxTop({ mapRows: road.height, tilePx: size, viewHeight, clearance: bottomInset + FIELD_ROAD_NODE_HALF_PX })

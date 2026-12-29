@@ -93,14 +93,15 @@ test('늦게 안 모퉁이는 한가운데를 거쳐 꺾는다 — 갈 쪽을 �
     }
 });
 
-test('한 칸에 한 걸음이고 다음 칸은 반대 발이다 — 끊어 걸어도, 빨리 걸어도 같다', () => {
+test('한 칸에 한 걸음이고 다음 칸은 반대 발이다 — 빨리 걸으면 두 칸에 한 걸음이라 발이 떨리지 않는다', () => {
     /** 첫 칸의 그만큼을 걸었을 때의 걸음 */
     const strideAt = (walk, share) => {
         let current = walk;
         while (current.queue.length > 0 && current.progress < share) current = advanceRoadWalk(current, 1);
         return getRoadStride(current);
     };
-    for (const ms of [STEP, BALANCE.FIELD_ROAD_AUTO_STEP_MS, BALANCE.FIELD_ROAD_AUTO_RUN_STEP_MS]) {
+    const LONG = [[0, 0], [1, 1], [2, 2], [3, 3]];
+    for (const [ms, strides] of [[STEP, [[0, 1], [2, 3], [0, 1], [2, 3]]], [BALANCE.FIELD_ROAD_AUTO_STEP_MS, LONG], [BALANCE.FIELD_ROAD_AUTO_RUN_STEP_MS, LONG]]) {
         let walk = standRoadWalk(2);
         const feet = [];
         for (const tile of [12, 22, 32, 42]) {
@@ -109,7 +110,7 @@ test('한 칸에 한 걸음이고 다음 칸은 반대 발이다 — 끊어 걸�
             feet.push([strideAt(going, 0.1).frame, strideAt(going, 0.9).frame]);
             walk = advanceRoadWalk(going, ms * 2);
         }
-        assert.deepEqual(feet, [[0, 1], [2, 3], [0, 1], [2, 3]], `${ms}ms`);
+        assert.deepEqual(feet, strides, `${ms}ms`);
     }
     const lifts = Array.from({ length: 20 }, (_, i) => strideAt(pushRoadWalk(standRoadWalk(2), { tile: 12, ms: STEP }), i / 20).lift);
     assert.deepEqual([lifts[0], Math.max(...lifts)], [0, BALANCE.FIELD_ROAD_LIFT_PX], '한 걸음에 한 번 솟는다');

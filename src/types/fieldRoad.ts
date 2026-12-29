@@ -8,7 +8,7 @@ export type FieldRoadTileKind = 'path' | 'tree' | 'bush' | 'rock' | 'flowers';
 
 export interface FieldRoadTile {
     kind: FieldRoadTileKind;
-    /** 조우 노드 둘레의 길 — 풀숲으로 그린다(표시만) */
+    /** 풀숲으로 그린다(표시만) — 조우가 어디 있는지 말하지 않는다 */
     grass?: boolean;
 }
 
@@ -35,6 +35,8 @@ export interface FieldRoadLayout {
     nodeTiles: number[];
     /** `${from}-${to}` → 노드 칸에서 다음 노드 칸까지 걷는 칸 번호(양 끝 포함, 순서대로) */
     edgeRoutes: Readonly<Record<string, readonly number[]>>;
+    /** 칸 → 그 칸을 밟으면 오르는 노드 — 풀숲에서 조우가 터지는 자리다(`pickMeetTiles`). 화면에 그리지 않는다 */
+    meetTiles?: Readonly<Record<number, number>>;
     /**
      * 손으로 짠 땅(걷는 마을, `systems/townWalk.ts`)의 걸을 수 있는 칸 — 있으면 이 칸들을 걷고, 없으면 길 지도의 그림이 길로 칠한 칸을 읽는다
      * (`systems/fieldTileWalk.ts`의 `readGround`). 씨앗에서 만드는 길 지도에는 없다.

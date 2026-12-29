@@ -260,8 +260,9 @@ for (const size of [SIZES[0], SIZES[2]]) {
             expect(back.fieldMap.visited).toEqual(climbed.fieldMap.visited);
             expect(back.fieldMap.openedChests).toEqual(climbed.fieldMap.openedChests);
 
-            // 옆 갈래 — 예전에는 벽이었다. 노드의 앞 칸까지는 아무 일도 없고, 밟으면 그 노드로 오른다
-            const path = planFieldTilePath(road, pos, start, side);
+            // 옆 갈래 — 예전에는 벽이었다. 그 노드로 오르는 칸(풀숲에서 터질 수도 있다)의 앞까지는 아무 일도 없고, 밟으면 그 노드로 오른다
+            const route = planFieldTilePath(road, pos, start, side);
+            const path = route.slice(0, route.findIndex((tile) => getFieldTileNode(road, tile) === side) + 1);
             await walkKeys(page, now, path.slice(0, -1));
             await expect(map).toHaveAttribute('data-field-pos', String(pos));
             await page.keyboard.press(KEY[getFieldTileDirection(road, path.at(-2) ?? start, path.at(-1)!)!]);

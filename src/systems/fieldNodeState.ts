@@ -1,5 +1,5 @@
 import { generateFieldNodeMap } from './fieldNodeMapGen';
-import { canStepToFieldNode, planNodeChestRoute } from './fieldNodeWalk';
+import { canStepToFieldNode } from './fieldNodeWalk';
 import { readFieldTrait } from './fieldTrait';
 import type { FieldMapState } from '../types/fieldMap';
 import type { FieldNodeLayout } from '../types/fieldNodeMap';
@@ -100,9 +100,4 @@ export const isAtFieldNodeSummit = (field: Pick<FieldMapState, 'pos'>, layout: F
 /** 하루 자동 탐험을 이어 갈 수 있다 — 자동으로 시작한 지도이고 아직 꼭대기 마당에 닿은 적이 없다(설계 §6). 마당에서 내려와도 끝난 자동 탐험이다. */
 export const isFieldNodeAutoResumable = (field: FieldMapState | null | undefined, layout: FieldNodeLayout | null): boolean => (
     Boolean(field?.autoRun && layout && !isAtFieldNodeSummit(field, layout) && !field.visited.includes(layout.summit))
-);
-
-/** 하루 자동 탐험의 다음 노드 — 상자 최대 경로(같으면 조우가 많은 길, 같으면 왼쪽). 마당이면 null(끝). */
-export const planFieldNodeAutoRunStep = (field: Pick<FieldMapState, 'pos'>, layout: FieldNodeLayout): number | null => (
-    isAtFieldNodeSummit(field, layout) ? null : planNodeChestRoute(layout, field.pos)[0] ?? null
 );

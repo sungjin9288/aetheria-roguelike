@@ -118,8 +118,11 @@ export const createFieldActions = (deps: GameActionDeps, links: FieldActionLinks
             dispatch({ type: AT.FIELD_SUMMIT, payload: { seq: field.seq, choice: { kind: 'guardian' }, now: Date.now() } });
         },
         fieldStartAuto: () => dispatch({ type: AT.FIELD_AUTO_START, payload: { now: Date.now() } }),
-        /** 남은 처리할 일 하나를 넘긴다 — 대기 상태 · 지금 지역의 지도일 때만. 지운 뒤 넘기므로 두 번 처리되지 않는다. */
-        processFieldPending: async () => {
+        /**
+         * 남은 처리할 일 하나를 넘긴다 — 대기 상태 · 지금 지역의 지도일 때만. 지운 뒤 넘기므로 두 번 처리되지 않는다. `auto`는 자동 걷기 ·
+         * 자동 탐험이다: 만난 적과의 안전한 싸움을 지도 위에서 끝낸다(아니면 전투 화면이 그대로 열린다).
+         */
+        processFieldPending: async (auto = false) => {
             const field = player.fieldMap;
             const pending = field?.pending;
             if (!pending || !field || field.loc !== player.loc || gameState !== GS.IDLE) return;
@@ -127,6 +130,7 @@ export const createFieldActions = (deps: GameActionDeps, links: FieldActionLinks
             switch (pending.kind) {
                 case 'encounter':
                     await links.explore();
+                    if (auto) slashOnMeeting(player, dispatch, true);
                     return;
                 case 'exit':
                     links.move(pending.to);
@@ -142,6 +146,7 @@ export const createFieldActions = (deps: GameActionDeps, links: FieldActionLinks
                     return;
                 case 'pack':
                     startClimbPack();
+                    if (auto) slashOnMeeting(player, dispatch, true);
                     return;
                 default:
                     return;

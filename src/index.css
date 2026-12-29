@@ -3744,7 +3744,7 @@
   cursor: default;
 }
 
-/* 바닥의 표식 — 조우의 풀숲(두 겹이 따로 흔들린다) · 기척의 물건. 지도 그림과 같은 밀도의 칸 하나다 */
+/* 바닥의 표식 — 모닥불 · 선돌 · 돌기둥(물건 앞뒤의 풀이 따로 흔들린다). 몬스터가 있는 자리는 그리지 않는다. 지도 그림과 같은 밀도의 칸 하나다 */
 .ae-road-marks {
   position: absolute;
   inset: -2px;
@@ -3767,8 +3767,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .ae-road-node:is(.is-next, .is-ahead, .is-closed) .ae-road-mark.is-grassBack { animation: ae-road-sway 2.4s ease-in-out infinite; }
-  .ae-road-node:is(.is-next, .is-ahead, .is-closed) .ae-road-mark:is(.is-grassFront, .is-grassLow) { animation: ae-road-sway 1.9s ease-in-out -0.7s infinite reverse; }
-  .ae-road-node:nth-of-type(odd) .ae-road-mark:is(.is-grassBack, .is-grassFront, .is-grassLow) { animation-delay: -1.1s; }
+  .ae-road-node:is(.is-next, .is-ahead, .is-closed) .ae-road-mark.is-grassLow { animation: ae-road-sway 1.9s ease-in-out -0.7s infinite reverse; }
+  .ae-road-node:nth-of-type(odd) .ae-road-mark:is(.is-grassBack, .is-grassLow) { animation-delay: -1.1s; }
   .ae-road-mark.is-flame { animation: ae-road-flame 0.62s steps(3, jump-none) infinite alternate; }
 }
 
@@ -3782,25 +3782,6 @@
 @keyframes ae-road-flame {
   from { transform: scale(1, 0.92); }
   to { transform: scale(0.92, 1.08); }
-}
-
-/* 안개 속 — 무엇이 있는지 모르는 자리에 낮게 깔린 안개 */
-.ae-road-node.is-fog::before {
-  content: '';
-  position: absolute;
-  inset: -6px -20px;
-  pointer-events: none;
-  /* 타원은 칸 안에서 끝난다(중심 ± 반지름 ≤ 칸) — 넘치면 가장자리가 네모로 잘린다 */
-  background:
-    radial-gradient(ellipse 33% 36% at 34% 58%, rgb(var(--aether-ink-2-rgb) / 0.5) 0%, rgb(var(--aether-ink-2-rgb) / 0.32) 45%, rgb(var(--aether-ink-2-rgb) / 0) 100%),
-    radial-gradient(ellipse 33% 38% at 66% 44%, rgb(var(--aether-ink-2-rgb) / 0.44) 0%, rgb(var(--aether-ink-2-rgb) / 0.28) 45%, rgb(var(--aether-ink-2-rgb) / 0) 100%),
-    radial-gradient(ellipse 46% 28% at 50% 68%, rgb(var(--aether-ink-3-rgb) / 0.42) 0%, rgb(var(--aether-ink-3-rgb) / 0) 100%);
-  animation: ae-road-fog 6s ease-in-out infinite alternate;
-}
-
-@keyframes ae-road-fog {
-  from { transform: translateX(-5px); }
-  to { transform: translateX(5px); }
 }
 
 /* 닫힌 상자 · 꼭대기 돌문에 등불 같은 빛이 고인다(배경 그림의 등불과 같은 금빛 · 에테르빛) */
@@ -3821,8 +3802,7 @@
   background: radial-gradient(circle, rgb(var(--aether-ether-hi-rgb) / 0.3) 0%, rgb(var(--aether-ether-rgb) / 0.1) 45%, transparent 70%);
 }
 
-/* 기척(원장 §204) — 물건 둘레에 기운 쪽의 빛이 고인다. 조우만 있는 풀숲은 빛이 없다(결과를 약속하지 않는다) */
-.ae-road-node.is-omen-elite::before,
+/* 기척(원장 §204) — 모닥불 · 선돌 둘레에 빛이 고인다 */
 .ae-road-node.is-omen-campfire::before,
 .ae-road-node.is-omen-event::before {
   content: '';
@@ -3839,8 +3819,8 @@
   background: radial-gradient(circle, rgb(var(--aether-ether-rgb) / 0.4) 0%, rgb(var(--aether-ether-rgb) / 0.12) 50%, transparent 72%);
 }
 
-.ae-road-node.is-encounter.is-visited::before,
-.ae-road-node.is-encounter.is-current::before,
+.ae-road-node.is-wild.is-visited::before,
+.ae-road-node.is-wild.is-current::before,
 .ae-road-node.is-chest.is-visited::before,
 .ae-road-node.is-chest.is-current::before {
   display: none;
@@ -3851,23 +3831,17 @@
   50% { opacity: 1; }
 }
 
-/* 숲 조각의 자리(FOREST_SLICE_SPEC §7) — 제단은 청록 빛이 고인 돌기둥(칸 위로 한 칸 더 솟는다), 무리는 따로 흔들리는 풀숲 셋이다.
-   땅을 가라앉혀도 둘은 또렷하고 밤에도 덜 어둡다. 쓴 제단은 빛이 꺼지고 밟은 무리는 풀이 눕는다. */
+/* 숲 조각의 제단(FOREST_SLICE_SPEC §7) — 청록 빛이 고인 돌기둥이고 칸 위로 한 칸 더 솟는다. 땅을 가라앉혀도 또렷하고, 쓰면 빛이 꺼진다. */
 .ae-road-mark.is-altar,
 .ae-road-mark.is-altarSpent {
   inset: auto 0 0;
   height: 96px;
 }
 
-.ae-road-mark.is-packLeft { translate: -25px -9px; }
-.ae-road-mark.is-packRight { translate: 25px -7px; }
-.ae-road-mark.is-packFront { translate: 0 9px; }
 
 .ae-road-map[data-road-time='night'] .ae-road-mark.is-altar { filter: none; }
-.ae-road-map[data-road-time='night'] .ae-road-mark:is(.is-packLeft, .is-packRight, .is-packFront) { filter: brightness(0.86); }
 
-.ae-road-node.is-role-altar:not([data-role-spent])::before,
-.ae-road-node.is-role-pack:not([data-role-spent])::before {
+.ae-road-node.is-role-altar:not([data-role-spent])::before {
   content: '';
   position: absolute;
   display: block;
@@ -3878,17 +3852,8 @@
   background: radial-gradient(ellipse, rgb(var(--aether-ether-hi-rgb) / 0.44) 0%, rgb(var(--aether-ether-rgb) / 0.16) 46%, transparent 70%);
 }
 
-.ae-road-node.is-role-pack:not([data-role-spent])::before {
-  inset: -18px -36px -16px;
-  mix-blend-mode: normal;
-  background: radial-gradient(ellipse, rgb(var(--aether-threat-rgb) / 0.32) 0%, rgb(var(--aether-threat-rgb) / 0.1) 52%, transparent 72%);
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .ae-road-node.is-role-altar:not([data-role-spent])::before { animation: ae-road-glow 3.2s ease-in-out infinite; }
-  .ae-road-node:is(.is-next, .is-ahead, .is-closed) .ae-road-mark.is-packLeft { animation: ae-road-sway 1.5s ease-in-out infinite; }
-  .ae-road-node:is(.is-next, .is-ahead, .is-closed) .ae-road-mark.is-packRight { animation: ae-road-sway 1.7s ease-in-out -0.5s infinite reverse; }
-  .ae-road-node:is(.is-next, .is-ahead, .is-closed) .ae-road-mark.is-packFront { animation: ae-road-sway 1.3s ease-in-out -0.9s infinite; }
 }
 
 /* 노드 지도의 같은 자리 — 제단은 에테르 고리, 무리는 위협 고리 두 겹이다. */
@@ -4271,8 +4236,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ae-road-node.is-chest::before,
-  .ae-road-node.is-summit::before,
-  .ae-road-node.is-fog::before {
+  .ae-road-node.is-summit::before {
     animation: none;
   }
 }

@@ -1,11 +1,11 @@
 // 2026-12 노드 지도 규칙 코어(docs/design/overhaul-2026-12/NODE_MAP_RULES.md) — 생성기 측정 도구.
-// 사냥 지역 전부 × 시드 N개의 노드 지도를 만들어 구간별로 경로 제약 · 비상 지도 비율 · 상자 최대 경로 · 자동 오르기 경로를 센다.
-// 'autoOpen*'은 자동 오르기가 상자 앞에서 멈추면 가장 왼쪽 상자를 열고 다시 켜는 정책이다.
+// 사냥 지역 전부 × 시드 N개의 노드 지도를 만들어 구간별로 경로 제약 · 비상 지도 비율 · 상자 최대 경로 · 자동 걷기 경로를 센다.
+// 'auto*'는 자동 걷기(지도 전체)다.
 // 사용: node --import tsx scripts/node-map-stats.mjs [--seeds 48] [--trait plain|elite|chest|event|quiet] [--json]
 import { BALANCE } from '../src/data/constants.ts';
 import { MAPS } from '../src/data/maps.ts';
 import { generateFieldNodeMap, tallyFieldNodePaths } from '../src/systems/fieldNodeMapGen.ts';
-import { getNextFieldNodes, planNodeAutoClimb, planNodeChestRoute, walkNodeAutoClimb } from '../src/systems/fieldNodeWalk.ts';
+import { planFieldSweep, planNodeChestRoute } from '../src/systems/fieldNodeWalk.ts';
 import { deriveSeed } from '../src/utils/seededRandom.ts';
 
 const parseArgs = (args) => {
@@ -24,27 +24,23 @@ const parseArgs = (args) => {
 const mean = (values) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0);
 const kindCount = (layout, ids, kind) => ids.filter((id) => layout.nodes[id].kind === kind).length;
 
-// 자동 오르기 + 손: 자동이 상자 앞에서 멈추면 가장 왼쪽 상자를 열고 다시 켠다(v4 자동 걷기 켬 정책과 같은 뜻)
-const walkAutoOpeningChests = (layout) => {
+// 자동 걷기 — 지도 전체를 돌고 꼭대기에서 끝난다
+const walkSweep = (layout) => {
     const path = [];
+    const visited = [layout.entrance];
     let pos = layout.entrance;
-    let resumes = 0;
-    for (let guard = 0; guard < layout.nodes.length; guard += 1) {
-        const step = planNodeAutoClimb(layout, pos);
-        if (step.kind === 'stop' && step.reason !== 'chest') break;
-        const next = step.kind === 'step' ? step.nodeId : getNextFieldNodes(layout, pos).sort((a, b) => a.col - b.col)[0].id;
-        if (step.kind === 'stop') resumes += 1;
+    for (let next = planFieldSweep(layout, { pos, visited }); next !== null; next = planFieldSweep(layout, { pos, visited })) {
         path.push(next);
+        visited.push(next);
         pos = next;
     }
-    return { path, resumes, reachedSummit: layout.nodes[pos].kind === 'summit' };
+    return { path, reachedSummit: pos === layout.summit };
 };
 
 const measureLayout = (layout) => {
     const tallies = tallyFieldNodePaths(layout.nodes);
     const chestRoute = planNodeChestRoute(layout, layout.entrance);
-    const autoRoute = walkNodeAutoClimb(layout, layout.entrance);
-    const autoOpen = walkAutoOpeningChests(layout);
+    const sweep = walkSweep(layout);
     return {
         band: layout.band,
         emergency: layout.emergency ? 1 : 0,
@@ -57,12 +53,9 @@ const measureLayout = (layout) => {
         targetChests: layout.targets.chests,
         chestRouteChests: kindCount(layout, chestRoute, 'chest'),
         chestRouteEncounters: kindCount(layout, chestRoute, 'encounter'),
-        autoEncounters: kindCount(layout, autoRoute.path, 'encounter'),
-        autoReachedSummit: autoRoute.stop === 'summit' ? 1 : 0,
-        autoOpenEncounters: kindCount(layout, autoOpen.path, 'encounter'),
-        autoOpenChests: kindCount(layout, autoOpen.path, 'chest'),
-        autoOpenResumes: autoOpen.resumes,
-        autoOpenSummit: autoOpen.reachedSummit ? 1 : 0,
+        autoEncounters: kindCount(layout, sweep.path, 'encounter'),
+        autoChests: kindCount(layout, sweep.path, 'chest'),
+        autoReachedSummit: sweep.reachedSummit ? 1 : 0,
     };
 };
 
@@ -83,9 +76,7 @@ const run = ({ seeds, trait, json }) => {
             band, maps: group.length, emergencyPct: Number((pick('emergency') * 100).toFixed(2)), rows: pick('rows'), nodes: pick('nodes'),
             tallies: pick('tallies'), encounterMin: pick('encounterMin'), encounterMax: pick('encounterMax'), chestMax: pick('chestMax'),
             targetChests: pick('targetChests'), chestRouteChests: pick('chestRouteChests'), chestRouteEncounters: pick('chestRouteEncounters'),
-            autoEncounters: pick('autoEncounters'), autoSummitPct: Number((pick('autoReachedSummit') * 100).toFixed(1)),
-            autoOpenEnc: pick('autoOpenEncounters'), autoOpenChests: pick('autoOpenChests'), autoOpenResumes: pick('autoOpenResumes'),
-            autoOpenSummitPct: Number((pick('autoOpenSummit') * 100).toFixed(1)),
+            autoEncounters: pick('autoEncounters'), autoChests: pick('autoChests'), autoSummitPct: Number((pick('autoReachedSummit') * 100).toFixed(1)),
         };
     });
     if (json) process.stdout.write(`${JSON.stringify({ seeds, trait, summary }, null, 2)}\n`);

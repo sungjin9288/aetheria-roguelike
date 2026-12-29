@@ -193,7 +193,7 @@ test('길 지도: 실제 지도 전부 · 휴대폰 세 폭 — 가로 초점은
 
 test('길 지도: 세로 초점 — 칸이 짧으면 말을 내려 다음 층 단추를 다 보이게 하고, 넉넉하면 비율 자리다', () => {
     const tile = FIELD_ROAD_TILE_PX;
-    const riseY = BALANCE.FIELD_ROAD_ROW_STRIDE * tile;
+    const riseY = BALANCE.FIELD_ROAD_FOCUS_ROWS * tile;
     const heroY = 1200;
     const screen = (viewHeight, rise = riseY) => heroY - getFieldRoadFocusY({ viewHeight, heroY, riseY: rise, ratio: 0.62 });
     const nextTop = (s) => s - riseY - FIELD_ROAD_NODE_HALF_PX;
@@ -392,10 +392,8 @@ test('길 지도: 조우 노드는 종을 그리지 않는다 — 결과는 닿�
     assert.doesNotMatch(`${node}${marks}`, /getMonsterVisual|assets\/monsters/);
 });
 
-test('길 위의 표식: 조우 자리는 흔들리는 풀숲이고 기척은 그 풀숲에 놓인 물건이다 — 밟으면 풀이 눕고 물건만 남는다', () => {
-    assert.deepEqual(getFieldRoadMarkLayers(null), ['grassBack', 'grassFront']);
-    assert.deepEqual(getFieldRoadMarkLayers(null, true), [], '밟은 풀숲은 지도 그림의 맨바닥이다');
-    for (const omen of ['elite', 'campfire', 'event']) {
+test('길 위의 표식: 모닥불 · 선돌만 풀숲에 놓이고, 밟으면 풀이 눕고 물건만 남는다', () => {
+    for (const omen of ['campfire', 'event']) {
         const layers = getFieldRoadMarkLayers(omen);
         assert.ok(layers.includes(omen), `${omen} 물건`);
         assert.equal(layers[0], 'grassBack');
@@ -405,7 +403,7 @@ test('길 위의 표식: 조우 자리는 흔들리는 풀숲이고 기척은 �
     // 겹마다 칸 하나 크기이고, 바이옴 팔레트의 색만 쓴다(빈 곳은 비친다)
     for (const biome of Object.keys(FIELD_BIOME_ART)) {
         const colors = new Set(Object.values(getFieldRoadPalette(biome)).map((rgb) => rgb.join(',')));
-        for (const layer of ['grassBack', 'grassFront', 'grassLow', 'elite', 'campfire', 'flame', 'event']) {
+        for (const layer of ['grassBack', 'grassLow', 'campfire', 'flame', 'event']) {
             const pixels = paintFieldRoadMark(layer, biome);
             assert.deepEqual([pixels.width, pixels.height], [FIELD_ROAD_TILE_PX, FIELD_ROAD_TILE_PX]);
             let filled = 0;

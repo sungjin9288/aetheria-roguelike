@@ -113,7 +113,7 @@ test('어떻게 돌아다녀도 노드 걸음은 거부되지 않고, 조우 · 
         let field = createFieldNodeState({ loc: layout.loc, seq: 1, seed: layout.seed });
         let walk = startFieldTileWalk('k', road, field.pos);
         const happened = new Set();
-        for (let i = 0; i < 1_200; i += 1) {
+        for (let i = 0; i < 2_000; i += 1) {
             // 위로 조금 더 자주 — 아래 · 옆 갈래도 고르게 돌아다닌다
             const options = getWalkableNeighbors(road, walk.tile);
             const up = options.find((tile) => tile > walk.tile + 1);
@@ -154,7 +154,7 @@ test('다음 노드까지의 칸 길은 한 칸씩 이어지고 다른 노드를
                     const path = planFieldTilePath(road, node.id, from, next);
                     assert.equal(path.at(-1), road.nodeTiles[next], `${name} ${node.id}→${next} (${from}에서)`);
                     [from, ...path].slice(1).forEach((tile, i) => assert.ok(isNeighbor(road, i === 0 ? from : path[i - 1], tile), `${name} 이웃이 아닌 걸음`));
-                    assert.ok(path.slice(0, -1).every((tile) => [null, node.id].includes(getFieldTileNode(road, tile))), `${name} 가는 길에 다른 노드를 밟았다`);
+                    assert.ok(path.slice(0, -1).every((tile) => [null, node.id, next].includes(getFieldTileNode(road, tile))), `${name} 가는 길에 다른 노드를 밟았다`);
                     planned += 1;
                 }
             }

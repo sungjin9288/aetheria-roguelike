@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { DB } from '../../src/data/db';
 import { getFieldNodeLayout } from '../../src/systems/fieldNodeState';
-import {
+import { answerFieldInterruption,
     climbFieldTo, climbFieldToSummit, exploreOnce, findReachableChest, readFieldSnapshot, settleFieldInterruption, startE2ERun,
 } from './testHelpers';
 
@@ -141,7 +141,7 @@ for (const size of SIZES) {
             await expectFieldLayout(page, size.width);
         });
 
-        test('꼭대기 마당에 닿으면 클리어 — 출구로 나갔다 다시 들어오면 자동 탐험이 상자 최대 경로로 꼭대기까지 오른다', async ({ page }) => {
+        test('꼭대기 마당에 닿으면 클리어 — 출구로 나갔다 다시 들어오면 자동 탐험이 지도 전체를 돌고 꼭대기에서 끝난다', async ({ page }) => {
             test.setTimeout(120_000);
             await seed(page, 'opened');
             const auto = page.getByTestId('field-auto-start');
@@ -192,10 +192,9 @@ for (const size of SIZES) {
                 const { running, done } = await isFinished();
                 if (done) break;
                 if (Date.now() > deadline) throw new Error('자동 탐험이 끝나지 않았다');
-                if (!running) {
-                    // 자동 탐험이 멈췄다(이벤트 · 결과 카드 · 판단할 전투) — 무엇이 끼어들었든 정리하고 이어 간다.
-                    await settleFieldInterruption(page);
-                    if ((await isFinished()).done) break;
+                // 자동 탐험이 기다린다(이벤트 · 유물 · 판단할 전투) — 무엇이 끼어들었든 답하면 이어 간다. 돌볼 것이 생겨 꺼졌으면 다시 켠다.
+                await answerFieldInterruption(page);
+                if (!running && !(await isFinished()).done) {
                     const start = page.getByTestId('field-auto-start');
                     if ((await start.count()) > 0 && await start.isEnabled()) await start.click();
                 }
@@ -203,10 +202,11 @@ for (const size of SIZES) {
             }
             const finished = await readState(page);
             expect(finished.player.fieldAutoRuns.used, '이어 가기는 횟수를 쓰지 않는다').toBe(1);
-            // 상자 최대 경로는 이 지도의 상자 목표 수만큼 상자를 지난다 — 지난 상자는 모두 열렸다(길 지도의 칩은 옆 갈래까지 지도의 모든 상자를 센다).
-            const { targets } = getFieldNodeLayout(finished.player.fieldMap, DB.MAPS[finished.player.loc as keyof typeof DB.MAPS]);
-            expect(finished.player.fieldMap.openedChests.length).toBe(targets.chests);
-            await expect(page.getByTestId('field-map')).toHaveAttribute('data-field-chests', new RegExp(`^${targets.chests}/`));
+            // 지도의 상자를 모두 연다
+            const { nodes } = getFieldNodeLayout(finished.player.fieldMap, DB.MAPS[finished.player.loc as keyof typeof DB.MAPS]);
+            const chests = nodes.filter((node) => node.kind === 'chest').length;
+            expect(finished.player.fieldMap.openedChests.length).toBe(chests);
+            await expect(page.getByTestId('field-map')).toHaveAttribute('data-field-chests', `${chests}/${chests}`);
             await expect(page.getByTestId('field-auto-start')).toContainText('4/5');
             await expectFieldLayout(page, size.width);
         });

@@ -1,4 +1,5 @@
 import { BALANCE } from '../data/constants';
+import { getFieldRoadHeroFacing, type FieldRoadFacing } from './fieldRoad';
 import type { FieldRoadLayout } from '../types/fieldRoad';
 
 /**
@@ -145,13 +146,32 @@ const STRIDE_SHARE = 0.55;
  */
 export const getRoadStride = (walk: RoadWalk): RoadStride => {
     if (walk.queue.length === 0) return STANDING;
-    const foot = walk.steps % 2;
-    const striding = walk.progress < STRIDE_SHARE;
+    // 빨리 걸으면 보폭이 넓다(두 칸에 한 걸음) — 발이 땅에서 미끄러지지 않으면서 떨리지도 않는다
+    const tiles = walk.queue[0].ms < BALANCE.FIELD_ROAD_LONG_STRIDE_MS ? 2 : 1;
+    const foot = Math.floor(walk.steps / tiles) % 2;
+    const share = ((walk.steps % tiles) + walk.progress) / tiles;
+    const striding = share < STRIDE_SHARE;
     return {
         frame: foot * 2 + (striding ? 0 : 1),
-        lift: Math.round(Math.sin(walk.progress * Math.PI) * BALANCE.FIELD_ROAD_LIFT_PX),
+        lift: Math.round(Math.sin(share * Math.PI) * BALANCE.FIELD_ROAD_LIFT_PX),
         sway: striding ? (foot === 0 ? -1 : 1) * BALANCE.FIELD_ROAD_SWAY_PX : 0,
     };
+};
+
+const OPPOSITE: Readonly<Record<FieldRoadFacing, FieldRoadFacing>> = { left: 'right', right: 'left', up: 'down', down: 'up' };
+
+/**
+ * 걷는 동안 보는 쪽(2026-12-29) — 비스듬히 오르는 길은 한 칸씩 번갈아 꺾이므로 칸마다 고개를 돌리면 주인공이 떤다. 같은 쪽으로 두 칸 이어 걷거나, 막
+ * 떠났거나, 되돌아설 때 돌아본다. 다음 칸은 지금 칸의 절반쯤에 정해지므로 모퉁이를 도는 도중에 몸을 돌린다.
+ */
+export const getRoadWalkFacing = (road: Pick<FieldRoadLayout, 'width'>, walk: RoadWalk, previous: FieldRoadFacing): FieldRoadFacing => {
+    const [head, next] = walk.queue;
+    if (!head) return previous;
+    const toward = getFieldRoadHeroFacing(road, walk.from, head.tile, previous);
+    if (toward === previous || toward === OPPOSITE[previous] || walk.before === null) return toward;
+    const kept = getFieldRoadHeroFacing(road, walk.before, walk.from, previous) === toward;
+    const keeps = next ? getFieldRoadHeroFacing(road, head.tile, next.tile, previous) === toward : walk.progress >= 0.5;
+    return kept || keeps ? toward : previous;
 };
 
 /** 화면이 제자리(주인공을 따르는 자리)에서 벗어난 만큼과 그 빠르기 */

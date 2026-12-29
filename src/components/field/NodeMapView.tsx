@@ -66,6 +66,7 @@ const KIND_ICON: Record<FieldNodeVisibleKind, typeof Flag | null> = {
     encounter: Footprints,
     chest: Gem,
     path: null,
+    wild: null,
     summit: Mountain,
     fog: CloudFog,
 };

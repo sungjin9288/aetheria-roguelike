@@ -19,9 +19,9 @@ const seed = async (page: Page, kind: SeedKind) => {
     await expect(page.getByTestId('field-map')).toBeVisible();
 };
 const snapshot = (page: Page) => page.evaluate(() => window.__AETHERIA_TEST_API__!.getForestSliceSnapshot());
-/** 바로 위의 그 자리로 한 걸음 — 길을 눌러 걷는다 */
+/** 바로 위의 그 자리로 한 걸음 — 길을 눌러 걷는다. 무리는 지도에 보이지 않는다(그 층의 풀숲은 모두 무리다). */
 const stepOnto = async (page: Page, role: 'altar' | 'pack') => {
-    const node = page.locator(`[data-node-role="${role}"][data-node-state="next"]`).first();
+    const node = page.locator(role === 'pack' ? '[data-node-kind="wild"][data-node-state="next"]' : '[data-node-role="altar"][data-node-state="next"]').first();
     await expect(node).toBeVisible();
     const box = (await node.boundingBox())!;
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
@@ -231,8 +231,13 @@ test('움직임 줄이기: 벤 자리에는 숫자만 남는다', async ({ page 
     await startE2ERun(page);
     await seed(page, 'slash');
     await stepOnto(page, 'pack');
-    await expect(page.getByTestId('field-slash-damage')).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('.ae-road-slash-foe')).toBeHidden();
+    // 1초도 안 되는 순간이라 그림마다 본다(드문드문 보면 놓친다)
+    const shown = await page.waitForFunction(() => {
+        const damage = document.querySelector<HTMLElement>('[data-testid="field-slash-damage"]');
+        const foe = document.querySelector<HTMLElement>('.ae-road-slash-foe');
+        return damage && foe ? { damage: damage.getClientRects().length > 0, foe: foe.getClientRects().length > 0 && getComputedStyle(foe).visibility !== 'hidden' } : null;
+    }, undefined, { polling: 'raf', timeout: 10_000 });
+    expect(await shown.jsonValue()).toEqual({ damage: true, foe: false });
 });
 
 test('넓은 지도 화면을 꺼도 걸으며 벤 뒤 결과 카드가 걸음을 멈추지 않는다', async ({ page }) => {
