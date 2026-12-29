@@ -3,6 +3,7 @@ import type { PostCombatResult } from '../types/combat';
 import type { Player } from '../types/index.js';
 import { isSwiftResult } from './autoExplore';
 import { getLootChips, type LootChip } from './lootSummary';
+import { getGainSize, type GainSize } from './momentScale';
 import { getItemToasts } from './stageToast';
 
 /**
@@ -13,6 +14,9 @@ export interface WorldPickup {
     readonly kind: 'battle' | 'chest';
     readonly exp: number;
     readonly gold: number;
+    /** 숫자의 크기(`getGainSize`) — 경험은 다음 레벨까지의 전체, 골드는 줍기 전에 가진 것에 견준다 */
+    readonly expSize: GainSize;
+    readonly goldSize: GainSize;
     readonly loot: readonly LootChip[];
     /** 이름으로 보이지 않은 나머지 아이템 수 */
     readonly restCount: number;
@@ -21,14 +25,19 @@ export interface WorldPickup {
 // 머리 위에 쌓이는 줄이다 — 골드 · 경험과 함께 네 줄을 넘기지 않는다
 const PICKUP_LOOT_LIMIT = 2;
 
-const toPickup = (kind: WorldPickup['kind'], exp: number, gold: number, names: ReadonlyArray<string | null | undefined>): WorldPickup => {
+const toPickup = (kind: WorldPickup['kind'], player: Player | null | undefined, exp: number, gold: number, names: ReadonlyArray<string | null | undefined>): WorldPickup => {
     const { chips, restCount } = getLootChips(names, PICKUP_LOOT_LIMIT);
-    return { kind, exp, gold, loot: chips, restCount };
+    return {
+        kind, exp, gold,
+        expSize: getGainSize(exp, player?.nextExp ?? 0),
+        goldSize: getGainSize(gold, (player?.gold ?? 0) - gold),
+        loot: chips, restCount,
+    };
 };
 
 /** 카드 없이 주울 승리인가 — 판단할 거리가 하나라도 있으면 null(결과 카드가 뜬다) */
-export const getBattlePickup = (result: PostCombatResult | null | undefined): WorldPickup | null => (
-    result && isSwiftResult(result) ? toPickup('battle', result.exp, result.gold, result.items) : null
+export const getBattlePickup = (result: PostCombatResult | null | undefined, player?: Player | null): WorldPickup | null => (
+    result && isSwiftResult(result) ? toPickup('battle', player, result.exp, result.gold, result.items) : null
 );
 
 /** 방금 연 상자에서 나온 것 — 같은 지도에서 연 상자가 늘었을 때만이다. 나온 것이 없으면 null(유물 고르기는 제 화면이 보인다) */
@@ -38,7 +47,7 @@ export const getChestPickup = (prev: Player | null | undefined, next: Player | n
     if (after.openedChests.length <= before.openedChests.length) return null;
     const gold = Math.max(0, (next.gold ?? 0) - (prev.gold ?? 0));
     const names = getItemToasts(prev, next).flatMap(({ name, count = 1 }) => Array.from({ length: count }, () => name));
-    return gold > 0 || names.length > 0 ? toPickup('chest', 0, gold, names) : null;
+    return gold > 0 || names.length > 0 ? toPickup('chest', next, 0, gold, names) : null;
 };
 
 /** 화면 낭독기가 읽는 한 줄 */

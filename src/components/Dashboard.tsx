@@ -342,7 +342,7 @@ const Dashboard = ({
             {sideTab === 'system' && (
                 <section
                     data-testid="system-reset-section"
-                    className="mt-3 border-t border-ae-threat/20 px-1 pb-2 pt-3"
+                    className="mt-3 ae-rule-t px-1 pb-2 pt-3"
                 >
                     <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
@@ -517,7 +517,7 @@ const Dashboard = ({
                                 aria-label={railScroll.atEnd ? MSG.ARCHIVE_RAIL_START_ARIA : MSG.ARCHIVE_RAIL_MORE_ARIA}
                                 aria-controls="archive-tab-rail"
                                 onClick={pageArchiveRail}
-                                className="ae-archive-tab is-tile flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+                                className="ae-archive-tab is-tile flex h-11 w-11 shrink-0 items-center justify-center rounded-ae-sm"
                             >
                                 {railScroll.atEnd ? <ChevronLeft size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
                             </button>

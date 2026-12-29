@@ -15,7 +15,7 @@ interface ReturnBriefingCardProps {
     onOpenGoals: () => void;
 }
 
-const TILE_CLASS = 'ae-moment-tile min-w-0 rounded-ae-md px-3 py-2.5';
+const TILE_CLASS = 'ae-moment-tile min-w-0 px-2.5 py-2';
 const TILE_LABEL_CLASS = 'flex items-center gap-1.5 font-readable text-[11px] font-bold text-ae-ink-2';
 const TILE_VALUE_CLASS = 'mt-1.5 break-keep font-display text-[15px] font-extrabold text-ae-ink';
 
@@ -134,7 +134,7 @@ const ReturnBriefingCard = ({ briefing, onClose, onOpenGoals }: ReturnBriefingCa
                     )}
 
                     {hasClaimableRewards && (
-                        <div className="ae-moment-signal mt-2 flex items-center justify-between gap-3 rounded-ae-md px-3 py-2.5 font-readable text-[13px]" data-signal-tone="amber">
+                        <div className="ae-moment-signal mt-2 flex items-center justify-between gap-3 px-2.5 py-2 font-readable text-[13px]" data-signal-tone="amber">
                             <span className="flex items-center gap-2 text-ae-ink-2">
                                 <Gift size={14} className="text-ae-gold" aria-hidden="true" />
                                 {MSG.RETURN_BRIEFING_REWARDS_LABEL}

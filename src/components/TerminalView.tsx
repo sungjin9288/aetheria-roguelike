@@ -2,6 +2,7 @@ import { useRef, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, ChevronUp, Filter, History, X } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import QuickSlot from './QuickSlot';
 import type { Item, Player } from '../types/index.js';
@@ -536,7 +537,7 @@ const TerminalView = ({
                         onClick={() => setSheetOpen(true)}
                         className="ae-log-ticker-open ae-btn ae-btn-glass inline-flex h-11 min-h-11 w-11 shrink-0 items-center justify-center p-0"
                     >
-                        <History size={18} aria-hidden="true" />
+                        <PixelIcon name="clock" />
                         <span className="sr-only">{MSG.LOG_SHEET_OPEN_LABEL}</span>
                         {unreadCount > 0 && (
                             <span data-testid="log-sheet-unread" aria-hidden="true" className="ae-log-unread tabular-nums">

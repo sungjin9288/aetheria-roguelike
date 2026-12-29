@@ -15,6 +15,7 @@ import {
 } from './bossMechanics.js';
 import { getBehaviorCombo, getBehaviorComboLabel, getBreakStunTurns, getChargeBreakMult, getCrossGuard, spendCrossGuard } from './relicBehaviorCombos.js';
 import { fellCompanion, getPackCompanions, getSliceTakenMult, getCompanionHit, getSliceAct, getSliceActPattern, getSliceTelegraph, holdPackLeader } from './forestSlice.js';
+import { getClimbBlessingName } from './climbBlessing.js';
 import { guardDamage, isGuardRaised, spendGuard } from './sliceGuard.js';
 import { closeStaggerEase, gainStagger, getStaggerEaseMult, hasBranchRule, isPackScreened, openStaggerEase, rewardFelled } from './branchRules.js';
 import { finishSliceEnemyTurn } from './sliceTurn.js';
@@ -33,6 +34,8 @@ interface EnemyAttackResult {
     /** 숲 조각 반격 자세 — 건드리지 않아 헛돌았다 · 되받아쳤다. 다른 차례에는 없다. */
     counterWhiffed?: boolean;
     countered?: boolean;
+    /** 숲 조각 — 적이 행동을 잃은 차례(끊김 · 헛돎 · 기절)다. */
+    idled?: boolean;
 }
 
 interface EscapeResult {
@@ -81,7 +84,8 @@ interface EnemyAIMixin {
 const finishSliceTurn = (result: EnemyAttackResult, acting: Monster, stats: FullStats, random: () => number): EnemyAttackResult => {
     if (!acting.slice || result.isDead || result.isEnemyDead) return result;
     const prevented = result.guardPrevented ?? 0;
-    const settled = finishSliceEnemyTurn({ player: result.updatedPlayer, acting, enemy: result.updatedEnemy, prevented, effectiveMaxHp: stats.maxHp, random });
+    const struckHard = Boolean((result.isCrit && !result.guardedHeavy) || result.countered);
+    const settled = finishSliceEnemyTurn({ player: result.updatedPlayer, acting, enemy: result.updatedEnemy, prevented, effectiveMaxHp: stats.maxHp, random, idled: result.idled, struckHard });
     const blocked = prevented > 0 ? [{ type: 'success', text: MSG.SLICE_GUARD_BLOCKED(result.damage + prevented, result.damage) }] : [];
     return {
         ...result,
@@ -232,6 +236,11 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
             ? getCompanionHit(enemyHitAfterDefense(leaderAtk, stats.def), summon.hitMult)
             : enemyHitAfterDefense(leaderAtk * summon.hitMult, stats.def);
         const incoming = applyIncomingDamageMods(perHit * summons, result.updatedEnemy, acted.updatedPlayer, stats, logs, { elemental: false, quiet: true });
+        // 축복 '물 흐르듯' — 바로 앞과 다른 행동을 한 차례에는 동료가 닿지 못한다(막은 피해로 세지 않는다).
+        if (enemy.slice?.flowing) {
+            logs.push({ type: 'event', text: MSG.SLICE_BLESSING_FLOW(getClimbBlessingName('flow'), summon.name) });
+            return finishSliceTurn({ ...result, logs }, actingEnemy, stats, random);
+        }
         // 갈래 '등지기' — 막는 동안 동료의 몫은 모두 막은 피해가 된다.
         if (isPackScreened(acted.updatedPlayer, enemy)) {
             logs.push({ type: 'success', text: MSG.BRANCH_RULE_SCREEN(MSG.ENHANCE_BRANCH_RULES.guard_screen.name, summon.name) });
@@ -424,7 +433,8 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
                     ...logs,
                     ...(stunBreak && charge ? [{ type: 'success', mark: MARK.chargeBreak, text: MSG.BOSS_CHARGE_BROKEN(updatedEnemy.name, charge.name) }] : []),
                     { type: ENEMY_ACTION_LOG_TYPE, text: MSG.COMBAT_ENEMY_STUNNED(enemy.name) },
-                ]
+                ],
+                ...(enemy.slice ? { idled: true } : {}),
             };
         }
 
@@ -444,6 +454,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
                     { type: 'success', mark: MARK.chargeBreak, text: MSG.BOSS_CHARGE_BROKEN(updatedEnemy.name, charge.name) },
                     ...(breakStun > 0 ? [{ type: 'event', mark: MARK.heroRelic, text: MSG.BEHAVIOR_COMBO_BREAK_STUN(getBehaviorComboLabel(stats.activeSynergies, 'break_strike'), updatedEnemy.name) }] : []),
                 ],
+                ...(enemy.slice ? { idled: true } : {}),
             };
         }
 
@@ -467,7 +478,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
         // 숲 조각: 끊긴 강타의 차례는 빈다(끊을 때 이미 알렸다).
         //   조합 '공허의 용' — 끊겼거나 헛돈 차례 다음의 내 피해 행동도 추격이다(기절로 넘긴 차례와 같은 표시).
         const openPursuit = (foe: Monster): Monster => (getBehaviorCombo(stats.activeSynergies, 'void_pursuit')?.pursuitCrit ? { ...foe, pursuitOpen: true } : foe);
-        if (sliceAct === 'broken') return { updatedPlayer, updatedEnemy: openPursuit(updatedEnemy), damage: 0, isDead: false, logs };
+        if (sliceAct === 'broken') return { updatedPlayer, updatedEnemy: openPursuit(updatedEnemy), damage: 0, isDead: false, idled: true, logs };
         // 숲 조각: 건드리지 않은 반격 자세는 헛돌고 적이 흐트러진다 — 강타를 받아 냈을 때와 같은 받아냄이다.
         if (sliceAct === 'whiffed') {
             logs.push({ type: 'success', text: MSG.SLICE_COUNTER_WHIFFED(updatedEnemy.name, BALANCE.FOREST_SLICE.STAGGER_MULT) });
@@ -477,7 +488,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
             const rewarded = rewardFelled(updatedPlayer, enemy, slipped === updatedEnemy ? 0 : 1, stats.maxHp, logs);
             return {
                 updatedPlayer: gainStagger(rewarded, enemy, stats.maxHp, logs), updatedEnemy: openPursuit(slipped), damage: 0, isDead: false,
-                counterWhiffed: true, logs,
+                counterWhiffed: true, idled: true, logs,
             };
         }
         const countering = sliceAct === 'counter';

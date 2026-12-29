@@ -57,9 +57,9 @@ const SIG_SET_TONE: Record<string, SignatureSetTone> = Object.freeze({
 
 // 직업 세트 맞춤 단계 — 단계마다 토큰 하나(금 → 에테르 → 무채).
 const AFFINITY_TONE_CLASS: Record<string, string> = Object.freeze({
-    full: 'bg-ae-gold-hi/10 text-ae-gold-hi ring-ae-gold-hi/30',
-    partial2: 'bg-ae-gold/10 text-ae-gold-text ring-ae-gold/30',
-    partial1: 'bg-ae-ether/10 text-ae-ether-hi ring-ae-ether/30',
+    full: 'text-ae-gold-hi',
+    partial2: 'text-ae-gold-text',
+    partial1: 'text-ae-ether-hi',
 });
 
 // cycle 452: 컴팩트 default 제거 — Dashboard 호출자가 명시 전달이라 도달 불가.
@@ -224,7 +224,7 @@ const EquipmentPanel = ({ player, stats, actions, figure = true }: EquipmentPane
                     const aff = stats?.jobAffinity;
                     if (!aff) return null;
                     const matchCount = aff.matchCount || 0;
-                    const toneClass = AFFINITY_TONE_CLASS[aff.tier ?? ''] || 'bg-ae-ink/5 text-ae-ink-2 ring-ae-ink/10';
+                    const toneClass = AFFINITY_TONE_CLASS[aff.tier ?? ''] || 'text-ae-ink-2';
                     const dots = [0, 1, 2].map((i) => i < matchCount ? '●' : '○').join('');
                     const nextHint = getJobOutfitNextHint(aff, player.job);
                     return (
@@ -232,7 +232,7 @@ const EquipmentPanel = ({ player, stats, actions, figure = true }: EquipmentPane
                             data-testid="job-outfit-affinity"
                             data-affinity-tier={aff.tier}
                             data-match-count={matchCount}
-                            className={`mt-2 rounded-ae-md px-3 py-2 text-[12px] font-readable ring-1 ring-inset ${toneClass}`}
+                            className={`ae-well mt-2 px-2.5 py-1.5 text-[12px] font-readable ${toneClass}`}
                         >
                             <div className="flex flex-wrap items-center gap-1.5 font-bold">
                                 <span className="tracking-[0.18em]" aria-hidden="true">{dots}</span>
@@ -336,11 +336,8 @@ const EquipmentPanel = ({ player, stats, actions, figure = true }: EquipmentPane
                 <div
                     data-testid="active-signature-set-badge"
                     data-signature-set-key={activeSignatureSet.key}
-                    className="relative overflow-hidden rounded-ae-md px-3 py-2.5"
-                    style={{
-                        boxShadow: `inset 0 0 0 1px ${sigSetTone.border}`,
-                        background: `radial-gradient(circle at 18% 42%, ${sigSetTone.glow}, transparent 54%), linear-gradient(180deg, var(--aether-s2) 0%, var(--aether-s1) 100%)`,
-                    }}
+                    className="ae-card relative px-2.5 py-2"
+                    style={{ boxShadow: `0 0 0 2px ${sigSetTone.border}` }}
                 >
                     <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-1.5">
@@ -384,7 +381,7 @@ const EquipmentPanel = ({ player, stats, actions, figure = true }: EquipmentPane
                         </div>
                         <span
                             className="ae-chip shrink-0"
-                            style={{ color: progressTone.text, boxShadow: `inset 0 0 0 1px ${progressTone.border}` }}
+                            style={{ color: progressTone.text }}
                         >
                             {setProgress.nextItems.length > 0 ? `${setProgress.nextTier}세트 후보` : '조합 확인'}
                         </span>

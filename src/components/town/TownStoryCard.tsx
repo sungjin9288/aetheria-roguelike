@@ -1,4 +1,4 @@
-import { BookOpen, X } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { MSG } from '../../data/messages';
 import { getVisibleLocationVisual } from '../../utils/challengeRules';
 import { stripPictographs } from '../../utils/logText';
@@ -22,7 +22,7 @@ const TownStoryCard = ({ player, lines, onDismiss }: TownStoryCardProps) => {
                 {visual ? (
                     <img src={visual.src} alt="" aria-hidden="true" width={40} height={40} className="ae-town-story-card-art" />
                 ) : (
-                    <BookOpen size={18} aria-hidden="true" className="shrink-0 text-ae-gold-text" />
+                    <PixelIcon name="book" className="shrink-0 text-ae-gold-text" />
                 )}
                 <h3 className="min-w-0 flex-1 font-display text-[15px] font-bold leading-tight text-ae-gold-text">{MSG.TOWN_STORY_CARD_TITLE}</h3>
                 <button
@@ -32,7 +32,7 @@ const TownStoryCard = ({ player, lines, onDismiss }: TownStoryCardProps) => {
                     onClick={() => lastId && onDismiss?.(lastId)}
                     className="ae-town-story-card-close"
                 >
-                    <X size={18} aria-hidden="true" />
+                    <PixelIcon name="close" />
                 </button>
             </header>
             <div className="ae-town-story-card-body">

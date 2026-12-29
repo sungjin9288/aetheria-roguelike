@@ -1221,6 +1221,9 @@ export const MSG = {
     STAGE_TOAST_COUNT: (count: number) => `×${count}`,
     // 보스 · 토벌 의뢰 우두머리가 처음 나타나는 순간의 띠 — 위협 수치는 기록 줄(BOSS_THREAT)에 두고 권고는 붙이지 않는다(Wave 88 · 111).
     BOSS_ENTRY_BANNER: '보스 등장',
+    // 2026-12-28 고도화 L4: 전직의 큰 연출 · 축복을 받은 띠
+    CLASS_CHANGE_SPLASH_LABEL: '전직',
+    BLESSING_GAINED_LABEL: '축복',
     HUNT_CHAMPION_ENTRY_BANNER: '우두머리 등장',
     // 전투 결과 카드: 보스를 쓰러뜨린 카드의 머리말, 탐험할 수 없는 곳(조작판에 탐험 단추가 없는 곳)에서 '계속 탐험' 대신 쓰는 이름.
     POST_COMBAT_BOSS_LABEL: '보스 처치',
@@ -1406,6 +1409,16 @@ export const MSG = {
     SLICE_BLESSING_TOPPLE: (blessing: string, enemyName: string | undefined) => (
         `「${blessing}」 ${enemyName}의 방어 자세가 무너졌습니다. 다음 행동을 잃습니다.`
     ),
+    // 계승이 여는 축복(FOREST_SLICE_SPEC §6 "계승이 여는 축복").
+    SLICE_BLESSING_LOSES_TURN: (blessing: string, enemyName: string | undefined) => `「${blessing}」 ${withJosa(enemyName, '이/가')} 다음 행동을 잃습니다.`,
+    SLICE_BLESSING_ROUT: (blessing: string, companionName: string) => `「${blessing}」 마지막 ${withJosa(companionName, '이/가')} 달아났습니다.`,
+    SLICE_BLESSING_FLOW: (blessing: string, companionName: string) => `「${blessing}」 ${withJosa(companionName, '이/가')} 움직임을 따라오지 못했습니다.`,
+    SLICE_BLESSING_PARRY: (blessing: string) => `「${blessing}」 공격을 맞받아쳤습니다. 이번에 받는 피해가 줄어듭니다.`,
+    SLICE_BLESSING_BRACE: (blessing: string) => `「${blessing}」 몸을 낮춰 막습니다.`,
+    SLICE_BLESSING_OPENING: (blessing: string) => `「${blessing}」 빈틈을 찔러 동료를 모두 쓰러뜨렸습니다!`,
+    CLIMB_BLESSINGS_OPENED: (names: readonly string[]) => `돌기둥에 새 축복이 새겨졌습니다: ${names.join(' · ')}`,
+    ASCEND_BLESSINGS_TITLE: '이번 계승이 여는 축복',
+    ASCEND_BLESSINGS_HINT: '돌기둥의 빛 앞에서 고를 수 있게 됩니다',
     // 숲 조각의 등반(FOREST_SLICE_SPEC §6) — 제단 · 꼭대기 지킴이 · 결산. 결산은 0이 아닌 줄만 그린다(utils/climbSummary.ts).
     SLICE_ALTAR_FOUND: '오래된 돌기둥이 푸르게 빛납니다.',
     SLICE_ALTAR_CHOSEN: (blessing: string) => `「${blessing}」 돌기둥의 축복을 받았습니다. 이번 등반 동안 이어집니다.`,

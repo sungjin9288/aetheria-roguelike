@@ -31,12 +31,22 @@ export const setRoad = async (page: Page, on: boolean) => {
     await expect(button).toHaveAttribute('aria-pressed', 'true');
 };
 
+/** 시드가 바꾼 직업 · 레벨의 순간(전직 전체 화면 · 다가가는 화면)이 지나가기를 기다린다 — 그동안은 손가락이 지도에 닿지 않고 자리도 밀려 있다 */
+export const settleMoments = async (page: Page) => {
+    await expect(page.getByTestId('moment-splash')).toHaveCount(0, { timeout: 4_000 });
+    await expect.poll(() => page.evaluate(() => {
+        const box = document.querySelector('[data-testid="field-road-scroll"], [data-testid="town-world-scroll"]');
+        return box ? getComputedStyle(box).transform : 'none';
+    })).toBe('none');
+};
+
 export const seedWalk = async (page: Page, shape: 'road' | 'node') => {
     const ok = await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedNodeMapScenario?.('walk'));
     expect(ok).toBe(true);
     const back = page.getByTestId('mobile-console-return-log');
     if (await back.isVisible().catch(() => false)) await back.click();
     await expect(page.getByTestId('field-map')).toHaveAttribute('data-field-shape', shape, { timeout: 8_000 });
+    await settleMoments(page);
 };
 
 /** 조우(전투 · 사건)를 끝내고 지도로 돌아온다 */

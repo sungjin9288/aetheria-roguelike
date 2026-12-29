@@ -1,7 +1,8 @@
 import { motion as Motion, AnimatePresence } from 'framer-motion';
-import { ChevronsUp } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { MSG } from '../data/messages';
 import { MOMENT_DUR_UI, MOMENT_EASE } from './moments/momentMotion';
+import { isMilestoneLevel } from '../utils/momentScale';
 
 /**
  * 레벨 상승 순간을 짧고 분명하게 보여준다.
@@ -35,14 +36,14 @@ const LevelUpBanner = ({ level, classChangeReady = false, belowHud = false }: Le
             >
                 {/* 2026-10 화면 디자인 3차: 금빛 불투명 유리 알약 — 광채는 한 번(이전 1.5초 × 3회 반복) */}
                 <div className="ae-moment-pill is-gold ae-moment-glow-once flex max-w-full items-center gap-3 rounded-ae-lg py-2 pl-2 pr-5">
-                    <span className="ae-moment-pill-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
-                        <ChevronsUp size={20} />
+                    <span className="ae-moment-pill-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-ae-sm" aria-hidden="true">
+                        <PixelIcon name="rise" scale={2} />
                     </span>
                     <div className="min-w-0 text-left">
                         <div className="ae-moment-pill-label font-readable text-[11px] font-bold">
                             레벨 상승
                         </div>
-                        <div className="mt-0.5 font-display text-[22px] font-extrabold leading-none text-ae-ink">
+                        <div data-level-milestone={isMilestoneLevel(level) || undefined} className={`mt-0.5 font-display font-extrabold leading-none text-ae-ink ${isMilestoneLevel(level) ? 'text-[30px]' : 'text-[22px]'}`}>
                             <span className="tabular-nums">레벨 {level}</span>
                         </div>
                         {classChangeReady && (

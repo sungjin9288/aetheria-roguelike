@@ -183,7 +183,7 @@ const CraftingPanel = ({ player, actions, setGameState, onOpenArchiveConsole }: 
           </div>
 
           {outputs.length > 0 && synthesisPreview && (
-            <div data-testid="synthesis-investment-preview" className="space-y-3 pt-3 shadow-[inset_0_1px_0_var(--aether-hairline)]">
+            <div data-testid="synthesis-investment-preview" className="space-y-3 pt-3 ae-rule-t">
               <div className="grid grid-cols-2 gap-2">
                 <div className="ae-sunk rounded-ae-sm px-2.5 py-2">
                   <div className="aether-type-label font-readable text-ae-ink-2">비용</div>
@@ -218,7 +218,7 @@ const CraftingPanel = ({ player, actions, setGameState, onOpenArchiveConsole }: 
                 {failureText}
               </p>
 
-              <div className="pt-3 shadow-[inset_0_1px_0_var(--aether-hairline)]">
+              <div className="pt-3 ae-rule-t">
                 <div className="ae-eyebrow mb-2 font-readable">
                   {(synthesisPreview.tier ?? 0) + 1}단계 결과 후보
                 </div>

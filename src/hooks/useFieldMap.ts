@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { BALANCE } from '../data/constants';
 import { DB } from '../data/db';
@@ -25,6 +25,8 @@ import type { FieldNodeLayout } from '../types/fieldNodeMap';
 import type { FieldRoadLayout } from '../types/fieldRoad';
 import type { AddLog } from './actionDeps';
 import { useFieldTileWalk } from './useFieldTileWalk';
+import { useMediumMoment } from './useMediumMoment';
+import { MOMENT_HOLD_MS, getClimbKey, type MediumMoment } from '../utils/momentScale';
 
 /**
  * 사냥 지역 지도(2026-12 노드 지도, 설계 docs/design/overhaul-2026-12/NODE_MAP_RULES.md §3 · §6)의 화면 쪽 배선. 걷기 · 상자 · 클리어는
@@ -59,6 +61,8 @@ export interface UseFieldMapInput {
     /** 처치 박자 — 끝날 때까지 다음 걸음을 미룬다. */
     paused: boolean;
     timeScale: number;
+    /** 복원 · 시련의 시작과 끝마다 오른다(`presentationEpoch`) — 그때 바뀐 레벨 · 유물은 순간이 아니다 */
+    epoch: number;
     /** 시즌 이벤트 중인가 — 꼭대기 마당의 출구 잠금 문구가 리듀서의 출구 판정(`liveConfig.seasonEvent.active`)과 같아야 한다. */
     seasonActive: boolean;
     /** 꼭대기 마당에서 걸어 나가는 길을 잇는다(넓은 지도 화면) — 아니면 마당의 카드에서 고른다 */
@@ -87,6 +91,8 @@ export interface FieldNodeControl {
     release: (driver?: FieldWalkDriver) => void;
     /** 길 지도에서 한 칸 걷는 시간(자동 진행이면 더 빠르다) */
     stepMs: number;
+    /** 지금 보일 중간 크기의 순간(레벨 · 축복 · 유물) — 화면이 주인공에게 다가간다. 없으면 null */
+    moment: MediumMoment | null;
 }
 
 export interface FieldMapControl {
@@ -107,7 +113,7 @@ export interface FieldMapControl {
     stopAutoWalk: () => void;
 }
 
-export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale, seasonActive, walkOut = false }: UseFieldMapInput): FieldMapControl {
+export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale, epoch, seasonActive, walkOut = false }: UseFieldMapInput): FieldMapControl {
     const { gameState, player, postCombatResult, pendingRelics, currentEvent } = state;
     const loc = player?.loc || '';
     const mapData = loc ? DB.MAPS[loc] : null;
@@ -301,11 +307,12 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     // 길 지도 — 노드의 칸을 밟은 순간이 위와 같은 걸음이다(조우 · 상자는 그때다). 노드를 고르면 그곳까지 걷고, 손으로 몰면 길 칸 어디든 걷는다.
     const stepMs = (running ? BALANCE.FIELD_ROAD_AUTO_RUN_STEP_MS : walking ? BALANCE.FIELD_ROAD_AUTO_STEP_MS : BALANCE.FIELD_ROAD_STEP_MS) * timeScale;
     const pathIsEncounter = isTrialPlayer(player);
-    const { tile, drive: driveTile, release } = useFieldTileWalk({
+    const steps = canWalk || (looping && idle && !pending && !altarOpen && !blocked && !paused);
+    const { tile, drive: driveTile, release, hold } = useFieldTileWalk({
         road,
         layout: nodeLayout,
         field: regionField,
-        canWalk: canWalk || (looping && idle && !pending && !altarOpen && !blocked && !paused),
+        canWalk: steps,
         interrupted,
         stepMs,
         reducedMotion: useReducedMotion() === true,
@@ -322,6 +329,13 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
             setAutoGoal(null);
         },
     });
+    // 레벨 · 축복 · 유물의 순간에는 걸음이 잠깐 멎는다 — 화면이 주인공에게 다가간다(`useMomentApproach`). 지도가 드러난 그 그림에서 다음 칸을 정하기
+    // 전에 멎는다(걷기는 useEffect에서 다음 칸을 정한다).
+    const moment = useMediumMoment({ player, epoch, climbKey: road && regionField ? getClimbKey(player) : null, clear: steps && !paused });
+    const momentSerial = moment?.serial ?? null;
+    useLayoutEffect(() => {
+        if (momentSerial !== null) hold(MOMENT_HOLD_MS * timeScale);
+    }, [momentSerial, hold, timeScale]);
     const walkTo = useCallback((nodeId: number) => {
         release();
         nodeWalkTo(nodeId);
@@ -399,7 +413,7 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     return {
         active: Boolean(regionField && nodeLayout),
         node: regionField && nodeLayout
-            ? { field: regionField, layout: nodeLayout, walkTo, target: nodeTarget, chooseSummit, seasonActive, road, tile, drive, release: letGo, stepMs }
+            ? { field: regionField, layout: nodeLayout, walkTo, target: nodeTarget, chooseSummit, seasonActive, road, tile, drive, release: letGo, stepMs, moment }
             : null,
         canWalk,
         interrupted,

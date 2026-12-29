@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { DoorOpen, Flame, Package, Skull } from 'lucide-react';
 import Chip from '../ui/Chip';
+import PixelIcon from '../ui/PixelIcon';
 import ClimbBlessingChip from '../field/ClimbBlessingChip';
 import { MSG } from '../../data/messages';
 import { getCombatMarkIconSrc } from '../../data/combatMarks';
@@ -34,7 +34,7 @@ const BossChip = ({ player, view, summitOpen }: WorldHudChipsProps & { view: Non
     if (door.state === 'open') {
         if (summitOpen) return null;
         return (
-            <Chip tone="threat" icon={<DoorOpen size={13} />} data-testid="field-door-chip" className="ae-world-chip">
+            <Chip tone="threat" icon={<PixelIcon name="door" />} data-testid="field-door-chip" className="ae-world-chip">
                 {MSG.FIELD_DOOR_CHIP(door.bossName)}
             </Chip>
         );
@@ -42,7 +42,7 @@ const BossChip = ({ player, view, summitOpen }: WorldHudChipsProps & { view: Non
     const gauge = getBossGaugeChip(player);
     if (!gauge || !player.loc) return null;
     const { ticks, total } = getBossGaugeTicks(getBossGaugeValue(player, player.loc));
-    return <IconChip testId="status-bossGauge-chip" tone="gold" name={gauge.label} icon={<Skull size={13} />} value={MSG.WORLD_COUNT(ticks, total)} />;
+    return <IconChip testId="status-bossGauge-chip" tone="gold" name={gauge.label} icon={<PixelIcon name="skull" />} value={MSG.WORLD_COUNT(ticks, total)} />;
 };
 
 /** 걸린 상태이상 — 전투 표식과 같은 픽셀 아이콘이다. */
@@ -76,14 +76,14 @@ const WorldHudChips = ({ player, view, summitOpen }: WorldHudChipsProps) => {
                         testId="field-map-chests"
                         tone="ether"
                         name={MSG.FIELD_CHESTS_LEFT(view.chestsOpened, view.chestsTotal)}
-                        icon={<Package size={13} />}
+                        icon={<PixelIcon name="chest" />}
                         value={MSG.WORLD_COUNT(view.chestsOpened, view.chestsTotal)}
                     />
                     <BossChip player={player} view={view} summitOpen={summitOpen} />
                 </>
             )}
             {streak >= KILL_STREAK_MIN && (
-                <IconChip testId="world-kill-streak" tone="gold" name={MSG.SHELL_KILL_STREAK(streak)} icon={<Flame size={13} />} value={streak} />
+                <IconChip testId="world-kill-streak" tone="gold" name={MSG.SHELL_KILL_STREAK(streak)} icon={<PixelIcon name="flame" />} value={streak} />
             )}
             <AilmentChips player={player} />
             {view && <ClimbBlessingChip player={player} className="ae-world-chip" />}

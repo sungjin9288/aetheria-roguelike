@@ -1,4 +1,5 @@
 import type { ClimbBlessingId } from '../data/climbBlessings.js';
+import type { SliceActionKind } from './monster.js';
 
 /**
  * 사냥 지역 지도(2026-12 노드 지도, docs/design/overhaul-2026-12/NODE_MAP_RULES.md). 지도 모양(`FieldNodeLayout`,
@@ -54,6 +55,14 @@ export type FieldSummitChoice =
     | { kind: 'guardian' }
     | { kind: 'reclimb' };
 
+/** 숲 조각 — 끝난 싸움이 다음 싸움에 남긴 것(`systems/blessingTurn.ts`). 그 축복을 가졌을 때만 생긴다. */
+export interface SliceCarry {
+    /** '이어지는 기세' — 다음 싸움을 받아냄을 얻은 채 시작한다. */
+    momentum?: boolean;
+    /** '세 갈래 손' — 지금까지 쓴 행동. */
+    usedKinds?: readonly SliceActionKind[];
+}
+
 export interface FieldMapState {
     /** 지도 모양 — 언제나 노드 지도다. 이 값이 없는 세이브는 칸 지도이고 `DATA_VERSION` 5.2 이전이 바꾼다. */
     shape: 'node';
@@ -75,6 +84,8 @@ export interface FieldMapState {
     blessings?: ClimbBlessingId[];
     /** 숲 조각 — 제단이 보인 축복. 고르거나 지나칠 때까지 걷지 못한다. 읽는 곳은 `systems/fieldClimb.ts`의 `getAltarOffer` 하나다. */
     altarOffer?: ClimbBlessingId[];
+    /** 숲 조각 — 끝난 싸움이 다음 싸움에 남긴 것(계승이 여는 축복). 적이 나타나는 전이(`SET_ENEMY`)가 쓰고 지운다. */
+    carry?: SliceCarry;
     /** 숲 조각 — 이번 등반의 기록. 숲 조각 싸움이 있을 때만 생긴다. */
     climb?: ClimbRecord;
     /** 오늘의 시련 지도 — 출구와 크기를 지역 데이터 대신 이 값에서 읽는다(`systems/dailyTrial.ts`가 만든다). 본편 지도에는 없다. */

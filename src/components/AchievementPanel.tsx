@@ -269,7 +269,7 @@ const AchievementPanel = ({ player, actions }: AchievementPanelProps) => {
                                     <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
                                 </summary>
 
-                                <ol className="ab-rows mb-2 ml-12 border-t border-ae-ink/7">
+                                <ol className="ab-rows mb-2 ml-12 ae-rule-t">
                                     {journey.milestones.map((milestone) => (
                                         <li
                                             key={milestone.id}

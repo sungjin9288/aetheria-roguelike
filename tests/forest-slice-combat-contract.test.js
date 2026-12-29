@@ -721,8 +721,8 @@ test('축복은 지금 걷는 지도의 것만 센다', () => {
     assert.deepEqual(getClimbBlessings(makePlayer()), []);
     assert.equal(hasClimbBlessing(player, sliceFoe('attack'), 'sweep'), true);
     assert.equal(hasClimbBlessing(player, makeFoe(), 'sweep'), false);
-    assert.equal(CLIMB_BLESSING_IDS.length, 6);
-    assert.equal(new Set(Object.values(CLIMB_BLESSINGS).map(({ name }) => name)).size, 6);
+    // 처음부터 있는 여섯 — 계승이 여는 여덟은 `ascension-blessings-contract.test.js`가 본다.
+    assert.equal(CLIMB_BLESSING_IDS.filter((id) => CLIMB_BLESSINGS[id].rank === 0).length, 6);
     // 문구가 말하는 "40%" · "2배" · "동료 셋" · "30%"는 이 값이다.
     assert.equal(RULES.RIPOSTE_RATIO, 1);
     assert.match(CLIMB_BLESSINGS.double_edge.desc, new RegExp(`생명이 ${Math.round(RULES.DOUBLE_EDGE_HP_RATIO * 100)}% 아래면`));

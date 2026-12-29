@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import EventChoices from '../event/EventChoices';
 import Chip from '../ui/Chip';
 import { MSG } from '../../data/messages';
@@ -26,7 +26,7 @@ const WorldEventSheet = ({ player, event, actions }: WorldEventSheetProps) => {
                     <h2 className="min-w-0 flex-1 font-display text-[15px] font-extrabold leading-tight text-ae-gold-text">{title}</h2>
                     {!title.includes(kind) && <Chip tone="ether">{kind}</Chip>}
                     <button type="button" data-testid="event-close" aria-label={MSG.UI_BACK} onClick={() => actions.dismissEvent()} className="ae-world-speech-close">
-                        <X size={18} aria-hidden="true" />
+                        <PixelIcon name="close" />
                     </button>
                 </div>
                 <p aria-live="polite" className="font-readable text-[14px] leading-relaxed text-ae-ink">{stripPictographs(formatEventText(event.desc))}</p>

@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Moon } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import WorldHud from './WorldHud';
 import WorldTownActions from './WorldTownActions';
 import { useSheetEscape } from './useSheetEscape';
@@ -14,6 +14,7 @@ import { getOpenTownStory, isFirstJourneyIntro } from '../../utils/fieldStage';
 import type { getGravesAtLoc } from '../../utils/graveUtils';
 import { getWorldTownContext, getWorldTownView, type WorldTownActionId } from '../../utils/worldTownActions';
 import type { GameActions } from '../../hooks/actionDeps';
+import type { MediumMoment } from '../../utils/momentScale';
 import { isTownFacilitySheet } from '../../utils/worldShell';
 import type { FullStats, Player } from '../../types/index.js';
 import type { LogEntry } from '../../types/session.js';
@@ -40,8 +41,8 @@ interface WorldTownShellProps {
     /** 마지막에 서 있던 문 앞 — 시설 · 기록을 다녀오면 그 앞에 다시 선다(화면 상태, 부모가 든다) */
     startAt: TownSpotId | null;
     onStandAt: (id: TownSpotId) => void;
-    /** 방금 오른 레벨 — 주인공 자리에서 빛이 터진다 */
-    levelUp?: number | null;
+    /** 지금 보일 순간(레벨 · 축복 · 유물) — 화면이 주인공에게 다가간다 */
+    moment?: MediumMoment | null;
 }
 
 /**
@@ -50,7 +51,7 @@ interface WorldTownShellProps {
  */
 const WorldTownShell = ({
     player, stats, grave, gameState, actions, logs, epoch, dismissedStoryId, onDismissStory, onOpenArchive, onOpenMirror, onOpenCrystalExchange,
-    onOpenDailyTrial, sheet, banners, startAt, onStandAt, levelUp = null,
+    onOpenDailyTrial, sheet, banners, startAt, onStandAt, moment = null,
 }: WorldTownShellProps) => {
     const { topRef, bottomRef, insets } = useWorldInsets();
     const choosingRoute = gameState === GS.MOVING;
@@ -110,10 +111,10 @@ const WorldTownShell = ({
                 <TownWorldView
                     key={arrivals}
                     player={player} inert={covered} insets={insets} startAt={startAt} facilityStates={view.facilityStates}
-                    onFacility={visitFacility} onLeave={moveButton.onClick} onNearChange={standAt} levelUp={levelUp}
+                    onFacility={visitFacility} onLeave={moveButton.onClick} onNearChange={standAt} moment={moment}
                 />
             </div>
-            {nights > 0 && <div key={nights} aria-hidden="true" data-testid="world-night" className="ae-world-night"><Moon size={34} /></div>}
+            {nights > 0 && <div key={nights} aria-hidden="true" data-testid="world-night" className="ae-world-night"><PixelIcon name="moon" scale={2} /></div>}
             <div ref={topRef} className="ae-world-top">
                 <WorldHud player={player} stats={stats} epoch={epoch} compact={facilityOpen} onOpenArchive={() => onOpenArchive('equipment')} />
                 {banners && !facilityOpen && <div className="ae-world-banners">{banners}</div>}

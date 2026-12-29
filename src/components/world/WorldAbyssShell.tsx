@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useId, useMemo, useState, type Dispatch, type ReactNode } from 'react';
-import { Backpack, Compass, Footprints, Map as MapIcon, Pause } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import ActionButton from '../ui/ActionButton';
 import AutoExploreToggle from '../control/AutoExploreToggle';
 import { useAutoExploreControl } from '../control/autoExploreContext';
@@ -23,6 +23,7 @@ import { isBlindMap } from '../../utils/challengeRules';
 import type { TownWorld } from '../../systems/townWalk';
 import { getGravesAtLoc } from '../../utils/graveUtils';
 import { getScoutAvailability } from '../../utils/scoutEvents';
+import type { MediumMoment } from '../../utils/momentScale';
 import { getPickupText } from '../../utils/worldPickup';
 import { getWorldFieldActions, type WorldFieldActionId } from '../../utils/worldContextAction';
 import { getWorldFieldSheet } from '../../utils/worldEvent';
@@ -46,8 +47,8 @@ interface WorldAbyssShellProps {
     sheet: ReactNode;
     banners?: ReactNode;
     pickup?: WorldPickupMoment | null;
-    /** 방금 오른 레벨 — 주인공 자리에서 빛이 터진다 */
-    levelUp?: number | null;
+    /** 지금 보일 순간(레벨 · 축복 · 유물) — 화면이 주인공에게 다가간다 */
+    moment?: MediumMoment | null;
     relics?: Relic[] | null;
     dispatch: Dispatch<GameAction>;
 }
@@ -60,7 +61,7 @@ const NO_FACILITIES = {};
  * 탐험 그대로다(`actions.explore`). 층을 넘기면 다음 방의 입구에 선다. 판정 · 난수 · 층 번호는 바꾸지 않고, 정찰 · 묘비 · 계승 · 연속 탐험은 묶음 안에 있다.
  */
 const WorldAbyssShell = ({
-    player, stats, grave, gameState, actions, room, epoch, onOpenArchive, event = null, sheet, banners, pickup = null, levelUp = null, relics = null, dispatch,
+    player, stats, grave, gameState, actions, room, epoch, onOpenArchive, event = null, sheet, banners, pickup = null, moment = null, relics = null, dispatch,
 }: WorldAbyssShellProps) => {
     const { topRef, bottomRef, insets } = useWorldInsets();
     const [menu, setMenu] = useState<AbyssMenuId | null>(null);
@@ -104,7 +105,7 @@ const WorldAbyssShell = ({
             <div className="ae-world-map">
                 <TownWorldView
                     key={floor} player={player} world={room} inert={covered || running} insets={insets} facilityStates={NO_FACILITIES}
-                    onFacility={() => undefined} onLeave={descend} pickup={pickup} levelUp={levelUp}
+                    onFacility={() => undefined} onLeave={descend} pickup={pickup} moment={moment}
                 />
             </div>
             <p role="status" data-testid="world-pickup-status" className="sr-only">{pickup && getPickupText(pickup)}</p>
@@ -127,18 +128,18 @@ const WorldAbyssShell = ({
                         )}
                         {menu === null && !running && (
                             <ActionButton
-                                variant="primary" data-testid="control-explore" data-world-context="explore" icon={<Compass size={18} />}
+                                variant="primary" data-testid="control-explore" data-world-context="explore" icon={<PixelIcon name="stairs" />}
                                 label={exploreButton.label} sublabel={shownFloor === undefined ? undefined : MSG.WORLD_ABYSS_FLOOR(shownFloor)} disabled={!idle} onClick={descend} className="ae-world-context"
                             />
                         )}
                         <div className="ae-world-icons">
                             {auto?.unlocked && (running ? (
-                                <WorldIconButton testId="auto-explore-stop" command="auto" label={MSG.AUTO_EXPLORE_STOP_BUTTON} running onClick={auto.stop}><Pause size={20} aria-hidden="true" /></WorldIconButton>
+                                <WorldIconButton testId="auto-explore-stop" command="auto" label={MSG.AUTO_EXPLORE_STOP_BUTTON} running onClick={auto.stop}><PixelIcon name="pause" scale={2} /></WorldIconButton>
                             ) : (
-                                <WorldIconButton testId="world-auto" command="auto" label={MSG.WORLD_AUTO_ARIA} menu={openedBy('auto')} onClick={() => toggle('auto')}><Footprints size={20} aria-hidden="true" /></WorldIconButton>
+                                <WorldIconButton testId="world-auto" command="auto" label={MSG.WORLD_AUTO_ARIA} menu={openedBy('auto')} onClick={() => toggle('auto')}><PixelIcon name="steps" scale={2} /></WorldIconButton>
                             ))}
-                            <WorldIconButton testId="world-map" command="map" label={MSG.FIELD_ACTION_MAP} menu={openedBy('map')} onClick={() => toggle('map')}><MapIcon size={20} aria-hidden="true" /></WorldIconButton>
-                            <WorldIconButton testId="control-open-bag" command="bag" label={MSG.FIELD_ACTION_BAG} onClick={bagButton.onClick}><Backpack size={20} aria-hidden="true" /></WorldIconButton>
+                            <WorldIconButton testId="world-map" command="map" label={MSG.FIELD_ACTION_MAP} menu={openedBy('map')} onClick={() => toggle('map')}><PixelIcon name="map" scale={2} /></WorldIconButton>
+                            <WorldIconButton testId="control-open-bag" command="bag" label={MSG.FIELD_ACTION_BAG} onClick={bagButton.onClick}><PixelIcon name="bag" scale={2} /></WorldIconButton>
                         </div>
                     </div>
                 )}

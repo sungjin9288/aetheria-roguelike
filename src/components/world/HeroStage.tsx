@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Coins, Gem, MapPin } from 'lucide-react';
+import { Gem } from 'lucide-react';
 import ItemIcon from '../icons/ItemIcon';
 import RelicIcon from '../icons/RelicIcon';
 import Gauge from '../ui/Gauge';
@@ -116,8 +116,8 @@ const StageTitle = ({ player, place }: { player: Player; place: string | undefin
             <span className="font-readable text-[12px] font-semibold tabular-nums text-ae-exp">{MSG.SHELL_LEVEL(player.level ?? 1)}</span>
         </p>
         <p className="ae-hero-stage-where mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 pr-14 font-readable text-[12px] font-semibold leading-tight">
-            <span className="inline-flex items-center gap-1 text-ae-ink"><MapPin size={12} aria-hidden="true" className="ae-world-pin" />{place}</span>
-            <span className="inline-flex items-center gap-1 tabular-nums text-ae-gold-text"><Coins size={12} aria-hidden="true" />{player.gold || 0}<span className="sr-only">{MSG.SHELL_GOLD_UNIT}</span></span>
+            <span className="inline-flex items-center gap-1 text-ae-ink"><PixelIcon name="pinSmall" className="ae-world-pin" />{place}</span>
+            <span className="inline-flex items-center gap-1 tabular-nums text-ae-gold-text"><PixelIcon name="coinSmall" />{player.gold || 0}<span className="sr-only">{MSG.SHELL_GOLD_UNIT}</span></span>
             {(player.premiumCurrency || 0) > 0 && (
                 <span className="inline-flex items-center gap-1 tabular-nums text-ae-ether-hi"><Gem size={12} aria-hidden="true" />{player.premiumCurrency}<span className="sr-only">{MSG.HERO_CRYSTAL_UNIT}</span></span>
             )}

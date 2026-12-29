@@ -10,6 +10,7 @@ import { STONE_DIR, buildStoneSheets, findStaleStoneSheets } from '../scripts/bu
 import { STONE_SHEETS } from '../scripts/stoneUiArt.mjs';
 import PixelIcon from '../src/components/ui/PixelIcon.tsx';
 import { PIXEL_ICONS } from '../src/components/ui/pixelIconMaps.ts';
+import { BLESSING_PIXEL } from '../src/components/ui/pixelIconNames.ts';
 
 /**
  * 돌 재료(2026-12-28 고도화 설계서 L2) — 전투 화면의 판 · 단추 · 홈 · 꼬리표는 돌기둥과 같은 돌이고, 그림은 코드가 그린 그대로다.
@@ -78,7 +79,7 @@ test('돌 위의 글자는 읽힌다 — 본문 글자는 어느 면에서도 4.
     const channel = (name) => css.match(new RegExp(`--aether-${name}-rgb: (\\d+ \\d+ \\d+);`))[1].split(' ').map(Number);
     const over = (front, back, alpha) => front.map((value, i) => value * alpha + back[i] * (1 - alpha));
     const ink = channel('ink');
-    for (const name of ['slab', 'socket', 'tablet', 'tablet-lit', 'tag', 'key-will', 'key-good', 'key-steel', 'key-plain']) {
+    for (const name of ['slab', 'socket', 'tablet', 'tablet-lit', 'tag', 'key-will', 'key-good', 'key-steel', 'key-plain', 'key-peril']) {
         assert.ok(contrast(ink, middle(name)) >= 4.5, `${name} ${contrast(ink, middle(name)).toFixed(2)}`);
         assert.ok(contrast(over(ink, middle(name), 0.86), middle(name)) >= 4.5, `${name} 둘째 줄`);
     }
@@ -111,4 +112,79 @@ test('전투 조작판 · 적 상태는 선 아이콘을 쓰지 않는다 — �
     const files = ['src/components/tabs/CombatPanel.tsx', ...fs.readdirSync(path.join(ROOT, 'src/components/combat')).map((name) => `src/components/combat/${name}`)];
     assert.ok(files.length > 8, '비공허');
     for (const file of files) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), 'utf8'), /lucide-react/u, file);
+});
+
+test('지도 위의 늘 보이는 표시와 제단 · 순간 알림도 선 아이콘을 쓰지 않는다', () => {
+    const world = fs.readdirSync(path.join(ROOT, 'src/components/world')).filter((name) => name.endsWith('.tsx') && !['HeroStage.tsx', 'HeroTabs.tsx'].includes(name));
+    const files = [
+        ...world.map((name) => `src/components/world/${name}`),
+        ...['TownWorldPieces', 'TownStoryCard', 'TownFacilityBadges'].map((name) => `src/components/town/${name}.tsx`),
+        ...['AltarSheet', 'FieldAltarOverlay', 'ClimbBlessingChip', 'RoadExits', 'RoadPickup', 'FieldAutoButton'].map((name) => `src/components/field/${name}.tsx`),
+        ...['FocusPanelHeader', 'OverlayCloseButton', 'MomentBanners', 'LevelUpBanner', 'AscensionBlessings', 'moments/StageToastStack', 'moments/MomentCloseButton'].map((name) => `src/components/${name}.tsx`),
+    ];
+    assert.ok(files.length > 25, '비공허');
+    for (const file of files) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), 'utf8'), /lucide-react/u, file);
+});
+
+test('축복마다 그림이 다르다 — 어느 화면에서나 같은 표를 읽는다', () => {
+    const icons = Object.values(BLESSING_PIXEL);
+    assert.equal(new Set(icons).size, icons.length);
+    for (const name of icons) assert.ok(PIXEL_ICONS[name], name);
+});
+
+test('공용 부품은 돌이다 — 둥근 모서리 토큰은 0이고 카드 · 시트 · 칩 · 단추 · 막대가 돌 그림을 쓴다', () => {
+    const radii = [...css.matchAll(/--aether-r-[a-z]+: ([^;]+);/gu)].map((match) => match[1].trim());
+    assert.ok(radii.length >= 5, '비공허');
+    assert.deepEqual(radii.filter((value) => value !== '0'), []);
+    const materialOf = (selector) => [...stone.matchAll(/([^{}]+)\{([^{}]*)\}/gu)]
+        .filter(([, selectors]) => selectors.replace(/\/\*[\s\S]*?\*\//gu, '').split(',').map((part) => part.trim()).includes(selector))
+        .some(([, , body]) => /border-image(?:-source)?: var\((?:--ae-key, var\()?--ae-stone-/u.test(body));
+    for (const selector of ['.ae-card', '.ae-sheet', '.ae-ornate', '.ae-well', '.ae-chip', '.ae-btn:not(.ae-btn-ghost)', '.ae-btn-ghost', '.ae-choice-card', '.ae-town-pill', '.ae-world-icon', '.ae-world-pill', '.ae-moment-close', '.ae-moment-pill.ae-moment-pill',
+        '.ae-status-shell.aether-status-shell:not([data-status-surface="line"])', '.ae-mission-card', '.ae-log-notice', '.ae-item-icon', '.ae-avatar-frame', '.ae-event-scene-art', '.ae-quest-thumb', '.ab-field', '.ab-notice',
+        '.ab-tile:not(.is-undiscovered)', '.ae-town-badge-icon', '.ae-node', '.ae-quick-slot:not(.is-empty)', '.ae-loot-chip', '.ae-field-map-chips', '.aether-lock-note']) {
+        assert.ok(materialOf(selector), selector);
+    }
+});
+
+/** 주석을 걷은 규칙들 — `@media` 안까지 센다 */
+const readRules = (source) => [...source.replace(/\/\*[\s\S]*?\*\//gu, '').matchAll(/([^{};]+)\{([^{}]*)\}/gu)].map(([, selector, body]) => ({ selector: selector.trim(), body }));
+/** 세계 그림 위의 빛 · 그림자와 움직이는 것 — 판의 재질이 아니다 */
+const SCENE_LIGHT = /\.ae-(?:road-|field-mote|relic-slot-pip|ending|intro|boot|world-night|node-dot|choice-.*pulse)|\.ab-(?:chronicle|node)|^(?:from|to|\d+%)/u;
+const splitLayers = (value) => value.split(/,(?![^(]*\))/u).map((layer) => layer.trim());
+/** 번지는 그림자(흐림 1px 이상)인 층 */
+const isBlurred = (layer) => {
+    const lengths = layer.replace(/(?:rgba?|var|calc)\((?:[^()]|\([^()]*\))*\)/gu, '').match(/-?\d*\.?\d+(?:px)?/gu) ?? [];
+    return lengths.length >= 3 && parseFloat(lengths[2]) > 0;
+};
+
+test('옛 유리 재질이 없다 — 유리 토큰 · 흐린 바탕 · 번지는 그림자 · 1px 테두리(부재 불변식)', () => {
+    assert.doesNotMatch(css, /--aether-(?:e[123]|rim|rim-ether|hairline|glow-ether|glow-gold|gold-fill|shadow-gold)\b/u);
+    assert.doesNotMatch(css, /backdrop-filter/u);
+    const rules = readRules(css).filter(({ selector }) => !SCENE_LIGHT.test(selector));
+    assert.ok(rules.length > 800, '비공허');
+    const faults = rules.flatMap(({ selector, body }) => {
+        const shadows = [...body.matchAll(/box-shadow:\s*([^;]+)/gu)].flatMap(([, value]) => splitLayers(value)).filter(isBlurred);
+        const lines = [...body.matchAll(/(?:^|;)\s*border(?:-[a-z]+)?:\s*(1(?:\.5)?px solid[^;]*)/gu)].map((match) => match[1]);
+        return [...shadows, ...lines].map((fault) => `${selector.split('\n').pop()} { ${fault} }`);
+    });
+    assert.deepEqual(faults, []);
+    // 판별: 옛 재질을 실제로 잡는다
+    assert.ok(isBlurred('0 10px 28px rgba(0, 0, 0, 0.34)') && isBlurred('inset 0 1px 2px rgb(var(--x) / 0.6)'));
+    assert.ok(!isBlurred('0 0 0 2px rgb(var(--x) / 0.6)') && !isBlurred('inset 0 -2px 0 var(--x)'));
+});
+
+test('재료는 돌 블록 한 곳이 준다 — 앞의 묶음은 부품의 자리만 정한다', () => {
+    const parts = /\.(?:ae-card|ae-well|ae-sheet|ae-chip|ae-btn|ae-status-shell|ae-prep-card|ae-mission-card|ae-chronicle|ae-quick-slot|ae-choice-card|ae-moment-(?:stat|tile|signal|advice)|ab-(?:tile|segment|rail|field|notice)|ae-item-icon|ae-node)$/u;
+    const before = css.slice(css.indexOf('/* === w3:combat === */'), css.indexOf('/* === w5:stone === */'));
+    const owners = readRules(before).filter(({ selector, body }) => selector.split(',').some((part) => parts.test(part.trim())) && /(?:^|;)\s*(?:background(?:-color|-image)?|border|box-shadow):/u.test(body));
+    assert.deepEqual(owners.map(({ selector }) => selector), []);
+});
+
+test('화면 코드는 재질을 직접 그리지 않는다 — 가는 선 · 번지는 그림자 · 흐림 · 광택 그라데이션이 없다', () => {
+    const files = [];
+    const walk = (dir) => { for (const entry of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) { const rel = `${dir}/${entry.name}`; if (entry.isDirectory()) walk(rel); else if (rel.endsWith('.tsx')) files.push(rel); } };
+    walk('src/components');
+    assert.ok(files.length > 150, '비공허');
+    const banned = /\bshadow-(?:ae-|\[)|\bbackdrop-blur|\bblur-(?:\[|\d?xl|sm|md|lg)|\bdrop-shadow-\[|\bbg-gradient-|\bring-1\b|\bborder(?:-[tblrxy])? border-|linear-gradient\((?!to right, \$\{start\})/u;
+    for (const file of files) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), 'utf8'), banned, file);
 });

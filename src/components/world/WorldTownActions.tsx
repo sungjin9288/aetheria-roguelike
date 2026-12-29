@@ -1,6 +1,7 @@
 import { useCallback, useId, useState } from 'react';
-import { Backpack, Map as MapIcon } from 'lucide-react';
 import ActionButton from '../ui/ActionButton';
+import PixelIcon from '../ui/PixelIcon';
+import { getTownFacilityPixel } from '../ui/pixelIconNames';
 import WorldIconButton from './WorldIconButton';
 import WorldTownMenu, { WorldErrandIcon } from './WorldTownMenu';
 import { useDismissable } from './useDismissable';
@@ -12,7 +13,7 @@ interface WorldTownActionsProps {
     view: WorldTownView;
     /** 지금 선 자리의 금빛 단추 — 없으면 null */
     context: WorldTownAction | null;
-    /** 조작판의 시설 단추 — 그림 · 비활성을 그대로 쓴다 */
+    /** 조작판의 시설 단추 — 이름 · 비활성을 그대로 쓴다 */
     facilityButtons: readonly ControlButton[];
     onAct: (id: WorldTownActionId) => void;
     onOpenMap: () => void;
@@ -33,7 +34,6 @@ const WorldTownActions = ({ view, context, facilityButtons, onAct, onOpenMap, on
         onAct(id);
     };
     const buttonOf = (id: WorldTownActionId) => facilityButtons.find(({ key }) => key === id);
-    const FacilityIcon = context ? buttonOf(context.id)?.icon : undefined;
 
     return (
         <div ref={areaRef} data-testid="world-actions" role="group" aria-label={MSG.WORLD_TOWN_ACTIONS_ARIA} className="ae-world-actions">
@@ -51,7 +51,7 @@ const WorldTownActions = ({ view, context, facilityButtons, onAct, onOpenMap, on
                     variant="primary"
                     data-testid={context.testId}
                     data-world-context={context.id}
-                    icon={FacilityIcon ? <FacilityIcon size={18} /> : isWorldTownErrand(context.id) && <WorldErrandIcon id={context.id} />}
+                    icon={isWorldTownErrand(context.id) ? <WorldErrandIcon id={context.id} /> : <PixelIcon name={getTownFacilityPixel(context.id)} />}
                     label={context.label}
                     sublabel={context.sublabel ?? undefined}
                     onClick={() => act(context.id)}
@@ -60,10 +60,10 @@ const WorldTownActions = ({ view, context, facilityButtons, onAct, onOpenMap, on
             )}
             <div className="ae-world-icons">
                 <WorldIconButton testId="world-map" command="map" label={MSG.WORLD_TOWN_MAP_ARIA} menu={{ openId: open ? menuId : null }} onClick={() => setOpen((current) => !current)}>
-                    <MapIcon size={20} aria-hidden="true" />
+                    <PixelIcon name="map" scale={2} />
                 </WorldIconButton>
                 <WorldIconButton testId="control-open-bag" command="bag" label={MSG.FIELD_ACTION_BAG} onClick={onOpenBag}>
-                    <Backpack size={20} aria-hidden="true" />
+                    <PixelIcon name="bag" scale={2} />
                 </WorldIconButton>
             </div>
         </div>

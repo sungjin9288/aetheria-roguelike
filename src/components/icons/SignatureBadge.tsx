@@ -57,7 +57,6 @@ const SignatureBadge = ({ item, size }: SignatureBadgeProps) => {
                 right: 2,
                 width: size,
                 height: size,
-                filter: `drop-shadow(0 0 3px ${toneColor.glow})`,
             }}
             aria-label={MSG.SIGNATURE_DROP_LABEL}
             data-signature-badge="true"

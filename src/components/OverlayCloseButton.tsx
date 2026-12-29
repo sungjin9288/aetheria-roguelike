@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes } from 'react';
-import { X } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { MSG } from '../data/messages';
 
 type OverlayCloseButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'children' | 'className'>;
@@ -14,7 +14,7 @@ const OverlayCloseButton = (props: OverlayCloseButtonProps) => (
         {...props}
         className="ae-town-pill min-h-[44px] min-w-[44px] shrink-0 pl-2.5 pr-3.5 font-readable"
     >
-        <X size={16} aria-hidden="true" />
+        <PixelIcon name="close" />
         {MSG.UI_CLOSE}
     </button>
 );

@@ -123,7 +123,7 @@ interface SettingToggleRowProps {
 }
 
 const SettingToggleRow = ({ testId, icon, iconTone, title, desc, enabled, onChange }: SettingToggleRowProps) => (
-    <div data-testid={testId} className="mt-4 border-t border-ae-ink/7 pt-4">
+    <div data-testid={testId} className="mt-4 ae-rule-t pt-4">
         <div className="flex items-start gap-3">
             <span className={`ab-icon-well ${iconTone}`} aria-hidden="true">{icon}</span>
             <div className="min-w-0 flex-1">
@@ -502,7 +502,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                     </div>
                 </div>
 
-                <div data-testid="equipment-detail-settings" className="mt-4 border-t border-ae-ink/7 pt-4">
+                <div data-testid="equipment-detail-settings" className="mt-4 ae-rule-t pt-4">
                     <div className="flex items-start gap-3">
                         <span className="ab-icon-well is-gold" aria-hidden="true"><ListTree size={16} /></span>
                         <div className="min-w-0 flex-1">
@@ -532,7 +532,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                     </div>
                 </div>
 
-                <div data-testid="combat-speed-settings" className="mt-4 border-t border-ae-ink/7 pt-4">
+                <div data-testid="combat-speed-settings" className="mt-4 ae-rule-t pt-4">
                     <div className="flex items-start gap-3">
                         <span className="ab-icon-well is-ether" aria-hidden="true"><FastForward size={16} /></span>
                         <div className="min-w-0 flex-1">
@@ -557,7 +557,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                 </div>
 
                 {/* 2026-11 H1: 연속 탐험의 생명 멈춤 문턱(소유자 결정 Q3 (b) 30 · 50 · 70%, 기본 50%). */}
-                <div data-testid="auto-explore-settings" className="mt-4 border-t border-ae-ink/7 pt-4">
+                <div data-testid="auto-explore-settings" className="mt-4 ae-rule-t pt-4">
                     <div className="flex items-start gap-3">
                         <span className="ab-icon-well is-ether" aria-hidden="true"><HeartPulse size={16} /></span>
                         <div className="min-w-0 flex-1">
@@ -654,10 +654,10 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                             </span>
                             <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
                         </summary>
-                        <div className="border-t border-ae-ink/7 pt-1">
+                        <div className="ae-rule-t pt-1">
                             <SystemTitleList ids={titleGroups.regular} activeTitle={player.activeTitle} onSelect={handleSetActiveTitle} />
                             {titleGroups.elite.length > 0 && (
-                                <details data-testid="system-elite-titles" className="border-t border-ae-ink/7">
+                                <details data-testid="system-elite-titles" className="ae-rule-t">
                                     <summary className="ab-summary flex-wrap !gap-x-2 !gap-y-0.5">
                                         <span className="shrink-0 font-readable aether-type-body font-bold text-ae-gold-text">
                                             {MSG.ELITE_TITLE_GROUP(eliteTitleTotal.count, ELITE_TITLE_MAPS.length)}
@@ -700,7 +700,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                             <ActionButton variant="ghost" data-testid="system-copy-diagnostics" icon={<Copy size={15} />} label={MSG.SYSTEM_QA_COPY} onClick={copyQaReadout} />
                             <ActionButton variant="ghost" data-testid="system-export-diagnostics" icon={<Save size={15} />} label={MSG.SYSTEM_QA_EXPORT} onClick={exportQaSnapshot} />
                         </div>
-                        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-y border-ae-ink/7 py-3 font-readable aether-type-meta">
+                        <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 ae-rule-t ae-rule-b py-3 font-readable aether-type-meta">
                             {qaRows.map(([label, value]) => (
                                 <div key={label} className="flex flex-wrap gap-x-1.5">
                                     <dt className="text-ae-ink-3">{label}</dt>

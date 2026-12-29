@@ -1,4 +1,4 @@
-import { CLIMB_BLESSING_IDS, type ClimbBlessingId } from '../data/climbBlessings.js';
+import type { ClimbBlessingId } from '../data/climbBlessings.js';
 import { BALANCE } from '../data/constants.js';
 import { DB } from '../data/db.js';
 import { createDomainRandom, deriveSeed } from '../utils/seededRandom.js';
@@ -6,7 +6,7 @@ import type { FieldMapState } from '../types/fieldMap.js';
 import type { FieldNode, FieldNodeLayout, FieldNodeOmen } from '../types/fieldNodeMap.js';
 import type { GameMap } from '../types/map.js';
 import type { Monster, Player } from '../types/index.js';
-import { getClimbBlessings, isClimbBlessingId } from './climbBlessing.js';
+import { getClimbBlessings, getUnlockedClimbBlessings, isClimbBlessingId } from './climbBlessing.js';
 import { getFieldNodeLayout, resolveFieldNodeStep, type FieldNodeStepOptions, type FieldNodeStepOutcome } from './fieldNodeState.js';
 import { isForestSliceActive, prepareSliceEnemy } from './forestSlice.js';
 
@@ -24,7 +24,7 @@ const RULES = BALANCE.FOREST_SLICE;
 /** 지역이 적은 레벨 — 범위로 적은 지역은 아래쪽 값이고, 숫자가 아니면 0이다. */
 const getRegionLevel = (mapData: GameMap | undefined): number => Number([mapData?.level].flat()[0]) || 0;
 
-type ClimbPlayer = Pick<Player, 'settings' | 'loc' | 'trialRun' | 'fieldMap'>;
+type ClimbPlayer = Pick<Player, 'settings' | 'loc' | 'trialRun' | 'fieldMap' | 'meta'>;
 
 export type ClimbNodeRole = 'altar' | 'pack';
 
@@ -109,10 +109,13 @@ export const withoutClimbRoleOmens = (
 
 // ── 제단(§6-1) ──────────────────────────────────────────────────────────────
 
-/** 그 층의 제단이 보일 축복 — 여섯을 지도 씨앗 · 층으로 섞은 순서에서 아직 없는 것 앞 셋이다. */
-export const drawAltarOffer = (field: Pick<FieldMapState, 'loc' | 'seed'>, floor: number, owned: readonly ClimbBlessingId[]): ClimbBlessingId[] => {
+/**
+ * 그 층의 제단이 보일 축복 — 그 계승 단계까지 열린 것을 지도 씨앗 · 층으로 섞은 순서에서 아직 없는 것 앞 셋이다. 섞기 전에 거르므로 계승하지
+ * 않은 플레이어의 제단은 묶음이 늘어도 그대로다.
+ */
+export const drawAltarOffer = (field: Pick<FieldMapState, 'loc' | 'seed'>, floor: number, owned: readonly ClimbBlessingId[], rank = 0): ClimbBlessingId[] => {
     const rng = createDomainRandom(field.seed, field.loc, 'node-map', 'altar', floor);
-    const pool = [...CLIMB_BLESSING_IDS];
+    const pool = getUnlockedClimbBlessings(rank);
     const order: ClimbBlessingId[] = [];
     while (pool.length > 0) order.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
     return order.filter((id) => !owned.includes(id)).slice(0, RULES.ALTAR_OFFER_COUNT);
@@ -162,7 +165,7 @@ export const resolveClimbStep = (
     if (role === 'pack') return { state: { ...step.state, pending: { kind: 'pack' } }, outcome: { kind: 'pack' } };
     const { altarOffer: _stale, ...rest } = step.state;
     const reached: FieldMapState = { ...rest, pending: null };
-    const offer = isUnusedAltar(player, nodeId) ? drawAltarOffer(field, layout.nodes[nodeId].row, getClimbBlessings(player)) : [];
+    const offer = isUnusedAltar(player, nodeId) ? drawAltarOffer(field, layout.nodes[nodeId].row, getClimbBlessings(player), player?.meta?.prestigeRank) : [];
     return offer.length > 0
         ? { state: { ...reached, altarOffer: offer }, outcome: { kind: 'altar' } }
         : { state: reached, outcome: { kind: 'moved' } };

@@ -1,3 +1,4 @@
+import type { ClimbBlessingId } from '../data/climbBlessings.js';
 import { BALANCE } from '../data/constants.js';
 import { MSG } from '../data/messages.js';
 import { createDomainRandom } from '../utils/seededRandom.js';
@@ -75,7 +76,7 @@ export const planNextIntent = (enemy: Monster, roll: number): SliceIntent => {
 export const advanceSliceIntent = (enemy: Monster, roll: number): Monster => {
     const slice = enemy.slice;
     if (!slice) return enemy;
-    const { broken: _broken, provoked: _provoked, exposed: _exposed, ...rest } = slice;
+    const { broken: _broken, provoked: _provoked, exposed: _exposed, flowing: _flowing, parried: _parried, idled: _idled, ...rest } = slice;
     const spent: SliceState = { ...rest, opened: true, last: slice.next, sinceHeavy: slice.next === 'heavy' ? 0 : slice.sinceHeavy + 1 };
     return { ...enemy, slice: { ...spent, next: planNextIntent({ ...enemy, slice: spent }, roll) } };
 };
@@ -115,6 +116,11 @@ export const withHeavyDeclared = (enemy: Monster): Monster => {
 /** 지금 반격 자세가 예고돼 있는가 — 기절했거나 다음이 보스 기믹 차례면 아니다. */
 export const isSliceCounterDeclared = (enemy: Monster): boolean => (
     enemy.slice?.next === 'counter' && !((enemy.stunnedTurns ?? 0) > 0) && !isMechanicTurnNext(enemy)
+);
+
+/** 지금 일반 공격이 예고돼 있는가 — 기절했거나 다음이 보스 기믹 차례면 아니다(축복 '맞받아치기'가 읽는다). */
+export const isSliceAttackDeclared = (enemy: Monster): boolean => (
+    enemy.slice?.next === 'attack' && !((enemy.stunnedTurns ?? 0) > 0) && !isMechanicTurnNext(enemy)
 );
 
 /** 반격 자세를 건드린 적 — 다음 적 차례에 되받아친다. 숲 조각 싸움이 아니면 같은 참조. */
@@ -177,6 +183,8 @@ export const holdPackLeader = (enemy: Monster): Monster => (
     getPackCompanions(enemy) > 0 && (enemy.hp ?? 0) < 1 ? { ...enemy, hp: 1 } : enemy
 );
 
+export type SweepSource = Extract<ClimbBlessingId, 'sweep' | 'opening'>;
+
 export interface PackStrike {
     /** 이 행동이 쓰러뜨리는 동료 수. */
     readonly felled: number;
@@ -184,17 +192,18 @@ export interface PackStrike {
     readonly left: number;
     /** 남은 동료가 우두머리를 감싸는가 — 참이면 이 행동으로 우두머리가 쓰러지지 않는다. */
     readonly held: boolean;
-    /** 막은 바로 뒤라 축복 '되받아 쓸기'가 모두 쓰러뜨렸다. */
-    readonly swept: boolean;
+    /** 남은 동료를 모두 쓰러뜨린 축복 — 막은 바로 뒤의 '되받아 쓸기' · 적이 행동을 잃은 바로 뒤의 '빈틈 찌르기'. 아니면 null. */
+    readonly swept: SweepSource | null;
 }
 
-/** 축복 '되받아 쓸기'가 이번 피해 행동에 듣는가 — 바로 앞 행동이 막기였다. */
-const isSweepReady = (player: Player, enemy: Monster): boolean => (
-    (player.combatFlags?.guardStreak ?? 0) > 0 && hasClimbBlessing(player, enemy, 'sweep')
-);
+/** 이번 피해 행동이 무리를 쓸어 내는 까닭 — 바로 앞 행동이 막기였거나(되받아 쓸기) 적이 바로 앞 차례에 행동을 잃었다(빈틈 찌르기). 둘이 겹쳐도 한 번이다. */
+const getSweepSource = (player: Player, enemy: Monster): SweepSource | null => {
+    if ((player.combatFlags?.guardStreak ?? 0) > 0 && hasClimbBlessing(player, enemy, 'sweep')) return 'sweep';
+    return enemy.slice?.idled && hasClimbBlessing(player, enemy, 'opening') ? 'opening' : null;
+};
 
-/** 축복 '되받아 쓸기'의 피해 배율 — 막은 바로 다음 피해 행동이 아니면 1. */
-export const getSweepMult = (player: Player, enemy: Monster): number => (isSweepReady(player, enemy) ? RULES.SWEEP_MULT : 1);
+/** 쓸어 내는 피해 행동의 배율 — 아니면 1. */
+export const getSweepMult = (player: Player, enemy: Monster): number => (getSweepSource(player, enemy) ? RULES.SWEEP_MULT : 1);
 
 /**
  * 피해를 주는 행동 한 번이 무리에 하는 일 — 친 수(`hits`)만큼 동료가 쓰러진다. 축복 '되받아 쓸기'는 막은 바로 다음이면 모두다.
@@ -204,7 +213,7 @@ export const getSweepMult = (player: Player, enemy: Monster): number => (isSweep
 export const getPackStrike = (player: Player, enemy: Monster, hits: number, extra = 0): PackStrike | null => {
     const companions = getPackCompanions(enemy);
     if (companions === 0) return null;
-    const swept = hits > 0 && isSweepReady(player, enemy);
+    const swept = hits > 0 ? getSweepSource(player, enemy) : null;
     const felled = swept ? companions : Math.min(companions, Math.max(0, Math.floor(hits)) + (hits > 0 ? extra : 0));
     return { felled, left: companions - felled, held: companions - felled > 0, swept };
 };
@@ -221,8 +230,10 @@ export const exposeToEnemy = (enemy: Monster, extraHits: number): Monster => (
     extraHits > 0 && enemy.slice ? { ...enemy, slice: { ...enemy.slice, exposed: true } } : enemy
 );
 
-/** 이번 적 차례에 받는 피해의 숲 조각 몫 — '벼랑 끝'으로 한 번 더 친 뒤가 아니면 1. */
-export const getSliceTakenMult = (enemy: Monster): number => (enemy.slice?.exposed ? RULES.DOUBLE_EDGE_TAKEN_MULT : 1);
+/** 이번 적 차례에 받는 피해의 숲 조각 몫 — '벼랑 끝'으로 한 번 더 친 뒤 커지고 '맞받아치기' 뒤 준다. 둘 다 아니면 1. */
+export const getSliceTakenMult = (enemy: Monster): number => (
+    (enemy.slice?.exposed ? RULES.DOUBLE_EDGE_TAKEN_MULT : 1) * (enemy.slice?.parried ? RULES.PARRY_TAKEN_MULT : 1)
+);
 
 /** 축복 '벼랑 끝' — 무리의 동료가 모두 서 있거나 생명이 실효 최대의 `DOUBLE_EDGE_HP_RATIO` 아래면 피해 기술이 더 치는 수(없으면 0). */
 export const getExtraSkillHits = (player: Player, enemy: Monster, effectiveMaxHp: number | undefined): number => {

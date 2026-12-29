@@ -45,6 +45,9 @@ export interface MonsterPattern {
 /** 숲 조각(2026-12-28, FOREST_SLICE_SPEC §3)의 확정 예고 — 적의 다음 행동. */
 export type SliceIntent = 'attack' | 'heavy' | 'guard' | 'counter';
 
+/** 새 전투에서 내가 고른 행동의 종류 — 축복 '물 흐르듯' · '세 갈래 손'이 센다. */
+export type SliceActionKind = 'attack' | 'skill' | 'guard' | 'item';
+
 /**
  * 숲 조각 규칙을 따르는 싸움의 표시이자 상태 — 나타날 때 `prepareSliceEnemy`(`systems/forestSlice.ts`)가 한 번 찍는다. 이 값이 없는
  * 적은 지금까지의 싸움 그대로다(전투 코드는 지역 · 설정을 다시 읽지 않는다).
@@ -68,6 +71,19 @@ export interface SliceState {
     readonly opened?: boolean;
     /** 동료를 거느린 무리의 우두머리 — 남은 동료 수는 `summons`다. */
     readonly pack?: boolean;
+    // 계승이 여는 축복의 표시(`systems/blessingTurn.ts`) — 그 축복을 가진 싸움에서만 생긴다.
+    /** '물 흐르듯' · '거듭 베기' — 바로 앞에 한 행동. */
+    readonly lastKind?: SliceActionKind;
+    /** '물 흐르듯' — 바로 앞과 다른 행동을 했다: 이번 적 차례에 동료가 피해를 주지 못한다. */
+    readonly flowing?: boolean;
+    /** '맞받아치기' — 공격을 예고한 적을 일반 공격으로 쳤다: 이번 적 차례에 받는 피해가 준다. */
+    readonly parried?: boolean;
+    /** '세 갈래 손' — 지금까지 쓴 행동(앞 싸움에서 이어진 것 포함). 셋을 채우면 비운다. */
+    readonly usedKinds?: readonly SliceActionKind[];
+    /** '빈틈 찌르기' — 바로 앞 적 차례가 비었다(끊김 · 헛돎 · 기절). */
+    readonly idled?: boolean;
+    /** '이어지는 기세' — 막지 않은 강타 · 되받아치기를 맞았다. */
+    readonly scarred?: boolean;
 }
 
 /**

@@ -7,6 +7,7 @@ import { clampVitalsToEffectiveMax } from '../../utils/effectiveVitals';
 import { MSG } from '../../data/messages';
 import { getEliteTitleBonus, recordEliteEncounter } from '../../utils/eliteTitles';
 import { recordThreatAppearance } from '../../utils/judgmentLedger';
+import { openWithCarry } from '../../systems/blessingTurn';
 import { stampSliceEnemy } from '../../systems/fieldClimb';
 import { formatPermanentStatBonus } from '../../utils/permanentStatSources';
 import { endMerchantVisit, getActiveMerchantVisit } from '../../utils/wanderingMerchant';
@@ -126,8 +127,10 @@ export const entityActionMap = {
         const appeared = typeof action.payload !== 'function';
         const given = typeof action.payload === 'function' ? action.payload(state.enemy) : action.payload;
         // 2026-12-28 새 전투: 규칙이 서는 사냥 지역에서 나타난 적은 여기 한 곳에서 새 싸움의 규칙을 받는다(`stampSliceEnemy` — 끄면 같은 참조).
-        const enemy = appeared && given ? stampSliceEnemy(state.player, given) : given;
-        const judged = appeared ? recordThreatAppearance(state.player, enemy) : state.player;
+        //   앞 싸움이 남긴 것(계승이 여는 축복)도 여기서 쓴다(남긴 것이 없으면 같은 참조).
+        const stamped = appeared && given ? stampSliceEnemy(state.player, given) : given;
+        const { player: arriving, enemy } = appeared ? openWithCarry(state.player, stamped) : { player: state.player, enemy: stamped };
+        const judged = appeared ? recordThreatAppearance(arriving, enemy) : arriving;
         const recorded = recordEliteEncounter(judged, enemy);
         if (!recorded.unlockedMap) {
             return judged === state.player

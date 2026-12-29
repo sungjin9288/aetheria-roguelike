@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from 'react';
-import { ArrowDown, Lock } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { SheetFigure } from '../field/RoadHero';
 import { MSG } from '../../data/messages';
 import { TOWN_WORLD_TEXT, type TownLook, type TownPerson, type TownSpotId } from '../../data/townMaps';
@@ -66,8 +66,8 @@ const getActionName = (id: TownSpotId): string => {
 };
 
 const getPlateTone = (active: boolean, locked: boolean): string => {
-    if (active) return 'bg-ae-ether text-ae-void';
-    return `bg-ae-void/80 ${locked ? 'text-ae-ink-3' : 'text-ae-ink'}`;
+    if (active) return 'ae-stone-tablet is-lit text-ae-ether-hi';
+    return `ae-stone-tag ${locked ? 'text-ae-ink-3' : 'text-ae-ink'}`;
 };
 
 /** 건물 하나의 단추와 이름표 — 손가락은 땅과 같은 걷기로 받고(`useTownInput`), 이 단추의 클릭은 키보드 · 화면 읽기의 것이다 */
@@ -90,11 +90,11 @@ const TownDoorButton = ({ world, id, rect, rise, name, state, active, talking = 
                 height: `${((rect.h + rise) / height) * 100}%`,
             }}
         >
-            <span aria-hidden="true" className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-semibold leading-5 shadow-ae-e1 ${getPlateTone(active, locked)} ${talking ? 'invisible' : ''}`.trim()}>
-                {locked && <Lock size={11} />}
+            <span aria-hidden="true" className={`flex shrink-0 items-center gap-1 whitespace-nowrap px-2 text-[12px] font-semibold leading-5 ${getPlateTone(active, locked)} ${talking ? 'invisible' : ''}`.trim()}>
+                {locked && <PixelIcon name="lockSmall" />}
                 {name}
-                {id === 'leave' && <ArrowDown size={12} />}
-                {badge > 0 && <span data-testid={`town-badge-${id}`} className="min-w-4 rounded-full bg-ae-ether-hi px-1 text-center text-[11px] leading-4 tabular-nums text-ae-void">{badge}</span>}
+                {id === 'leave' && <PixelIcon name="downSmall" />}
+                {badge > 0 && <span data-testid={`town-badge-${id}`} className="min-w-4 rounded-ae-sm bg-ae-ether-hi px-1 text-center text-[11px] leading-4 tabular-nums text-ae-void">{badge}</span>}
             </span>
         </button>
     );
@@ -172,16 +172,16 @@ export const TownBubble = ({ world, door, side, name, line }: { world: TownWorld
         <p
             aria-hidden="true"
             data-testid="town-bubble"
-            className="pointer-events-none absolute z-[3] m-0 w-max max-w-[200px] rounded-ae-md bg-ae-ink px-3 py-2 text-[13px] font-medium leading-5 text-ae-void shadow-ae-e2"
+            className="pointer-events-none absolute z-[3] m-0 w-max max-w-[200px] ae-stone-tag px-2.5 py-1.5 text-[13px] font-medium leading-5 text-ae-ink"
             style={{
                 left: getPersonLeft(left, side),
                 top: `calc(${top} - ${BUBBLE_RISE_PX}px)`,
                 transform: `translate(${opensRight ? `-${BUBBLE_TAIL_PX}px` : `calc(-100% + ${BUBBLE_TAIL_PX}px)`}, -100%)`,
             }}
         >
-            <span className="block text-[11px] font-bold leading-4 text-ae-void/70">{name}</span>
+            <span className="block text-[11px] font-bold leading-4 text-ae-gold-text">{name}</span>
             {line}
-            <span className="absolute -bottom-1 h-2.5 w-2.5 rotate-45 bg-ae-ink" style={{ [opensRight ? 'left' : 'right']: BUBBLE_TAIL_PX - 5 }} />
+            <span className="absolute -bottom-1 h-2.5 w-2.5 rotate-45" style={{ background: 'rgb(var(--aether-stone-tag-rgb))', [opensRight ? 'left' : 'right']: BUBBLE_TAIL_PX - 5 }} />
         </p>
     );
 };

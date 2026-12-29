@@ -47,7 +47,7 @@ const StatusMetric = ({ label, value, max, variant, gainEpoch }: StatusMetricPro
       <div className="flex flex-wrap items-baseline justify-between gap-x-1 font-readable text-[11px] leading-tight">
         <span data-testid="status-metric-label" className={`whitespace-nowrap font-semibold ${theme.label}`}>{label}</span>
         <span data-testid="status-metric-value" aria-label={`${safeValue}/${safeMax}`} className="relative text-[11px] font-semibold tabular-nums text-ae-ink">
-          {gainEpoch !== undefined && <GainFloat value={safeValue} epoch={gainEpoch} testId={`status-${variant}-gain`} className={theme.label} />}<span className="whitespace-nowrap">{safeValue}</span><wbr /><span className="whitespace-nowrap text-ae-ink-2">/{safeMax}</span></span>
+          {gainEpoch !== undefined && <GainFloat value={safeValue} epoch={gainEpoch} testId={`status-${variant}-gain`} className={theme.label} whole={safeMax} />}<span className="whitespace-nowrap">{safeValue}</span><wbr /><span className="whitespace-nowrap text-ae-ink-2">/{safeMax}</span></span>
       </div>
       <div className={`ae-gauge ae-sunk mt-1 ${theme.gauge}`}>
         {/* slice 31: 바 fill 부드러운 tween — 데미지/EXP 변화가 끊겨 보이지 않게. EXP 바가 레벨업 직전까지 차오르고 → slice 29 배너. */}
@@ -158,7 +158,7 @@ const StatusBar = ({
         data-status-mode="combat"
         data-status-placement={isColumn ? 'column' : 'bar'}
         data-status-surface={isCard ? 'card' : 'line'}
-        className={`aether-status-shell ae-status-shell ${shellPlacementClass} w-full rounded-ae-lg ${isCard ? 'overflow-hidden px-2.5 py-2' : 'px-1.5 py-0.5'}`}
+        className={`aether-status-shell ae-status-shell ${shellPlacementClass} w-full rounded-ae-lg ${isCard ? 'overflow-hidden px-2 py-1.5' : 'px-1.5 py-0.5'}`}
       >
         <CombatStatusHead player={player} stats={stats} defeated={enemyDefeated} isColumn={isColumn} />
         {enemyPlacement === 'inline' && (
@@ -178,7 +178,7 @@ const StatusBar = ({
     <section
       data-testid="persistent-status-bar"
       data-status-placement={isColumn ? 'column' : 'bar'}
-      className={`aether-status-shell ae-status-shell ${shellPlacementClass} w-full overflow-hidden rounded-ae-lg ${isColumn ? 'px-4 py-4' : 'px-2.5 py-2'}`}
+      className={`aether-status-shell ae-status-shell ${shellPlacementClass} w-full overflow-hidden rounded-ae-lg ${isColumn ? 'px-3.5 py-3.5' : 'px-2 py-1.5'}`}
     >
       <div className={`flex gap-2.5 ${isColumn ? 'flex-col items-center text-center' : 'items-start'}`}>
         <PixelCharacterAvatar

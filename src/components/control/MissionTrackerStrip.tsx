@@ -24,7 +24,7 @@ const MissionTrackerStrip = ({ tracker, compact = false }: MissionTrackerStripPr
         data-tracker-kind={tracker.kind}
         data-compact={compact ? 'true' : undefined}
         aria-label="현재 임무"
-        className="aether-mission-strip ae-mission-card flex items-center gap-2.5 px-3 py-2.5 font-readable"
+        className="aether-mission-strip ae-mission-card flex items-center gap-2.5 px-2.5 py-2 font-readable"
       >
         <Gift size={18} aria-hidden="true" className="shrink-0 text-ae-gold" />
         <span className="min-w-0 flex-1 aether-type-body font-bold text-ae-ink"><QuestMark mark={tracker.mark} />{tracker.title}</span>
@@ -40,7 +40,7 @@ const MissionTrackerStrip = ({ tracker, compact = false }: MissionTrackerStripPr
       data-tracker-kind={tracker.kind}
       data-compact={compact ? 'true' : undefined}
       aria-label="현재 임무"
-      className={`aether-mission-strip ae-mission-card font-readable ${compact ? 'px-3 py-2' : 'px-3.5 py-3'}`}
+      className={`aether-mission-strip ae-mission-card font-readable ${compact ? 'px-2.5 py-1.5' : 'px-3 py-2.5'}`}
     >
       <div className={`flex justify-between gap-3 ${compact ? 'items-center' : 'items-start'}`}>
         <div className="min-w-0">

@@ -67,6 +67,8 @@ const keyTone = (face, hi, lo) => ({ outline: VOID, face, hi, side: mix(face, hi
 const GOLD = keyTone([226, 176, 86], [255, 232, 170], [176, 122, 46]);
 const WILL = keyTone(mix(FACE, [47, 127, 184], 0.46), mix([47, 127, 184], [108, 196, 245], 0.5), mix(FACE, [24, 62, 96], 0.6));
 const GOOD = keyTone(mix(FACE, [66, 140, 94], 0.4), mix([66, 140, 94], [143, 220, 172], 0.4), mix(FACE, [26, 66, 44], 0.6));
+/** 되돌릴 수 없는 행동 — 붉은 기가 도는 돌. */
+const PERIL = keyTone(mix(FACE, [180, 64, 95], 0.42), mix([180, 64, 95], [242, 125, 154], 0.4), mix(FACE, [86, 26, 44], 0.6));
 const STEEL = keyTone(mix(rockDark, FACE, 0.3), rockGlint, mix(rockDeep, VOID, 0.2));
 const PLAIN = keyTone(mix(FACE, rockDark, 0.22), mix(rockDark, rockMid, 0.2), mix(FACE, VOID, 0.45));
 const OFF = keyTone(mix(FACE, VOID, 0.18), mix(FACE, rockDark, 0.3), mix(FACE, VOID, 0.45));
@@ -159,6 +161,7 @@ export const STONE_SHEETS = Object.freeze({
     'key-gold': () => raised(16, 2, GOLD, 2),
     'key-will': () => raised(16, 2, WILL, 2),
     'key-good': () => raised(16, 2, GOOD, 2),
+    'key-peril': () => raised(16, 2, PERIL, 2),
     'key-steel': () => raised(16, 2, STEEL, 2),
     'key-plain': () => raised(16, 2, PLAIN, 2),
     'key-off': () => raised(16, 2, OFF, 2),

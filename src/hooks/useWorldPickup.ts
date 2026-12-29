@@ -46,7 +46,7 @@ export interface WorldPickupState {
 /** 판단할 것이 없는 승리 · 연 상자를 지도 위에서 줍는 순간 — 판정은 `utils/worldPickup.ts`이고 여기는 직전 값의 기억과 머무는 시간만 갖는다. */
 export const useWorldPickup = ({ active, chests = true, player, result, held, waiting = false, epoch, timeScale, onTaken }: WorldPickupInput): WorldPickupState => {
     const [tracking, setTracking] = useState<Tracking>(() => ({ player, result: null, epoch, moment: null, serial: 0 }));
-    const battle = active && !held ? getBattlePickup(result) : null;
+    const battle = active && !held ? getBattlePickup(result, player) : null;
     const taken = battle && result ? result : null;
 
     // 이전 렌더와 다르면 렌더 중에 바로 갱신한다(`useStageToasts`와 같은 패턴)

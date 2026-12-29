@@ -240,7 +240,7 @@ const RunSummaryCard = ({ runSummary: s, storyBeat, onRestart, essence = null, o
 
                     {/* 전설 각인 — 전설 등급은 산호색 하나(위험 장미색과 섞지 않는다) */}
                     {s.signaturesAcquired > 0 && (
-                        <section data-testid="run-summary-signatures" className="ae-moment-legendary mt-3 rounded-ae-sm px-3 py-2.5">
+                        <section data-testid="run-summary-signatures" className="ae-moment-legendary mt-3 px-2.5 py-2">
                             <div className="flex items-center gap-1.5 font-readable text-[11px] font-bold text-ae-rarity-legendary">
                                 <Sparkles size={12} aria-hidden="true" />{MSG.RUN_SUMMARY_SIGNATURES(s.signaturesAcquired)}
                             </div>
@@ -254,7 +254,7 @@ const RunSummaryCard = ({ runSummary: s, storyBeat, onRestart, essence = null, o
                         data-testid="run-summary-reflection-strip"
                         data-run-tone={reflection.tone}
                         aria-label={MSG.RUN_SUMMARY_REFLECTION_ARIA}
-                        className="ae-moment-advice mt-3 px-3.5 py-2.5"
+                        className="ae-moment-advice mt-3 px-3 py-2"
                     >
                         <p className="ae-moment-advice-label break-keep font-display text-[15px] font-extrabold leading-snug">
                             {MSG.RUN_REFLECTION_LINE(reflection.cause, reflection.lesson)}

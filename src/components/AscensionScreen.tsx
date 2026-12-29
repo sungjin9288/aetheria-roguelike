@@ -18,6 +18,7 @@ import { MSG } from '../data/messages.js';
 import { BALANCE } from '../data/constants';
 import type { Player } from '../types/index.js';
 import { getAscensionOutcome, isNewAscensionTitle } from '../utils/ascensionPreview';
+import AscensionBlessings from './AscensionBlessings';
 import AscensionCycleSummary from './AscensionCycleSummary';
 import LeaderboardRankLine from './LeaderboardRankLine';
 import { useMyLeaderboardRank } from '../hooks/useMyLeaderboardRank';
@@ -160,6 +161,8 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                         slots={challengeSlots}
                         onToggle={(id) => setSelectedChallenges((current) => toggleChallengeSelection(current, id, challengeSlots))}
                     />
+
+                    <AscensionBlessings player={player} nextRank={outcome.nextRank} testIdPrefix="ascension" />
 
                     <AscensionCycleSummary player={player} testIdPrefix="ascension" />
 

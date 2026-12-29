@@ -67,14 +67,14 @@ const QuestRewardChips = ({ reward, accent, player }: QuestRewardChipsProps) => 
     const rewards = formatRewardParts(reward, player);
     if (!rewards.length) return null;
     const accentClass = accent === 'green'
-        ? 'border-ae-good/30 bg-ae-good/10 text-ae-good'
+        ? 'ae-chip-good'
         : accent === 'amber'
-            ? 'border-ae-gold/30 bg-ae-gold/10 text-ae-gold-text'
-            : 'border-ae-ether/20 bg-ae-ether/10 text-ae-ether-hi';
+            ? 'ae-chip-gold'
+            : 'ae-chip-ether';
     return (
         <div className="mt-2.5 flex flex-wrap gap-1.5">
             {rewards.map((entry) => (
-                <span key={`${accent}_${entry}`} className={`ae-chip border tabular-nums ${accentClass}`}>{entry}</span>
+                <span key={`${accent}_${entry}`} className={`ae-chip tabular-nums ${accentClass}`}>{entry}</span>
             ))}
         </div>
     );

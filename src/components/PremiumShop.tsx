@@ -132,7 +132,7 @@ const PremiumShop = ({
                         <h2 className="mt-0.5 text-[20px] font-display font-extrabold text-ae-ink">에테르 교환소</h2>
                     </div>
                     <div className="flex items-center gap-2">
-                        <div data-testid="crystal-exchange-balance" className="flex min-h-[44px] items-center gap-2 rounded-full bg-ae-ether/10 px-3 text-ae-ether-hi shadow-[inset_0_0_0_1px_var(--aether-rim-ether)]">
+                        <div data-testid="crystal-exchange-balance" className="ae-well flex min-h-[44px] items-center gap-2 px-3 text-ae-ether-hi">
                             <Gem size={15} aria-hidden="true" />
                             <span className="text-[15px] font-bold tabular-nums">{crystals}</span>
                             <span className="font-readable text-[11px] text-ae-ink-2">크리스탈</span>
@@ -196,7 +196,7 @@ const PremiumShop = ({
                     </div>
 
                     {selectedOffer && (
-                        <section data-testid="crystal-exchange-preview" className="mt-5 pt-4 shadow-[inset_0_1px_0_var(--aether-hairline)]">
+                        <section data-testid="crystal-exchange-preview" className="mt-5 pt-4 ae-rule-t">
                             <div className="flex items-center justify-between gap-3">
                                 <h3 className="text-[15px] font-display font-bold text-ae-ink">{selectedOffer.name}</h3>
                                 <span className="text-[12px] tabular-nums text-ae-ink-2">
@@ -211,7 +211,7 @@ const PremiumShop = ({
                                     </p>
                                 </div>
                                 <span className="text-[15px] text-ae-ether" aria-hidden="true">→</span>
-                                <div className="min-h-[72px] rounded-ae-sm bg-ae-ether/10 p-3 shadow-[inset_0_0_0_1px_var(--aether-rim-ether)]">
+                                <div className="ae-stone-tablet is-lit min-h-[72px] p-2.5">
                                     <p className="font-readable text-[11px] font-bold text-ae-ether-hi">교환 후</p>
                                     <p data-testid="crystal-next-state" className="mt-2 text-[13px] leading-5 tabular-nums text-ae-ink">
                                         {selectedOffer.nextLabel}
@@ -221,7 +221,7 @@ const PremiumShop = ({
                         </section>
                     )}
 
-                    <section data-testid="crystal-source-list" className="mt-5 pt-4 shadow-[inset_0_1px_0_var(--aether-hairline)]">
+                    <section data-testid="crystal-source-list" className="mt-5 pt-4 ae-rule-t">
                         <div className="flex items-center gap-2">
                             <Sparkles size={15} className="text-ae-ether" aria-hidden="true" />
                             <h3 className="text-[15px] font-display font-bold text-ae-ink">크리스탈을 얻는 길</h3>

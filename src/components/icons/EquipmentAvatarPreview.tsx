@@ -26,18 +26,7 @@ const EquipmentAvatarPreview = ({ item, size, className, variant }: EquipmentAva
     const activeSpriteState = spriteState.signature === spriteSignature ? spriteState : { signature: spriteSignature, index: 0 };
     const activeSpriteSrc = spriteCandidates[Math.min(activeSpriteState.index, spriteCandidates.length - 1)] || '/assets/avatars/canonical/adventurer.png';
 
-    // 2026-10 에테르 유리(VD-06): 초점 광채 · 비네트는 토큰 채널이다. 이전 배경 선언은 `circle_at_…`(Tailwind 표기)가 섞여
-    //   선언 전체가 무효였다 — 광채가 한 번도 그려지지 않았다. 이제 유효한 그라데이션 둘(초점 광채 + 가장자리 비네트)만 둔다.
-    const glowTone = appearance.frameTone === '빛' ? 'var(--aether-gold-hi-rgb)' : 'var(--aether-ether-rgb)';
     const stageTransform = `translate(${previewStage.translateX}px, ${previewStage.translateY}px) scale(${previewStage.scale})`;
-    const focusPoint = previewStage.focus === 'weapon'
-        ? '72% 58%'
-        : previewStage.focus === 'offhand'
-            ? '28% 58%'
-            : previewStage.focus === 'headgear'
-                ? '50% 14%'
-                : '50% 46%';
-    const stageLight = `radial-gradient(circle at ${focusPoint}, rgb(${glowTone} / 0.14), transparent 40%), radial-gradient(circle at 50% 38%, transparent 44%, rgb(var(--aether-void-rgb) / 0.32) 100%)`;
 
     return (
         <div
@@ -79,13 +68,6 @@ const EquipmentAvatarPreview = ({ item, size, className, variant }: EquipmentAva
                 />
                 <AvatarEquipmentOverlay appearance={appearance} layer="front" />
             </div>
-            <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{
-                    background: stageLight,
-                }}
-            />
         </div>
     );
 };

@@ -2,6 +2,7 @@ import { BALANCE } from '../data/constants.js';
 import type { CombatMark } from '../data/combatMarks.js';
 import { MSG } from '../data/messages.js';
 import { getActiveRelicSynergies } from '../data/relics.js';
+import { markSliceAction } from '../systems/blessingTurn.js';
 import { getClimbBlessingName, getClimbBlessings, hasClimbBlessing } from '../systems/climbBlessing.js';
 import { getPackCompanions, getSliceBreakDamage } from '../systems/forestSlice.js';
 import { getChargeBreakMult } from '../systems/relicBehaviorCombos.js';
@@ -149,7 +150,8 @@ const getGuardView = (player: Player, enemy: Monster): SliceGuardView => {
     const intent = getEnemyIntent(player, enemy);
     const before = intent?.hit ?? null;
     // 막은 뒤의 피해도 엔진이 정한다 — 우두머리와 동료의 몫을 따로 줄이고 버림한다.
-    const after = before === null ? null : getEnemyIntent(raiseGuard(player), enemy)?.hit ?? null;
+    //   축복 '물 흐르듯'이면 막기가 앞과 다른 행동일 때 동료의 몫도 없다 — 엔진이 적는 표시를 그대로 세운다.
+    const after = before === null ? null : getEnemyIntent(raiseGuard(player), markSliceAction(player, enemy, enemy, 'guard', 0))?.hit ?? null;
     // 반격 자세는 막으면 건드리지 않은 것이다 — 동료가 없으면 받을 피해가 없다.
     if (before !== null && after === null && intent?.kind === 'counter') return { text: MSG.SLICE_GUARD_PREVIEW(before, 0), aria: MSG.SLICE_GUARD_PREVIEW_ARIA(before, 0) };
     if (before !== null && after !== null) return { text: MSG.SLICE_GUARD_PREVIEW(before, after), aria: MSG.SLICE_GUARD_PREVIEW_ARIA(before, after) };

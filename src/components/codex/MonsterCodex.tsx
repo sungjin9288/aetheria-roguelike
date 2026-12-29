@@ -232,7 +232,7 @@ const MonsterCodex = ({ player, initialSelectedMonster = null }: MonsterCodexPro
 
             <div className="ae-well grid grid-cols-3 py-2 text-center">
                 <div><div className="aether-type-meta text-ae-ink-3">{MSG.CODEX_MONSTER_BONUS_LABELS.hp}</div><div className="aether-type-body font-semibold tabular-nums text-ae-life">+{earnedBonuses.hp}</div></div>
-                <div className="border-x border-ae-ink/7"><div className="aether-type-meta text-ae-ink-3">{MSG.CODEX_MONSTER_BONUS_LABELS.atk}</div><div className="aether-type-body font-semibold tabular-nums text-ae-threat">+{earnedBonuses.atk}</div></div>
+                <div className="ae-rule-x"><div className="aether-type-meta text-ae-ink-3">{MSG.CODEX_MONSTER_BONUS_LABELS.atk}</div><div className="aether-type-body font-semibold tabular-nums text-ae-threat">+{earnedBonuses.atk}</div></div>
                 <div><div className="aether-type-meta text-ae-ink-3">{MSG.CODEX_MONSTER_BONUS_LABELS.def}</div><div className="aether-type-body font-semibold tabular-nums text-ae-will">+{earnedBonuses.def}</div></div>
             </div>
 

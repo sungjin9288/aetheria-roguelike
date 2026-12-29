@@ -1,4 +1,6 @@
 import type { ControlButton } from '../control/types';
+import PixelIcon from '../ui/PixelIcon';
+import { getTownFacilityPixel } from '../ui/pixelIconNames';
 
 interface TownFacilityBadgesProps {
   buttons: ControlButton[];
@@ -11,7 +13,7 @@ interface TownFacilityBadgesProps {
  */
 const TownFacilityBadges = ({ buttons, recommendedKey = null }: TownFacilityBadgesProps) => (
   <>
-    {buttons.map(({ key, testId, icon: Icon, label, mobileLabel = label, onClick, disabled = false }) => (
+    {buttons.map(({ key, testId, label, mobileLabel = label, onClick, disabled = false }) => (
       <button
         key={key}
         type="button"
@@ -23,7 +25,7 @@ const TownFacilityBadges = ({ buttons, recommendedKey = null }: TownFacilityBadg
         className={`ae-town-badge${recommendedKey === key ? ' is-recommended' : ''}`}
       >
         <span aria-hidden="true" className="ae-town-badge-icon">
-          <Icon size={18} />
+          <PixelIcon name={getTownFacilityPixel(key)} />
         </span>
         <span className="ae-town-badge-label">{mobileLabel}</span>
       </button>

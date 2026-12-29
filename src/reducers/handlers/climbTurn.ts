@@ -1,7 +1,9 @@
 import { GS } from '../gameStates';
-import { AT, type ActionOf } from '../actionTypes';
+import { AT, type ActionOf, type ResolveCombatActionPayload } from '../actionTypes';
 import type { GameState } from '../gameReducer';
+import { getSliceCarry } from '../../systems/blessingTurn';
 import { addClimbTurn, readClimbRecord } from '../../systems/climbRecord';
+import { getTurnBlock } from '../../systems/sliceGuard';
 import { planSlash } from '../../systems/sliceSlash';
 import { getEffectiveMaxHp } from '../../systems/vitals';
 import { deriveSeed } from '../../utils/seededRandom';
@@ -21,7 +23,7 @@ const getTurnHpPct = (before: GameState, hpDelta: number): number | null => {
 };
 
 /** 전투 한 차례를 등반 기록에 더한다 — 쓰는 곳은 여기 하나다. 쓰러졌거나(새 여정) 지도가 바뀌었으면 적지 않는다. */
-export const recordClimbTurn = (before: GameState, after: GameState, { slashed = false }: { slashed?: boolean } = {}): GameState => {
+export const recordClimbTurn = (before: GameState, after: GameState, kind: ResolveCombatActionPayload['kind'] | 'item', { slashed = false }: { slashed?: boolean } = {}): GameState => {
     const enemy = before.enemy;
     const feedback = after.combatFeedback;
     const field = after.player.fieldMap;
@@ -38,7 +40,15 @@ export const recordClimbTurn = (before: GameState, after: GameState, { slashed =
         hpPct: getTurnHpPct(before, feedback.playerHpDelta),
         foe: enemy.baseName ?? enemy.name ?? '',
     });
-    return climb === record ? after : { ...after, player: { ...after.player, fieldMap: { ...field, climb } } };
+    // 계승이 여는 축복이 다음 싸움에 남기는 것 — 쓰는 곳은 다음 적이 나타나는 전이(`SET_ENEMY`)다.
+    const ended = feedback.kind === 'victory' || feedback.kind === 'escape';
+    const carry = ended ? getSliceCarry(after.player, enemy, {
+        won: feedback.kind === 'victory',
+        kind: kind === 'escape' || getTurnBlock(before.player) ? null : kind,
+        struckHard: Boolean(feedback.enemyHeavy && !feedback.slice?.heavyGuarded),
+    }) : null;
+    if (climb === record && !carry) return after;
+    return { ...after, player: { ...after.player, fieldMap: { ...field, climb, ...(carry ? { carry } : {}) } } };
 };
 
 type ResolveTurn = (state: GameState, action: ActionOf<typeof AT.RESOLVE_COMBAT_ACTION>) => GameState;
@@ -71,7 +81,7 @@ export const resolveSlash = (state: GameState, action: ActionOf<typeof AT.FIELD_
         const resolved = resolveTurn(draft, { type: AT.RESOLVE_COMBAT_ACTION, payload: { kind: plan.kind, expectedTurn, seed: turnSeed, now } });
         const kind = resolved.combatFeedback?.kind;
         damage += resolved.combatFeedback?.slice?.dealt ?? 0;
-        draft = recordClimbTurn(draft, resolved, { slashed: true });
+        draft = recordClimbTurn(draft, resolved, plan.kind, { slashed: true });
         if (kind === 'victory') return withSlashSignal(draft, state.enemy, { damage, lost: Math.max(0, (state.player.hp ?? 0) - (draft.player.hp ?? 0)), actions: index + 1 });
         if (kind !== 'continue') return state;
     }

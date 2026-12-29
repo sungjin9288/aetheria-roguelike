@@ -210,7 +210,7 @@ const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', s
     <div className={`pointer-events-none absolute inset-0 z-[5] flex items-center justify-center ${isStage ? 'ae-stage-stamp' : 'bg-ae-void/50'}`}>
       <span
         data-testid="enemy-defeated-stamp"
-        className="aether-defeated-stamp rounded-ae-xs border-2 border-ae-gold/70 bg-ae-void/80 px-3 py-1 font-display text-[16px] font-bold leading-none text-ae-gold-hi"
+        className="aether-defeated-stamp px-3 py-1 font-display text-[16px] font-bold leading-none text-ae-gold-hi"
       >
         {MSG.COMBAT_DEFEATED_STAMP}
       </span>

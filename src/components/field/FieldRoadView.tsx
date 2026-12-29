@@ -14,6 +14,7 @@ import RoadNode from './RoadNode';
 import RoadSlash from './RoadSlash';
 import { useFieldRoadInput } from './useFieldRoadInput';
 import { useFieldRoadMotion } from './useFieldRoadMotion';
+import { useMomentApproach } from './useMomentApproach';
 import { useFieldRoadStick } from './useFieldRoadStick';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
@@ -33,7 +34,8 @@ import { getFieldNodeViewModel } from '../../utils/fieldNodeView';
 import type { FieldRoadChestMark } from '../../utils/fieldRoadPaint';
 import { buildFieldRoadTilemap, getSolidRoadTiles, roadTileToCell } from '../../utils/fieldRoadScene';
 import { WORLD_SKIRT_TOP_ROWS, extendRoadTilemap, getWorldRoadMaxTop, getWorldSkirtStyle } from '../../utils/worldRoadScene';
-import { isKeyboardShortcutsEnabled } from '../../utils/playerSettings';
+import { getCombatTimeScale, isKeyboardShortcutsEnabled } from '../../utils/playerSettings';
+import type { MediumMoment } from '../../utils/momentScale';
 import { isTrialPlayer } from '../../utils/trialPlayer';
 import { getEventActorTile, type WorldEventActor } from '../../utils/worldEvent';
 import { BALANCE } from '../../data/constants';
@@ -79,8 +81,8 @@ interface FieldRoadViewProps {
     insets?: WorldInsets;
     /** 방금 주운 것 — 주인공 머리 위에 뜬다(넓은 지도 화면) */
     pickup?: WorldPickupMoment | null;
-    /** 방금 오른 레벨 — 주인공 자리에서 빛이 터진다 */
-    levelUp?: number | null;
+    /** 지금 보일 순간(레벨 · 축복 · 유물) — 화면이 주인공에게 다가가고, 오른 레벨이면 그 자리에서 빛이 터진다 */
+    moment?: MediumMoment | null;
     /** 지도 위 사건의 배우 — 주인공 옆 칸에 선다(넓은 지도 화면) */
     actor?: WorldEventActor | null;
     /** 방금 걸으며 벤 적(숲 조각) — 주인공 옆 칸에서 튀었다 사라진다. 걷기는 기다리지 않는다 */
@@ -108,7 +110,7 @@ const getSlashSide = (offset: number): 'left' | 'right' | 'up' => (offset === 1 
 
 const FieldRoadView = ({
     player, field, layout, road, canWalk, interrupted = false, choosingRoute = false, seasonActive, onNodeTap, onSummitChoose, target = null, tile = null,
-    onDrive, onRelease, stepMs = BALANCE.FIELD_ROAD_STEP_MS, insets, pickup = null, levelUp = null, actor = null, slash = null,
+    onDrive, onRelease, stepMs = BALANCE.FIELD_ROAD_STEP_MS, insets, pickup = null, moment = null, actor = null, slash = null,
 }: FieldRoadViewProps) => {
     const scrollRef = useRef<HTMLDivElement>(null);
     const trackRef = useRef<HTMLDivElement>(null);
@@ -145,6 +147,7 @@ const FieldRoadView = ({
     const standing = tile ?? nodeTile;
     // 걷는 모습 — 주인공의 자리 · 발 · 화면이 한 시계로 움직인다
     const { hero, heroPoint, aim, panTo } = useFieldRoadMotion({ scrollRef, heroRef, road, tile: standing, stepMs, isTall });
+    useMomentApproach({ scrollRef, heroRef, moment, timeScale: getCombatTimeScale(player) });
     const heroPos = tilePosition(road, hero.tile);
     // 마당의 고르기는 마당에 서 있는 동안만이다 — 걸어 내려가면 닫히고, 다시 밟으면 다시 뜬다
     const summitOpen = view.summit.open && getFieldTileNode(road, standing) === field.pos;
@@ -390,7 +393,7 @@ const FieldRoadView = ({
                             <RoadHero src={heroSrc} facing={heroFacing} />
                             {/* 베는 모습이 끝난 뒤에 줍는다 — 벤 숫자와 얻은 것이 같은 자리에 겹치지 않는다 */}
                             {pickup && !slash && <RoadPickup moment={pickup} />}
-                            {levelUp !== null && <span key={levelUp} aria-hidden="true" data-testid="world-level-burst" className="ae-road-burst" />}
+                            {moment !== null && moment.level !== null && <span key={moment.serial} aria-hidden="true" data-testid="world-level-burst" className="ae-road-burst" />}
                         </div>
                     )}
                 </div>

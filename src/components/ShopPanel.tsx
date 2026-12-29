@@ -169,7 +169,7 @@ const ShopPanel = ({ player, actions, shopItems, setGameState, stats, onOpenArch
             />
 
             {purchaseReceipt && (
-                <div role="status" className="ae-town-receipt mb-2 px-3 py-2 font-readable text-[12px] font-semibold">
+                <div role="status" className="ae-town-receipt mb-2 px-2.5 py-1.5 font-readable text-[12px] font-semibold">
                     {MSG.SHOP_PURCHASE_RECEIPT(purchaseReceipt.itemName)}
                 </div>
             )}

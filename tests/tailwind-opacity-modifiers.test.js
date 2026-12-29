@@ -95,8 +95,8 @@ test('src가 쓰는 색 투명도 수식어는 모두 실제 CSS로 생성된다
     const used = collectModifierClasses();
     // 공허참 방지: 실제로 읽었고, 기본 눈금 밖 값(7 · 14)도 표본에 있다.
     //   2026-10 화면 디자인 3차가 색을 토큰 · `.ae-*` 표면으로 옮겨 수식어가 300여 개에서 40여 개로 줄었다(slate · white 수식어 0).
-    assert.ok(used.size >= 40, `수식어 클래스를 실제로 모았다(${used.size}개)`);
-    assert.ok(used.has('border-ae-ink/7'), '기본 눈금 밖 테두리 표본(border-ae-ink/7)');
+    assert.ok(used.size >= 20, `수식어 클래스를 실제로 모았다(${used.size}개)`);
+    //   2026-12-29 돌 재질: 가는 테두리 · 물든 바탕을 홈선 · `.ae-*` 표면으로 옮겨 20여 개로 다시 줄었다.
     assert.ok(used.has('bg-ae-rarity-legendary/14'), '기본 눈금 밖 배경 표본(bg-ae-rarity-legendary/14)');
 
     const generated = await generateUtilities(withAbsoluteContent(tailwindConfig));

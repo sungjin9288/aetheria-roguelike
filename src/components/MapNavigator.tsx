@@ -181,11 +181,11 @@ const WorldRouteList = ({
         </summary>
 
         {blindMap ? (
-            <div className="border-t border-ae-ink/10 py-3 font-readable text-[12px] text-ae-ink-3">
+            <div className="ae-rule-t py-3 font-readable text-[12px] text-ae-ink-3">
                 지금 위치에서 이어진 길만 볼 수 있습니다.
             </div>
         ) : (
-            <div className="space-y-4 border-t border-ae-ink/10 pb-3 pt-3">
+            <div className="space-y-4 ae-rule-t pb-3 pt-3">
                 {MAP_BANDS.map((band, bandIndex) => {
                     const bandEntries = entries.filter((entry) => getBandIndex(entry) === bandIndex);
                     if (bandEntries.length === 0) return null;
@@ -508,7 +508,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                     )}
 
                     {!blindMap && selectedEntry.signatureDrops.length > 0 && (
-                        <details className="mt-2 border-t border-ae-ink/10 pt-1">
+                        <details className="mt-2 ae-rule-t pt-1">
                             <summary className="aether-type-body flex min-h-[44px] cursor-pointer items-center justify-between gap-2 font-readable text-ae-gold-hi">
                                 <span className="flex items-center gap-1.5"><Sparkles size={12} aria-hidden="true" />전설 각인</span>
                                 <span className="tabular-nums">{selectedEntry.signatureDrops.length}</span>
@@ -524,7 +524,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                     )}
 
                     {!blindMap && selectedEntry.lore && (
-                        <details className="mt-1 border-t border-ae-ink/10 pt-1">
+                        <details className="mt-1 ae-rule-t pt-1">
                             <summary className="aether-type-body flex min-h-[44px] cursor-pointer items-center gap-1.5 font-readable text-ae-ink-2">
                                 <Route size={12} aria-hidden="true" />지역 이야기
                             </summary>

@@ -139,8 +139,8 @@ import { DB } from '../src/data/db.ts';
       }, '유물 발견'));
       assert.ok(html.includes('유물 발견'), 'children이 실제로 렌더된다');
       assert.ok(html.includes('data-testid="rest-prop-spreads"'), '...rest로 받은 prop이 그대로 렌더된다 (spread 보존)');
-      // 2026-10 에테르 유리 3차(shell): 톤은 토큰 칩(바탕 씻김 + 글자색)이다.
-      assert.ok(/bg-ae-threat\/\[0\.14\] text-ae-threat/.test(html), 'tone prop이 TONE_CLASS.danger로 반영된다');
+      // 2026-10 에테르 유리 3차(shell): 톤은 토큰 글자색이다(바탕은 돌 꼬리표).
+      assert.ok(/ae-stone-tag [^"]*text-ae-threat/.test(html), 'tone prop이 TONE_CLASS.danger로 반영된다');
       assert.ok(/min-h-\[24px\]/.test(html), 'size prop이 SIZE_CLASS.sm으로 반영된다');
   });
 
@@ -149,7 +149,7 @@ import { DB } from '../src/data/db.ts';
       // fallback 로직 자체가 아니다) 실제 렌더에 SIZE_CLASS.sm / TONE_CLASS.neutral이 반영되는지.
       const html = renderStatic(createElement(SignalBadge, {}, '기본값'));
       assert.ok(/min-h-\[24px\]/.test(html), 'size 미전달 시 SIZE_CLASS.sm fallback이 실제로 적용된다');
-      assert.ok(/bg-ae-ink\/\[0\.08\] text-ae-ink-2/.test(html), 'tone 미전달 시 TONE_CLASS.neutral fallback이 실제로 적용된다');
+      assert.ok(/ae-stone-tag [^"]*text-ae-ink-2/.test(html), 'tone 미전달 시 TONE_CLASS.neutral fallback이 실제로 적용된다');
   });
 }
 
@@ -2039,50 +2039,12 @@ import { DB } from '../src/data/db.ts';
    * - body의 hex 가드 (typeof / startsWith / length) + rgba template 보존.
    *
    * 회귀 가드:
-   * - 1 internal callsite 동작 그대로.
-   * - body hex 형식 검증 + rgba template 보존.
+   * - 2026-12-29 돌 재질: 초상 위의 흐린 빛 점과 함께 softenColor를 지웠다(부재는 cycle 532 가드가 잡는다).
    */
 
   const HERE = path.dirname(fileURLToPath(import.meta.url));
   const ROOT = path.join(HERE, '..');
   const readSrc = (relPath) => readFile(path.join(ROOT, relPath), 'utf8');
-
-  test('cycle 529: softenColor signature에서 alpha default 0건', async () => {
-      const source = await readSrc('src/components/PixelCharacterAvatar.tsx');
-      const fnIdx = source.indexOf('const softenColor');
-      const fnEnd = source.indexOf('=>', fnIdx);
-      const sig = source.slice(fnIdx, fnEnd);
-      assert.ok(!/alpha:\s*any\s*=\s*0\.24/.test(sig),
-          'softenColor alpha default 0.24 제거');
-      assert.ok(/\balpha\b/.test(sig), 'alpha 파라미터 자체는 보존');
-  });
-
-  test('cycle 529: 정합성 가드 — internal callsite 보존', async () => {
-      const source = await readSrc('src/components/PixelCharacterAvatar.tsx');
-      assert.ok(/softenColor\(appearance\.palette\.glow \|\| appearance\.palette\.accent,\s*0\.28\)/.test(source),
-          'softenColor(palette.glow || palette.accent, 0.28) callsite 보존');
-      // W11 C4: softenColor는 private라 PixelCharacterAvatar를 실제 렌더해 확인 —
-      // glow 점(dot)의 background-color에 alpha 0.28이 실제로 반영되는지.
-      const html = renderStatic(createElement(PixelCharacterAvatar, {
-          player: makePlayerFixture({ job: '나이트' }), size: 'sm', label: '캐릭터',
-      }));
-      assert.match(html, /rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\.28\s*\)/, 'callsite가 alpha 0.28을 실제로 명시 전달한다');
-  });
-
-  test('cycle 529: body hex 가드 + rgba template 보존', async () => {
-      const source = await readSrc('src/components/PixelCharacterAvatar.tsx');
-      assert.ok(/typeof hex !== 'string' \|\| !hex\.startsWith\('#'\) \|\| hex\.length !== 7/.test(source),
-          'hex 형식 검증 가드 보존');
-      assert.ok(/return `rgba\(255,255,255,\$\{alpha\}\)`/.test(source),
-          'fallback rgba template 보존');
-      assert.ok(/return `rgba\(\$\{red\}, \$\{green\}, \$\{blue\}, \$\{alpha\}\)`/.test(source),
-          'main rgba template 보존');
-      // 실제 렌더 결과가 유효한 rgba(...) 형식인지 (hex 파싱이 실제로 동작).
-      const html = renderStatic(createElement(PixelCharacterAvatar, {
-          player: makePlayerFixture({ job: '나이트' }), size: 'sm', label: '캐릭터',
-      }));
-      assert.match(html, /rgba\([\d\s,.]+\)/, 'softenColor가 실제로 유효한 rgba() 문자열을 만든다');
-  });
 
   test('cycle 529: cycle 502-528 회귀 가드 — util default 청소 시리즈 보존', async () => {
       const eu = await readSrc('src/utils/equipmentUtils.ts');

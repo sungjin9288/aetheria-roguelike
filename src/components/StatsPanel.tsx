@@ -180,7 +180,7 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                     </div>
 
                     <p className="mt-3 text-[13px] font-readable leading-relaxed text-ae-ink-2">{trait.desc}</p>
-                    <div className="ae-rows mt-3 border-t border-ae-ink/10 text-[12px] font-readable">
+                    <div className="ae-rows mt-3 ae-rule-t text-[12px] font-readable">
                         <div className="flex items-start gap-2 py-2">
                             <span className="w-16 shrink-0 font-semibold text-ae-gold-text">다음 성장</span>
                             <span className="text-ae-ink-2">{trait.rewardFocus}</span>
@@ -198,7 +198,7 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                     data-testid="stats-active-signature-set"
                     data-signature-set-key={activeSignatureSet.key}
                     className="ae-card space-y-2 p-3.5"
-                    style={{ boxShadow: `var(--aether-e1), inset 0 0 0 1px ${sigSetTone.border}` }}
+                    style={{ boxShadow: `0 0 0 2px ${sigSetTone.border}` }}
                 >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-1.5">
@@ -212,7 +212,7 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                         </div>
                         <span
                             className="ae-chip shrink-0"
-                            style={{ color: sigSetTone.text, boxShadow: `inset 0 0 0 1px ${sigSetTone.border}`, background: sigSetTone.glow }}
+                            style={{ color: sigSetTone.text }}
                         >
                             <span className="tabular-nums">{activeSignatureSet.tier}</span>세트 활성
                         </span>
@@ -387,12 +387,12 @@ const StatsPanel = ({ player, stats }: StatsPanelProps) => {
                                 className="flex flex-wrap items-center gap-x-2 gap-y-1"
                             >
                                 <span className="min-w-[5rem] max-w-full text-[12px] font-readable text-ae-ink-2">{name}</span>
-                                <div className="h-2 min-w-[6rem] flex-1 overflow-hidden rounded-full bg-ae-sunk">
+                                <div className="h-2 min-w-[6rem] flex-1 overflow-hidden rounded-ae-sm bg-ae-sunk">
                                     <Motion.div
                                         initial={{ width: 0 }}
                                         animate={{ width: `${(count / maxKill) * 100}%` }}
                                         transition={{ duration: 0.32, delay: i * 0.03, ease: [0.2, 0.8, 0.2, 1] }}
-                                        className="h-full rounded-full bg-ae-threat/70"
+                                        className="h-full rounded-ae-sm bg-ae-threat/70"
                                     />
                                 </div>
                                 <span className="w-8 text-right text-[12px] tabular-nums text-ae-ink-2">{count}</span>

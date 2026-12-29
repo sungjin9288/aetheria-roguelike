@@ -1,19 +1,13 @@
-import { Binoculars, DoorOpen, Footprints, Ghost, Landmark, Map as MapIcon, RotateCcw, Route, Sparkles, Swords, type LucideIcon } from 'lucide-react';
 import ActionButton from '../ui/ActionButton';
+import PixelIcon from '../ui/PixelIcon';
+import { FIELD_ACTION_PIXEL } from '../ui/pixelIconNames';
 import { MSG } from '../../data/messages';
 import { getFieldAutoButtonText, getFieldAutoLockText } from '../../utils/fieldAuto';
 import type { FieldMapControl } from '../../hooks/useFieldMap';
 import type { WorldFieldAction, WorldFieldActionId } from '../../utils/worldContextAction';
 
-const ACTION_ICON: Readonly<Record<WorldFieldActionId, LucideIcon>> = {
-    altar: Landmark, door: DoorOpen, guardian: Swords, grave: Ghost, scout: Binoculars, ascension: Sparkles, reclimb: RotateCcw,
-};
-
 /** 원정 행동의 그림 — 금빛 단추와 지도 묶음이 같은 것을 쓴다. */
-export const WorldActionIcon = ({ id }: { id: WorldFieldActionId }) => {
-    const Icon = ACTION_ICON[id];
-    return <Icon size={18} />;
-};
+export const WorldActionIcon = ({ id }: { id: WorldFieldActionId }) => <PixelIcon name={FIELD_ACTION_PIXEL[id]} />;
 
 interface WorldMapMenuProps {
     id: string;
@@ -29,8 +23,8 @@ interface WorldMapMenuProps {
 /** 지도 아이콘을 누르면 열리는 묶음 — 지도 보기 · 떠나기와, 지금 금빛 단추가 아닌 원정 행동. */
 export const WorldMapMenu = ({ id, onOpenMap, onLeave, actions, onAct }: WorldMapMenuProps) => (
     <div id={id} role="group" aria-label={MSG.WORLD_MAP_MENU_ARIA} data-testid="world-map-menu" className="ae-card ae-world-menu">
-        <ActionButton data-testid="control-map-open" icon={<MapIcon size={18} />} label={MSG.WORLD_MAP_VIEW} onClick={onOpenMap} />
-        <ActionButton data-testid="control-move" icon={<Route size={18} />} label={MSG.WORLD_LEAVE} onClick={onLeave} />
+        <ActionButton data-testid="control-map-open" icon={<PixelIcon name="map" />} label={MSG.WORLD_MAP_VIEW} onClick={onOpenMap} />
+        <ActionButton data-testid="control-move" icon={<PixelIcon name="signpost" />} label={MSG.WORLD_LEAVE} onClick={onLeave} />
         {actions.map((action) => (
             <ActionButton
                 key={action.id}
@@ -61,7 +55,7 @@ export const WorldAutoMenu = ({ id, control, onStart }: WorldAutoMenuProps) => {
             ) : (
                 <ActionButton
                     data-testid="field-auto-start"
-                    icon={<Footprints size={18} />}
+                    icon={<PixelIcon name="steps" />}
                     label={getFieldAutoButtonText(auto)}
                     disabled={!auto.canStart}
                     onClick={() => onStart(control.startAuto)}
@@ -70,7 +64,7 @@ export const WorldAutoMenu = ({ id, control, onStart }: WorldAutoMenuProps) => {
             {autoWalk.unlocked && (
                 <ActionButton
                     data-testid="field-walk-start"
-                    icon={<Route size={18} />}
+                    icon={<PixelIcon name="signpost" />}
                     label={MSG.FIELD_WALK_START}
                     disabled={!autoWalk.canStart}
                     onClick={() => onStart(control.startAutoWalk)}

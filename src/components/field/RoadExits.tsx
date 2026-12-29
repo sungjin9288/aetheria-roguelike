@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import type { CSSProperties } from 'react';
 import { MSG } from '../../data/messages';
 import type { FieldRoadLayout } from '../../types/fieldRoad';
@@ -34,7 +34,7 @@ const RoadExits = ({ road, exits, positionOf, open, onSelect, isPointerClick }: 
             style={positionOf(tile)}
         >
             <span className="ae-road-exit-name font-readable">
-                {exit.blockedText && <Lock size={11} aria-hidden="true" />}
+                {exit.blockedText && <PixelIcon name="lockSmall" />}
                 {exit.name}
             </span>
         </button>

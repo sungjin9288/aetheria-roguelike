@@ -18,7 +18,9 @@ import type { WorldInsets } from '../world/useWorldInsets';
 import { TownBubble, TownCanvas, TownDoors, TownGlows, TownPersonFigure } from './TownWorldPieces';
 import { getTownTilePosition } from './townPosition';
 import RoadPickup from '../field/RoadPickup';
+import { useMomentApproach } from '../field/useMomentApproach';
 import type { WorldPickupMoment } from '../../hooks/useWorldPickup';
+import type { MediumMoment } from '../../utils/momentScale';
 import { useTownCamera } from './useTownCamera';
 import { useTownInput } from './useTownInput';
 import { isTownFacility, useTownVisits, type TownVisitHandlers } from './useTownVisits';
@@ -43,8 +45,8 @@ interface TownWorldViewProps extends TownVisitHandlers {
     world?: TownWorld;
     /** 방금 주운 것 — 주인공 머리 위로 오른다 */
     pickup?: WorldPickupMoment | null;
-    /** 방금 오른 레벨 — 주인공 자리에서 빛이 터진다 */
-    levelUp?: number | null;
+    /** 지금 보일 순간(레벨 · 축복 · 유물) — 화면이 주인공에게 다가가고, 오른 레벨이면 그 자리에서 빛이 터진다 */
+    moment?: MediumMoment | null;
     /** 처음 서는 자리 — 마을 화면이 내려갔다 돌아올 때 그 문 앞에 다시 선다. 없으면 입구 */
     startAt?: TownSpotId | null;
 }
@@ -53,7 +55,7 @@ const NO_INSETS: WorldInsets = { top: 0, bottom: 0 };
 // 마을에는 풀숲이 없다
 const isTall = (): boolean => false;
 
-const TownHero = ({ world, hero, bump, src, stepMs, heroRef, pickup, levelUp }: {
+const TownHero = ({ world, hero, bump, src, stepMs, heroRef, pickup, moment }: {
     world: TownWorld;
     hero: HeroWalk;
     bump: FieldWalkDirection | null;
@@ -61,7 +63,7 @@ const TownHero = ({ world, hero, bump, src, stepMs, heroRef, pickup, levelUp }: 
     stepMs: number;
     heroRef: RefObject<HTMLDivElement | null>;
     pickup: WorldPickupMoment | null;
-    levelUp: number | null;
+    moment: MediumMoment | null;
 }) => {
     const facing = bump ?? hero.facing;
     const timing = { '--ae-road-step-ms': `${stepMs}ms`, '--ae-road-bump-ms': `${BALANCE.FIELD_ROAD_BUMP_MS}ms` };
@@ -81,18 +83,19 @@ const TownHero = ({ world, hero, bump, src, stepMs, heroRef, pickup, levelUp }: 
                 <span className="ae-road-hero-shadow" />
                 <RoadHero src={src} facing={facing} />
                 {pickup && <RoadPickup moment={pickup} />}
-                {levelUp !== null && <span key={levelUp} aria-hidden="true" data-testid="world-level-burst" className="ae-road-burst" />}
+                {moment !== null && moment.level !== null && <span key={moment.serial} aria-hidden="true" data-testid="world-level-burst" className="ae-road-burst" />}
             </div>
         </>
     );
 };
 
 /** 걷기 · 문 앞 · 입력 · 화면을 잇는다 */
-const useTownStreet = ({ world, player, inert = false, insets = NO_INSETS, startAt = null, ...handlers }: TownWorldViewProps & { world: TownWorld }) => {
+const useTownStreet = ({ world, player, inert = false, insets = NO_INSETS, startAt = null, moment = null, ...handlers }: TownWorldViewProps & { world: TownWorld }) => {
     const scrollRef = useRef<HTMLDivElement>(null);
     const trackRef = useRef<HTMLDivElement>(null);
     const heroRef = useRef<HTMLDivElement>(null);
-    const stepMs = BALANCE.FIELD_ROAD_STEP_MS * getCombatTimeScale(player);
+    const timeScale = getCombatTimeScale(player);
+    const stepMs = BALANCE.FIELD_ROAD_STEP_MS * timeScale;
     const { facilityStates } = handlers;
     const places = useMemo(
         () => world.places.filter(({ spot: { id } }) => !isTownFacility(id) || facilityStates[id] !== undefined),
@@ -107,11 +110,12 @@ const useTownStreet = ({ world, player, inert = false, insets = NO_INSETS, start
     const visits = useTownVisits({ world, walk, near, inert, ...handlers });
     const input = useTownInput({ world, trackRef, walk, visits, places, heroPoint, inert, letterKeys: isKeyboardShortcutsEnabled(player) });
     useTownCamera({ scrollRef, world, insets, aim });
+    useMomentApproach({ scrollRef, heroRef, moment, timeScale });
     return { ...input, scrollRef, trackRef, heroRef, stepMs, places, tile: walk.tile, hero, near, heading: visits.heading, goTo: visits.goTo };
 };
 
 const TownStreet = (props: TownWorldViewProps & { world: TownWorld }) => {
-    const { world, player, facilityStates, inert = false, pickup = null, levelUp = null } = props;
+    const { world, player, facilityStates, inert = false, pickup = null, moment = null } = props;
     const { map, road } = world;
     const { scrollRef, trackRef, heroRef, stickRef, stepMs, places, tile, hero, near, heading, goTo, goal: pressed, bump, onPress, isPointerClick } = useTownStreet(props);
     const sky = useMemo(() => getVisibleSky(player), [player]);
@@ -148,7 +152,7 @@ const TownStreet = (props: TownWorldViewProps & { world: TownWorld }) => {
                     />
                     {places.map((place) => <TownPersonFigure key={place.spot.id} world={world} place={place} />)}
                     {goal !== null && <span key={goal} aria-hidden="true" data-testid="town-world-goal" className="ae-road-goal" style={getTownTilePosition(world, goal)} />}
-                    <TownHero world={world} hero={hero} bump={bump} src={getAvatarSpriteCandidates(appearance)[0]} stepMs={stepMs} heroRef={heroRef} pickup={pickup} levelUp={levelUp} />
+                    <TownHero world={world} hero={hero} bump={bump} src={getAvatarSpriteCandidates(appearance)[0]} stepMs={stepMs} heroRef={heroRef} pickup={pickup} moment={moment} />
                     {speaker && line && <TownBubble world={world} door={speaker.door} side={speaker.spot.person.side} name={speaker.spot.name} line={line} />}
                 </div>
             </div>

@@ -21,6 +21,8 @@ import path from 'node:path';
  * - 버튼/CTA hover lift + transition 상호작용 레이어(high-readability 모드 무효화).
  * - focus-panel 루트 5종의 죽은 인라인 rounded 제거, 전체화면 외 1.9rem 패널 정규화.
  * - IntroScreen 시작 버튼 → aether-cta-primary(누를 수 있는 confirm).
+ *
+ * 2026-12-29: 옛 aether-* 표면 · 단추 규칙은 화면이 쓰지 않아 지웠다 — 재질과 누름은 `tests/stone-ui-contract.test.js`가 잡는다.
  */
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -30,27 +32,9 @@ const readSrc = (relPath) => readFile(path.join(ROOT, relPath), 'utf8');
 test('slice 28: radius 4단계 토큰이 :root에 정의', async () => {
     const css = await readSrc('src/index.css');
     for (const token of ['--aether-r-cell', '--aether-r-card', '--aether-r-panel', '--aether-r-shell', '--aether-r-overlay']) {
-        assert.ok(new RegExp(`${token}:\\s*[0-9.]+rem`).test(css), `${token} 정의`);
+        // 2026-12-28 고도화 L2: 돌에는 둥근 모서리가 없다 — 토큰은 남고 값은 모두 0이다(재료 계약은 stone-ui-contract)
+        assert.ok(new RegExp(`${token}:\\s*0;`).test(css), `${token} 정의`);
     }
-});
-
-test('slice 28: aether 클래스가 radius 토큰을 직접 소유', async () => {
-    const css = await readSrc('src/index.css');
-    assert.ok(/\.aether-focus-panel\s*\{\s*border-radius:\s*var\(--aether-r-shell\)/.test(css),
-        'focus-panel → shell radius');
-    assert.ok(/\.aether-action-button[\s\S]{0,200}border-radius:\s*var\(--aether-r-panel\)/.test(css),
-        'action-button → panel radius');
-    assert.ok(/\.aether-shop-row[\s\S]{0,260}border-radius:\s*var\(--aether-r-card\)/.test(css),
-        'shop-row → card radius');
-});
-
-test('slice 28: 버튼/CTA 상호작용 레이어 (hover lift + high 모드 무효화)', async () => {
-    const css = await readSrc('src/index.css');
-    assert.ok(/\.aether-cta-primary:hover:not\(:disabled\)[\s\S]{0,400}translateY\(-1px\)/.test(css)
-        || /:hover:not\(:disabled\)[\s\S]{0,200}transform:\s*translateY\(-1px\)/.test(css),
-        'hover lift 정의');
-    assert.ok(/\[data-readability-mode="high"\][\s\S]{0,300}transform:\s*none/.test(css),
-        'high-readability 모드에서 lift 무효화');
 });
 
 test('slice 28: focus-panel 루트 5종 — 죽은 인라인 rounded 제거', async () => {

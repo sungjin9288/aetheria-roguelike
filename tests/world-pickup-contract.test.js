@@ -24,7 +24,7 @@ const makePlayer = (overrides = {}) => makePlayerFixture({ name: '줍는 사람'
 const item = (name, id) => ({ ...DB.ITEMS.materials.find((entry) => entry.name === name), id });
 
 test('승리: 판단할 거리가 하나라도 있으면 줍지 않고 결과 카드가 뜬다', () => {
-    assert.deepEqual({ ...getBattlePickup(RESULT), loot: getBattlePickup(RESULT).loot.map(({ label }) => label) }, { kind: 'battle', exp: 12, gold: 30, loot: [MATERIAL_A], restCount: 0 });
+    assert.deepEqual({ ...getBattlePickup(RESULT), loot: getBattlePickup(RESULT).loot.map(({ label }) => label) }, { kind: 'battle', exp: 12, gold: 30, expSize: 1, goldSize: 1, loot: [MATERIAL_A], restCount: 0 });
     const decisions = {
         '적이 행동했다': { swift: false }, 정예: { enemyTier: 'ELITE' }, 보스: { isBoss: true }, '레벨 상승': { leveledUp: true }, '가방 가득': { invFull: true },
         '생명 낮음': { playerHp: 10 }, '기력 낮음': { playerMp: 1 }, '더 좋은 장비': { upgradeHint: { name: '검', summary: '공격력 +3' } }, '성향 공명': { traitHint: { name: '검', summary: '공명' } },

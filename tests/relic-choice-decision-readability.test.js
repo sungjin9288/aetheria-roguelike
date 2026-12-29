@@ -195,11 +195,9 @@ test('smoke loop verifies relic choice decision strip with deterministic injecti
     assert.match(testApiSource, /RELICS\.find\(\(relic\) => relic\.effect === 'fortress'\)/);
 });
 
-test('relic choice decision strip has high readability CSS coverage', async () => {
+test('relic choice decision strip: 판단 칸은 화면이 쓰는 클래스로만 꾸민다', async () => {
     const source = await readSrc('src/index.css');
-    assert.match(source, /\.aether-relic-decision-strip/);
-    assert.match(source, /\.aether-relic-decision-cell/);
-    assert.match(source, /\.aether-relic-card-recommended/);
-    assert.match(source, /\[data-readability-mode="high"\] \.aether-relic-decision-cell/);
-    assert.match(source, /\[data-readability-mode="high"\] \.aether-relic-decision-strip/);
+    assert.match(source, /\.ae-relic-decision-cell/);
+    assert.match(source, /\[data-readability-mode="high"\] \.ae-relic-decision/);
+    assert.doesNotMatch(source, /\.aether-relic-(?:decision|card)/, '아무 요소에도 닿지 않던 옛 규칙');
 });

@@ -81,7 +81,7 @@ test('몸 둘레: 가진 유물과 이번 등반의 축복이 빠짐없이 놓�
 
 test('몸 둘레: 축복마다 이름 · 하는 일 · 그림이 있고, 켜진 조합은 그 조각들에만 붙는다', () => {
     const { blessings } = getHeroOrbit({ ...player, fieldMap: { loc: '고요한 숲', blessings: CLIMB_BLESSING_IDS } });
-    assert.deepEqual(blessings.map(({ name, desc }) => ({ name, desc })), CLIMB_BLESSING_IDS.map((id) => CLIMB_BLESSINGS[id]));
+    assert.deepEqual(blessings.map(({ name, desc }) => ({ name, desc })), CLIMB_BLESSING_IDS.map((id) => ({ name: CLIMB_BLESSINGS[id].name, desc: CLIMB_BLESSINGS[id].desc })));
     assert.equal(new Set(blessings.map(({ icon }) => icon)).size, CLIMB_BLESSING_IDS.length);
     for (const { icon } of blessings) assert.ok(PIXEL_ICONS[icon], icon);
 

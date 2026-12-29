@@ -393,7 +393,7 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
                                 {signatureLoot.length > 0 && (
                                     <div
                                         data-testid="post-combat-legendary"
-                                        className={`ae-moment-legendary rounded-ae-sm px-3 py-2.5 ${lootRevealClass('aether-reveal-shimmer')}`}
+                                        className={`ae-moment-legendary px-2.5 py-2 ${lootRevealClass('aether-reveal-shimmer')}`}
                                         style={lootRevealStyle(0)}
                                     >
                                         <div className="flex items-center gap-1.5 font-readable text-[11px] font-bold text-ae-rarity-legendary">
@@ -443,7 +443,7 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
                                 {primarySignal && (
                                     <div
                                         data-signal-tone={primarySignal.tone}
-                                        className={`ae-moment-signal rounded-ae-sm px-3 py-2 font-readable text-[12px] ${lootRevealClass('aether-reveal-pop')}`}
+                                        className={`ae-moment-signal px-2.5 py-1.5 font-readable text-[12px] ${lootRevealClass('aether-reveal-pop')}`}
                                         style={lootRevealStyle(lootRevealOffset + lootChipCount)}
                                     >
                                         <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">

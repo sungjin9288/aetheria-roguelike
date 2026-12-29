@@ -22,7 +22,7 @@ const DetailLine = ({ label, value }: { label: string; value: string }) => (
 const MissionDetail = ({ mission, hookShown }: { mission: OpenMission; hookShown: boolean }) => {
   const { quest, brief, meta, resonance, reason, storyHook } = mission;
   return (
-    <div data-testid="quest-board-detail-sheet" className="aether-type-body mt-2 space-y-1.5 px-1 pb-1 pt-2 font-readable shadow-[inset_0_1px_0_var(--aether-hairline)]">
+    <div data-testid="quest-board-detail-sheet" className="aether-type-body mt-2 space-y-1.5 px-1 pb-1 pt-2 font-readable ae-rule-t">
       {!(hookShown && reason === storyHook) && <p className="text-ae-ink-2">{reason}</p>}
       <dl className="space-y-1">
         <DetailLine label={MSG.QUEST_BOARD_OBJECTIVE} value={getQuestObjectiveText(quest)} />

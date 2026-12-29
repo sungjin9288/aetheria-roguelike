@@ -477,8 +477,9 @@ export interface AetheriaTestApi {
     /**
      * 소유자 결정 2026-10-26 D1: 지금 지역에서 한 번 치면 쓰러지는 일반 적과 싸우는 중으로 만든다 — 생명 · 기력은 실효 최대치,
      * 경험은 0(레벨이 오르지 않는다), 가방은 앞의 다섯 칸만 남긴다(가득 차지 않는다). 첫 공격의 승리가 접힌 결과 카드다.
+     * `levelUp`이면 다음 레벨 바로 앞에 세운다 — 첫 공격의 승리로 레벨이 오르고 펼친 결과 카드가 뜬다.
      */
-    seedSwiftVictoryScenario: () => boolean;
+    seedSwiftVictoryScenario: (levelUp?: boolean) => boolean;
     /** 2026-12: 넓은 지도 화면의 위 표시가 가장 붐비는 상태 — 긴 지역 이름 · 큰 골드 · 긴 임무 제목 · 연속 처치 · 상태이상. 모르는 이름이면 false. */
     seedWorldHudScenario: (loc: string, questTitle: string, gold: number) => boolean;
     /** 2026-12: 혼돈의 심연의 이 층(싸울 층)에 세운다 — 한 번 치면 쓰러뜨리는 강한 캐릭터다 */
@@ -2101,15 +2102,16 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.COMBAT });
                 return true;
             },
-            seedSwiftVictoryScenario: () => {
+            seedSwiftVictoryScenario: (levelUp = false) => {
                 const er = engineRef.current;
                 const species = er.player.loc ? DB.MAPS[er.player.loc]?.monsters?.[0] : undefined;
                 if (er.gameState !== GS.IDLE || !species) return false;
-                const scenarioPlayer = { ...er.player, exp: 0, inv: (er.player.inv || []).slice(0, 5) };
+                const exp = levelUp ? (er.player.nextExp ?? 1) - 1 : 0;
+                const scenarioPlayer = { ...er.player, exp, inv: (er.player.inv || []).slice(0, 5) };
                 const fullStats = calculateFullStats(scenarioPlayer)!;
                 er.dispatch({
                     type: AT.SET_PLAYER,
-                    payload: { exp: 0, inv: scenarioPlayer.inv, hp: fullStats.maxHp, mp: fullStats.maxMp },
+                    payload: { exp, inv: scenarioPlayer.inv, hp: fullStats.maxHp, mp: fullStats.maxMp },
                 });
                 er.dispatch({
                     type: AT.SET_ENEMY,

@@ -47,17 +47,24 @@ export const createClimbHarness = (initial: GameState, seed: number): ClimbHarne
     return { state: () => current, dispatch, actions, draws: () => calls, types };
 };
 
-/** 고정한 시각 · 씨앗 난수로 돌린다 — 끝나면 되돌린다. */
+/** 고정한 시각 · 씨앗 난수로 돌린다 — 끝나면 되돌린다. `new Date()`도 고정한다: 오늘의 원정지처럼 날짜 키를 읽는 규칙이 돌린 날에 따라 달라진다. */
 export const withFixedWorld = async <T>(seed: number, run: () => Promise<T> | T): Promise<T> => {
     const random = Math.random;
-    const now = Date.now;
+    const RealDate = globalThis.Date;
+    class FixedDate extends RealDate {
+        constructor(...args: unknown[]) {
+            if (args.length === 0) super(CLIMB_NOW);
+            else super(...(args as [number]));
+        }
+        static now() { return CLIMB_NOW; }
+    }
     Math.random = createSeededRandom(deriveSeed(seed, 'global'));
-    Date.now = () => CLIMB_NOW;
+    globalThis.Date = FixedDate as DateConstructor;
     try {
         return await run();
     } finally {
         Math.random = random;
-        Date.now = now;
+        globalThis.Date = RealDate;
     }
 };
 

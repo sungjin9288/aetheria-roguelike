@@ -66,7 +66,7 @@ export const getStrongestSynergyLifeSteal = (synergies: readonly RelicSynergy[] 
 const getPackStrikeLogs = (enemy: Monster, strike: PackStrike | null, prevented: boolean): LootLog[] => {
     if (!strike) return [];
     const logs: LootLog[] = [];
-    if (strike.swept) logs.push({ type: 'event', text: MSG.SLICE_BLESSING_SWEEP(getClimbBlessingName('sweep')) });
+    if (strike.swept) logs.push({ type: 'event', text: (strike.swept === 'sweep' ? MSG.SLICE_BLESSING_SWEEP : MSG.SLICE_BLESSING_OPENING)(getClimbBlessingName(strike.swept)) });
     if (strike.felled > 0) logs.push({ type: 'success', text: MSG.SLICE_COMPANIONS_FELLED(enemy.mechanics?.summon?.name ?? '', strike.felled, strike.left) });
     if (strike.held && prevented) logs.push({ type: 'info', text: MSG.SLICE_LEADER_HELD(enemy.name) });
     return logs;
@@ -309,7 +309,7 @@ export const actionMethods = {
         // 숲 조각 무리 — 이 공격이 쓰러뜨리는 동료와 우두머리 감싸기(무리가 아니면 null이고 아래 식은 지금까지와 같다).
         //   절멸자의 마무리는 남은 동료가 감싸도 막지 못한다 — 우두머리와 함께 모두 쓰러진다(BUILD_RULES_SPEC §4).
         const finisherKills = Boolean(finisher?.kill);
-        const packStrike = getPackStrike(player, enemy, finisherKills ? getPackCompanions(enemy) : finalDamage > 0 ? 1 : 0, getExtraFells(player, enemy, { synergies: activeSynergies, stagger: staggerMult > 1 }));
+        const packStrike = getPackStrike(player, enemy, finisherKills ? getPackCompanions(enemy) : finalDamage > 0 ? 1 : 0, getExtraFells(player, enemy, { synergies: activeSynergies, stagger: staggerMult > 1, byAttack: true }));
         // H4 마무리(일반 적) — 문턱 이하 적은 이 공격으로 쓰러진다.
         if (finisherKills) finalDamage = Math.max(finalDamage, enemy.hp ?? 0);
 

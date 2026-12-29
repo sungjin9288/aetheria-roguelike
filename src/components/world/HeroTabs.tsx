@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { BookOpen, Eye, NotebookText, Package, Scroll, type LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
+import type { PixelIconName } from '../ui/pixelIconMaps';
 import { MSG } from '../../data/messages';
 import { HERO_GROUPS, getHeroGroup, type HeroGroupId } from '../../utils/heroScreen';
 
@@ -18,7 +20,7 @@ interface HeroTabsProps {
     claimable: boolean;
 }
 
-const GROUP_ICONS: Readonly<Record<HeroGroupId, LucideIcon>> = { gear: Package, growth: BookOpen, quest: Scroll, codex: Eye, record: NotebookText };
+const GROUP_ICONS: Readonly<Record<HeroGroupId, PixelIconName>> = { gear: 'chest', growth: 'book', quest: 'scroll', codex: 'eye', record: 'notes' };
 
 /** 영웅 화면의 탭 — 다섯 묶음이 늘 한 줄에 다 보이고, 묶음 안의 갈래는 그 아래 한 줄이다. 다른 묶음에 다녀오면 그 묶음에서 마지막에 본 갈래로 돌아간다. */
 const HeroTabs = ({ items, current, onSelect, claimable }: HeroTabsProps) => {
@@ -39,7 +41,6 @@ const HeroTabs = ({ items, current, onSelect, claimable }: HeroTabsProps) => {
         <nav data-testid="hero-tabs" aria-label={MSG.ARCHIVE_TAB_LIST_ARIA} className="shrink-0">
             <div className="ae-hero-groups">
                 {groups.map(({ id, tabs }) => {
-                    const Icon = GROUP_ICONS[id];
                     const active = id === group;
                     return (
                         <button
@@ -51,7 +52,7 @@ const HeroTabs = ({ items, current, onSelect, claimable }: HeroTabsProps) => {
                             onClick={() => openGroup(id, tabs[0]!.id)}
                             className="ae-hero-group font-readable text-[11px] font-semibold"
                         >
-                            <Icon size={18} aria-hidden="true" />
+                            <PixelIcon name={GROUP_ICONS[id]} />
                             <span className="whitespace-nowrap">{MSG.HERO_GROUP_LABELS[id]}</span>
                             {id === 'quest' && claimable && <span data-testid="hero-group-claimable" className="ae-hero-group-dot"><span className="sr-only">{MSG.HERO_CLAIMABLE}</span></span>}
                         </button>

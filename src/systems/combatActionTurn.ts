@@ -13,8 +13,10 @@ import type { GraveEntry } from '../utils/graveUtils.js';
 import { recordThreatEscape } from '../utils/judgmentLedger';
 import { getChapterRuleBlockedLog, isRuleEscapeSealed } from './chapterBossRule';
 import { getPackCompanions } from './forestSlice';
-import { endGuardStreak, getStaggerMult } from './sliceGuard';
-import { resolveGuardAction, settleSliceAction, skipFirstEnemyTurn } from './sliceTurn';
+import { isBracedAction } from './blessingTurn';
+import { isDamagingSkill } from './skillPower';
+import { endGuardStreak, getStaggerMult, getTurnBlock } from './sliceGuard';
+import { resolveGuardAction, settleBrace, settleSliceAction, skipFirstEnemyTurn } from './sliceTurn';
 
 export type CombatActionKind = 'attack' | 'skill' | 'escape' | 'guard';
 
@@ -224,15 +226,20 @@ export const resolveCombatActionTurn = ({
 
     let actionResult: CombatActionOutcome;
     const logs: LootLog[] = [];
+    const lostTurn = getTurnBlock(player) !== null;
     let ignoredGuard = false;
+    //   축복 '몸을 낮춘 채' — 실제로 나간 위력 없는 기술이면 막은 것으로 친다.
+    let braced = false;
     if (kind === 'skill') {
         const selected = selectedSkill(player, random);
         ignoredGuard = Boolean(selected.skill && 'ignoreGuard' in selected.skill && selected.skill.ignoreGuard);
+        braced = Boolean(selected.skill) && !isDamagingSkill(selected.skill) && !lostTurn && isBracedAction(player, enemy);
         if (selected.log) logs.push(selected.log);
         actionResult = CombatEngine.performSkill(player, enemy, stats, selected.skill, random);
         if (!actionResult.success && selected.shuffled) {
             // 2026-10 Wave 62 (원장 §61.4 C15): 뒤섞인 기술이 쓸 수 없는 기술(기력 부족 · 재사용 대기)을 뽑아도 차례는 지나간다 —
             //   기력은 쓰지 않고 적은 평소처럼 행동한다. 거부하던 동안 다음 입력이 새 씨앗으로 다시 뽑아 비용 없는 다시 굴리기였다.
+            braced = false;
             actionResult = {
                 success: true,
                 updatedPlayer: player,
@@ -301,8 +308,9 @@ export const resolveCombatActionTurn = ({
 
     // 2026-10 Wave 59: 보스의 반응 — 내 피해 행동은 소환된 망자 하나를 쓰러뜨리고(네크론 "망자 소환"), 방어 자세 중에 맞은
     //   보스는 반격한다(아이스 드래곤 "강한 카운터" — 방어 무시 기술에는 반격하지 않는다). 피해를 못 준 행동(기절 · 빗나감)은 둘 다 없다.
-    let playerAfterAction = kind === 'guard' ? actionResult.updatedPlayer! : endGuardStreak(actionResult.updatedPlayer!);
+    let playerAfterAction = kind === 'guard' ? actionResult.updatedPlayer! : braced ? actionResult.updatedPlayer! : endGuardStreak(actionResult.updatedPlayer!);
     let enemyAfterAction = actionResult.updatedEnemy!;
+    if (braced) ({ player: playerAfterAction, enemy: enemyAfterAction } = settleBrace(playerAfterAction, enemyAfterAction, stats.activeSynergies, logs));
     // 숲 조각: 끊기 · 자세 무너뜨리기를 정산한다. 무리의 동료는 행동이 이미 쓰러뜨렸다(친 수만큼) — 아래 하수인 규칙은 보스 몫이다.
     let heavyBroken = false;
     if (enemy.slice) {
@@ -311,7 +319,7 @@ export const resolveCombatActionTurn = ({
             before: enemy,
             after: enemyAfterAction,
             dealt: actionResult.damageDealt ?? 0,
-            bySkill: kind === 'skill',
+            kind: lostTurn ? null : kind,
             staggered: getStaggerMult(player.combatFlags) > 1,
             effectiveMaxHp: stats.maxHp || playerAfterAction.maxHp || 1,
             effectiveMaxMp: CombatEngine.getEffectiveMaxMp(playerAfterAction, stats.relics || []),

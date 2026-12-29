@@ -438,8 +438,8 @@ const makeCombatTurnMap = (initialPlayer: Player) => ({
 export const makeCombatActionMap = (initialPlayer: Player) => {
     const turns = makeCombatTurnMap(initialPlayer);
     return {
-        RESOLVE_COMBAT_ACTION: (state, action): GameState => recordClimbTurn(state, turns.RESOLVE_COMBAT_ACTION(state, action)),
-        USE_COMBAT_ITEM: (state, action): GameState => recordClimbTurn(state, turns.USE_COMBAT_ITEM(state, action)),
+        RESOLVE_COMBAT_ACTION: (state, action): GameState => recordClimbTurn(state, turns.RESOLVE_COMBAT_ACTION(state, action), action.payload.kind),
+        USE_COMBAT_ITEM: (state, action): GameState => recordClimbTurn(state, turns.USE_COMBAT_ITEM(state, action), 'item'),
         FIELD_SLASH: (state, action): GameState => resolveSlash(state, action, turns.RESOLVE_COMBAT_ACTION),
     } satisfies HandlerMap;
 };

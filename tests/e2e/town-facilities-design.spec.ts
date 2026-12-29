@@ -93,7 +93,7 @@ test.describe('교환소 · 거울 시트', () => {
         { label: '교환소', seed: 'crystal', opener: 'control-crystal-exchange', sheet: 'premium-shop' },
         { label: '거울', seed: 'mirror', opener: 'control-mirror', sheet: 'mirror-panel' },
     ]) {
-        test(`${label}: 1280px에서는 가운데 둥근 시트, 390px에서는 한 화면 가득`, async ({ page }) => {
+        test(`${label}: 1280px에서는 가운데 뜬 시트, 390px에서는 한 화면 가득`, async ({ page }) => {
             await page.setViewportSize({ width: 390, height: 844 });
             await startE2ERun(page);
             await page.evaluate((kind) => (kind === 'crystal'
@@ -116,7 +116,7 @@ test.describe('교환소 · 거울 시트', () => {
             expect(Math.abs((desk.left + desk.right) / 2 - desk.viewportWidth / 2)).toBeLessThanOrEqual(2);
             expect(desk.top).toBeGreaterThanOrEqual(16);
             expect(desk.bottom).toBeLessThanOrEqual(desk.viewportHeight - 16);
-            expect(desk.radius).toBeGreaterThan(0);
+            expect(desk.radius, '돌판은 각지다(2026-12-28 L2)').toBe(0);
         });
     }
 });

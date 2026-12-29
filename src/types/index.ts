@@ -7,6 +7,7 @@
 
 export type * from './item.js';
 export type * from './monster.js';
+export type { SliceCarry } from './fieldMap.js';
 export type * from './map.js';
 export type * from './player.js';
 export type * from './relic.js';

@@ -59,19 +59,13 @@ export default {
           },
         },
       },
-      // 기본 rounded-* · shadow-* 키는 덮지 않는다 — 새 이름(ae-*)만 더한다.
+      // 기본 rounded-* 키는 덮지 않는다 — 새 이름(ae-*)만 더한다.
       borderRadius: {
         'ae-xs': 'var(--aether-r-xs)',
         'ae-sm': 'var(--aether-r-sm)',
         'ae-md': 'var(--aether-r-md)',
         'ae-lg': 'var(--aether-r-lg)',
         'ae-xl': 'var(--aether-r-xl)',
-      },
-      boxShadow: {
-        'ae-e1': 'var(--aether-e1)',
-        'ae-e2': 'var(--aether-e2)',
-        'ae-e3': 'var(--aether-e3)',
-        'ae-gold': 'var(--aether-shadow-gold)',
       },
       animation: {
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',

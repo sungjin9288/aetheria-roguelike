@@ -189,20 +189,22 @@ const SeasonPassPanel = ({ player, dispatch, onClaimSeasonReward }: SeasonPassPa
                         <Star size={20} />
                     </span>
                     <div className="min-w-0 flex-1">
-                        <h2 className="ab-section-title">{MSG.SEASON_PANEL_TITLE}</h2>
+                        <div className="flex items-start justify-between gap-2">
+                            <h2 className="ab-section-title min-w-0">{MSG.SEASON_PANEL_TITLE}</h2>
+                            <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                                {activeSeason.rewardScale > 1 && (
+                                    <Chip data-testid="season-scale-badge" tone="gold">
+                                        {MSG.SEASON_SCALE_BADGE(formatSeasonScale(activeSeason.rewardScale))}
+                                    </Chip>
+                                )}
+                                <Chip tone={progress.completed ? 'good' : 'ether'} className="tabular-nums">
+                                    {MSG.SEASON_PANEL_TIER(progress.tier, SEASON_MAX_TIER)}
+                                </Chip>
+                            </div>
+                        </div>
                         <p data-testid="season-name" className="aether-type-body mt-0.5 text-ae-ink-3">
                             {MSG.SEASON_NAME(activeSeason.ordinal)} · {MSG.SEASON_SUBTITLE}
                         </p>
-                    </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                        <Chip tone={progress.completed ? 'good' : 'ether'} className="tabular-nums">
-                            {MSG.SEASON_PANEL_TIER(progress.tier, SEASON_MAX_TIER)}
-                        </Chip>
-                        {activeSeason.rewardScale > 1 && (
-                            <Chip data-testid="season-scale-badge" tone="gold">
-                                {MSG.SEASON_SCALE_BADGE(formatSeasonScale(activeSeason.rewardScale))}
-                            </Chip>
-                        )}
                     </div>
                 </div>
 
@@ -297,7 +299,7 @@ const SeasonPassPanel = ({ player, dispatch, onClaimSeasonReward }: SeasonPassPa
                 />
                 <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
                     {SEASON_ACTIVITY_SOURCES.map((source) => (
-                        <div key={source.id} className="flex min-h-8 items-center justify-between gap-2 border-b border-ae-ink/7 pb-2">
+                        <div key={source.id} className="flex min-h-8 items-center justify-between gap-2 ae-rule-b pb-2">
                             <span className="aether-type-meta text-ae-ink-2">{source.label}</span>
                             <span className="aether-type-meta shrink-0 font-semibold tabular-nums text-ae-ether-hi">+{source.xp}</span>
                         </div>

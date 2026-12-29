@@ -59,7 +59,7 @@ const MilestoneStoryCard = ({ story, location, onClose }: MilestoneStoryCardProp
 
             {/* 감사 VD-09: 이야기의 한 장 — 화면의 장식 패널 하나 */}
             <div className="ae-ornate mx-4 mt-1 px-5 pb-5 pt-5">
-                <div className="ae-moment-medallion flex h-11 w-11 items-center justify-center rounded-full" aria-hidden="true">
+                <div className="ae-moment-medallion flex h-11 w-11 items-center justify-center rounded-ae-sm" aria-hidden="true">
                     <BookOpen size={20} />
                 </div>
                 <h2 className="mt-3 break-keep font-display text-[22px] font-extrabold leading-tight text-ae-ink">{story.title}</h2>

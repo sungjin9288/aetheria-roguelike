@@ -25,7 +25,7 @@ interface ArchiveTabButtonProps {
 const ArchiveTabButton = ({ icon, label, active = false, onClick, compact = false, rail = false, testId = null, badge = null, badgeTitle = null }: ArchiveTabButtonProps) => {
     const Icon = icon;
     const frameClass = rail
-        ? 'flex min-h-[44px] shrink-0 scroll-mx-3 items-center justify-center gap-1.5 rounded-full px-3'
+        ? 'flex min-h-[44px] shrink-0 scroll-mx-3 items-center justify-center gap-1.5 rounded-ae-sm px-3'
         : 'is-tile flex flex-col items-center justify-center gap-1 rounded-ae-sm px-2 py-1.5';
     const heightClass = rail ? '' : compact ? 'min-h-[44px]' : 'min-h-[56px]';
 

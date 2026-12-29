@@ -1,8 +1,8 @@
 import { motion as Motion, AnimatePresence } from 'framer-motion';
-import { Award, BookOpen, ScrollText, Trophy } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { MSG } from '../../data/messages';
 import ItemIcon from '../icons/ItemIcon';
+import PixelIcon from '../ui/PixelIcon';
 import { MOMENT_DUR_UI, MOMENT_EASE } from './momentMotion';
 import type { StageToastKind } from '../../utils/stageToast';
 import type { StageToastMoment } from '../../hooks/useStageToasts';
@@ -26,10 +26,10 @@ const TOAST_TONE: Record<StageToastKind, string> = {
 const ToastGlyph = ({ toast }: { toast: StageToastMoment }): ReactNode => {
     switch (toast.kind) {
         case 'item': return <ItemIcon item={toast.item} size={24} />;
-        case 'quest': return <ScrollText size={18} />;
-        case 'title': return <Award size={18} />;
-        case 'achievement': return <Trophy size={18} />;
-        case 'story': return <BookOpen size={18} />;
+        case 'quest': return <PixelIcon name="scroll" />;
+        case 'title': return <PixelIcon name="medal" />;
+        case 'achievement': return <PixelIcon name="trophy" />;
+        case 'story': return <PixelIcon name="book" />;
     }
 };
 
@@ -40,7 +40,7 @@ const StageToastCard = ({ toast }: { toast: StageToastMoment }) => (
         {...TOAST_MOTION}
         className={`ae-moment-pill ${TOAST_TONE[toast.kind]} flex max-w-full items-center gap-2.5 rounded-ae-lg py-1.5 pl-1.5 pr-4 text-left`}
     >
-        <span className="ae-moment-pill-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
+        <span className="ae-moment-pill-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-ae-sm" aria-hidden="true">
             <ToastGlyph toast={toast} />
         </span>
         <div className="min-w-0">

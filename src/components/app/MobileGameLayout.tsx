@@ -35,6 +35,7 @@ import type { InventoryFilterRequest } from '../../utils/inventoryFilters';
 import { getAbyssRoom } from '../../systems/abyssRoom';
 import { usesWorldShell, type WorldShellKind } from '../../utils/worldShell';
 import type { WorldPickupMoment } from '../../hooks/useWorldPickup';
+import type { MediumMoment } from '../../utils/momentScale';
 import type { TownSpotId } from '../../data/townMaps';
 
 const Dashboard = lazy(() => import('../Dashboard'));
@@ -79,8 +80,8 @@ interface MobileGameLayoutProps {
     worldPickup?: WorldPickupMoment | null;
     /** 지도 위 받침돌로 고르는 유물 제안(`getPedestalRelics`) */
     worldRelics?: Relic[] | null;
-    /** 방금 오른 레벨 — 주인공 자리에서 빛이 터진다(§4.9) */
-    worldLevelUp?: number | null;
+    /** 마을 · 심연에서 지금 보일 순간(레벨 · 축복 · 유물) — 길 지도의 순간은 `fieldMap.node.moment`다 */
+    worldMoment?: MediumMoment | null;
     /** 방금 걸으며 벤 적(숲 조각) — 지도 위에서 튀었다 사라진다 */
     slash?: SlashMoment | null;
 }
@@ -103,7 +104,7 @@ const MobileGameLayout = ({
     worldBanners = null,
     worldTrialHud = null,
     worldPickup = null,
-    worldRelics = null, worldLevelUp = null,
+    worldRelics = null, worldMoment = null,
     slash = null,
 }: MobileGameLayoutProps) => {
     const isCombat = engine.gameState === GS.COMBAT;
@@ -293,7 +294,6 @@ const MobileGameLayout = ({
                                 banners={worldBanners}
                                 trialHud={worldTrialHud}
                                 pickup={worldPickup}
-                                levelUp={worldLevelUp}
                                 relics={worldRelics}
                                 slash={slash}
                                 dispatch={engine.dispatch}
@@ -312,7 +312,7 @@ const MobileGameLayout = ({
                                 sheet={fieldPanel}
                                 banners={worldBanners}
                                 pickup={worldPickup}
-                                levelUp={worldLevelUp}
+                                moment={worldMoment}
                                 relics={worldRelics}
                                 dispatch={engine.dispatch}
                             />
@@ -334,13 +334,13 @@ const MobileGameLayout = ({
                                 sheet={fieldPanel}
                                 banners={worldBanners}
                                 startAt={townSpot?.spot ?? null}
-                                levelUp={worldLevelUp}
+                                moment={worldMoment}
                                 onStandAt={(spot) => setTownSpot({ loc: engine.player.loc, spot })}
                             />
                         ) : showFieldMap && fieldMap?.node ? (
                             <div inert={stageInert} className="ae-field-map-slot flex min-h-0 min-w-0 flex-1">
                                 {fieldMap.node.road
-                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} interrupted={fieldMap.interrupted} choosingRoute={stageInert} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} tile={fieldMap.node.tile} onDrive={fieldMap.node.drive} onRelease={fieldMap.node.release} stepMs={fieldMap.node.stepMs} slash={slash} pickup={worldPickup} />
+                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} interrupted={fieldMap.interrupted} choosingRoute={stageInert} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} tile={fieldMap.node.tile} onDrive={fieldMap.node.drive} onRelease={fieldMap.node.release} stepMs={fieldMap.node.stepMs} moment={fieldMap.node.moment} slash={slash} pickup={worldPickup} />
                                     : <NodeMapView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} slash={slash} pickup={worldPickup} />}
                                 <FieldAltarOverlay player={engine.player} actions={engine.actions} />
                             </div>

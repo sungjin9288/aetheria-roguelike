@@ -3357,8 +3357,8 @@ import { readControlPanelSource } from './helpers/controlPanelSource.mjs';
       assert.ok(/className="ae-class-icon"/.test(source), '정적 테두리 클래스 보존');
       const css = await readSrc('src/index.css');
       const rule = css.slice(css.indexOf('.ae-class-icon {'), css.indexOf('}', css.indexOf('.ae-class-icon {')));
-      assert.ok(/border:\s*1\.5px solid/.test(rule), 'border 정적 적용 보존');
-      assert.ok(/border-radius:\s*var\(--aether-r-sm\)/.test(rule), 'borderRadius 정적 적용 보존');
+      assert.ok(/display:\s*inline-flex/.test(rule), '자리는 이 규칙이 정한다');
+      assert.ok(/\n\.ae-class-icon,[^{}]*\{[^{}]*--ae-stone-socket/.test(css), '틀은 돌에 판 홈이다(w5:stone)');
   });
 
   test('cycle 464: 정합성 가드 — 4 callsite showBorder 명시 0건', async () => {

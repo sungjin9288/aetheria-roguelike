@@ -171,7 +171,7 @@ const SmartInventory = ({ player, actions, quickSlots, onAssignQuickSlot, filter
                         onClick={() => {
                             setActiveFilter(f.id);
                         }}
-                        className="ae-archive-tab min-h-11 rounded-full px-3 text-[13px] font-readable font-bold"
+                        className="ae-archive-tab min-h-11 rounded-ae-sm px-3 text-[13px] font-readable font-bold"
                     >
                         {f.label}
                     </button>

@@ -1,6 +1,6 @@
 import { useCallback, useId, useState } from 'react';
-import { Backpack, Footprints, Map as MapIcon, Pause } from 'lucide-react';
 import ActionButton from '../ui/ActionButton';
+import PixelIcon from '../ui/PixelIcon';
 import WorldIconButton from './WorldIconButton';
 import { WorldActionIcon, WorldAutoMenu, WorldMapMenu } from './WorldMenus';
 import { useDismissable } from './useDismissable';
@@ -30,7 +30,7 @@ const StopButton = ({ control }: Pick<WorldActionsProps, 'control'>) => {
             testId={exploring ? 'field-auto-stop' : 'field-walk-stop'} command="auto" label={label} running
             onClick={exploring ? control.stopAuto : control.stopAutoWalk}
         >
-            <Pause size={20} aria-hidden="true" />
+            <PixelIcon name="pause" scale={2} />
         </WorldIconButton>
     );
 };
@@ -74,20 +74,20 @@ const WorldActions = ({ control, actions, onAct, onOpenMap, onLeave, onOpenBag, 
             <div className="ae-world-icons">
                 {running ? <StopButton control={control} /> : trial ? (
                     <WorldIconButton testId="field-walk-start" command="auto" label={MSG.FIELD_WALK_START} disabled={!control.autoWalk.canStart} onClick={control.startAutoWalk}>
-                        <Footprints size={20} aria-hidden="true" />
+                        <PixelIcon name="steps" scale={2} />
                     </WorldIconButton>
                 ) : (
                     <WorldIconButton testId="world-auto" command="auto" label={MSG.WORLD_AUTO_ARIA} menu={openedBy('auto')} onClick={() => toggle('auto')}>
-                        <Footprints size={20} aria-hidden="true" />
+                        <PixelIcon name="steps" scale={2} />
                     </WorldIconButton>
                 )}
                 {!trial && (
                     <WorldIconButton testId="world-map" command="map" label={MSG.FIELD_ACTION_MAP} menu={openedBy('map')} onClick={() => toggle('map')}>
-                        <MapIcon size={20} aria-hidden="true" />
+                        <PixelIcon name="map" scale={2} />
                     </WorldIconButton>
                 )}
                 <WorldIconButton testId="control-open-bag" command="bag" label={MSG.FIELD_ACTION_BAG} onClick={onOpenBag}>
-                    <Backpack size={20} aria-hidden="true" />
+                    <PixelIcon name="bag" scale={2} />
                 </WorldIconButton>
             </div>
         </div>

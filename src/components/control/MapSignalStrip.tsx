@@ -26,7 +26,7 @@ const MapSignalStrip = ({ player, routes }: MapSignalStripProps) => {
     <section
       data-testid="control-map-signal"
       aria-label={MSG.FIELD_ROUTE_SIGNAL_LABEL}
-      className="ae-route-signal flex min-h-[44px] items-center gap-2.5 px-3 py-2 font-readable"
+      className="ae-route-signal flex min-h-[44px] items-center gap-2.5 px-2.5 py-1.5 font-readable"
     >
       <span className="ae-route-signal-icon" aria-hidden="true"><Route size={16} /></span>
       <span className="sr-only">{MSG.FIELD_ROUTE_SIGNAL_SR}</span>

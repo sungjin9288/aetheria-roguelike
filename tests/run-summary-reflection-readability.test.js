@@ -165,6 +165,6 @@ test('run summary reflection styling participates in high readability mode', asy
     for (const tone of ['pressure', 'growth', 'breakthrough']) {
         assert.match(css, new RegExp(`\\.ae-moment-advice\\[data-run-tone="${tone}"\\]`, 'u'));
     }
-    assert.match(css, /\[data-readability-mode="high"\]\s+\.ae-moment-advice/);
+    assert.match(css, /\[data-readability-mode="high"\] :is\([^)]*\.ae-moment-advice[^)]*\) \{\s*--ae-tint: transparent;/);
     assert.doesNotMatch(css, /aether-run-reflection/);
 });

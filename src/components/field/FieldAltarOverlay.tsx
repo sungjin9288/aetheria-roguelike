@@ -1,4 +1,4 @@
-import { Landmark } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import AltarSheet from './AltarSheet';
 import { useAltarSheet } from './useAltarSheet';
 import ActionButton from '../ui/ActionButton';
@@ -16,7 +16,7 @@ const FieldAltarOverlay = ({ player, actions }: { player: Player; actions: Pick<
         <div data-testid="field-altar-overlay" className={`ae-field-altar${open ? ' is-open' : ''}`}>
             {open
                 ? <AltarSheet offer={offer} onChoose={(id) => actions.fieldChooseBlessing(id)} onClose={close} />
-                : <ActionButton data-testid="altar-reopen" icon={<Landmark size={18} />} label={MSG.SLICE_ALTAR_REOPEN} sublabel={MSG.SLICE_ALTAR_REOPEN_HINT} onClick={reopen} />}
+                : <ActionButton data-testid="altar-reopen" icon={<PixelIcon name="pillar" />} label={MSG.SLICE_ALTAR_REOPEN} sublabel={MSG.SLICE_ALTAR_REOPEN_HINT} onClick={reopen} />}
         </div>
     );
 };

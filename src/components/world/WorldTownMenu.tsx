@@ -1,19 +1,13 @@
-import { Flag, Footprints, Ghost, Gift, Map as MapIcon, Route, ScrollText, Sparkles, type LucideIcon } from 'lucide-react';
 import TownFacilityBadges from '../town/TownFacilityBadges';
 import ActionButton from '../ui/ActionButton';
+import PixelIcon from '../ui/PixelIcon';
+import { TOWN_ERRAND_PIXEL } from '../ui/pixelIconNames';
 import { MSG } from '../../data/messages';
 import type { WorldTownAction, WorldTownActionId, WorldTownErrandId } from '../../utils/worldTownActions';
 import type { ControlButton } from '../control/types';
 
-const ERRAND_ICON: Readonly<Record<WorldTownErrandId, LucideIcon>> = {
-    claim: Gift, depart: Footprints, leave: Route, explore: ScrollText, grave: Ghost, ascension: Sparkles, debrief: Flag,
-};
-
 /** 시설이 아닌 마을 행동의 그림 — 금빛 단추와 묶음이 같이 쓴다 */
-export const WorldErrandIcon = ({ id }: { id: WorldTownErrandId }) => {
-    const Icon = ERRAND_ICON[id];
-    return <Icon size={18} />;
-};
+export const WorldErrandIcon = ({ id }: { id: WorldTownErrandId }) => <PixelIcon name={TOWN_ERRAND_PIXEL[id]} />;
 
 interface WorldTownMenuProps {
     id: string;
@@ -30,7 +24,7 @@ const WorldTownMenu = ({ id, facilities, errands, onOpenMap, onAct }: WorldTownM
         <div role="group" aria-label={MSG.WORLD_TOWN_SHORTCUTS} data-testid="world-town-shortcuts" className="ae-world-shortcuts">
             <TownFacilityBadges buttons={[...facilities]} />
         </div>
-        <ActionButton data-testid="control-map-open" icon={<MapIcon size={18} />} label={MSG.WORLD_MAP_VIEW} onClick={onOpenMap} />
+        <ActionButton data-testid="control-map-open" icon={<PixelIcon name="map" />} label={MSG.WORLD_MAP_VIEW} onClick={onOpenMap} />
         {errands.map(({ id: errand, testId, label }) => (
             <ActionButton key={errand} data-testid={testId} icon={<WorldErrandIcon id={errand} />} label={label} onClick={() => onAct(errand)} />
         ))}

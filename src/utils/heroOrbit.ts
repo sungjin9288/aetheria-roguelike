@@ -3,6 +3,7 @@ import { getActiveRelicSynergies } from '../data/relics';
 import { getClimbBlessings } from '../systems/climbBlessing';
 import { getPrestigeUnlocks } from '../systems/prestigeUnlocks';
 import type { PixelIconName } from '../components/ui/pixelIconMaps';
+import { BLESSING_PIXEL } from '../components/ui/pixelIconNames';
 import type { Player, Relic } from '../types/index.js';
 import { formatRelicText, getRelicDisplayName } from './relicPresentation';
 
@@ -20,16 +21,12 @@ export interface HeroOrbit {
     capacity: number;
 }
 
-const BLESSING_ICONS: Readonly<Record<ClimbBlessingId, PixelIconName>> = {
-    sweep: 'wind', refill: 'bolt', double_edge: 'sword', riposte: 'pillar', first_move: 'hourglass', topple: 'shieldBroken',
-};
-
 export const getHeroOrbit = (player: Player): HeroOrbit => {
     const relics = player.relics ?? [];
     const active = getActiveRelicSynergies(relics);
     const { maxRelics: capacity } = getPrestigeUnlocks(player.meta?.prestigeRank);
     return {
-        blessings: getClimbBlessings(player).map((id) => ({ id, ...CLIMB_BLESSINGS[id], icon: BLESSING_ICONS[id] })),
+        blessings: getClimbBlessings(player).map((id) => ({ id, name: CLIMB_BLESSINGS[id].name, desc: CLIMB_BLESSINGS[id].desc, icon: BLESSING_PIXEL[id] })),
         relics: relics.map((relic, index) => ({
             key: relic.id || `${relic.name}-${index}`,
             relic,

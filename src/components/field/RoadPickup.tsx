@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
-import { Coins, Sparkles } from 'lucide-react';
 import ItemIcon from '../icons/ItemIcon';
+import PixelIcon from '../ui/PixelIcon';
 import { MSG } from '../../data/messages';
 import type { WorldPickupMoment } from '../../hooks/useWorldPickup';
 
@@ -12,22 +12,22 @@ const SCATTER_PX = [-22, 20, -6, 30] as const;
  * 주인공의 칸 안에 그려 걷는 동안에도 따라온다. 낭독은 넓은 지도 화면의 알림 줄(`WorldShell`)이 맡는다.
  */
 const RoadPickup = ({ moment }: { moment: WorldPickupMoment }) => {
-    const { exp, gold, loot, restCount, serial } = moment;
+    const { exp, gold, expSize, goldSize, loot, restCount, serial } = moment;
     const lines = [
-        ...(exp > 0 ? [{ key: 'exp', tone: 'is-exp', icon: <Sparkles size={12} />, text: MSG.POST_COMBAT_EXP(exp) }] : []),
-        ...(gold > 0 ? [{ key: 'gold', tone: 'is-gold', icon: <Coins size={12} />, text: MSG.POST_COMBAT_GOLD(gold) }] : []),
-        ...loot.map(({ label, item }) => ({ key: label, tone: '', icon: item ? <ItemIcon item={item} size={18} /> : null, text: label })),
-        ...(restCount > 0 ? [{ key: 'rest', tone: '', icon: null, text: MSG.WORLD_PICKUP_REST(restCount) }] : []),
+        ...(exp > 0 ? [{ key: 'exp', tone: 'is-exp', size: expSize, icon: <PixelIcon name="starSmall" />, text: MSG.POST_COMBAT_EXP(exp) }] : []),
+        ...(gold > 0 ? [{ key: 'gold', tone: 'is-gold', size: goldSize, icon: <PixelIcon name="coinSmall" />, text: MSG.POST_COMBAT_GOLD(gold) }] : []),
+        ...loot.map(({ label, item }) => ({ key: label, tone: '', size: undefined, icon: item ? <ItemIcon item={item} size={18} /> : null, text: label })),
+        ...(restCount > 0 ? [{ key: 'rest', tone: '', size: undefined, icon: null, text: MSG.WORLD_PICKUP_REST(restCount) }] : []),
     ];
-    const drops = [...(gold > 0 ? [<Coins key="gold" size={14} />] : []), ...loot.flatMap(({ label, item }) => (item ? [<ItemIcon key={label} item={item} size={18} />] : []))];
+    const drops = [...(gold > 0 ? [<PixelIcon key="gold" name="coin" />] : []), ...loot.flatMap(({ label, item }) => (item ? [<ItemIcon key={label} item={item} size={18} />] : []))];
     return (
         <span key={serial} aria-hidden="true" data-testid="world-pickup" data-pickup-kind={moment.kind} className="ae-road-pickup">
             {drops.map((drop, index) => (
                 <span key={drop.key} className="ae-road-pickup-drop" style={{ '--ae-drop-x': `${SCATTER_PX[index % SCATTER_PX.length]}px`, '--ae-pickup-order': index } as CSSProperties}>{drop}</span>
             ))}
             <span data-testid="world-pickup-lines" className="ae-road-pickup-lines font-readable tabular-nums">
-                {lines.map(({ key, tone, icon, text }, index) => (
-                    <span key={key} className={`ae-road-pickup-line ${tone}`.trim()} style={{ '--ae-pickup-order': index } as CSSProperties}>{icon}{text}</span>
+                {lines.map(({ key, tone, size, icon, text }, index) => (
+                    <span key={key} data-gain-size={size} className={`ae-road-pickup-line ${tone}`.trim()} style={{ '--ae-pickup-order': index } as CSSProperties}>{icon}{text}</span>
                 ))}
             </span>
         </span>

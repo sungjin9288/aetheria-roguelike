@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Footprints, LockKeyhole, Pause, Route } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import ActionButton from '../ui/ActionButton';
 import { MSG } from '../../data/messages';
 import { getFieldAutoButtonText, getFieldAutoLockText } from '../../utils/fieldAuto';
@@ -23,8 +23,8 @@ export const FieldAutoLock = ({ control }: { control: FieldMapControl }) => {
                 aria-expanded={open}
                 icon={(
                     <span className="relative block">
-                        <Footprints size={18} />
-                        <LockKeyhole size={12} strokeWidth={2.6} className="ae-auto-lock-mark" />
+                        <PixelIcon name="steps" />
+                        <PixelIcon name="lockSmall" className="ae-auto-lock-mark" />
                     </span>
                 )}
                 label={null}
@@ -55,7 +55,7 @@ const FieldAutoButton = ({ control }: { control: FieldMapControl }) => {
             <ActionButton
                 variant="ghost"
                 data-testid="field-auto-stop"
-                icon={<Pause size={18} />}
+                icon={<PixelIcon name="pause" />}
                 label={MSG.FIELD_AUTO_STOP}
                 onClick={control.stopAuto}
                 className="w-full"
@@ -67,7 +67,7 @@ const FieldAutoButton = ({ control }: { control: FieldMapControl }) => {
             <ActionButton
                 variant="ghost"
                 data-testid="field-walk-stop"
-                icon={<Pause size={18} />}
+                icon={<PixelIcon name="pause" />}
                 label={MSG.FIELD_WALK_STOP}
                 onClick={control.stopAutoWalk}
                 className="w-full"
@@ -79,7 +79,7 @@ const FieldAutoButton = ({ control }: { control: FieldMapControl }) => {
             {auto.lock ? <FieldAutoLock control={control} /> : (
                 <ActionButton
                     data-testid="field-auto-start"
-                    icon={<Footprints size={18} />}
+                    icon={<PixelIcon name="steps" />}
                     label={getFieldAutoButtonText(auto)}
                     disabled={!auto.canStart}
                     onClick={control.startAuto}
@@ -89,7 +89,7 @@ const FieldAutoButton = ({ control }: { control: FieldMapControl }) => {
             {autoWalk.unlocked && (
                 <ActionButton
                     data-testid="field-walk-start"
-                    icon={<Route size={18} />}
+                    icon={<PixelIcon name="signpost" />}
                     label={MSG.FIELD_WALK_START}
                     disabled={!autoWalk.canStart}
                     onClick={control.startAutoWalk}

@@ -138,7 +138,7 @@ test('StatusBar(EnemyStatus): 전투 중 적 카드는 "교전 대상" 제목(�
 
     assert.ok(html.includes('data-testid="enemy-status"'), '적 상태 카드가 렌더된다');
     assert.ok(html.includes('교전 대상'), '"교전 대상" 라벨(구 "Combat Target"에서 정리)');
-    assert.ok(html.includes('px-2.5 py-2'), '컴팩트 인카운터 padding 고정 사용');
+    assert.ok(html.includes('px-2 py-1.5'), '컴팩트 인카운터 padding 고정 사용');
     assert.ok(!html.includes('Combat Target'), '영문 라벨은 남아있지 않다');
 });
 

@@ -125,7 +125,7 @@ export const LegendaryCodexDetail = ({ entry }: { entry: LegendaryEntry }) => {
                         </div>
                     )}
                     {sources.length > 0 && (
-                        <div className="mt-2 border-t border-ae-ink/7 pt-2">
+                        <div className="mt-2 ae-rule-t pt-2">
                             <div className="aether-type-meta mb-1 text-ae-ink-3">
                                 {MSG.CODEX_LEGEND_SOURCES_TITLE}
                             </div>

@@ -1,5 +1,6 @@
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { openTownFacilities, startE2ERun, waitForModeTransition, expectExploreReady, exploreOnce, selectFieldNode } from './testHelpers';
+import { settleMoments } from './fieldRoadHelpers';
 
 /**
  * 2026-10 데스크톱 배치(VD-04 · UX-12): 화면 폭 1024px 이상은 세 칸 — 왼쪽 캐릭터 · 가운데 무대 · 오른쪽 모험 기록.
@@ -222,6 +223,7 @@ for (const viewport of FIELD_VIEWPORTS) {
             await expectReadableAndTouchable(page.getByTestId('desktop-game-layout'));
 
             // 마우스로 지도 위쪽을 누르면 그쪽 길로 걷는다(FREE_WALK_PLAN §3) — 다음 노드 앞이라 지도 노드는 아직 그대로다.
+            await settleMoments(page);
             const before = await map.getAttribute('data-field-pos');
             const tile = await map.getAttribute('data-field-tile');
             const heroBox = (await stage.getByTestId('field-road-hero').boundingBox())!;

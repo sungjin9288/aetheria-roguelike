@@ -18,6 +18,7 @@ import { getClaimableQuestEntries } from '../utils/questProgress';
 import type { Player } from '../types/index.js';
 import PendingQuestRewardList from './PendingQuestRewardList';
 import TrueEndingScene from './TrueEndingScene';
+import AscensionBlessings from './AscensionBlessings';
 import AscensionCycleSummary from './AscensionCycleSummary';
 import ChallengeModifierPicker from './ChallengeModifierPicker';
 import { MSG } from '../data/messages';
@@ -217,6 +218,7 @@ const TrueEndingScreen = ({ player, actions }: TrueEndingScreenProps) => {
 
                     {revealState === 'complete' && (
                         <div className="mb-7 w-full min-w-0 max-w-sm px-1 sm:px-6">
+                            <AscensionBlessings player={player} nextRank={getAscensionOutcome(player.meta).nextRank} testIdPrefix="true-ending" />
                             <AscensionCycleSummary player={player} testIdPrefix="true-ending" />
                         </div>
                     )}

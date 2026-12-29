@@ -25,7 +25,6 @@ import RunSummaryCard from '../src/components/RunSummaryCard.tsx';
 import LegendaryDropOverlay from '../src/components/LegendaryDropOverlay.tsx';
 import LevelUpBanner from '../src/components/LevelUpBanner.tsx';
 import { DeathBeat } from '../src/components/app/DeathScreen.tsx';
-import { MOMENT_CLOSE_ICON_SIZE } from '../src/components/moments/MomentCloseButton.tsx';
 import { makePlayerFixture, renderStatic } from './helpers/render.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -105,7 +104,7 @@ test('[렌더] 닫기는 모든 카드가 같은 단추다 — 44px · 같은 �
         assert.ok(button, `${name}: ${testId}`);
         assert.match(button, /\bae-moment-close\b/u, `${name}: 같은 모양`);
         assert.match(button, /min-h-\[44px\] min-w-\[44px\]/u, `${name}: 44px`);
-        assert.match(button, new RegExp(`width="${MOMENT_CLOSE_ICON_SIZE}"`, 'u'), `${name}: 같은 아이콘 크기`);
+        assert.match(button, /data-pixel-icon="close"/u, `${name}: 같은 픽셀 아이콘`);
         assert.match(button, /aria-label="[^"]+"/u, `${name}: 이름`);
     }
 });

@@ -19,9 +19,9 @@ const MissionProgress = ({ entry }: { entry: ActiveMission }) => {
   const fill = entry.isComplete ? 'bg-ae-good' : entry.isBounty ? 'bg-ae-gold' : 'bg-ae-ether';
   return (
     <div className="mt-2 flex items-center gap-2">
-      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ae-sunk">
+      <div className="h-1.5 flex-1 overflow-hidden rounded-ae-sm bg-ae-sunk">
         <div
-          className={`h-full rounded-full transition-[width] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${fill}`}
+          className={`h-full rounded-ae-sm transition-[width] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${fill}`}
           style={{ width: `${getQuestProgressPercent(entry.progress, entry.quest.goal!)}%` }}
         />
       </div>
@@ -33,7 +33,7 @@ const MissionProgress = ({ entry }: { entry: ActiveMission }) => {
 };
 
 const AbandonConfirm = ({ entry, onCancel, onConfirm }: { entry: ActiveMission; onCancel: () => void; onConfirm: () => void }) => (
-  <div data-testid="quest-board-abandon-warning" className="mt-2 pt-2 shadow-[inset_0_1px_0_var(--aether-hairline)]">
+  <div data-testid="quest-board-abandon-warning" className="mt-2 pt-2 ae-rule-t">
     <div className="font-readable text-[12px] leading-[1.45] text-ae-threat">
       {MSG.QUEST_ABANDON_PROGRESS_LOSS(getQuestProgressText(entry.quest, entry.progress))}
       {entry.isBounty && ` ${MSG.BOUNTY_ABANDON_WARNING}`}

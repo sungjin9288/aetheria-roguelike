@@ -53,8 +53,6 @@ interface WorldShellProps {
     trialHud?: ReactNode;
     /** 방금 지도에서 주운 것(`useWorldPickup`) */
     pickup?: WorldPickupMoment | null;
-    /** 방금 오른 레벨 — 주인공 자리에서 빛이 터진다 */
-    levelUp?: number | null;
     /** 받침돌로 고르는 유물 제안(`getPedestalRelics`) */
     relics?: Relic[] | null;
     /** 방금 걸으며 벤 적(숲 조각) */
@@ -94,7 +92,7 @@ const getShellActions = (
  * '지난 소식' 단추 · 빠른 칸 · 거부 줄은 기록 띠(TerminalView)의 것이고 CSS(`.is-world`)가 지도 위의 자리에 놓는다.
  */
 const WorldShell = ({
-    player, stats, grave, gameState, actions, fieldMap, node, epoch, onOpenArchive, event = null, sheet, banners, trialHud = null, pickup = null, levelUp = null, relics = null, slash = null, dispatch,
+    player, stats, grave, gameState, actions, fieldMap, node, epoch, onOpenArchive, event = null, sheet, banners, trialHud = null, pickup = null, relics = null, slash = null, dispatch,
 }: WorldShellProps) => {
     const { topRef, bottomRef, insets } = useWorldInsets();
     const choosingRoute = gameState === GS.MOVING;
@@ -134,7 +132,7 @@ const WorldShell = ({
                     player={player} field={node.field} layout={node.layout} road={node.road}
                     canWalk={fieldMap.canWalk} interrupted={fieldMap.interrupted} choosingRoute={covered} seasonActive={node.seasonActive}
                     onNodeTap={node.walkTo} onSummitChoose={node.chooseSummit} target={node.target} tile={node.tile}
-                    onDrive={node.drive} onRelease={node.release} stepMs={node.stepMs} insets={insets} pickup={pickup} levelUp={levelUp} actor={actor} slash={slash}
+                    onDrive={node.drive} onRelease={node.release} stepMs={node.stepMs} insets={insets} pickup={pickup} moment={node.moment} actor={actor} slash={slash}
                 />
             </div>
             <p role="status" data-testid="world-pickup-status" className="sr-only">{pickup && getPickupText(pickup)}</p>

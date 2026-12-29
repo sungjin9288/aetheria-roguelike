@@ -11,7 +11,7 @@ import { getRiskChipTone, type MissionFacts } from './missionView';
 
 /** 묶음 머리 — 제목과 오른쪽 값 한 줄. 상자 대신 머리카락 선 하나로 나눈다. */
 export const SectionHead = ({ title, aside }: { title: string; aside?: ReactNode }) => (
-  <div className="flex items-center justify-between gap-3 pb-1.5 shadow-[inset_0_-1px_0_var(--aether-hairline)]">
+  <div className="flex items-center justify-between gap-3 pb-1.5 ae-rule-b">
     <h3 className="min-w-0 font-display text-[14px] font-bold text-ae-ink">{title}</h3>
     {aside}
   </div>

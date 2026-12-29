@@ -47,6 +47,8 @@ export interface FieldTileWalk {
     drive: (driver: FieldWalkDriver) => void;
     /** 모는 것을 놓는다 — 넘긴 것이 지금 모는 것이 아니면 그대로 둔다(없으면 무엇이든 놓는다) */
     release: (driver?: FieldWalkDriver) => void;
+    /** 다음 칸을 그만큼 늦춘다 — 모는 것 · 목표는 그대로라 지나면 이어 걷는다(레벨 · 축복의 순간, `utils/momentScale.ts`) */
+    hold: (ms: number) => void;
 }
 
 // 타이머가 한두 장 늦거나 일러도 다음 칸을 미루지 않는다
@@ -193,6 +195,10 @@ export function useFieldTileWalk(input: FieldTileWalkInput): FieldTileWalk {
         if (!driver || driverRef.current === driver) setDriver(null);
     }, [setDriver]);
 
+    const hold = useCallback((ms: number) => {
+        busyUntilRef.current = Math.max(performance.now(), busyUntilRef.current) + ms;
+    }, []);
+
     // 다른 것이 열렸거나 새 지도다 — 앞의 것은 놓는다
     useEffect(() => {
         if (interrupted) setDriver(null);
@@ -219,5 +225,5 @@ export function useFieldTileWalk(input: FieldTileWalkInput): FieldTileWalk {
     }, []);
 
     const live = walk && key !== null && pos !== null && isFieldTileWalkLive(walk, key, pos) ? walk : null;
-    return { tile: road && pos !== null ? live?.tile ?? road.nodeTiles[pos] : null, drive, release };
+    return { tile: road && pos !== null ? live?.tile ?? road.nodeTiles[pos] : null, drive, release, hold };
 }

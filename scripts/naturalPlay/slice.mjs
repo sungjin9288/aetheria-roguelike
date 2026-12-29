@@ -16,7 +16,7 @@ import path from 'node:path';
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { CLIMB_BLESSING_IDS } from '../../src/data/climbBlessings.ts';
+import { CLIMB_BLESSINGS, CLIMB_BLESSING_IDS } from '../../src/data/climbBlessings.ts';
 import { BALANCE, CONSTANTS } from '../../src/data/constants.ts';
 import { DB } from '../../src/data/db.ts';
 import { createCombatActions } from '../../src/hooks/useCombatActions.ts';
@@ -27,10 +27,10 @@ import { INITIAL_STATE, gameReducer } from '../../src/reducers/gameReducer.ts';
 import { GS } from '../../src/reducers/gameStates.ts';
 import { CombatEngine } from '../../src/systems/CombatEngine.ts';
 import { hasClimbBlessing } from '../../src/systems/climbBlessing.ts';
-import { getAltarOffer } from '../../src/systems/fieldClimb.ts';
+import { drawAltarOffer, getAltarOffer } from '../../src/systems/fieldClimb.ts';
 import { isGuardianWaiting } from '../../src/systems/fieldGuardian.ts';
 import { getFieldNodeLayout } from '../../src/systems/fieldNodeState.ts';
-import { getPackCompanions } from '../../src/systems/forestSlice.ts';
+import { getPackCompanions, getSweepMult } from '../../src/systems/forestSlice.ts';
 import { getEffectiveMaxHp } from '../../src/systems/vitals.ts';
 import { hasBranchRule } from '../../src/systems/branchRules.ts';
 import { isPotionTurnFree } from '../../src/systems/relicBehaviorCombos.ts';
@@ -40,9 +40,11 @@ import { createDomainRandom, createSeededRandom, deriveSeed } from '../../src/ut
 import { calculateFullStats } from '../../src/utils/statsCalculator.ts';
 import { digestSources, hashSourceFiles, watchSources } from './sourceGuard.mjs';
 
-export const SLICE_DRIVER_VERSION = 3; // 3: 반격 자세(때리면 되받아친다)를 읽는다 — 반격 자세가 없는 지역은 2와 같다. 2: 싸움 종류(무리 · 혼자 · 지킴이)와 동료가 준 피해를 따로 센다(정책은 1과 같다)
+export const SLICE_DRIVER_VERSION = 4; // 4: 계승이 여는 축복(FOREST_SLICE_SPEC §12)을 읽는다 — 그 축복이 없으면 3과 같다. 3: 반격 자세(때리면 되받아친다)를 읽는다 — 반격 자세가 없는 지역은 2와 같다. 2: 싸움 종류(무리 · 혼자 · 지킴이)와 동료가 준 피해를 따로 센다(정책은 1과 같다)
 export const SLICE_POLICIES = Object.freeze(['strongest', 'read', 'turtle', 'guard_always_on_heavy']);
-export const SLICE_BLESSINGS = Object.freeze(['random', 'none', ...CLIMB_BLESSING_IDS]);
+/** `random_all`은 모든 묶음이 열린 제단에서 고른다 — 계승 단계의 적은 그대로다(후보만 넓힌다). */
+export const SLICE_BLESSINGS = Object.freeze(['random', 'random_all', 'none', ...CLIMB_BLESSING_IDS]);
+const LAST_BLESSING_RANK = Math.max(...CLIMB_BLESSING_IDS.map((id) => CLIMB_BLESSINGS[id].rank));
 
 const FIRST_REGION = BALANCE.FOREST_SLICE.REGIONS[0];
 const TOWN = CONSTANTS.START_LOCATION;
@@ -96,6 +98,27 @@ const describeStrike = (player, enemy, stats, skill) => {
     };
 };
 
+const listSupports = (player, enemy, stats) => getJobSkills(player)
+    .filter((skill) => !(Number(skill.mult) > 0) && skill.type !== 'escape' && strike(MIN_PROBE, player, enemy, stats, skill)?.success)
+    .map((skill) => String(skill.name));
+
+/**
+ * 계승이 여는 축복의 설명이 말하는 것 — 가진 축복과 내가 이 싸움에서 한 행동이다(적의 속내가 아니다).
+ * `lastKind`는 '물 흐르듯'의 바로 앞 행동, `missingWay`는 '세 갈래 손'에서 하나 남은 행동, `sweeps`는 지금 피해 행동이 동료를 쓸어 내는가다.
+ */
+const readBlessed = (player, enemy, stats) => {
+    const has = (id) => hasClimbBlessing(player, enemy, id);
+    const missing = ['attack', 'skill', 'guard'].filter((kind) => !(enemy.slice?.usedKinds ?? []).includes(kind));
+    return {
+        parry: has('parry'), brace: has('brace'),
+        lastKind: has('flow') ? enemy.slice?.lastKind ?? null : null,
+        missingWay: has('three_ways') && missing.length === 1 ? missing[0] : null,
+        sweeps: getSweepMult(player, enemy) > 1 && !(player.combatFlags?.guardStreak > 0),
+        // '몸을 낮춘 채' — 지금 쓸 수 있는 위력 없는 기술(쓰면 막은 것이 된다).
+        braces: has('brace') ? listSupports(player, enemy, stats) : [],
+    };
+};
+
 /**
  * 전투 화면이 플레이어에게 보이는 것만 모은다 — 예고(행동 · 숫자 · 끊는 피해), 동료 수, 적의 자세, 내 생명 · 기력 · 쓸 수 있는 행동과 그 피해,
  * 가진 축복이 이번 차례에 하는 일(축복 설명 그대로다).
@@ -127,6 +150,7 @@ export const readScreen = (state) => {
         // 갈래 '숨 고르기' — 방어 자세인 적 앞에서 막으면 받아냄을 얻는다(갈래 설명이 말한다).
         guardReady: hasBranchRule(player, enemy, 'guard_ready'),
         guardedLast: (player.combatFlags?.guardStreak ?? 0) > 0,
+        blessed: readBlessed(player, enemy, stats),
         potions: (player.inv || []).filter((item) => item.type === 'hp').map((item) => ({ name: item.name, heal: Number(item.val) || 0 })).sort((a, b) => a.heal - b.heal),
         actions,
     };
@@ -146,10 +170,40 @@ const surviveFirst = (screen) => {
     return screen.guardian && ratio <= FLEE_HP ? { kind: 'escape' } : null;
 };
 
+/** '세 갈래 손'의 마지막 하나 — 무리나 강타 앞이면 그 행동으로 적의 다음 행동을 지운다. 그 밖에는 지울 것이 작아 차례를 버리지 않는다. */
+const playMissingWay = (screen) => {
+    const { missingWay } = screen.blessed;
+    if (!missingWay || (screen.companions === 0 && screen.intent.kind !== 'heavy')) return null;
+    if (missingWay === 'guard') return GUARD;
+    const options = screen.actions.filter((one) => (one.id === 'attack') === (missingWay === 'attack'));
+    return options.length > 0 ? act(strongestOf(options)) : null;
+};
+
+/** '물 흐르듯' — 동료가 남았으면 바로 앞과 다른 행동(공격 ↔ 기술)을 고른다. 바꿀 것이 없으면 null. */
+const playOtherKind = (screen) => {
+    const { lastKind } = screen.blessed;
+    if (screen.companions === 0 || (lastKind !== 'attack' && lastKind !== 'skill')) return null;
+    const options = screen.actions.filter((one) => (one.id === 'attack') === (lastKind === 'skill'));
+    return options.length > 0 ? act(cheapestOf(options)) : null;
+};
+
+/** '몸을 낮춘 채' — 위력 없는 기술 · 마시는 것도 막은 것이다. 채울 생명이 있을 때만 마신다. 쓸 것이 없으면 null. */
+const playBrace = (screen) => {
+    const { brace, braces } = screen.blessed;
+    if (braces.length > 0) return { kind: 'skill', id: braces[0] };
+    return brace && screen.potions.length > 0 && screen.hp / screen.maxHp <= FREE_POTION_HP ? { kind: 'item', id: screen.potions[0].name } : null;
+};
+
 /** 강타가 아닌 차례 — 받아냄이 있으면 가장 센 행동. 방어 자세 · 동료가 남은 적에게는 기력을 아끼고, 아니면 끊을 기력을 남기는 기술까지 쓴다. */
 const playOpenTurn = (screen) => {
     const [attack] = screen.actions;
-    if (screen.staggerReady) return act(strongestOf(screen.actions));
+    if (screen.staggerReady || screen.blessed.sweeps) return act(strongestOf(screen.actions));
+    const other = playOtherKind(screen);
+    if (other) return other;
+    // '몸을 낮춘 채' — 무리 앞에서는 위력 없는 기술(생명이 줄었으면 물약)이 막으면서 동료를 쓰러뜨린다.
+    const braced = screen.companions > 0 ? playBrace(screen) : null;
+    if (braced) return braced;
+    if (screen.blessed.parry && screen.intent.kind === 'attack') return act(attack);
     if (screen.companions > 0) return act(screen.actions.find((one) => one.fells > attack.fells) ?? attack);
     if (screen.guarding) return act(attack);
     const breakNeed = Math.ceil(screen.foeMaxHp * BALANCE.FOREST_SLICE.BREAK_RATIO);
@@ -167,9 +221,12 @@ const readIntent = (screen, { breaks }) => {
     if (screen.freePotion && screen.potions.length > 0 && screen.hp < screen.maxHp && wantsFreePotion) return { kind: 'item', id: screen.potions[0].name };
     const openers = screen.freeTurn ? screen.actions.filter((one) => one.breakPower > 0) : [];
     if (openers.length > 0) return act(strongestOf(openers));
+    const third = playMissingWay(screen);
+    if (third) return third;
     if (screen.intent.kind === 'heavy') {
         const breakers = breaks ? screen.actions.filter((one) => one.stuns || one.breakPower >= (screen.intent.breakDamage ?? Infinity)) : [];
-        return breakers.length > 0 ? act(cheapestOf(breakers)) : GUARD;
+        if (breakers.length > 0) return act(cheapestOf(breakers));
+        return playBrace(screen) ?? GUARD;
     }
     // 반격 자세 — 때리지 않으면 헛돈다.
     if (screen.intent.kind === 'counter') return GUARD;
@@ -420,7 +477,14 @@ const visitAltar = (game, blessing, rng, tally) => {
     if (!offer) return;
     tally.altars += 1;
     let pick = null;
-    if (blessing === 'random') pick = offer[Math.floor(rng() * offer.length)];
+    if (blessing === 'random_all') {
+        const { fieldMap } = game.state().player;
+        const row = getFieldNodeLayout(fieldMap, DB.MAPS[fieldMap.loc]).nodes[fieldMap.pos].row;
+        const wide = drawAltarOffer(fieldMap, row, fieldMap.blessings ?? [], LAST_BLESSING_RANK);
+        setPlayer(game, (player) => ({ ...player, fieldMap: { ...player.fieldMap, altarOffer: wide } }));
+        offer = getAltarOffer(game.state().player);
+    }
+    if (blessing.startsWith('random')) pick = offer[Math.floor(rng() * offer.length)];
     else if (blessing !== 'none' && !(game.state().player.fieldMap.blessings ?? []).includes(blessing)) {
         setPlayer(game, (player) => ({ ...player, fieldMap: { ...player.fieldMap, altarOffer: [blessing] } }));
         offer = getAltarOffer(game.state().player);

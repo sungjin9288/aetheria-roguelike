@@ -287,7 +287,7 @@ const SkillTreePreview = ({ player, actions }: SkillTreePreviewProps) => {
                                 />
 
                                 {branches && currentChoice && isInSafeZone && actions?.swapSkillChoice && (
-                                    <div className="mt-1.5 border-l border-ae-gold/30 pl-3">
+                                    <div className="mt-1.5 ae-rule-l pl-3">
                                         <button
                                             type="button"
                                             data-testid={`skill-growth-change-${name}`}

@@ -1,5 +1,5 @@
-import { Landmark } from 'lucide-react';
 import Chip from '../ui/Chip';
+import PixelIcon from '../ui/PixelIcon';
 import { MSG } from '../../data/messages';
 import { getMapBlessingNames } from '../../utils/climbSummary';
 import type { Player } from '../../types/index.js';
@@ -9,7 +9,7 @@ const ClimbBlessingChip = ({ player, className = '' }: { player: Player; classNa
     const names = getMapBlessingNames(player);
     if (names.length === 0) return null;
     return (
-        <Chip tone="ether" icon={<Landmark size={13} />} data-testid="climb-blessings-chip" className={`ae-climb-blessings ${className}`.trim()}>
+        <Chip tone="ether" icon={<PixelIcon name="pillar" />} data-testid="climb-blessings-chip" className={`ae-climb-blessings ${className}`.trim()}>
             <span aria-hidden="true">{names.join(' · ')}</span>
             <span className="sr-only">{MSG.SLICE_BLESSINGS_ARIA(names)}</span>
         </Chip>

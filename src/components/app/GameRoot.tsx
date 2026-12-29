@@ -12,6 +12,8 @@ import { getPedestalRelics, getWorldShellKind, usesWorldShell } from '../../util
 import { isForestSliceActive } from '../../systems/forestSlice';
 import { getPickupText } from '../../utils/worldPickup';
 import { useWorldPickup } from '../../hooks/useWorldPickup';
+import { useMediumMoment } from '../../hooks/useMediumMoment';
+import { getClimbKey } from '../../utils/momentScale';
 import { getCombatBeatTiming, getCombatStageView, getPresentedVisualEffect } from '../../utils/combatPresentation';
 import { checkTitles, getTitleLabel } from '../../utils/gameUtils';
 import { getVisibleExpeditionSummary, getVisibleRegionTheme } from '../../utils/challengeRules';
@@ -391,6 +393,7 @@ const GameRoot = ({
         blocked: autoExploreBlocked,
         paused: combatStage.holdResultCards,
         timeScale: combatTimeScale,
+        epoch: engine.presentationEpoch,
     });
 
     const autoExplore = useAutoExplore({
@@ -460,6 +463,15 @@ const GameRoot = ({
     const worldCombat = usesWorldShell(engine.player) && combatStage.enemy != null && !isPanelFocusState && !heroScreen;
     // 유물 제안은 지도 위 받침돌로 고른다(§4.3) — 처치 순간이 끝난 뒤에
     const pedestalRelics = combatStage.holdResultCards ? null : getPedestalRelics(worldShell, engine.player, engine.pendingRelics);
+
+    // 마을 · 심연의 레벨 · 유물 순간 — 노드 지도가 없는 걷는 땅이다(길 지도의 순간은 `useFieldMap`이 맡는다). 시트 · 결과 카드가 걷힌 뒤에 보인다
+    const worldMoment = useMediumMoment({
+        player: engine.player,
+        epoch: engine.presentationEpoch,
+        climbKey: engine.player && !fieldMap.active ? getClimbKey(engine.player) : null,
+        clear: (worldShell === 'town' || worldShell === 'abyss') && engine.gameState === GS.IDLE && engine.postCombatResult == null
+            && !engine.pendingRelics && !combatStage.holdResultCards && !autoExploreBlocked,
+    });
 
     // 상태 카드는 한 번만 만든다 — 모바일은 화면 위 표시줄, 데스크톱은 왼쪽 열의 카드(placement)로 같은 부품을 그린다.
     const statusBar = (
@@ -617,7 +629,7 @@ const GameRoot = ({
                             worldTrialHud={dailyTrialHud}
                             worldPickup={worldPickup.moment}
                             worldRelics={pedestalRelics}
-                            worldLevelUp={levelUpBanner}
+                            worldMoment={worldMoment}
                             slash={beats.slash}
                         />
                     </DesktopWorldFrame>
@@ -637,6 +649,7 @@ const GameRoot = ({
                 belowLevelUp={levelUpBanner != null}
                 player={engine.player}
                 belowHud={worldShell !== null}
+                timeScale={combatTimeScale}
                 overStage={!isDesktopLayout && engine.gameState === GS.IDLE && engine.postCombatResult == null && !engine.pendingRelics && !autoExploreBlocked}
                 suppressStageItems={engine.postCombatResult != null || worldPickup.moment != null || engine.gameState === GS.SHOP || engine.gameState === GS.COMBAT}
             />
@@ -768,7 +781,7 @@ const GameRoot = ({
                 </Suspense>
             )}
 
-            <LegendaryDropOverlay item={legendaryDrop} onDismiss={dismissLegendaryDrop} />
+            <LegendaryDropOverlay item={legendaryDrop} onDismiss={dismissLegendaryDrop} timeScale={combatTimeScale} />
 
             {/* 에테르 거울은 승천 화면(z-200) 위에서도 열려야 하므로 오버레이 중 가장 마지막에 그린다. */}
             {mirrorPanelOpen && (

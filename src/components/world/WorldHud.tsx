@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { Coins, Gift, MapPin } from 'lucide-react';
 import GainFloat from '../GainFloat';
 import QuestMark from '../QuestMark';
+import PixelIcon from '../ui/PixelIcon';
 import WorldHudChips from './WorldHudChips';
 import WorldVitals from './WorldVitals';
 import { MSG } from '../../data/messages';
@@ -41,7 +41,7 @@ const WorldGoal = ({ tracker }: { tracker: QuestTracker }) => {
             className="ae-world-pill ae-world-goal font-readable text-[12px] font-semibold leading-tight text-ae-ink"
         >
             <span className="sr-only">{MSG.WORLD_GOAL_ARIA}</span>
-            {claimable && <Gift size={13} aria-hidden="true" className="shrink-0 text-ae-gold" />}
+            {claimable && <PixelIcon name="gift" className="shrink-0 text-ae-gold" />}
             <span className="min-w-0"><QuestMark mark={tracker.mark} />{tracker.title}</span>
             <span className={`shrink-0 tabular-nums ${claimable ? 'text-ae-gold-text' : 'text-ae-ink-2'}`}>{tracker.progressLabel}</span>
             <span className="sr-only">{tracker.nextStep}</span>
@@ -56,11 +56,11 @@ const WorldWhere = ({ player, epoch, compact, floor }: Pick<WorldHudProps, 'play
     return (
         <div className="ae-world-where">
             <div className="ae-world-pill font-readable text-[12px] font-semibold leading-tight">
-                <MapPin size={12} aria-hidden="true" className="ae-world-pin shrink-0" />
+                <PixelIcon name="pinSmall" className="ae-world-pin" />
                 <span data-testid="status-location" className="min-w-0 text-ae-ink">{floor ? MSG.WORLD_ABYSS_FLOOR(floor) : getVisibleLocationName(player, player.loc)}</span>
                 <span className="relative ml-1 inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-ae-gold-text">
                     <GainFloat value={gold} epoch={epoch} testId="status-gold-gain" className="text-ae-gold-text" />
-                    <Coins size={12} aria-hidden="true" />
+                    <PixelIcon name="coinSmall" />
                     <span data-testid="world-hud-gold" className="tabular-nums">{gold}</span>
                     <span className="sr-only">{MSG.SHELL_GOLD_UNIT}</span>
                 </span>

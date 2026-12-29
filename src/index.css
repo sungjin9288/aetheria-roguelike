@@ -7,35 +7,13 @@
   --aether-safe-area-right: env(safe-area-inset-right, 0px);
   --aether-safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --aether-safe-area-left: env(safe-area-inset-left, 0px);
-  --aether-bg-0: #070a10;
-  --aether-bg-1: #111821;
-  --aether-bg-2: #1d2834;
   --aether-ink: rgb(var(--aether-ink-rgb));
-  --aether-muted: #a9b6c3;
-  --aether-line: rgba(219, 232, 241, 0.15);
-  --aether-line-strong: rgba(238, 244, 249, 0.22);
-  --aether-cyan: #7dd4d8;
-  --aether-cyan-soft: rgba(125, 212, 216, 0.12);
-  --aether-amber: #f0c36a;
-  --aether-amber-soft: rgba(240, 195, 106, 0.13);
-  --aether-green: #83d6a3;
-  --aether-rose: #f27d9a;
-  --aether-blue: #82b7ff;
-  --aether-violet: #9a8ac0;
-  --aether-shadow: rgba(4, 8, 16, 0.46);
   --aether-readable-font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   /* 표제 글꼴 = 본문 한글 묶음(굵기 800). 외부 글꼴(Rajdhani)을 불러오지 않는다 — 한글이 없어 대체 글꼴로 떨어졌고
      첫 화면 전에 외부 요청을 보냈다(VD-05 · CH-06). 표제 전용 글꼴을 들일 때는 이 변수 하나만 바꾼다. */
   --aether-display-font: var(--aether-readable-font);
   --aether-readable-ink: #f4f7fb;
-  --aether-readable-muted: #bac6d1;
-  --aether-readable-faint: #8ea0b0;
-  --aether-readable-panel: rgba(18, 25, 33, 0.96);
-  --aether-readable-panel-strong: rgba(25, 34, 44, 0.97);
-  --aether-route: #7dd4d8;
   --aether-route-strong: #b9f1ec;
-  --aether-warning: #f0c36a;
-  --aether-surface-glow: rgba(246, 217, 140, 0.08);
   /* 글자 크기(2026-10 에테르 유리): label 11 · meta 12 · body 13 · strong 15 · heading 17 · display 22. 11px 미만 금지(Wave 133).
      기존 `title`(구획 제목)은 strong(15), `metric`(큰 수치)은 heading(17)과 같은 값이다. */
   --aether-type-label: 0.6875rem;
@@ -51,20 +29,20 @@
   --aether-leading-body: 1.5;
   --aether-leading-title: 1.35;
 
-  /* ── 에테르 유리 토큰 (정본: design-spec · mock-combat.html) ──────────────────────────
+  /* ── 색 토큰 ──────────────────────────
      색은 `R G B` 채널로 한 번만 적고(Tailwind `ae-*`가 `<alpha-value>`로 읽는다), 같은 이름의 색 변수는 채널에서 만든다. */
   /* 바탕 · 표면 고도 — 위로 올라올수록 밝아진다. 층은 테두리가 아니라 톤으로 나눈다. */
   --aether-void-rgb: 4 7 12;
   --aether-bg-rgb: 7 11 18;
-  --aether-s1-rgb: 11 17 25;
-  --aether-s2-rgb: 17 25 36;
-  --aether-s3-rgb: 23 33 45;
-  --aether-s4-rgb: 30 42 56;
+  --aether-s1-rgb: 24 27 36;
+  --aether-s2-rgb: 30 34 45;
+  --aether-s3-rgb: 36 40 52;
+  --aether-s4-rgb: 50 55 68;
   --aether-sunk-rgb: 6 10 16;
   /* 글자 */
   --aether-ink-rgb: 238 243 248;
   --aether-ink-2-rgb: 185 197 208;
-  --aether-ink-3-rgb: 143 158 172;
+  --aether-ink-3-rgb: 152 166 179;
   /* 에테르 · 금 */
   --aether-ether-rgb: 125 212 216;
   --aether-ether-hi-rgb: 185 241 236;
@@ -90,8 +68,6 @@
 
   --aether-void: rgb(var(--aether-void-rgb));
   --aether-bg: rgb(var(--aether-bg-rgb));
-  --aether-s1: rgb(var(--aether-s1-rgb));
-  --aether-s2: rgb(var(--aether-s2-rgb));
   --aether-s3: rgb(var(--aether-s3-rgb));
   --aether-s4: rgb(var(--aether-s4-rgb));
   --aether-sunk: rgb(var(--aether-sunk-rgb));
@@ -99,7 +75,6 @@
   --aether-ink-3: rgb(var(--aether-ink-3-rgb));
   --aether-ether: rgb(var(--aether-ether-rgb));
   --aether-ether-hi: rgb(var(--aether-ether-hi-rgb));
-  --aether-ether-wash: rgb(var(--aether-ether-rgb) / 0.1);
   --aether-gold: rgb(var(--aether-gold-rgb));
   --aether-gold-hi: rgb(var(--aether-gold-hi-rgb));
   --aether-gold-lo: rgb(var(--aether-gold-lo-rgb));
@@ -115,38 +90,21 @@
   --aether-threat-wash: rgb(var(--aether-life-rgb) / 0.12);
   --aether-good: rgb(var(--aether-good-rgb));
 
-  /* 빛 — 위쪽 1px 림 하이라이트 · 구분선 · 안쪽 광채 */
-  --aether-rim: rgba(214, 236, 246, 0.075);
-  --aether-rim-ether: rgba(185, 241, 236, 0.16);
-  --aether-hairline: rgba(214, 228, 240, 0.07);
-  --aether-glow-ether: rgba(125, 212, 216, 0.16);
-  --aether-glow-gold: rgba(240, 195, 106, 0.14);
+  /* 홈선 — 돌에 새긴 2px 줄. 판 안에서 칸을 나누는 것은 이것 하나다. */
+  --aether-groove: rgb(var(--aether-void-rgb) / 0.5);
 
-  /* 모서리 · 고도 그림자 */
-  --aether-r-xs: 6px;
-  --aether-r-sm: 10px;
-  --aether-r-md: 14px;
-  --aether-r-lg: 20px;
-  --aether-r-xl: 26px;
-  --aether-e1: inset 0 1px 0 var(--aether-rim), 0 4px 12px rgba(0, 0, 0, 0.22);
-  --aether-e2: inset 0 1px 0 var(--aether-rim), 0 10px 28px rgba(0, 0, 0, 0.34);
-  --aether-e3: inset 0 1px 0 rgba(214, 236, 246, 0.1), 0 24px 64px rgba(0, 0, 0, 0.55);
+  /* 모서리 — 모두 각지다 */
+  --aether-r-xs: 0;
+  --aether-r-sm: 0;
+  --aether-r-md: 0;
+  --aether-r-lg: 0;
+  --aether-r-xl: 0;
 
-  /* 금빛 주 행동(화면당 하나) */
-  --aether-gold-fill:
-    radial-gradient(120% 140% at 50% -40%, rgba(255, 248, 225, 0.55), transparent 50%),
-    linear-gradient(180deg, var(--aether-gold-hi) 0%, var(--aether-gold) 48%, var(--aether-gold-lo) 100%);
-  --aether-shadow-gold:
-    inset 0 1px 0 rgba(255, 252, 240, 0.7),
-    inset 0 -2px 0 rgba(90, 56, 10, 0.35),
-    0 10px 28px rgba(240, 195, 106, 0.28),
-    0 2px 6px rgba(0, 0, 0, 0.4);
 
   /* 움직임 — 누름 110ms · UI 200ms · 패널 320ms */
   --aether-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --aether-dur-press: 110ms;
   --aether-dur-ui: 200ms;
-  --aether-dur-panel: 320ms;
 }
 
 @layer base {
@@ -219,9 +177,6 @@
   .ae-card {
     position: relative;
     isolation: isolate;
-    background: linear-gradient(180deg, var(--aether-s2) 0%, var(--aether-s1) 100%);
-    border-radius: var(--aether-r-lg);
-    box-shadow: var(--aether-e2);
   }
 
   /* 유리의 안쪽 광채 — 왼쪽 위에서 들어오는 에테르 빛 */
@@ -230,8 +185,6 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    border-radius: inherit;
-    background: radial-gradient(90% 70% at 0% 0%, var(--aether-glow-ether), transparent 55%);
     opacity: 0.55;
     pointer-events: none;
   }
@@ -240,36 +193,21 @@
     opacity: 0.25;
   }
 
-  /* 카드 안 두 번째 층 — 테두리 없이 톤만 */
-  .ae-well {
-    background: var(--aether-s3);
-    border-radius: var(--aether-r-md);
-    box-shadow: inset 0 1px 0 rgba(214, 236, 246, 0.05);
-  }
-
   /* 게이지 홈 · 숫자 우물 */
   .ae-sunk {
     background: var(--aether-sunk);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.03);
   }
 
   .ae-divider {
     height: 1px;
     border: 0;
-    background: var(--aether-hairline);
+    background: var(--aether-groove);
   }
 
   /* 장식 패널 — 금 이중선 + 네 모서리 장식. 화면당 하나(가장 중요한 이야기 · 보상 패널)만 쓴다. */
   .ae-ornate {
     position: relative;
     isolation: isolate;
-    background: linear-gradient(180deg, var(--aether-s2) 0%, var(--aether-s1) 100%);
-    border: 1px solid rgba(240, 195, 106, 0.42);
-    border-radius: var(--aether-r-md);
-    box-shadow:
-      inset 0 0 0 3px var(--aether-s1),
-      inset 0 0 0 4px rgba(240, 195, 106, 0.2),
-      var(--aether-e2);
   }
 
   .ae-ornate::before {
@@ -277,19 +215,7 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    border-radius: inherit;
     pointer-events: none;
-    /* 모서리마다 금빛 꺾쇠 두 획(가로 · 세로 14px) */
-    background:
-      linear-gradient(var(--aether-gold), var(--aether-gold)) top 8px left 8px / 14px 2px no-repeat,
-      linear-gradient(var(--aether-gold), var(--aether-gold)) top 8px left 8px / 2px 14px no-repeat,
-      linear-gradient(var(--aether-gold), var(--aether-gold)) top 8px right 8px / 14px 2px no-repeat,
-      linear-gradient(var(--aether-gold), var(--aether-gold)) top 8px right 8px / 2px 14px no-repeat,
-      linear-gradient(var(--aether-gold), var(--aether-gold)) bottom 8px left 8px / 14px 2px no-repeat,
-      linear-gradient(var(--aether-gold), var(--aether-gold)) bottom 8px left 8px / 2px 14px no-repeat,
-      linear-gradient(var(--aether-gold), var(--aether-gold)) bottom 8px right 8px / 14px 2px no-repeat,
-      linear-gradient(var(--aether-gold), var(--aether-gold)) bottom 8px right 8px / 2px 14px no-repeat,
-      radial-gradient(70% 40% at 50% 0%, var(--aether-glow-gold), transparent 70%);
     opacity: 0.85;
   }
 
@@ -298,16 +224,11 @@
     position: fixed;
     inset: 0;
     background: rgba(3, 6, 10, 0.66);
-    backdrop-filter: blur(6px) saturate(0.8);
-    -webkit-backdrop-filter: blur(6px) saturate(0.8);
   }
 
   .ae-sheet {
     position: relative;
     isolation: isolate;
-    background: linear-gradient(180deg, #16202c 0%, var(--aether-s2) 40%, var(--aether-s1) 100%);
-    border-radius: var(--aether-r-xl);
-    box-shadow: var(--aether-e3), inset 0 0 0 1px rgba(214, 236, 246, 0.04);
   }
 
   /* 위쪽 금빛 광채 */
@@ -316,8 +237,6 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    border-radius: inherit;
-    background: radial-gradient(70% 40% at 50% 0%, rgba(240, 195, 106, 0.12), transparent 70%);
     pointer-events: none;
   }
 
@@ -336,12 +255,10 @@
     gap: 5px;
     min-height: 22px;
     padding: 2px 9px;
-    border-radius: 999px;
     font-size: var(--aether-type-label);
     font-weight: 700;
     line-height: 1.2;
     white-space: nowrap;
-    background: rgba(214, 228, 240, 0.08);
     color: var(--aether-ink-2);
   }
 
@@ -351,22 +268,18 @@
   }
 
   .ae-chip-ether {
-    background: var(--aether-ether-wash);
     color: var(--aether-ether-hi);
   }
 
   .ae-chip-gold {
-    background: rgba(240, 195, 106, 0.12);
     color: var(--aether-gold-text);
   }
 
   .ae-chip-threat {
-    background: var(--aether-threat-wash);
     color: var(--aether-threat);
   }
 
   .ae-chip-good {
-    background: rgba(143, 220, 172, 0.1);
     color: var(--aether-good);
   }
 
@@ -397,7 +310,6 @@
   }
 
   .ae-gauge > .ae-gauge-fill {
-    box-shadow: 0 0 10px currentColor;
     transition: width var(--aether-dur-ui) var(--aether-ease);
   }
 
@@ -443,7 +355,6 @@
     min-width: 44px;
     min-height: 48px;
     padding: 0 14px;
-    border-radius: var(--aether-r-md);
     font-size: var(--aether-type-strong);
     font-weight: 700;
     line-height: 1.2;
@@ -484,16 +395,11 @@
   /* 금빛 주 행동 — 화면당 하나 */
   .ae-btn-primary {
     color: var(--aether-gold-ink);
-    background-color: var(--aether-gold);
-    background-image: var(--aether-gold-fill);
-    box-shadow: var(--aether-shadow-gold);
   }
 
   /* 유리 보조 행동 */
   .ae-btn-glass {
     color: var(--aether-ink);
-    background: linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s3) 100%);
-    box-shadow: inset 0 1px 0 rgba(214, 236, 246, 0.09), 0 4px 12px rgba(0, 0, 0, 0.28);
   }
 
   .ae-btn-glass .ae-btn-icon {
@@ -503,7 +409,6 @@
   /* 낮은 위험 행동 */
   .ae-btn-ghost {
     color: var(--aether-ink-2);
-    background: rgba(214, 228, 240, 0.04);
     font-weight: 600;
   }
 
@@ -514,15 +419,11 @@
   /* 되돌릴 수 없는 위험 행동 */
   .ae-btn-danger {
     color: #ffe3ea;
-    background: linear-gradient(180deg, rgba(242, 125, 154, 0.26) 0%, rgba(180, 64, 95, 0.32) 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 224, 232, 0.16), inset 0 0 0 1px rgba(242, 125, 154, 0.32), 0 4px 12px rgba(0, 0, 0, 0.28);
   }
 
   .ae-btn:disabled {
     cursor: not-allowed;
     color: var(--aether-ink-3);
-    background: var(--aether-s3);
-    box-shadow: inset 0 1px 0 rgba(214, 236, 246, 0.05);
   }
 
   .ae-btn:disabled .ae-btn-icon {
@@ -674,12 +575,6 @@
   animation: aetherRevealPop 220ms ease-out backwards, aetherSignatureShimmer 1200ms ease-out 220ms 1;
 }
 
-/* 보스를 쓰러뜨린 결과 카드 — 금빛 테두리. */
-.aether-post-combat-boss {
-  border-color: rgba(246, 231, 162, 0.5) !important;
-  box-shadow: 0 0 0 1px rgba(246, 231, 162, 0.18), 0 18px 40px rgba(64, 48, 12, 0.35);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .animate-combat-start,
   .aether-mode-enter-a,
@@ -789,19 +684,6 @@
   animation: shake calc(500ms * var(--ae-combat-time, 1)) cubic-bezier(.36, .07, .19, .97) both;
 }
 
-/* 펄스 글로우 (버프 활성) */
-
-.panel-noise {
-  position: relative;
-  isolation: isolate;
-}
-
-/* 2026-10 제품 통합 수용: 이 규칙은 @tailwind utilities 뒤라 같은 요소의 `fixed`를 덮는다.
-   전투 결과 카드가 하단 고정이 아니라 흐름 안에서 12px 밀려 오른쪽이 잘렸다. 고정 패널은 고정을 지킨다. */
-.panel-noise.fixed {
-  position: fixed;
-}
-
 .panel-noise > * {
   z-index: 1;
 }
@@ -814,75 +696,14 @@
   position: relative;
 }
 
-/* 2026-10 에테르 유리: 격자 무늬 대신 유리의 빛 두 겹 — 왼쪽 위 에테르 광채(::before) · 위쪽 1px 림(::after). */
-.panel-noise::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-image: radial-gradient(90% 70% at 0% 0%, var(--aether-glow-ether), transparent 55%);
-  opacity: 0.55;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.panel-noise::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 1px 0 var(--aether-rim);
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* 2026-10 에테르 유리: 표면은 불투명한 톤(고도)이다 — 뒤를 흐리게 할 것이 없으므로 backdrop-filter를 쓰지 않는다.
-   테두리 폭(1px)은 그대로 두고 색만 구분선 수준으로 낮춘다(배치가 1px도 움직이지 않게). */
-
-/* 카드 안 두 번째 층(.ae-well과 같은 톤) — 테두리 폭은 유지하고 색만 구분선 수준. */
-
-.aether-focus-panel {
-  background:
-    linear-gradient(135deg, rgba(246, 217, 140, 0.08) 0%, rgba(246, 217, 140, 0) 28%),
-    linear-gradient(180deg, rgba(32, 42, 54, 0.98) 0%, rgba(12, 17, 24, 0.995) 100%);
-  border: 1px solid rgba(238, 244, 249, 0.22);
-  box-shadow:
-    0 20px 44px rgba(1, 6, 14, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    inset 0 0 0 1px rgba(246, 217, 140, 0.035);
-  backdrop-filter: blur(8px);
-}
-
-.aether-craft-row {
-  background:
-    linear-gradient(90deg, rgba(251, 146, 60, 0.11) 0%, rgba(18, 23, 30, 0.96) 34%, rgba(8, 11, 16, 0.99) 100%);
-  border: 1px solid rgba(251, 146, 60, 0.18);
-  box-shadow:
-    inset 3px 0 0 rgba(251, 146, 60, 0.56),
-    0 10px 22px rgba(2, 8, 14, 0.2);
-}
-
-.aether-locked-row {
-  border: 1px solid rgba(244, 165, 202, 0.2);
-  background:
-    linear-gradient(90deg, rgba(244, 114, 182, 0.1) 0%, rgba(18, 21, 28, 0.96) 34%, rgba(8, 12, 18, 0.99) 100%);
-  box-shadow:
-    inset 3px 0 0 rgba(244, 165, 202, 0.52),
-    0 10px 22px rgba(2, 8, 14, 0.18);
-}
-
 .aether-lock-note {
   display: inline-flex;
   align-items: center;
   min-height: 1.55rem;
-  border: 1px solid rgba(244, 165, 202, 0.22);
-  background: rgba(244, 114, 182, 0.1);
   color: rgba(255, 219, 234, 0.94);
 }
 
 .aether-disabled-action:disabled {
-  border-color: rgba(244, 165, 202, 0.26);
-  background: rgba(244, 114, 182, 0.1);
   color: rgba(255, 219, 234, 0.94);
   opacity: 1;
   cursor: not-allowed;
@@ -926,26 +747,12 @@
   line-height: 1.2;
 }
 
-.aether-status-shell {
-  background:
-    linear-gradient(135deg, rgba(246, 217, 140, 0.1) 0%, rgba(246, 217, 140, 0) 32%),
-    linear-gradient(180deg, rgba(34, 45, 57, 0.98) 0%, rgba(10, 15, 22, 0.995) 100%);
-  border: 1px solid rgba(246, 217, 140, 0.22);
-  box-shadow:
-    0 12px 26px rgba(2, 7, 14, 0.28),
-    0 0 0 1px rgba(125, 212, 216, 0.035),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09);
-}
-
 .aether-status-shell::before {
   content: "";
   pointer-events: none;
   position: absolute;
   inset: 0;
   z-index: 0;
-  background:
-    linear-gradient(90deg, rgba(125, 212, 216, 0.08) 0%, transparent 44%, rgba(131, 214, 163, 0.055) 100%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 54%);
 }
 
 .aether-status-shell > * {
@@ -953,39 +760,11 @@
   z-index: 1;
 }
 
-.aether-status-metric {
-  border: 1px solid rgba(238, 244, 249, 0.13);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.026));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 6px 14px rgba(1, 6, 14, 0.13);
-}
-
-.aether-log-panel {
-  background:
-    linear-gradient(135deg, rgba(125, 212, 216, 0.07) 0%, rgba(125, 212, 216, 0) 34%),
-    linear-gradient(180deg, rgba(28, 37, 48, 0.95) 0%, rgba(10, 14, 21, 0.98) 100%);
-  border: 1px solid rgba(238, 244, 249, 0.16);
-  box-shadow:
-    0 12px 28px rgba(2, 7, 14, 0.27),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
-}
-
-.aether-log-row {
-  border: 1px solid rgba(238, 244, 249, 0.11);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.058) 0%, rgba(255, 255, 255, 0.024) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.055),
-    0 4px 12px rgba(2, 7, 14, 0.12);
-}
-
 .aether-log-badge {
   display: inline-flex;
   align-items: center;
   min-height: 1rem;
-  border-radius: 999px;
+  border-radius: 0;
   padding: 0.0625rem 0.375rem;
   font-size: 0.6875rem;
   font-weight: 700;
@@ -993,149 +772,10 @@
   text-transform: uppercase;
 }
 
-.aether-mission-strip {
-  border: 1px solid rgba(125, 212, 216, 0.3);
-  background:
-    linear-gradient(90deg, rgba(125, 212, 216, 0.18) 0%, rgba(26, 36, 47, 0.95) 36%, rgba(11, 16, 23, 0.98) 100%);
-  box-shadow:
-    inset 4px 0 0 rgba(125, 212, 216, 0.82),
-    0 10px 22px rgba(2, 8, 14, 0.2);
-}
-
-.aether-action-button {
-  border: 1px solid rgba(238, 244, 249, 0.13);
-  background:
-    linear-gradient(135deg, rgba(246, 217, 140, 0.08) 0%, rgba(246, 217, 140, 0) 30%),
-    linear-gradient(180deg, rgba(31, 42, 54, 0.96) 0%, rgba(10, 15, 22, 0.98) 100%);
-  color: #f5f9fc;
-  box-shadow:
-    0 10px 22px rgba(1, 6, 14, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-.aether-action-button:hover:not(:disabled),
-.aether-action-button:focus-visible {
-  border-color: rgba(246, 217, 140, 0.34);
-  box-shadow:
-    0 12px 26px rgba(1, 6, 14, 0.24),
-    0 0 0 1px rgba(246, 217, 140, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-
-.aether-combat-action-icon {
-  border: 1px solid rgba(238, 244, 249, 0.14);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.026));
-  color: #ffffff;
-}
-
-.aether-relic-decision-strip {
-  border: 1px solid rgba(125, 212, 216, 0.2);
-  background:
-    linear-gradient(90deg, rgba(125, 212, 216, 0.12) 0%, rgba(15, 24, 31, 0.94) 34%, rgba(7, 10, 15, 0.98) 100%);
-  box-shadow:
-    inset 3px 0 0 rgba(125, 212, 216, 0.64),
-    0 10px 22px rgba(2, 8, 14, 0.2);
-}
-
-.aether-relic-decision-strip[data-relic-tone="legendary"] {
-  border-color: rgba(251, 113, 133, 0.28);
-  background:
-    linear-gradient(90deg, rgba(251, 113, 133, 0.14) 0%, rgba(31, 17, 23, 0.94) 34%, rgba(10, 8, 10, 0.98) 100%);
-  box-shadow:
-    inset 3px 0 0 rgba(251, 113, 133, 0.72),
-    0 10px 22px rgba(2, 8, 14, 0.2);
-}
-
-.aether-relic-decision-strip[data-relic-tone="synergy"] {
-  border-color: rgba(151, 231, 192, 0.24);
-  background:
-    linear-gradient(90deg, rgba(125, 216, 175, 0.14) 0%, rgba(15, 27, 24, 0.94) 34%, rgba(7, 11, 14, 0.98) 100%);
-  box-shadow:
-    inset 3px 0 0 rgba(151, 231, 192, 0.72),
-    0 10px 22px rgba(2, 8, 14, 0.2);
-}
-
-.aether-relic-decision-strip[data-relic-tone="potential"] {
-  border-color: rgba(238, 202, 148, 0.28);
-  background:
-    linear-gradient(90deg, rgba(213, 177, 128, 0.14) 0%, rgba(30, 23, 15, 0.94) 34%, rgba(10, 8, 6, 0.98) 100%);
-  box-shadow:
-    inset 3px 0 0 rgba(238, 202, 148, 0.74),
-    0 10px 22px rgba(2, 8, 14, 0.2);
-}
-
-.aether-relic-decision-cell {
-  min-width: 0;
-  border: 1px solid rgba(212, 227, 239, 0.08);
-  background: rgba(0, 0, 0, 0.16);
-}
-
-.aether-relic-card-recommended {
-  border-color: rgba(238, 202, 148, 0.42) !important;
-  box-shadow:
-    inset 3px 0 0 rgba(238, 202, 148, 0.76),
-    0 18px 36px rgba(2, 8, 14, 0.32) !important;
-}
-
-.aether-choice-row {
-  border: 1px solid rgba(238, 244, 249, 0.14);
-  background:
-    linear-gradient(90deg, rgba(125, 212, 216, 0.13) 0%, rgba(24, 34, 45, 0.95) 34%, rgba(10, 15, 22, 0.98) 100%);
-  box-shadow:
-    inset 4px 0 0 rgba(125, 212, 216, 0.72),
-    0 10px 22px rgba(2, 8, 14, 0.18);
-}
-
-.aether-choice-row.is-reward {
-  border-color: rgba(131, 214, 163, 0.3);
-  background:
-    linear-gradient(90deg, rgba(131, 214, 163, 0.18) 0%, rgba(18, 31, 27, 0.95) 34%, rgba(9, 13, 17, 0.98) 100%);
-  box-shadow:
-    inset 4px 0 0 rgba(131, 214, 163, 0.82),
-    0 10px 22px rgba(2, 8, 14, 0.18);
-}
-
-.aether-choice-row.is-bounty {
-  border-color: rgba(246, 217, 140, 0.34);
-  background:
-    linear-gradient(90deg, rgba(246, 217, 140, 0.17) 0%, rgba(34, 27, 17, 0.95) 34%, rgba(13, 11, 8, 0.98) 100%);
-  box-shadow:
-    inset 4px 0 0 rgba(246, 217, 140, 0.82),
-    0 10px 22px rgba(2, 8, 14, 0.18);
-}
-
-.aether-shop-row {
-  border: 1px solid rgba(238, 244, 249, 0.14);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.02) 100%),
-    linear-gradient(90deg, rgba(246, 217, 140, 0.12) 0%, rgba(25, 34, 44, 0.95) 34%, rgba(10, 15, 22, 0.98) 100%);
-  box-shadow:
-    inset 4px 0 0 rgba(246, 217, 140, 0.68),
-    0 10px 20px rgba(2, 8, 14, 0.16);
-}
-
-.aether-shop-row.is-blocked {
-  border-color: rgba(238, 244, 249, 0.1);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.038) 0%, rgba(255, 255, 255, 0.014) 100%),
-    linear-gradient(90deg, rgba(242, 125, 154, 0.1) 0%, rgba(19, 23, 31, 0.95) 34%, rgba(10, 15, 22, 0.98) 100%);
-  box-shadow:
-    inset 4px 0 0 rgba(242, 125, 154, 0.48),
-    0 8px 18px rgba(2, 8, 14, 0.15);
-}
-
 .aether-route-topology {
   position: relative;
   overflow: hidden;
   padding: 0.55rem;
-  border: 1px solid rgba(228, 238, 247, 0.1);
-  border-radius: 0.5rem;
-  background-color: rgba(8, 13, 19, 0.92);
-  background-image:
-    linear-gradient(rgba(228, 238, 247, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(228, 238, 247, 0.025) 1px, transparent 1px);
-  background-size: 24px 24px;
 }
 
 .aether-route-topology-current {
@@ -1147,11 +787,7 @@
   justify-content: center;
   gap: 0.45rem;
   padding: 0.45rem 0.75rem;
-  border: 1px solid rgba(125, 212, 216, 0.44);
-  border-radius: 0.5rem;
-  background: rgba(24, 50, 53, 0.86);
   color: rgba(223, 247, 245, 0.96);
-  box-shadow: inset 0 0 0 1px rgba(185, 241, 236, 0.06);
   font-family: var(--aether-readable-font);
   font-size: var(--aether-type-body);
   font-weight: 700;
@@ -1252,58 +888,12 @@
   width: 100%;
   min-height: 60px;
   padding: 0.55rem 0.6rem;
-  border: 1px solid rgba(228, 238, 247, 0.13);
-  border-radius: 0.5rem;
-  background: rgba(19, 26, 35, 0.92);
   text-align: left;
   transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.aether-route-topology-node:hover,
-.aether-route-topology-node:focus-visible {
-  border-color: rgba(185, 241, 236, 0.42);
-  background: rgba(25, 38, 47, 0.96);
-}
-
-.aether-route-topology-node.is-selected {
-  border-color: rgba(213, 177, 128, 0.58);
-  box-shadow: inset 0 -2px 0 rgba(213, 177, 128, 0.5);
-}
-
-.aether-route-topology-node.is-recommended {
-  border-color: rgba(125, 212, 216, 0.48);
-  background: rgba(18, 44, 47, 0.94);
-}
-
-.aether-route-topology-node.is-mission {
-  border-color: rgba(213, 177, 128, 0.62);
-  background: rgba(48, 37, 22, 0.94);
-}
-
-.aether-route-topology-node.is-boss {
-  border-color: rgba(251, 113, 133, 0.48);
-  background: rgba(51, 24, 31, 0.94);
-}
-
 .aether-route-topology-node.is-locked {
-  border-color: rgba(148, 163, 184, 0.1);
-  background: rgba(18, 22, 28, 0.84);
   color: rgba(148, 163, 184, 0.64);
-}
-
-/* VD-14 · VD-08: 42px 격자(사이버 무늬)는 그리지 않는다. 클래스는 남은 사용처가 지워질 때까지 빈 규칙으로 둔다. */
-
-/* ============================================
-   COMPONENT UTILITY CLASSES
-   ============================================ */
-
-/* 오버레이 백드롭 (유물 선택, 이벤트, 환생, 런 요약 등) */
-/* 2026-10 에테르 유리: `.ae-scrim`과 같은 막(배치만 absolute) — 뒤 화면이 흐리게 비친다. */
-.aether-overlay {
-  @apply absolute inset-0;
-  background: rgba(3, 6, 10, 0.66);
-  backdrop-filter: blur(6px) saturate(0.8);
-  -webkit-backdrop-filter: blur(6px) saturate(0.8);
 }
 
 /* 게임 카드/패널 기본 */
@@ -1343,33 +933,6 @@
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: rgba(149, 166, 181, 0.42);
   border-radius: 4px;
-}
-
-/* 호버 효과 (데스크톱) */
-@media (hover: hover) {
-  .hover-glow:hover {
-    box-shadow: 0 0 10px rgba(var(--tw-shadow-color), 0.5);
-  }
-}
-
-/* ============================================
-   PERFORMANCE: GPU COMPOSITING HINTS
-   ============================================ */
-
-/* backdrop-filter 사용 요소에 GPU 레이어 승격 */
-.aether-overlay {
-  will-change: backdrop-filter;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-  transform: translateZ(0);
-}
-
-/* 저사양 기기: backdrop-filter 비활성 (성능 우선) */
-@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
-  .aether-overlay {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
 }
 
 /* ============================================
@@ -1413,57 +976,9 @@
   outline-offset: -2px;
 }
 
-/* 금빛 주 행동 안쪽에 들인 링은 금 위에서 보이도록 진한 금색으로 */
-:where(:is(.overflow-auto, .overflow-y-auto, .overflow-x-auto, .overflow-scroll, .overflow-y-scroll, .overflow-x-scroll, .overflow-hidden, .overflow-x-hidden, .overflow-y-hidden):not([data-app-shell])) :is(.aether-cta-primary, .aether-cta-gold, .ae-btn-primary):focus-visible {
-  outline-color: var(--aether-gold-ink);
-}
-
 /* 마우스/터치 시 포커스 링 숨김 */
 :focus:not(:focus-visible) {
   outline: none;
-}
-
-/* slice 25: 결정 CTA — 행동을 확정하는 버튼(작전 개시/임무 수락/구매)에만 사용.
-   2026-10 에테르 유리: 두 클래스 모두 금빛 주 행동(`.ae-btn-primary`와 같은 금 그라데이션 · 진한 금색 글자)이다.
-   @tailwind utilities 뒤라 부르는 쪽의 밝은 글자색 유틸(text-[#dff7f5] 등)을 덮는다 — 금 위의 밝은 글자는 대비가 모자란다.
-   disabled:* 변형 유틸은 특이도가 높아 그대로 이긴다. 화면당 하나만 금빛이어야 한다는 정리는 화면 단계의 몫이다. */
-.aether-cta-primary {
-  color: var(--aether-gold-ink);
-  background-color: var(--aether-gold);
-  background-image: var(--aether-gold-fill);
-  border: 1px solid rgba(196, 144, 60, 0.7);
-  box-shadow: var(--aether-shadow-gold);
-  transition: transform var(--aether-dur-press) var(--aether-ease), filter var(--aether-dur-ui) var(--aether-ease);
-}
-.aether-cta-primary:active:not(:disabled) {
-  transform: scale(0.97);
-  filter: brightness(1.05);
-}
-.aether-cta-gold {
-  color: var(--aether-gold-ink);
-  background-color: var(--aether-gold);
-  background-image: var(--aether-gold-fill);
-  border: 1px solid rgba(196, 144, 60, 0.7);
-  box-shadow: var(--aether-shadow-gold);
-  transition: transform var(--aether-dur-press) var(--aether-ease), filter var(--aether-dur-ui) var(--aether-ease);
-}
-.aether-cta-gold:active:not(:disabled) {
-  transform: scale(0.97);
-  filter: brightness(1.05);
-}
-/* 잠금 안내(aether-disabled-action)가 없는 비활성 CTA는 금을 끈다 — 누를 수 없는 버튼이 주 행동처럼 보이지 않게. */
-.aether-cta-primary:disabled:not(.aether-disabled-action),
-.aether-cta-gold:disabled:not(.aether-disabled-action) {
-  color: var(--aether-ink-3);
-  background-color: var(--aether-s3);
-  background-image: none;
-  border-color: var(--aether-hairline);
-  box-shadow: inset 0 1px 0 rgba(214, 236, 246, 0.05);
-}
-[data-readability-mode="high"] .aether-cta-primary,
-[data-readability-mode="high"] .aether-cta-gold {
-  box-shadow: none;
-  background-image: none;
 }
 
 /* ──────────────────────────────────────────────────────────────────────
@@ -1474,44 +989,11 @@
    다른 디자인처럼 보였다. 4단계 토큰으로 수렴.
    ────────────────────────────────────────────────────────────────────── */
 :root {
-  --aether-r-cell: 0.72rem;    /* 셀/뱃지 안쪽 작은 블록 */
-  --aether-r-card: 0.9rem;     /* 행/리스트 카드/작은 버튼 */
-  --aether-r-panel: 1.15rem;   /* 스트립/중간 컨테이너/액션 버튼 */
-  --aether-r-shell: 1.5rem;    /* in-flow 포커스 패널 루트/허브 */
-  --aether-r-overlay: 1.9rem;  /* 전체화면 모달 오버레이 */
-}
-
-/* radius를 aether-* 클래스가 직접 소유 — 컴포넌트가 rounded-[Xrem]을 매번
-   인라인으로 붙이던 분산을 토큰으로 흡수. (@tailwind utilities 이후 정의라
-   동일 specificity에서 후순위 승리 → 인라인 rounded를 덮어쓴다.) */
-.aether-focus-panel { border-radius: var(--aether-r-shell); }
-.aether-action-button,
-.aether-mission-strip,
-.aether-relic-decision-strip { border-radius: var(--aether-r-panel); }
-.aether-shop-row,
-.aether-log-row,
-.aether-status-metric,
-.aether-craft-row,
-.aether-locked-row,
-.aether-choice-row { border-radius: var(--aether-r-card); }
-.aether-relic-decision-cell { border-radius: var(--aether-r-cell); }
-
-/* 상호작용 레이어 — 버튼/CTA에 hover 살짝 떠오름 + 부드러운 transition.
-   누름(scale)은 Framer whileTap이 담당하는 곳이 많아 CSS에선 lift만. */
-.aether-action-button,
-.aether-cta-primary,
-.aether-cta-gold {
-  transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
-}
-.aether-action-button:hover:not(:disabled),
-.aether-cta-primary:hover:not(:disabled),
-.aether-cta-gold:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
-[data-readability-mode="high"] .aether-action-button:hover,
-[data-readability-mode="high"] .aether-cta-primary:hover,
-[data-readability-mode="high"] .aether-cta-gold:hover {
-  transform: none;
+  --aether-r-cell: 0;    /* 셀/뱃지 안쪽 작은 블록 */
+  --aether-r-card: 0;     /* 행/리스트 카드/작은 버튼 */
+  --aether-r-panel: 0;   /* 스트립/중간 컨테이너/액션 버튼 */
+  --aether-r-shell: 0;    /* in-flow 포커스 패널 루트/허브 */
+  --aether-r-overlay: 0;  /* 전체화면 모달 오버레이 */
 }
 
 /* slice 21: 지역별 ambient 팔레트 — MainLayout이 위치 기반으로 --region-accent /
@@ -1528,10 +1010,11 @@
 /* Player-controlled high readability mode */
 [data-readability-mode="high"] {
   --aether-readable-ink: #f8fbff;
-  --aether-readable-muted: #c3cfda;
-  --aether-readable-faint: #9fb0bf;
-  --aether-readable-panel: rgba(13, 18, 25, 0.99);
-  --aether-readable-panel-strong: rgba(18, 26, 36, 1);
+  --aether-ink-2-rgb: 218 227 236;
+  --aether-ink-3-rgb: 192 204 215;
+  --aether-ink-2: rgb(var(--aether-ink-2-rgb));
+  --aether-ink-3: rgb(var(--aether-ink-3-rgb));
+  --aether-groove: rgb(var(--aether-void-rgb) / 0.8);
   --aether-type-label: 0.75rem;
   --aether-type-meta: 0.8125rem;
   --aether-type-body: 0.875rem;
@@ -1546,130 +1029,17 @@
   color: var(--aether-readable-ink);
 }
 
-[data-readability-mode="high"] .panel-noise::before {
-  opacity: 0.012;
-  background-image: none;
-}
-
-[data-readability-mode="high"] .panel-noise::after {
-  opacity: 0.28;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 26%, transparent 74%, rgba(125, 212, 216, 0.035));
-}
-
 /* slice 21: high 모드에서 지역 ambient wash 감쇠 — 장식보다 대비 우선 원칙 */
 [data-readability-mode="high"] .aether-region-ambient {
   opacity: 0.35;
 }
 
-[data-readability-mode="high"] .aether-focus-panel,
-[data-readability-mode="high"] .aether-status-shell,
-[data-readability-mode="high"] .aether-log-panel,
-[data-readability-mode="high"] .aether-action-button {
-  background:
-    linear-gradient(180deg, rgba(21, 29, 39, 0.99) 0%, rgba(8, 12, 18, 1) 100%);
-  border-color: rgba(228, 238, 247, 0.2);
-  box-shadow:
-    0 10px 24px rgba(1, 6, 14, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  backdrop-filter: none;
-}
-
-[data-readability-mode="high"] .aether-log-row,
-[data-readability-mode="high"] .aether-relic-decision-cell,
-[data-readability-mode="high"] .aether-status-metric,
-[data-readability-mode="high"] .aether-combat-action-icon {
-  border-color: rgba(228, 238, 247, 0.16);
-  background: rgba(255, 255, 255, 0.055);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-
-[data-readability-mode="high"] .aether-choice-row,
-[data-readability-mode="high"] .aether-craft-row,
-[data-readability-mode="high"] .aether-relic-decision-strip,
-[data-readability-mode="high"] .aether-shop-row,
-[data-readability-mode="high"] .aether-route-topology-current,
-[data-readability-mode="high"] .aether-route-topology-node.is-recommended {
-  border-color: rgba(185, 241, 236, 0.34);
-  background:
-    linear-gradient(90deg, rgba(125, 212, 216, 0.16) 0%, rgba(17, 25, 34, 0.98) 34%, rgba(8, 12, 18, 1) 100%);
-  box-shadow:
-    inset 3px 0 0 rgba(185, 241, 236, 0.86),
-    0 8px 18px rgba(2, 8, 14, 0.22);
-}
-
-[data-readability-mode="high"] .aether-route-topology {
-  border-color: rgba(228, 238, 247, 0.2);
-  background-color: rgba(7, 11, 16, 0.98);
-  background-image: none;
-}
-
-[data-readability-mode="high"] .aether-route-topology-node {
-  border-color: rgba(228, 238, 247, 0.2);
-  background: rgba(26, 33, 42, 0.98);
-}
-
-[data-readability-mode="high"] .aether-route-topology-node.is-mission {
-  border-color: rgba(246, 231, 200, 0.54);
-  background: rgba(54, 40, 22, 0.98);
-}
-
-[data-readability-mode="high"] .aether-route-topology-node.is-boss {
-  border-color: rgba(254, 205, 211, 0.5);
-  background: rgba(58, 24, 33, 0.98);
-}
-
-[data-readability-mode="high"] .aether-choice-row.is-reward {
-  border-color: rgba(151, 231, 192, 0.34);
-  background:
-    linear-gradient(90deg, rgba(125, 216, 175, 0.18) 0%, rgba(16, 29, 25, 0.98) 34%, rgba(7, 12, 15, 1) 100%);
-}
-
-[data-readability-mode="high"] .aether-choice-row.is-bounty {
-  border-color: rgba(238, 202, 148, 0.36);
-  background:
-    linear-gradient(90deg, rgba(213, 177, 128, 0.18) 0%, rgba(31, 23, 14, 0.98) 34%, rgba(11, 9, 7, 1) 100%);
-}
-
-[data-readability-mode="high"] .aether-shop-row.is-blocked {
-  border-color: rgba(244, 165, 202, 0.28);
-  background:
-    linear-gradient(90deg, rgba(244, 114, 182, 0.12) 0%, rgba(18, 21, 28, 0.98) 34%, rgba(8, 12, 18, 1) 100%);
-}
-
-[data-readability-mode="high"] .aether-locked-row {
-  border-color: rgba(244, 165, 202, 0.36);
-  background:
-    linear-gradient(90deg, rgba(244, 114, 182, 0.16) 0%, rgba(21, 23, 30, 0.99) 34%, rgba(8, 12, 18, 1) 100%);
-}
-
 [data-readability-mode="high"] .aether-lock-note,
 [data-readability-mode="high"] .aether-disabled-action:disabled {
-  border-color: rgba(255, 202, 224, 0.42);
-  background: rgba(244, 114, 182, 0.16);
   color: #ffe8f2;
 }
 
-[data-readability-mode="high"] [class*="blur-3xl"],
-[data-readability-mode="high"] [class*="blur-xl"] {
-  animation: none !important;
-  opacity: 0.24 !important;
-}
-
-[data-readability-mode="high"] .text-slate-500,
-[data-readability-mode="high"] .text-slate-400\/68,
-[data-readability-mode="high"] .text-slate-400\/70,
-[data-readability-mode="high"] .text-slate-400\/72,
-[data-readability-mode="high"] .text-slate-400\/76,
-[data-readability-mode="high"] .text-slate-400\/78,
-[data-readability-mode="high"] .text-slate-400\/80,
-[data-readability-mode="high"] .text-slate-400\/90,
-[data-readability-mode="high"] .text-slate-300\/72,
-[data-readability-mode="high"] .text-slate-300\/74,
-[data-readability-mode="high"] .text-slate-300\/76,
-[data-readability-mode="high"] .text-slate-300\/78,
-[data-readability-mode="high"] .text-slate-300\/80,
-[data-readability-mode="high"] .text-slate-300\/84,
-[data-readability-mode="high"] .text-slate-300\/86 {
+[data-readability-mode="high"] .text-slate-400 {
   color: rgba(226, 235, 244, 0.94) !important;
 }
 
@@ -1690,19 +1060,8 @@
   box-shadow: none;
 }
 
-/* Slice 54: combat keeps the enemy and the current turn ahead of history. */
-.aether-status-shell[data-status-mode="combat"],
-.aether-status-shell[data-status-mode="combat"] .aether-encounter-stage,
-.aether-combat-log,
-.aether-combat-log .aether-log-row {
-  border-radius: 8px;
-}
-
 .aether-status-shell[data-status-mode="combat"] {
   position: relative;
-  background:
-    linear-gradient(90deg, rgba(244, 114, 182, 0.08), transparent 42%),
-    linear-gradient(180deg, rgba(30, 39, 50, 0.99), rgba(9, 13, 19, 1));
 }
 
 .aether-encounter-stage {
@@ -1747,12 +1106,6 @@
   }
 }
 
-.aether-combat-log {
-  border-color: rgba(238, 244, 249, 0.12);
-  background: linear-gradient(180deg, rgba(21, 28, 37, 0.97), rgba(8, 12, 18, 0.99));
-  box-shadow: none;
-}
-
 .aether-combat-log .aether-log-row {
   padding-block: 0.45rem;
   font-size: 0.75rem;
@@ -1764,25 +1117,6 @@
   .aether-combat-log {
     transition: none;
   }
-}
-
-/* 2026-10 감사 VD-02 · GF-05: 적의 무게는 초상 테두리와 교전 카드가 말한다 — 보스는 금빛 이중 테두리, 의뢰 우두머리는 호박빛,
-   정예는 장밋빛, 일반은 옅은 테두리다. 타격 번쩍임(`data-hit-flash`)이 있는 동안은 원래 번쩍임 테두리가 이긴다. */
-
-.aether-encounter-stage[data-enemy-rank="boss"] {
-  background-image:
-    radial-gradient(circle at 12% 50%, rgba(233, 196, 106, 0.16), transparent 34%),
-    linear-gradient(180deg, rgba(74, 18, 26, 0.7) 0%, rgba(22, 8, 11, 0.9) 100%);
-}
-
-.aether-encounter-stage[data-enemy-rank="boss"]:not([data-hit-flash]) {
-  border-color: rgba(233, 196, 106, 0.5);
-  box-shadow: 0 12px 26px rgba(22, 6, 10, 0.3), inset 0 0 0 1px rgba(233, 196, 106, 0.14);
-}
-
-.aether-encounter-stage[data-enemy-rank="elite"]:not([data-hit-flash]),
-.aether-encounter-stage[data-enemy-rank="champion"]:not([data-hit-flash]) {
-  border-color: rgba(253, 164, 175, 0.34);
 }
 
 .aether-encounter-stage[data-enemy-rank="boss"]:not([data-hit-flash]) .aether-enemy-health-fill {
@@ -1800,25 +1134,6 @@
   25% { transform: translateX(-2px); }
   50% { transform: translateX(2px); }
   75% { transform: translateX(-1px); }
-}
-
-/* Slice 55: compare missions first, then leave town through one preparation gate. */
-.aether-expedition-prep {
-  border-radius: 8px;
-}
-
-.aether-expedition-prep {
-  border: 1px solid rgba(185, 241, 236, 0.28);
-  background:
-    linear-gradient(90deg, rgba(125, 212, 216, 0.08), transparent 48%),
-    linear-gradient(180deg, rgba(24, 34, 43, 0.98), rgba(8, 13, 18, 0.995));
-  box-shadow: inset 3px 0 0 rgba(125, 212, 216, 0.72);
-}
-
-[data-readability-mode="high"] .aether-expedition-prep {
-  border-color: rgba(228, 238, 247, 0.3);
-  background: rgba(14, 20, 27, 1);
-  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1968,10 +1283,6 @@
 
 /* 적 초상: 작은 무대 — 안쪽 비네트 · 발밑 그림자 · 무게별 테두리 빛(일반 < 정예 < 우두머리 < 보스). 모서리 꺾쇠는 쓰지 않는다. */
 .ae-enemy-portrait {
-  border: 1px solid rgb(var(--aether-ink-rgb) / 0.1);
-  background:
-    radial-gradient(circle at 50% 42%, rgb(var(--aether-s4-rgb) / 0.9) 0%, rgb(var(--aether-s2-rgb) / 0.9) 58%, rgb(var(--aether-sunk-rgb) / 0.95) 100%);
-  box-shadow: inset 0 0 18px rgb(var(--aether-void-rgb) / 0.75), inset 0 1px 0 rgb(var(--aether-ink-rgb) / 0.06);
   isolation: isolate;
 }
 
@@ -1991,27 +1302,6 @@
   transform: translateX(-50%);
   background: radial-gradient(ellipse at center, rgb(var(--aether-void-rgb) / 0.75) 0%, transparent 70%);
   pointer-events: none;
-}
-
-.ae-enemy-portrait[data-enemy-rank="elite"] {
-  border-color: rgb(var(--aether-threat-rgb) / 0.5);
-  box-shadow: inset 0 0 18px rgb(var(--aether-void-rgb) / 0.75), 0 0 10px rgb(var(--aether-threat-rgb) / 0.2);
-}
-
-.ae-enemy-portrait[data-enemy-rank="champion"] {
-  border-color: rgb(var(--aether-gold-lo-rgb) / 0.8);
-  box-shadow: inset 0 0 18px rgb(var(--aether-void-rgb) / 0.75), 0 0 10px rgb(var(--aether-gold-lo-rgb) / 0.3);
-}
-
-.ae-enemy-portrait[data-enemy-rank="boss"] {
-  border-width: 2px;
-  border-color: rgb(var(--aether-gold-rgb) / 0.85);
-  background:
-    radial-gradient(circle at 50% 42%, rgb(var(--aether-life-lo-rgb) / 0.32) 0%, rgb(var(--aether-s2-rgb) / 0.92) 62%, rgb(var(--aether-sunk-rgb) / 0.96) 100%);
-  box-shadow:
-    inset 0 0 18px rgb(var(--aether-void-rgb) / 0.8),
-    inset 0 0 0 2px rgb(var(--aether-sunk-rgb) / 0.85),
-    0 0 14px rgb(var(--aether-gold-rgb) / 0.3);
 }
 
 /* 보스 뒤 정적 마법진 — 움직이지 않는다. 모션 감소 설정이면 그리지 않는다(장식). */
@@ -2040,13 +1330,6 @@
 /* 보스 단계 배너: 시트 층 + 단계 색 테두리 빛(2단계 = 생명, 최종 = 경험). */
 .ae-phase-banner {
   --ae-phase-accent: var(--aether-life-rgb);
-  background: linear-gradient(180deg, rgb(var(--aether-s3-rgb) / 0.92) 0%, rgb(var(--aether-s1-rgb) / 0.94) 100%);
-  box-shadow:
-    var(--aether-e3),
-    inset 0 0 0 1px rgb(var(--ae-phase-accent) / 0.55),
-    0 0 28px rgb(var(--ae-phase-accent) / 0.3);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 [data-phase-tone="final"] .ae-phase-banner {
@@ -2197,7 +1480,7 @@
   width: 2px;
   margin-left: -1px;
   background: rgb(var(--aether-ink-rgb));
-  box-shadow: 0 0 0 1px rgb(var(--aether-void-rgb) / 0.7);
+  box-shadow: 0 0 0 2px rgb(var(--aether-void-rgb) / 0.7);
 }
 
 /* 짧은 알림(강타 끊음 · 받아냄 · 동료 쓰러짐) — 표식과 같은 시간 동안 생명 막대 위의 알림 줄에 뜬다. */
@@ -2918,8 +2201,7 @@
   grid-template-areas: "title" "arena" "discovery";
   row-gap: 0.375rem;
   isolation: isolate;
-  background: linear-gradient(180deg, rgb(var(--aether-s3-rgb) / 0.78) 0%, rgb(var(--aether-s1-rgb) / 0.92) 100%);
-  box-shadow: inset 0 1px 0 var(--aether-rim);
+  background: rgb(var(--aether-stone-sunk-rgb));
 }
 
 .ae-field-stage-title { grid-area: title; }
@@ -3029,8 +2311,7 @@
   --town-art-x: 50%;
   --town-art-y: 60%;
   isolation: isolate;
-  background: linear-gradient(180deg, rgb(var(--aether-s3-rgb) / 0.8) 0%, rgb(var(--aether-s1-rgb) / 0.95) 100%);
-  box-shadow: inset 0 1px 0 var(--aether-rim);
+  background: rgb(var(--aether-stone-sunk-rgb));
 }
 
 /* 마을 전경 — 하늘보다 마을(아래쪽)을 보인다. 자르는 자리(--town-art-*)는 돌문의 빛이 같이 읽는다. */
@@ -3166,21 +2447,14 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  border-radius: 9999px;
-  background: rgb(var(--aether-s2-rgb) / 0.78);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.35), 0 4px 12px rgb(var(--aether-void-rgb) / 0.5);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   color: rgb(var(--aether-gold-text-rgb));
   transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 
-.ae-town-badge:hover:not(:disabled) .ae-town-badge-icon { background: rgb(var(--aether-s3-rgb) / 0.9); }
 .ae-town-badge:active:not(:disabled) .ae-town-badge-icon { transform: translateY(1px); }
 .ae-town-badge:focus-visible { outline: none; }
 .ae-town-badge:focus-visible .ae-town-badge-icon { outline: 2px solid rgb(var(--aether-ether-hi-rgb)); outline-offset: 2px; }
 .ae-town-badge:disabled { opacity: 0.5; cursor: not-allowed; }
-.ae-town-badge.is-recommended .ae-town-badge-icon { box-shadow: inset 0 0 0 2px rgb(var(--aether-gold-rgb) / 0.85), 0 0 14px rgb(var(--aether-gold-rgb) / 0.35); }
 
 .ae-town-badge-label {
   max-width: 100%;
@@ -3245,9 +2519,6 @@
   flex-direction: column;
   gap: 0.375rem;
   padding: 0.5rem 0.625rem 0.625rem;
-  border-radius: var(--aether-r-md);
-  background: linear-gradient(180deg, rgb(var(--aether-s3-rgb) / 0.94) 0%, rgb(var(--aether-s2-rgb) / 0.96) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-gold-rgb) / 0.45), inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.18), 0 10px 24px rgb(var(--aether-void-rgb) / 0.55);
   animation: ae-field-discovery-in 260ms cubic-bezier(.2, .8, .2, 1) both;
 }
 
@@ -3275,7 +2546,7 @@
   align-items: center;
   justify-content: center;
   margin: -0.375rem -0.375rem -0.375rem 0;
-  border-radius: 9999px;
+  border-radius: 0;
   color: rgb(var(--aether-ink-2-rgb));
 }
 
@@ -3445,14 +2716,20 @@
   line-height: 1;
   white-space: nowrap;
   pointer-events: none;
+  font-size: 11px;
   text-shadow: 0 2px 4px rgb(var(--aether-void-rgb) / 0.85);
   animation: ae-gain-float 400ms cubic-bezier(.2, .8, .2, 1) forwards;
 }
 
+/* 숫자의 크기는 얻은 양을 따른다(설계서 L4, `getGainSize`) */
+.ae-gain-float[data-gain-size="2"] { font-size: 14px; }
+.ae-gain-float[data-gain-size="3"] { font-size: 18px; }
+
 @keyframes ae-gain-float {
-  0% { transform: translateY(4px); opacity: 0; }
-  30% { transform: translateY(0); opacity: 1; }
-  100% { transform: translateY(-6px); opacity: 0; }
+  0% { transform: translateY(6px) scale(0.7); opacity: 0; }
+  25% { transform: translateY(-2px) scale(1.25); opacity: 1; }
+  45% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(-6px) scale(1); opacity: 0; }
 }
 
 @keyframes ae-gain-hold {
@@ -3478,32 +2755,10 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border: 0;
-  border-radius: var(--aether-r-lg);
-  background:
-    radial-gradient(90% 100% at 0% 0%, rgb(var(--aether-gold-rgb) / 0.11), transparent 62%),
-    linear-gradient(180deg, var(--aether-s2) 0%, var(--aether-s1) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-gold-rgb) / 0.18), var(--aether-e1);
-}
-
-.ae-mission-card[data-tracker-kind="claimable"] {
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.3),
-    inset 0 1px 0 rgb(var(--aether-gold-rgb) / 0.24),
-    var(--aether-e1);
-}
-
-.ae-mission-card[data-tracker-kind="bounty"] {
-  background:
-    radial-gradient(90% 100% at 0% 0%, rgb(var(--aether-life-rgb) / 0.1), transparent 62%),
-    linear-gradient(180deg, var(--aether-s2) 0%, var(--aether-s1) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-life-rgb) / 0.2), var(--aether-e1);
 }
 
 .ae-mission-count {
-  padding: 4px 11px;
-  border-radius: 999px;
-  background: var(--aether-ether-wash);
+  padding: 2px 9px;
   color: var(--aether-ether-hi);
   font-size: var(--aether-type-body);
   font-weight: 700;
@@ -3514,14 +2769,6 @@
   height: 4px;
 }
 
-/* ── 추천 경로 줄 ── */
-/* 추천 경로 줄은 정보다 — 누를 수 없으므로 단추처럼 떠 보이지 않는다(높이 그림자 · 밝아지는 hover 없음, 2026-11 출시 전 점검).
-   길을 바꾸는 단추는 도크의 '이동' · '지도'다(UX-03: 같은 동작의 단추 둘을 두지 않는다). */
-.ae-route-signal {
-  border-radius: var(--aether-r-md);
-  background: var(--aether-s1);
-}
-
 .ae-route-signal-icon {
   display: inline-flex;
   flex: none;
@@ -3529,8 +2776,6 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: var(--aether-r-sm);
-  background: var(--aether-ether-wash);
   color: var(--aether-ether);
 }
 
@@ -3567,13 +2812,6 @@
   padding: 8px 12px;
 }
 
-.ae-dock-btn.is-recommended:not(:disabled) {
-  box-shadow:
-    inset 0 0 0 1px var(--aether-rim-ether),
-    inset 0 1px 0 rgb(var(--aether-ether-hi-rgb) / 0.2),
-    0 4px 12px rgb(var(--aether-void-rgb) / 0.4);
-}
-
 .ae-dock-btn:hover:not(:disabled) {
   filter: brightness(1.06);
 }
@@ -3589,14 +2827,6 @@
   }
 }
 
-/* ── 마을: 원정 준비 카드 · 시설 격자 ── */
-.ae-prep-card.aether-expedition-prep {
-  border: 0;
-  border-radius: var(--aether-r-lg);
-  background: linear-gradient(180deg, var(--aether-s2) 0%, var(--aether-s1) 100%);
-  box-shadow: var(--aether-e2);
-}
-
 .ae-btn.ae-prep-archive {
   min-height: 44px;
   padding: 0 10px;
@@ -3605,20 +2835,7 @@
 }
 
 .ae-town-row {
-  border-radius: var(--aether-r-md);
-  background: var(--aether-s2);
-  box-shadow: inset 0 1px 0 var(--aether-rim);
   transition: background-color var(--aether-dur-ui) var(--aether-ease);
-}
-
-.ae-town-row:hover {
-  background: var(--aether-s3);
-}
-
-.ae-town-facilities {
-  border-radius: var(--aether-r-md);
-  background: var(--aether-s1);
-  box-shadow: var(--aether-e1);
 }
 
 .ae-town-facilities[open] .ae-town-facilities-chevron {
@@ -3631,7 +2848,6 @@
 
 .ae-btn.ae-reopen-ascension {
   color: var(--aether-gold-text);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.3), 0 4px 12px rgb(var(--aether-void-rgb) / 0.4);
 }
 
 .ae-btn.ae-reopen-ascension .ae-btn-icon {
@@ -3659,7 +2875,6 @@
   overflow: hidden;
   border-radius: var(--aether-r-md);
   background: var(--aether-sunk);
-  box-shadow: 0 4px 12px rgb(var(--aether-void-rgb) / 0.35);
   text-align: left;
   transition: filter var(--aether-dur-ui) var(--aether-ease);
 }
@@ -3679,11 +2894,10 @@
   inset: 0;
   border-radius: inherit;
   background: linear-gradient(180deg, rgb(var(--aether-void-rgb) / 0.08) 20%, rgb(var(--aether-void-rgb) / 0.86) 78%);
-  box-shadow: inset 0 0 0 1px var(--aether-rim);
 }
 
-.ae-route-choice.is-boss::after { box-shadow: inset 0 0 0 1px rgb(var(--aether-life-rgb) / 0.5); }
-.ae-route-choice.is-mission::after { box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.62); }
+.ae-route-choice.is-boss::after { box-shadow: inset 0 0 0 2px rgb(var(--aether-life-rgb) / 0.5); }
+.ae-route-choice.is-mission::after { box-shadow: inset 0 0 0 2px rgb(var(--aether-gold-rgb) / 0.62); }
 .ae-route-choice:hover:not(:disabled) { filter: brightness(1.08); }
 
 .ae-route-choice-art {
@@ -3710,9 +2924,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.1875rem 0.5rem;
-  border-radius: 999px;
-  background: rgb(var(--aether-void-rgb) / 0.72);
+  padding: 1px 6px;
   color: var(--aether-ether-hi);
   font-weight: 700;
 }
@@ -3747,21 +2959,8 @@
 .ae-route-choice.is-locked .ae-route-choice-art { filter: grayscale(1) brightness(0.55); }
 .ae-route-choice.is-locked .ae-route-choice-name { color: var(--aether-ink-2); }
 
-.aether-route-topology {
-  border: 0;
-  border-radius: var(--aether-r-md);
-  background-color: var(--aether-sunk);
-  background-image:
-    radial-gradient(70% 60% at 50% 0%, var(--aether-glow-ether), transparent 70%);
-  box-shadow: inset 0 1px 2px rgb(var(--aether-void-rgb) / 0.6);
-}
-
 .aether-route-topology-current {
-  border: 0;
-  border-radius: var(--aether-r-sm);
-  background: var(--aether-ether-wash);
   color: var(--aether-ether-hi);
-  box-shadow: inset 0 0 0 1px var(--aether-rim-ether);
 }
 
 .aether-route-topology-connector::before {
@@ -3774,46 +2973,15 @@
 }
 
 .aether-route-topology-node {
-  border: 0;
-  border-radius: var(--aether-r-sm);
-  background: linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s3) 100%);
-  box-shadow: inset 0 1px 0 var(--aether-rim), 0 4px 12px rgb(var(--aether-void-rgb) / 0.3);
   transition: filter var(--aether-dur-ui) var(--aether-ease), box-shadow var(--aether-dur-ui) var(--aether-ease);
 }
 
 .aether-route-topology-node:hover,
 .aether-route-topology-node:focus-visible {
-  border-color: transparent;
-  background: linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s3) 100%);
   filter: brightness(1.08);
 }
 
-.aether-route-topology-node.is-recommended {
-  background: linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s3) 100%);
-  box-shadow: inset 0 0 0 1px var(--aether-rim-ether), 0 4px 12px rgb(var(--aether-void-rgb) / 0.3);
-}
-
-.aether-route-topology-node.is-mission {
-  background:
-    linear-gradient(180deg, rgb(var(--aether-gold-rgb) / 0.1) 0%, transparent 100%),
-    var(--aether-s3);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.34), 0 4px 12px rgb(var(--aether-void-rgb) / 0.3);
-}
-
-.aether-route-topology-node.is-boss {
-  background:
-    linear-gradient(180deg, var(--aether-threat-wash) 0%, transparent 100%),
-    var(--aether-s3);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-life-rgb) / 0.32), 0 4px 12px rgb(var(--aether-void-rgb) / 0.3);
-}
-
-.aether-route-topology-node.is-selected {
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.55), 0 4px 12px rgb(var(--aether-void-rgb) / 0.3);
-}
-
 .aether-route-topology-node.is-locked {
-  background: var(--aether-s2);
-  box-shadow: inset 0 1px 0 var(--aether-rim);
   color: var(--aether-ink-3);
   filter: none;
 }
@@ -3839,34 +3007,8 @@
   mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
 }
 
-/* 빈 장비 칸 — 아직 끼우지 않은 자리. */
-.ae-equip-empty {
-  background: var(--aether-sunk);
-  box-shadow: inset 0 0 0 1px var(--aether-hairline);
-}
-
-/* ── 기록 창: 장면 카드 + 연대기 ── */
-.ae-chronicle.aether-log-panel {
-  border: 0;
-  border-radius: var(--aether-r-lg);
-  background: linear-gradient(180deg, var(--aether-s2) 0%, var(--aether-s1) 100%);
-  box-shadow: var(--aether-e2);
-}
-
-.ae-chronicle.aether-combat-log {
-  border-radius: var(--aether-r-md);
-}
-
 .ae-scene-header {
-  border-bottom: 1px solid var(--aether-hairline);
-}
-
-.ae-scene-art {
-  border-radius: var(--aether-r-md);
-  background:
-    radial-gradient(70% 70% at 50% 40%, var(--aether-glow-ether), transparent 75%),
-    var(--aether-sunk);
-  box-shadow: inset 0 0 0 1px var(--aether-rim-ether), inset 0 1px 2px rgb(var(--aether-void-rgb) / 0.6);
+  border-bottom: 2px solid var(--aether-groove);
 }
 
 .ae-chronicle .aether-log-row.ae-log-row {
@@ -3876,24 +3018,20 @@
   align-items: baseline;
   /* 2026-10-26: 9px → 7px — 390×844에서 한 행동의 줄(단서 · 장의 본문)이 기록 창에 함께 들어가도록. */
   padding: 7px 4px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
 }
 
 .ae-chronicle .aether-log-row.ae-log-row + .aether-log-row.ae-log-row {
-  border-top: 1px solid var(--aether-hairline);
+  border-top: 2px solid var(--aether-groove);
 }
 
 .ae-chronicle .ae-log-row.is-legendary {
-  background: linear-gradient(90deg, rgb(var(--aether-rarity-legendary-rgb) / 0.1), transparent 70%);
+  background: rgb(var(--aether-rarity-legendary-rgb) / 0.1);
   border-radius: var(--aether-r-xs);
 }
 
 .ae-chronicle .ae-log-row.is-critical,
 .ae-chronicle .ae-log-row.is-error {
-  background: linear-gradient(90deg, var(--aether-threat-wash), transparent 70%);
+  background: var(--aether-threat-wash);
   border-radius: var(--aether-r-xs);
 }
 
@@ -3924,23 +3062,16 @@
 }
 
 .ae-first-journey {
-  border-top: 1px solid rgb(var(--aether-gold-rgb) / 0.22);
+  border-top: 2px solid var(--aether-groove);
 }
 
 .ae-chronicle-footer {
-  border-top: 1px solid var(--aether-hairline);
+  border-top: 2px solid var(--aether-groove);
 }
 
 /* ── 빠른 칸 ── */
 .ae-quick-slot {
-  background: var(--aether-s3);
-  box-shadow: inset 0 1px 0 var(--aether-rim);
   transition: filter var(--aether-dur-ui) var(--aether-ease);
-}
-
-.ae-quick-slot.is-ready {
-  background: linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s3) 100%);
-  box-shadow: inset 0 0 0 1px var(--aether-rim-ether), 0 4px 12px rgb(var(--aether-void-rgb) / 0.3);
 }
 
 .ae-quick-slot.is-ready:hover {
@@ -3949,11 +3080,6 @@
 
 /* 쉬는 칸(이동 고르기 등)은 그림이 흐려지고, 빈 칸은 옅은 윤곽만 남는다. */
 .ae-quick-slot.is-idle .ae-quick-slot-art { opacity: 0.45; }
-
-.ae-quick-slot.is-empty {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ink-3-rgb) / 0.3);
-}
 
 .ae-quick-slot-art {
   width: 34px;
@@ -3967,22 +3093,12 @@
   bottom: -3px;
   min-width: 18px;
   padding: 0 4px;
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--aether-void);
-  box-shadow: inset 0 0 0 1px var(--aether-rim);
   color: var(--aether-ink);
   font-weight: 700;
   line-height: 18px;
   text-align: center;
-}
-
-/* ── 이벤트: 장식 이야기 패널 하나 + 유리 선택지 ── */
-.ae-event-panel.aether-focus-panel {
-  border: 0;
-  border-radius: var(--aether-r-lg);
-  background: linear-gradient(180deg, var(--aether-s2) 0%, var(--aether-s1) 100%);
-  box-shadow: var(--aether-e2);
-  backdrop-filter: none;
 }
 
 /* 2026-12 글 흔적 걷어내기 V7 — 기록 탭의 그림. 임무 카드의 목표(몬스터 초상 · 지역 그림)와 유해 카드의 지역 띠. */
@@ -3992,9 +3108,6 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: var(--aether-r-sm);
-  background: radial-gradient(circle at 50% 65%, rgb(var(--aether-ether-rgb) / 0.14), var(--aether-sunk) 72%);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.26);
 }
 
 .ae-quest-thumb.is-lg { width: 64px; height: 64px; }
@@ -4006,7 +3119,6 @@
   object-fit: contain;
   image-rendering: pixelated;
 }
-
 
 .ae-grave-strip {
   display: block;
@@ -4032,9 +3144,6 @@
   aspect-ratio: 16 / 10;
   max-height: 24dvh;
   overflow: hidden;
-  border-radius: var(--aether-r-md);
-  background: rgb(var(--aether-void-rgb));
-  box-shadow: var(--aether-e2);
 }
 
 .ae-event-scene-art img {
@@ -4050,7 +3159,6 @@
   position: absolute;
   inset: auto 0 0 0;
   height: 32%;
-  background: linear-gradient(180deg, transparent, rgb(var(--aether-s1-rgb) / 0.7));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4124,8 +3232,6 @@
 .ae-combat-log-strip .ae-log-ticker { position: static; flex-direction: row; align-items: center; }
 .ae-field-log-strip .ae-log-ticker-row,
 .ae-combat-log-strip .ae-log-ticker-row { position: absolute; top: 0.375rem; right: 0.375rem; z-index: 12; }
-.ae-field-log-strip .ae-log-ticker-open,
-.ae-combat-log-strip .ae-log-ticker-open { border-radius: 9999px; background: rgb(var(--aether-s1-rgb) / 0.78); }
 .ae-field-log-strip .ae-log-unread,
 .ae-combat-log-strip .ae-log-unread { position: absolute; top: -2px; right: -2px; }
 .ae-field-log-strip .ae-chronicle-footer,
@@ -4154,10 +3260,7 @@
   bottom: 6px;
   z-index: 20;
   margin: 0;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--aether-r-md);
-  background: rgb(var(--aether-s2-rgb) / 0.94);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.4), var(--aether-e2);
+  padding: 6px 10px;
   color: var(--aether-ink);
   font-size: 13px;
   font-weight: 600;
@@ -4167,7 +3270,6 @@
 }
 
 .ae-log-ticker:has(.ae-chronicle-footer) .ae-log-notice { bottom: 56px; }
-.ae-log-notice[data-log-type="error"] { box-shadow: inset 0 0 0 1px rgb(var(--aether-threat-rgb) / 0.5), var(--aether-e2); }
 
 @keyframes ae-log-notice-in {
   0% { opacity: 0; transform: translateY(4px); }
@@ -4185,7 +3287,7 @@
   align-items: center;
   justify-content: center;
   padding: 0 5px;
-  border-radius: 9999px;
+  border-radius: 0;
   background: rgb(var(--aether-gold-rgb) / 0.9);
   color: rgb(var(--aether-gold-ink-rgb));
   font-size: 11px;
@@ -4198,11 +3300,9 @@
   min-height: min(50dvh, 360px);
 }
 
-
 .ae-field-map {
   isolation: isolate;
   background: rgb(var(--aether-bg-rgb));
-  box-shadow: inset 0 1px 0 var(--aether-rim);
   touch-action: none;
 }
 
@@ -4297,10 +3397,6 @@
 /* 지도 그림 위의 칩 줄 — 칩은 반투명 물빛이라 풀 · 물 위에서 글자가 묻혔다(콘솔 캡처 02, 2026-12-17). 줄 뒤에 불투명 띠를 깐다. */
 .ae-field-map-chips {
   padding: 3px;
-  border-radius: var(--aether-r-md);
-  background: rgb(var(--aether-s2-rgb) / 0.86);
-  box-shadow: inset 0 0 0 1px var(--aether-rim), 0 2px 8px var(--aether-shadow);
-  backdrop-filter: blur(6px);
 }
 
 .ae-field-map-news {
@@ -4309,10 +3405,7 @@
   left: 8px;
   right: 8px;
   bottom: 8px;
-  padding: 6px 10px;
-  border-radius: var(--aether-r-sm);
-  background: rgb(var(--aether-s2-rgb) / 0.9);
-  box-shadow: inset 0 0 0 1px var(--aether-rim);
+  padding: 4px 8px;
   color: rgb(var(--aether-ink-rgb));
   pointer-events: none;
   animation: ae-field-discovery-in 260ms cubic-bezier(.2, .8, .2, 1) both;
@@ -4412,9 +3505,6 @@
   width: 52px;
   height: 52px;
   margin: -26px 0 0 -26px;
-  border-radius: 999px;
-  background: rgb(var(--aether-s2-rgb) / 0.92);
-  box-shadow: inset 0 0 0 1px var(--aether-rim), 0 2px 8px rgb(var(--aether-void-rgb) / 0.35);
   color: rgb(var(--aether-ink-2-rgb));
   transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
 }
@@ -4437,7 +3527,6 @@
   color: rgb(var(--aether-ether-hi-rgb));
 }
 .ae-node.is-fog {
-  background: rgb(var(--aether-s1-rgb) / 0.8);
   color: rgb(var(--aether-ink-3-rgb));
 }
 
@@ -4448,18 +3537,9 @@
   background: currentColor;
 }
 
-.ae-node.is-next {
-  box-shadow: inset 0 0 0 2px rgb(var(--aether-ether-hi-rgb) / 0.9), 0 0 14px rgb(var(--aether-ether-rgb) / 0.45);
-}
-
 .ae-node.is-next:not(:disabled):active,
 .ae-node.is-ahead:not(:disabled):active {
   transform: scale(0.94);
-}
-
-.ae-node.is-current {
-  background: rgb(var(--aether-s3-rgb) / 0.96);
-  box-shadow: inset 0 0 0 2px rgb(var(--aether-gold-rgb)), 0 0 16px rgb(var(--aether-gold-rgb) / 0.4);
 }
 
 .ae-node.is-visited {
@@ -4468,10 +3548,6 @@
 
 .ae-node.is-closed {
   opacity: 0.38;
-}
-
-.ae-node.is-target {
-  box-shadow: inset 0 0 0 2px rgb(var(--aether-gold-hi-rgb)), 0 0 0 4px rgb(var(--aether-gold-rgb) / 0.35);
 }
 
 .ae-node:disabled {
@@ -4610,9 +3686,6 @@
   width: 44px;
   height: 44px;
   margin-top: -22px;
-  border-radius: 9999px;
-  background: rgb(var(--aether-s2-rgb) / 0.9);
-  box-shadow: inset 0 0 0 1px var(--aether-rim);
   color: rgb(var(--aether-ink-rgb));
 }
 
@@ -4644,7 +3717,6 @@
   background:
     linear-gradient(to bottom, rgb(var(--aether-void-rgb) / 0.5) 0%, rgb(var(--aether-void-rgb) / 0) 13%, rgb(var(--aether-void-rgb) / 0) 84%, rgb(var(--aether-void-rgb) / 0.46) 100%),
     radial-gradient(ellipse 84% 94% at 50% 50%, rgb(var(--aether-void-rgb) / 0) 62%, rgb(var(--aether-void-rgb) / 0.22) 100%);
-  box-shadow: inset 0 0 0 1px var(--aether-rim);
 }
 
 .ae-road-node {
@@ -4822,17 +3894,14 @@
 /* 노드 지도의 같은 자리 — 제단은 에테르 고리, 무리는 위협 고리 두 겹이다. */
 .ae-node.is-role-altar:not(.is-current, .is-target) {
   color: rgb(var(--aether-ether-hi-rgb));
-  box-shadow: inset 0 0 0 2px rgb(var(--aether-ether-rgb) / 0.7), 0 0 14px rgb(var(--aether-ether-rgb) / 0.4);
 }
 
 .ae-node.is-role-pack:not(.is-current, .is-target) {
   color: rgb(var(--aether-threat-rgb));
-  box-shadow: inset 0 0 0 2px rgb(var(--aether-threat-rgb) / 0.6), 0 0 0 3px rgb(var(--aether-void-rgb) / 0.5), 0 0 0 5px rgb(var(--aether-threat-rgb) / 0.45);
 }
 
 .ae-node[data-role-spent]:not(.is-current) {
   color: var(--aether-ink-3);
-  box-shadow: inset 0 0 0 1px var(--aether-rim);
 }
 
 /* 노드 지도에서 주운 것이 오르는 자리 — 주인공 그림의 칸(`.ae-node-hero`)과 같다. */
@@ -4947,15 +4016,10 @@
   flex-shrink: 0;
   flex-wrap: wrap;
   gap: 1px 10px;
-  padding: 7px 12px 8px;
-  border-radius: var(--aether-r-md);
+  padding: 5px 10px 6px;
   color: rgb(var(--aether-ink-rgb));
   font-size: var(--aether-type-meta);
   line-height: 1.45;
-}
-
-.ae-node-summit > .ae-climb-summary {
-  background: rgb(var(--aether-sunk-rgb) / 0.4);
 }
 
 .ae-climb-summary-title {
@@ -5433,37 +4497,7 @@
 /* === /w3:field === */
 
 /* === w3:town === */
-/* 2026-10 에테르 유리 — 마을 시설(상점 · 제작 · 임무 게시판 · 교환소 · 거울)과 집중 화면 머리.
-   마을 집중 화면의 루트는 `ae-town`을 함께 든다. 옛 `.aether-focus-panel` · 잠금 표시 클래스는 계약(대비 · 반경)이
-   클래스 이름을 보므로 그대로 두고, 이 범위 안에서 모양만 유리 층으로 덮는다. */
-.ae-town.aether-focus-panel {
-  border-color: transparent;
-  border-radius: var(--aether-r-lg);
-  background:
-    radial-gradient(120% 60% at 50% 0%, rgb(var(--aether-ether-rgb) / 0.06), transparent 70%),
-    linear-gradient(180deg, var(--aether-s2) 0%, var(--aether-s1) 100%);
-  box-shadow: var(--aether-e2);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
-[data-readability-mode="high"] .ae-town.aether-focus-panel {
-  border-color: transparent;
-  background: var(--aether-s1);
-  box-shadow: var(--aether-e1);
-}
-
-/* 집중 화면 머리 — 유리 한 장: 돌아가기 · 제목 · 기록 열기 */
-.ae-town-head {
-  background: linear-gradient(180deg, var(--aether-s2) 0%, rgb(var(--aether-s2-rgb) / 0.96) 100%);
-  box-shadow: inset 0 -1px 0 var(--aether-hairline);
-}
-
-[data-readability-mode="high"] .ae-town-head {
-  background: var(--aether-s1);
-  box-shadow: inset 0 -1px 0 var(--aether-rim-ether);
-}
-
+/* 마을 시설(상점 · 제작 · 임무 게시판 · 교환소 · 거울)과 집중 화면 머리의 자리 — 재료는 w5:stone이 준다. */
 .ae-town-pill {
   display: inline-flex;
   align-items: center;
@@ -5472,13 +4506,10 @@
   min-height: 44px;
   min-width: 44px;
   padding: 0 14px;
-  border-radius: 9999px;
   color: var(--aether-ink);
   font-size: var(--aether-type-body);
   font-weight: 600;
   line-height: 1.2;
-  background: linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s3) 100%);
-  box-shadow: inset 0 1px 0 var(--aether-rim), var(--aether-e1);
   transition:
     transform var(--aether-dur-press) var(--aether-ease),
     filter var(--aether-dur-ui) var(--aether-ease);
@@ -5511,9 +4542,6 @@
   grid-auto-flow: column;
   gap: 4px;
   padding: 4px;
-  border-radius: var(--aether-r-md);
-  background: var(--aether-sunk);
-  box-shadow: inset 0 1px 2px rgb(var(--aether-void-rgb) / 0.6), inset 0 0 0 1px var(--aether-hairline);
 }
 
 .ae-town-seg-btn {
@@ -5523,7 +4551,6 @@
   gap: 6px;
   min-height: 44px;
   padding: 0 8px;
-  border-radius: var(--aether-r-sm);
   color: var(--aether-ink-2);
   font-size: var(--aether-type-body);
   font-weight: 600;
@@ -5545,8 +4572,6 @@
 
 .ae-town-seg-btn[aria-pressed="true"] {
   color: var(--aether-ink);
-  background: linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s3) 100%);
-  box-shadow: inset 0 1px 0 var(--aether-rim-ether), 0 2px 8px rgb(var(--aether-void-rgb) / 0.4);
 }
 
 .ae-town-seg-btn[aria-pressed="true"] svg {
@@ -5561,145 +4586,47 @@
   font-size: var(--aether-type-label);
 }
 
-/* 목록 묶음 — 상자 대신 한 장의 우물 위에 머리카락 선 */
-.ae-town-group {
-  border-radius: var(--aether-r-md);
-  background: rgb(var(--aether-s3-rgb) / 0.55);
-  box-shadow: inset 0 1px 0 var(--aether-rim);
-}
-
-.ae-town-row + .ae-town-row {
-  box-shadow: inset 0 1px 0 var(--aether-hairline);
-}
-
 .ae-town-tile {
   display: flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  border-radius: var(--aether-r-sm);
   color: var(--aether-ink-2);
-  background: linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s3) 100%);
-  box-shadow: inset 0 1px 0 var(--aether-rim);
 }
 
 .ae-town-tile.is-ether {
   color: var(--aether-ether-hi);
-  background: rgb(var(--aether-ether-rgb) / 0.12);
-  box-shadow: inset 0 0 0 1px var(--aether-rim-ether);
 }
 
 .ae-town-tile.is-good {
   color: var(--aether-good);
-  background: rgb(var(--aether-good-rgb) / 0.1);
 }
 
 /* 고르는 줄(교환 상품 · 거울 성장) — 고르면 에테르 테두리 */
 .ae-town-pick {
   width: 100%;
   text-align: left;
-  border-radius: var(--aether-r-md);
-  background: rgb(var(--aether-s3-rgb) / 0.55);
-  box-shadow: inset 0 1px 0 var(--aether-rim);
   transition:
     background-color var(--aether-dur-ui) var(--aether-ease),
     box-shadow var(--aether-dur-ui) var(--aether-ease);
 }
 
-.ae-town-pick:hover {
-  background: rgb(var(--aether-s4-rgb) / 0.6);
-}
-
-.ae-town-pick[aria-pressed="true"] {
-  background:
-    radial-gradient(120% 120% at 0% 0%, rgb(var(--aether-ether-rgb) / 0.1), transparent 60%),
-    rgb(var(--aether-s3-rgb) / 0.9);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.45), var(--aether-glow-ether) 0 0 18px;
-}
-
-/* 임무 카드 — 호박빛. 이야기 임무는 같은 카드에 에테르 결 하나만 더한다. */
-.ae-town-mission {
-  border-radius: var(--aether-r-md);
-  background:
-    radial-gradient(120% 90% at 0% 0%, rgb(var(--aether-gold-rgb) / 0.1), transparent 60%),
-    linear-gradient(180deg, var(--aether-s3) 0%, var(--aether-s2) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-gold-rgb) / 0.16), inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.1), var(--aether-e1);
-}
-
-.ae-town-mission.is-story {
-  background:
-    radial-gradient(120% 90% at 0% 0%, rgb(var(--aether-ether-rgb) / 0.1), transparent 60%),
-    linear-gradient(180deg, var(--aether-s3) 0%, var(--aether-s2) 100%);
-  box-shadow: inset 0 1px 0 var(--aether-rim-ether), inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.12), var(--aether-e1);
-}
-
-.ae-town-mission.is-reward {
-  background:
-    radial-gradient(120% 90% at 0% 0%, rgb(var(--aether-good-rgb) / 0.1), transparent 60%),
-    linear-gradient(180deg, var(--aether-s3) 0%, var(--aether-s2) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-good-rgb) / 0.2), inset 0 0 0 1px rgb(var(--aether-good-rgb) / 0.14), var(--aether-e1);
-}
-
-.ae-town-mission.is-quiet {
-  background: rgb(var(--aether-s3-rgb) / 0.5);
-  box-shadow: inset 0 1px 0 var(--aether-rim);
-}
-
-[data-readability-mode="high"] .ae-town-mission,
-[data-readability-mode="high"] .ae-town-mission.is-story,
-[data-readability-mode="high"] .ae-town-mission.is-reward,
-[data-readability-mode="high"] .ae-town-group,
-[data-readability-mode="high"] .ae-town-pick {
-  background: var(--aether-s2);
-}
-
-/* 잠금 표시 — 계약이 보는 클래스 이름은 그대로, 분홍 대신 조용한 유리 */
-.ae-town .aether-locked-row,
-.ae-town .aether-craft-row {
-  border-color: transparent;
-  border-radius: var(--aether-r-md);
-}
-
-.ae-town .aether-craft-row {
-  background: rgb(var(--aether-s3-rgb) / 0.55);
-  box-shadow: inset 0 1px 0 var(--aether-rim);
-}
-
-.ae-town .aether-locked-row {
-  background: rgb(var(--aether-s3-rgb) / 0.4);
-  box-shadow: inset 0 1px 0 var(--aether-rim);
-}
-
-[data-readability-mode="high"] .ae-town .aether-craft-row {
-  background: var(--aether-s2);
-}
-
 .ae-town .aether-lock-note {
-  border-color: transparent;
-  border-radius: var(--aether-r-xs);
-  background: rgb(var(--aether-ink-3-rgb) / 0.12);
   color: var(--aether-ink-2);
 }
 
 .ae-town .aether-disabled-action:disabled,
 [data-readability-mode="high"] .ae-town .aether-disabled-action:disabled {
-  border-color: transparent;
-  background: var(--aether-s3);
   color: var(--aether-ink-2);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-ink-rgb) / 0.05);
 }
 
 [data-readability-mode="high"] .ae-town .aether-lock-note {
-  background: rgb(var(--aether-ink-3-rgb) / 0.2);
   color: var(--aether-ink);
 }
 
 /* 거래 영수증 */
 .ae-town-receipt {
-  border-radius: var(--aether-r-sm);
   color: var(--aether-good);
-  background: rgb(var(--aether-good-rgb) / 0.1);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-good-rgb) / 0.22);
 }
 
 /* 교환소 · 거울 — 휴대폰은 한 화면 가득, 1024px 이상은 가운데 시트 */
@@ -5721,11 +4648,6 @@
   }
 }
 
-.ae-town-sheet-foot {
-  background: rgb(var(--aether-s1-rgb) / 0.96);
-  box-shadow: inset 0 1px 0 var(--aether-hairline);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ae-town-pill,
   .ae-town-seg-btn,
@@ -5736,12 +4658,6 @@
   .ae-town-pill:active {
     transform: none;
   }
-}
-/* 오늘의 시련(2026-11) — 시련 줄(지도 · 행동 · 나가기), 걷기 · 가방 두 칸 도크, 결과 화면 바탕 */
-.ae-trial-hud {
-  border-radius: var(--aether-r-md);
-  background: var(--aether-s2);
-  box-shadow: inset 0 0 0 1px var(--aether-rim-ether);
 }
 
 .ae-trial-dock.ae-field-dock.is-walk {
@@ -5782,15 +4698,11 @@
 
 .ae-relic-medal::before {
   z-index: -2;
-  background: linear-gradient(180deg, rgb(var(--ae-relic-tone, var(--aether-ether-rgb)) / 0.8), rgb(var(--ae-relic-tone, var(--aether-ether-rgb)) / 0.24));
 }
 
 .ae-relic-medal::after {
   z-index: -1;
   inset: 2px;
-  background:
-    radial-gradient(70% 60% at 50% 40%, rgb(var(--ae-relic-tone, var(--aether-ether-rgb)) / 0.26), transparent 72%),
-    linear-gradient(180deg, var(--aether-s3), var(--aether-sunk));
 }
 
 .ae-relic-medal-art {
@@ -5815,7 +4727,7 @@
 }
 
 .ae-relic-decision-cell + .ae-relic-decision-cell {
-  box-shadow: inset 1px 0 0 rgb(var(--aether-ink-rgb) / 0.1);
+  box-shadow: inset 2px 0 0 var(--aether-groove);
 }
 
 .ae-relic-decision-label {
@@ -5867,13 +4779,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(55% 95% at 0% 50%, rgb(var(--ae-choice-tone, var(--aether-ether-rgb)) / 0.16), transparent 72%);
-}
-
-.ae-choice-card[data-choice-layout="tile"]::after {
-  background: radial-gradient(90% 55% at 15% 0%, rgb(var(--ae-choice-tone, var(--aether-ether-rgb)) / 0.14), transparent 72%);
 }
 
 .ae-choice-card-icon {
@@ -5891,9 +4797,6 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: var(--aether-r-sm);
-  background: rgb(var(--ae-choice-tone, var(--aether-ether-rgb)) / 0.14);
-  box-shadow: inset 0 0 0 1px rgb(var(--ae-choice-tone, var(--aether-ether-rgb)) / 0.28);
 }
 
 .ae-choice-card[data-choice-layout="tile"] .ae-choice-card-well {
@@ -5978,27 +4881,6 @@
   margin-top: 8px;
 }
 
-/* 강조 하나 — 추천은 에테르 림, 고름은 에테르 테두리, 받을 대상은 금 림, 확정은 금빛 박자 */
-.ae-choice-card[data-choice-emphasis="recommended"] {
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.5),
-    0 0 22px rgb(var(--aether-ether-rgb) / 0.14),
-    var(--aether-e2);
-}
-
-.ae-choice-card[data-choice-emphasis="selected"] {
-  box-shadow:
-    var(--aether-e1),
-    inset 0 0 0 1.5px rgb(var(--aether-ether-hi-rgb) / 0.72),
-    0 0 16px rgb(var(--aether-ether-rgb) / 0.16);
-}
-
-.ae-choice-card[data-choice-emphasis="target"] {
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.6),
-    var(--aether-e2);
-}
-
 @keyframes aeChoiceRelicConfirm {
   0% { transform: scale(1); }
   60% { transform: scale(1.03); }
@@ -6008,10 +4890,6 @@
 /* 확정 박자(GF-08) — 고른 카드가 금빛 림으로 빛난 뒤 받는다 */
 .ae-choice-card[data-choice-emphasis="confirming"] {
   animation: aeChoiceRelicConfirm var(--aether-dur-ui) var(--aether-ease) forwards;
-  box-shadow:
-    inset 0 0 0 1.5px rgb(var(--aether-gold-hi-rgb) / 0.75),
-    0 0 28px rgb(var(--aether-gold-rgb) / 0.3),
-    var(--aether-e2);
 }
 
 .ae-choice-card[data-choice-dimmed="true"] {
@@ -6028,9 +4906,6 @@
     padding: 14px;
   }
 
-  .ae-choice-card[data-choice-layout="row"][data-choice-stack="lg"]::after {
-    background: radial-gradient(90% 55% at 15% 0%, rgb(var(--ae-choice-tone, var(--aether-ether-rgb)) / 0.16), transparent 72%);
-  }
 }
 
 .ae-choice-card:active {
@@ -6047,16 +4922,12 @@
   }
 }
 
-[data-readability-mode="high"] .ae-choice-card {
-  box-shadow: inset 0 0 0 1px var(--aether-rim), var(--aether-e1);
-}
-
 .ae-relic-replace {
   transition: background-color var(--aether-dur-ui) var(--aether-ease);
 }
 
 [data-readability-mode="high"] .ae-relic-decision {
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ether-hi-rgb) / 0.3);
+  box-shadow: inset 0 0 0 2px rgb(var(--aether-ether-hi-rgb) / 0.3);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6075,23 +4946,11 @@
   }
 }
 
-/* ── 전직 — 성장 갈림길(작업 패널 껍데기는 그대로, 색만 토큰) ── */
-.ae-job-panel.aether-focus-panel {
-  background:
-    radial-gradient(120% 60% at 0% 0%, rgb(var(--aether-ether-rgb) / 0.08), transparent 60%),
-    linear-gradient(180deg, rgb(var(--aether-s2-rgb)), rgb(var(--aether-bg-rgb)));
-  border: 1px solid var(--aether-hairline);
-  box-shadow: var(--aether-e2);
-}
-
 .ae-class-icon {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  border-radius: var(--aether-r-sm);
-  border: 1.5px solid rgb(var(--ae-class-tone, var(--aether-ink-3-rgb)) / 0.36);
-  background: rgb(var(--ae-class-tone, var(--aether-ink-3-rgb)) / 0.1);
   color: rgb(var(--ae-class-tone, var(--aether-ink-3-rgb)));
 }
 
@@ -6103,37 +4962,15 @@
     background-color var(--aether-dur-ui) var(--aether-ease);
 }
 
-.ae-job-option[data-selected="true"] {
-  box-shadow: var(--aether-e1), inset 0 0 0 1.5px rgb(var(--aether-ether-hi-rgb) / 0.72), 0 0 18px rgb(var(--aether-ether-rgb) / 0.18);
-}
-
-/* 잠긴 직업 — 위험(장미) 대신 낮춘 유리 · 중립 잠금 표시. 이름 · 단계는 그대로 읽힌다. */
-.ae-job-option.aether-locked-row {
-  background: rgb(var(--aether-sunk-rgb) / 0.72);
-  border: 0;
-  box-shadow: inset 0 0 0 1px var(--aether-hairline);
-}
-
-.ae-job-option.aether-locked-row[data-selected="true"] {
-  box-shadow: inset 0 0 0 1.5px rgb(var(--aether-ether-hi-rgb) / 0.6);
-}
-
 .ae-job-option-status.aether-lock-note,
 .ae-job-decision .aether-lock-note {
   min-height: 22px;
   padding: 0 8px;
-  border-radius: 999px;
-  border: 1px solid var(--aether-hairline);
-  background: rgb(var(--aether-s3-rgb) / 0.9);
   color: rgb(var(--aether-ink-2-rgb));
 }
 
-.ae-job-decision {
-  box-shadow: var(--aether-e2), inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.32);
-}
-
 .ae-job-stats { overflow: hidden; }
-.ae-job-stat + .ae-job-stat { border-left: 1px solid var(--aether-hairline); }
+.ae-job-stat + .ae-job-stat { border-left: 2px solid var(--aether-groove); }
 
 .ae-class-journey {
   box-shadow: inset 2px 0 0 rgb(var(--aether-gold-rgb) / 0.55);
@@ -6142,9 +4979,6 @@
 @media (hover: hover) and (pointer: fine) {
   .ae-job-option:hover { transform: translateY(-1px); }
 }
-
-[data-readability-mode="high"] .ae-job-panel.aether-focus-panel { border-color: var(--aether-rim); }
-[data-readability-mode="high"] .ae-job-option.aether-locked-row { box-shadow: inset 0 0 0 1px var(--aether-rim); }
 
 @media (prefers-reduced-motion: reduce) {
   .ae-job-option { transition: none; }
@@ -6159,13 +4993,8 @@
     transform var(--aether-dur-press) var(--aether-ease);
 }
 
-.ae-choice-option[data-selected="true"] {
-  box-shadow: var(--aether-e1), inset 0 0 0 1.5px rgb(var(--aether-ether-hi-rgb) / 0.72), 0 0 16px rgb(var(--aether-ether-rgb) / 0.16);
-}
-
 .ae-choice-option[data-locked="true"] {
   cursor: default;
-  box-shadow: var(--aether-e1), inset 0 0 0 1.5px rgb(var(--aether-gold-rgb) / 0.5);
 }
 
 .ae-choice-option:active:not([data-locked="true"]) { transform: scale(0.985); }
@@ -6181,36 +5010,18 @@
 }
 
 .ae-choice-toggle {
-  border-radius: var(--aether-r-sm);
-  border: 1px solid var(--aether-hairline);
-  background: rgb(var(--aether-s3-rgb) / 0.9);
   color: rgb(var(--aether-ink-2-rgb));
   transition: box-shadow var(--aether-dur-ui) var(--aether-ease), background-color var(--aether-dur-ui) var(--aether-ease);
 }
 
 .ae-choice-toggle[data-selected="true"] {
-  border-color: rgb(var(--aether-gold-rgb) / 0.55);
-  background: rgb(var(--aether-gold-rgb) / 0.12);
   color: rgb(var(--aether-gold-text-rgb));
 }
 
-.ae-choice-outlook { border-top: 1px solid var(--aether-hairline); }
-
-.ae-choice-settings {
-  border-radius: var(--aether-r-md);
-  background: rgb(var(--aether-s2-rgb) / 0.72);
-  box-shadow: inset 0 0 0 1px var(--aether-hairline);
-}
+.ae-choice-outlook { border-top: 2px solid var(--aether-groove); }
 
 .ae-choice-settings-caret { transition: transform var(--aether-dur-ui) var(--aether-ease); }
 .ae-choice-settings[open] .ae-choice-settings-caret { transform: rotate(180deg); }
-
-@media (hover: hover) and (pointer: fine) {
-  .ae-choice-option:not([data-locked="true"]):hover { background-color: rgb(var(--aether-s3-rgb) / 0.9); }
-}
-
-[data-readability-mode="high"] .ae-choice-settings,
-[data-readability-mode="high"] .ae-choice-toggle { box-shadow: inset 0 0 0 1px var(--aether-rim); }
 
 @media (prefers-reduced-motion: reduce) {
   .ae-choice-option,
@@ -6220,15 +5031,14 @@
 }
 
 /* ── 계승 · 진 엔딩 시트 — 머리 · 바닥 띠, 나뉜 줄, 같은 무게의 결정 한 쌍 ── */
-.ae-choice-sheet-head { border-bottom: 1px solid var(--aether-hairline); }
+.ae-choice-sheet-head { border-bottom: 2px solid var(--aether-groove); }
 .ae-choice-sheet-foot {
-  border-top: 1px solid var(--aether-hairline);
-  background: rgb(var(--aether-s1-rgb) / 0.96);
+  border-top: 2px solid var(--aether-groove);
 }
-.ae-choice-divided { border-top: 1px solid var(--aether-hairline); }
+.ae-choice-divided { border-top: 2px solid var(--aether-groove); }
 .ae-choice-kept { box-shadow: inset 2px 0 0 rgb(var(--aether-good-rgb) / 0.55); }
 .ae-choice-reset { box-shadow: inset 2px 0 0 rgb(var(--aether-threat-rgb) / 0.55); }
-.ae-growth-row > * { border-top: 1px solid var(--aether-hairline); }
+.ae-growth-row > * { border-top: 2px solid var(--aether-groove); }
 .ae-choice-claim { font-size: var(--aether-type-meta); padding-inline: 12px; }
 .ae-choice-pair { font-size: var(--aether-type-body); text-align: center; }
 
@@ -6373,8 +5183,6 @@
 /* 닫기 — 모든 순간 카드가 같은 모양 · 같은 아이콘 크기(18) · 같은 자리(오른쪽 위)다. 크기는 부르는 쪽의 44px 유틸. */
 .ae-moment-close {
   color: var(--aether-ink-2);
-  background: rgb(var(--aether-ink-rgb) / 0.06);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-ink-rgb) / 0.07);
   transition:
     background-color var(--aether-dur-ui) var(--aether-ease),
     color var(--aether-dur-ui) var(--aether-ease),
@@ -6383,61 +5191,31 @@
 
 .ae-moment-close:hover {
   color: var(--aether-ink);
-  background: rgb(var(--aether-ink-rgb) / 0.1);
 }
 
 .ae-moment-close:active {
   transform: scale(0.94);
 }
 
-/* 오버레이 셸 안쪽 구분선 — 회색 테두리 대신 머리 · 발 영역의 톤 */
-.ae-moment-foot {
-  background: linear-gradient(180deg, rgb(var(--aether-s1-rgb) / 0) 0%, rgb(var(--aether-s1-rgb) / 0.92) 22%);
-  box-shadow: inset 0 1px 0 var(--aether-hairline);
-}
-
-.ae-moment-head-line {
-  box-shadow: inset 0 -1px 0 var(--aether-hairline);
-}
-
 /* 돌아보기 띠(사망 화면) — 의미 색은 굵은 한 줄 · 옅은 물빛으로만 — 왼쪽 굵은 막대 · 테두리는 쓰지 않는다. */
 .ae-moment-advice {
-  border: 0;
-  border-radius: var(--aether-r-md);
-  background: linear-gradient(180deg, rgb(var(--aether-ether-rgb) / 0.08) 0%, rgb(var(--aether-ether-rgb) / 0.03) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-ether-hi-rgb) / 0.12);
   --ae-moment-advice-label: var(--aether-ether-hi);
-  --ae-moment-advice-rule: rgb(var(--aether-ether-hi-rgb) / 0.12);
 }
 
 .ae-moment-advice[data-run-tone="growth"] {
-  background: linear-gradient(180deg, rgb(var(--aether-gold-rgb) / 0.09) 0%, rgb(var(--aether-gold-rgb) / 0.04) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-gold-hi-rgb) / 0.12);
   --ae-moment-advice-label: var(--aether-gold-text);
-  --ae-moment-advice-rule: rgb(var(--aether-gold-hi-rgb) / 0.12);
 }
 
 .ae-moment-advice[data-run-tone="pressure"] {
-  background: linear-gradient(180deg, rgb(var(--aether-life-rgb) / 0.1) 0%, rgb(var(--aether-life-rgb) / 0.04) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-threat-rgb) / 0.14);
   --ae-moment-advice-label: var(--aether-threat);
-  --ae-moment-advice-rule: rgb(var(--aether-threat-rgb) / 0.14);
 }
 
 .ae-moment-advice[data-run-tone="breakthrough"] {
-  background: linear-gradient(180deg, rgb(var(--aether-good-rgb) / 0.08) 0%, rgb(var(--aether-good-rgb) / 0.03) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-good-rgb) / 0.14);
   --ae-moment-advice-label: var(--aether-good);
-  --ae-moment-advice-rule: rgb(var(--aether-good-rgb) / 0.14);
 }
 
 .ae-moment-advice-label {
   color: var(--ae-moment-advice-label);
-}
-
-[data-readability-mode="high"] .ae-moment-advice {
-  background: rgb(var(--aether-s3-rgb) / 0.98);
-  box-shadow: inset 0 0 0 1px var(--ae-moment-advice-rule), inset 0 1px 0 rgb(var(--aether-ink-rgb) / 0.08);
 }
 
 /* 접어 둔 기록 — 펼치면 화살표가 뒤집힌다 */
@@ -6453,8 +5231,6 @@
 /* 수치 알약(경험 · 골드 · 전리품) */
 .ae-moment-stat {
   color: var(--aether-ink-2);
-  background: linear-gradient(180deg, var(--aether-s3) 0%, var(--aether-s2) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-ink-rgb) / 0.06);
 }
 
 .ae-moment-stat.is-exp {
@@ -6465,32 +5241,9 @@
   color: var(--aether-gold-text);
 }
 
-/* 카드 안 두 번째 층 칸(수치 · 정보) */
-.ae-moment-tile {
-  background: linear-gradient(180deg, var(--aether-s3) 0%, rgb(var(--aether-s2-rgb) / 0.9) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-ink-rgb) / 0.06);
-}
-
 /* 보상 신호(보스 보상 · 장비 갱신 · 성향 공명) */
 .ae-moment-signal {
   color: var(--aether-ink);
-  background: rgb(var(--aether-ink-rgb) / 0.04);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-ink-rgb) / 0.06);
-}
-
-.ae-moment-signal[data-signal-tone="amber"] {
-  background: linear-gradient(180deg, rgb(var(--aether-gold-rgb) / 0.1) 0%, rgb(var(--aether-gold-rgb) / 0.04) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-gold-hi-rgb) / 0.14);
-}
-
-.ae-moment-signal[data-signal-tone="success"] {
-  background: linear-gradient(180deg, rgb(var(--aether-good-rgb) / 0.1) 0%, rgb(var(--aether-good-rgb) / 0.04) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-good-rgb) / 0.16);
-}
-
-.ae-moment-signal[data-signal-tone="purple"] {
-  background: linear-gradient(180deg, rgb(var(--aether-exp-rgb) / 0.12) 0%, rgb(var(--aether-exp-rgb) / 0.04) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-exp-rgb) / 0.18);
 }
 
 .ae-moment-signal-title {
@@ -6509,71 +5262,25 @@
   color: var(--aether-exp);
 }
 
-/* 전설(코럴) — 전리품 줄 · 사망 화면의 각인 줄. 위험 장미색과 섞지 않는다. */
-.ae-moment-legendary {
-  background: linear-gradient(180deg, rgb(var(--aether-rarity-legendary-rgb) / 0.14) 0%, rgb(var(--aether-rarity-legendary-rgb) / 0.04) 100%);
-  box-shadow:
-    inset 0 0 0 1px rgb(var(--aether-rarity-legendary-rgb) / 0.36),
-    inset 0 1px 0 rgb(var(--aether-rarity-legendary-rgb) / 0.3),
-    0 6px 18px rgb(var(--aether-void-rgb) / 0.3);
-}
-
-/* 전설 획득 장식 패널 — `.ae-ornate`의 금 이중선 · 모서리 장식을 전설 코럴로 */
-.ae-ornate.ae-moment-ornate-legendary {
-  border-color: rgb(var(--aether-rarity-legendary-rgb) / 0.5);
-  box-shadow:
-    inset 0 0 0 3px var(--aether-s1),
-    inset 0 0 0 4px rgb(var(--aether-rarity-legendary-rgb) / 0.22),
-    var(--aether-e3);
-}
-
-.ae-ornate.ae-moment-ornate-legendary::before {
-  --ae-moment-coral: rgb(var(--aether-rarity-legendary-rgb));
-  background:
-    linear-gradient(var(--ae-moment-coral), var(--ae-moment-coral)) top 8px left 8px / 14px 2px no-repeat,
-    linear-gradient(var(--ae-moment-coral), var(--ae-moment-coral)) top 8px left 8px / 2px 14px no-repeat,
-    linear-gradient(var(--ae-moment-coral), var(--ae-moment-coral)) top 8px right 8px / 14px 2px no-repeat,
-    linear-gradient(var(--ae-moment-coral), var(--ae-moment-coral)) top 8px right 8px / 2px 14px no-repeat,
-    linear-gradient(var(--ae-moment-coral), var(--ae-moment-coral)) bottom 8px left 8px / 14px 2px no-repeat,
-    linear-gradient(var(--ae-moment-coral), var(--ae-moment-coral)) bottom 8px left 8px / 2px 14px no-repeat,
-    linear-gradient(var(--ae-moment-coral), var(--ae-moment-coral)) bottom 8px right 8px / 14px 2px no-repeat,
-    linear-gradient(var(--ae-moment-coral), var(--ae-moment-coral)) bottom 8px right 8px / 2px 14px no-repeat,
-    radial-gradient(70% 45% at 50% 0%, rgb(var(--aether-rarity-legendary-rgb) / 0.16), transparent 70%);
-}
 
 /* 이야기 장 · 원정 장면의 메달(아이콘 원) */
 .ae-moment-medallion {
   color: var(--aether-gold-text);
-  background: radial-gradient(circle at 50% 30%, rgb(var(--aether-gold-rgb) / 0.22), rgb(var(--aether-gold-rgb) / 0.06) 70%);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.42), 0 0 18px rgb(var(--aether-gold-rgb) / 0.16);
-}
-
-/* 생명 하강 막대 — 가장 위험했던 순간 */
-.ae-moment-life-fill {
-  background: linear-gradient(90deg, var(--aether-life-lo), var(--aether-life));
 }
 
 /* 보스를 쓰러뜨린 결과 카드 — 금 림 + 단발 광채(`aether-post-combat-boss`는 시험 · 하네스가 읽는 표시로 남긴다) */
 .ae-moment-sheet.aether-post-combat-boss {
-  box-shadow:
-    var(--aether-e3),
-    inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.42),
-    0 0 0 1px rgb(var(--aether-gold-rgb) / 0.14);
   animation: aeMomentGoldPulse 900ms var(--aether-ease) 120ms 1 both;
 }
 
 /* 입력 무시 시간(350ms)에는 주 행동을 회색으로 바꾸지 않고 옅게만 — 금 → 회색 → 금으로 깜박이지 않는다 */
 .ae-moment-sheet[data-input-ready="false"] .ae-btn-primary:disabled {
   color: var(--aether-gold-ink);
-  background-color: var(--aether-gold);
-  background-image: var(--aether-gold-fill);
-  box-shadow: var(--aether-shadow-gold);
   opacity: 0.72;
 }
 
 .ae-moment-sheet[data-input-ready="false"] .ae-btn-glass:disabled {
   color: var(--aether-ink);
-  background: linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s3) 100%);
   opacity: 0.72;
 }
 
@@ -6602,11 +5309,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 1.75rem;
-  padding: 0.125rem 0.5rem;
-  border-radius: var(--aether-r-xs);
-  border: 1px solid rgb(var(--ae-loot-rarity-rgb) / 0.62);
-  background: rgb(var(--aether-void-rgb) / 0.28);
-  box-shadow: inset 0 0 0 1px rgb(var(--ae-loot-rarity-rgb) / 0.08);
+  padding: 0 6px;
   color: var(--aether-ink);
   line-height: 1.35;
 }
@@ -6615,9 +5318,6 @@
 .ae-loot-chip[data-rarity='epic'] { --ae-loot-rarity-rgb: var(--aether-rarity-epic-rgb); }
 .ae-loot-chip[data-rarity='legendary'] { --ae-loot-rarity-rgb: var(--aether-rarity-legendary-rgb); }
 .ae-loot-chip.is-more {
-  border-style: dashed;
-  border-color: rgb(var(--aether-ink-rgb) / 0.22);
-  box-shadow: none;
   color: var(--aether-ink-2);
 }
 
@@ -6640,16 +5340,13 @@
 }
 
 @keyframes aeMomentGlow {
-  0% { box-shadow: var(--aether-e2), inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.42), 0 0 0 0 rgb(var(--aether-gold-rgb) / 0); }
-  35% { box-shadow: var(--aether-e2), inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.6), 0 0 28px 4px rgb(var(--aether-gold-rgb) / 0.42); }
-  100% { box-shadow: var(--aether-e2), inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.42), 0 0 14px 0 rgb(var(--aether-gold-rgb) / 0.18); }
+  0%, 100% { box-shadow: 0 0 0 0 rgb(var(--aether-gold-rgb) / 0); }
+  35% { box-shadow: 0 0 0 4px rgb(var(--aether-gold-rgb) / 0.55); }
 }
 
 /* 위쪽 알림 자리의 알약(레벨 상승 · 보스 · 우두머리 · 유물 · 조합) — 불투명 유리 */
 .ae-moment-pill {
   color: var(--aether-ink);
-  background: linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s2) 100%);
-  box-shadow: var(--aether-e2), inset 0 0 0 1px rgb(var(--aether-ink-rgb) / 0.08);
   --ae-moment-pill-accent: var(--aether-ink-2);
 }
 
@@ -6659,47 +5356,22 @@
 
 .ae-moment-pill-icon {
   color: var(--ae-moment-pill-accent);
-  background: rgb(var(--aether-ink-rgb) / 0.06);
 }
 
 .ae-moment-pill.is-gold {
-  background: linear-gradient(180deg, rgb(var(--aether-gold-rgb) / 0.16) 0%, rgb(var(--aether-gold-rgb) / 0.05) 100%), linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s2) 100%);
-  box-shadow: var(--aether-e2), inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.42);
   --ae-moment-pill-accent: var(--aether-gold-text);
 }
 
-.ae-moment-pill.is-gold .ae-moment-pill-icon {
-  background: rgb(var(--aether-gold-rgb) / 0.16);
-}
-
 .ae-moment-pill.is-ether {
-  background: linear-gradient(180deg, rgb(var(--aether-ether-rgb) / 0.14) 0%, rgb(var(--aether-ether-rgb) / 0.04) 100%), linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s2) 100%);
-  box-shadow: var(--aether-e2), inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.36);
   --ae-moment-pill-accent: var(--aether-ether-hi);
 }
 
-.ae-moment-pill.is-ether .ae-moment-pill-icon {
-  background: var(--aether-ether-wash);
-}
-
 .ae-moment-pill.is-threat {
-  background: linear-gradient(180deg, rgb(var(--aether-life-rgb) / 0.16) 0%, rgb(var(--aether-life-rgb) / 0.05) 100%), linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s2) 100%);
-  box-shadow: var(--aether-e2), inset 0 0 0 1px rgb(var(--aether-threat-rgb) / 0.4);
   --ae-moment-pill-accent: var(--aether-threat);
 }
 
-.ae-moment-pill.is-threat .ae-moment-pill-icon {
-  background: var(--aether-threat-wash);
-}
-
 .ae-moment-pill.is-legendary {
-  background: linear-gradient(180deg, rgb(var(--aether-rarity-legendary-rgb) / 0.16) 0%, rgb(var(--aether-rarity-legendary-rgb) / 0.05) 100%), linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s2) 100%);
-  box-shadow: var(--aether-e2), inset 0 0 0 1px rgb(var(--aether-rarity-legendary-rgb) / 0.42);
   --ae-moment-pill-accent: rgb(var(--aether-rarity-legendary-rgb));
-}
-
-.ae-moment-pill.is-legendary .ae-moment-pill-icon {
-  background: rgb(var(--aether-rarity-legendary-rgb) / 0.14);
 }
 
 /* 레벨 상승(금 알약)의 단발 광채 — 이전의 1.5초 × 3회 반복을 한 번으로 */
@@ -6719,14 +5391,6 @@
   background: rgb(var(--aether-void-rgb) / 0.6);
 }
 
-/* 저사양(작은 화면 + 움직임 줄이기): 이전 오버레이와 같이 흐림을 끈다 */
-@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
-  .ae-moment-scrim {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
-
 /* 움직임 줄이기 — 장식 움직임 없이 끝 상태(정보는 그대로 보인다) */
 @media (prefers-reduced-motion: reduce) {
   .ae-moment-sheet.aether-post-combat-boss,
@@ -6734,10 +5398,6 @@
   .ae-moment-sheet .aether-reveal-pop,
   .ae-moment-sheet .aether-reveal-shimmer {
     animation: none;
-  }
-
-  .ae-moment-pill.is-gold.ae-moment-glow-once {
-    box-shadow: var(--aether-e2), inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.42), 0 0 14px 0 rgb(var(--aether-gold-rgb) / 0.18);
   }
 
   .ae-moment-close,
@@ -6757,9 +5417,6 @@
   max-height: 30dvh;
   width: 100%;
   overflow: hidden;
-  border-radius: var(--aether-r-md);
-  background: rgb(var(--aether-void-rgb));
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.28), var(--aether-e2);
 }
 
 .ae-moment-stage-compact { max-height: 22dvh; }
@@ -6829,10 +5486,7 @@
   right: 8px;
   z-index: 2;
   width: min(100% - 16px, 14.5rem);
-  padding: 7px 10px 9px;
-  border-radius: var(--aether-r-sm);
-  background: rgb(var(--aether-void-rgb) / 0.74);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-threat-rgb) / 0.3), var(--aether-e1);
+  padding: 5px 8px 7px;
 }
 
 .ae-moment-stage-plate.is-flat {
@@ -6848,7 +5502,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ae-moment-stage-figure { animation: none; }
 }
-
 
 /* === w3:archive-a === */
 /* 기록 탭 A(기록 셸 · 장비 · 가방 · 기술 · 상태 · 지도 · 묘비) — 에테르 유리.
@@ -6876,7 +5529,6 @@
 .ae-archive-tab {
   position: relative;
   color: var(--aether-ink-3);
-  background: transparent;
   transition:
     color var(--aether-dur-ui) var(--aether-ease),
     background-color var(--aether-dur-ui) var(--aether-ease),
@@ -6885,13 +5537,10 @@
 
 .ae-archive-tab:hover {
   color: var(--aether-ink-2);
-  background: rgb(var(--aether-s3-rgb) / 0.7);
 }
 
 .ae-archive-tab[data-active='true'] {
   color: var(--aether-ether-hi);
-  background: var(--aether-ether-wash);
-  box-shadow: inset 0 0 0 1px var(--aether-rim-ether);
 }
 
 .ae-archive-tab:focus-visible {
@@ -6899,31 +5548,17 @@
   outline-offset: 2px;
 }
 
-/* 데스크톱 열의 타일 — 아이콘 위 · 이름 아래 */
-.ae-archive-tab.is-tile {
-  background: var(--aether-s3);
-  box-shadow: inset 0 1px 0 var(--aether-rim);
-}
-
-.ae-archive-tab.is-tile[data-active='true'] {
-  background: linear-gradient(180deg, rgb(var(--aether-ether-rgb) / 0.16) 0%, var(--aether-s3) 100%);
-  box-shadow: inset 0 0 0 1px var(--aether-rim-ether);
-}
-
 .ae-archive-badge {
   min-width: 18px;
-  border-radius: 9999px;
-  padding: 0 5px;
+  padding: 0 3px;
   font-size: var(--aether-type-label);
   font-weight: 700;
   line-height: 16px;
   color: var(--aether-gold-text);
-  background: rgb(var(--aether-gold-rgb) / 0.16);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.4);
 }
 
 .ae-archive-progress {
-  background: var(--aether-hairline);
+  background: var(--aether-groove);
 }
 
 .ae-archive-progress-thumb {
@@ -6932,47 +5567,27 @@
 
 /* 위험 확인 상자 — 위협 색 림 한 줄(바탕은 .ae-well) */
 .ae-threat-rim {
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-threat-rgb) / 0.3);
+  box-shadow: inset 0 0 0 2px rgb(var(--aether-threat-rgb) / 0.3);
 }
 
 /* 목록 줄 — 상자 대신 hairline 구분 */
 .ae-rows > * + * {
-  border-top: 1px solid var(--aether-hairline);
+  border-top: 2px solid var(--aether-groove);
 }
 
 .ae-cols > * + * {
-  border-left: 1px solid var(--aether-hairline);
-}
-
-/* 지금 서 있는 곳의 유해 — 금빛 림(회수 = 이 화면의 주 행동) */
-.ae-card.ae-grave-here {
-  box-shadow: var(--aether-e2), inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.3);
-}
-
-/* 장비 칸 — 전설 각인 칸만 금빛 물빛 */
-.ae-equip-slot.is-signature {
-  background: linear-gradient(180deg, rgb(var(--aether-sig-holy-rgb) / 0.08) 0%, rgb(var(--aether-sig-holy-rgb) / 0.02) 100%);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-sig-holy-rgb) / 0.3);
+  border-left: 2px solid var(--aether-groove);
 }
 
 /* 장비 진열대 — 캐릭터 그림 뒤 바닥 광채 */
 .ae-showcase {
   position: relative;
   isolation: isolate;
-  background:
-    radial-gradient(60% 55% at 50% 38%, rgb(var(--aether-ether-rgb) / 0.12), transparent 70%),
-    var(--aether-sunk);
-  border-radius: var(--aether-r-md);
-  box-shadow: inset 0 1px 2px rgb(var(--aether-void-rgb) / 0.6), inset 0 -1px 0 var(--aether-rim);
 }
 
-/* 캐릭터 그림 틀 — 계열 색은 위쪽 광채 하나만, 바탕은 표면 톤 */
+/* 캐릭터 그림 틀 — 계열 색이 홈 바닥에 비친다 */
 .ae-avatar-frame {
   --ae-frame-tone: var(--aether-ether-rgb);
-  background:
-    radial-gradient(circle at 76% 16%, rgb(var(--ae-frame-tone) / 0.22), transparent 30%),
-    linear-gradient(180deg, var(--aether-s3) 0%, var(--aether-sunk) 100%);
-  box-shadow: var(--aether-e1), inset 0 0 0 1px rgb(var(--ae-frame-tone) / 0.22);
 }
 
 .ae-avatar-frame.is-fire { --ae-frame-tone: var(--aether-sig-fire-rgb); }
@@ -6987,24 +5602,9 @@
   filter: drop-shadow(0 8px 12px rgb(var(--aether-void-rgb) / 0.36));
 }
 
-/* 가방 — 지금 장착 중인 줄 (good 물빛 + 림) */
-.ae-inventory-equipped {
-  background: rgb(var(--aether-good-rgb) / 0.06);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-good-rgb) / 0.24);
-}
-
 /* 목록에서 고르는 줄(지도 전체 경로) — 고른 줄만 에테르 물빛 + 림 */
 .ae-select-row {
   transition: background-color var(--aether-dur-ui) var(--aether-ease), box-shadow var(--aether-dur-ui) var(--aether-ease);
-}
-
-.ae-select-row:hover {
-  background: rgb(var(--aether-s3-rgb) / 0.6);
-}
-
-.ae-select-row[data-active='true'] {
-  background: var(--aether-ether-wash);
-  box-shadow: inset 0 0 0 1px var(--aether-rim-ether);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -7019,7 +5619,7 @@
 /* 기록 탭 B(도감 · 임무 · 업적 · 시즌 · 설정) — 에테르 유리. 색은 토큰만 쓴다. */
 .ab-stack > * + * { margin-top: 12px; }
 .ab-card-pad { padding: 14px 14px 12px; }
-.ab-rows > * + * { border-top: 1px solid var(--aether-hairline); }
+.ab-rows > * + * { border-top: 2px solid var(--aether-groove); }
 .ab-section-title {
   font-size: var(--aether-type-title);
   line-height: var(--aether-leading-title, 1.35);
@@ -7033,16 +5633,13 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: var(--aether-r-sm);
-  background: var(--aether-s3);
-  box-shadow: inset 0 1px 0 var(--aether-rim);
   color: var(--aether-ink-2);
 }
-.ab-icon-well.is-ether { color: var(--aether-ether-hi); background: rgb(var(--aether-ether-rgb) / 0.10); }
-.ab-icon-well.is-gold { color: var(--aether-gold-text); background: rgb(var(--aether-gold-rgb) / 0.10); }
-.ab-icon-well.is-exp { color: rgb(var(--aether-exp-rgb)); background: rgb(var(--aether-exp-rgb) / 0.10); }
-.ab-icon-well.is-good { color: var(--aether-good); background: rgb(var(--aether-good-rgb) / 0.10); }
-.ab-icon-well.is-threat { color: var(--aether-threat); background: rgb(var(--aether-threat-rgb) / 0.10); }
+.ab-icon-well.is-ether { color: var(--aether-ether-hi); }
+.ab-icon-well.is-gold { color: var(--aether-gold-text); }
+.ab-icon-well.is-exp { color: rgb(var(--aether-exp-rgb)); }
+.ab-icon-well.is-good { color: var(--aether-good); }
+.ab-icon-well.is-threat { color: var(--aether-threat); }
 
 /* 펼침 제목줄 — 44px 이상, 브라우저 표식 없음, 꺾쇠 회전 */
 .ab-summary {
@@ -7065,25 +5662,19 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 .ab-segment {
   display: grid;
   gap: 4px;
-  padding: 4px;
-  border-radius: var(--aether-r-md);
-  background: var(--aether-sunk);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+  padding: 2px;
 }
 .ab-segment-option {
   min-height: 44px;
-  border-radius: var(--aether-r-sm);
   padding: 0 8px;
   font-size: var(--aether-type-body);
   font-weight: 700;
   color: var(--aether-ink-2);
   transition: background-color 200ms cubic-bezier(.2,.8,.2,1), color 200ms cubic-bezier(.2,.8,.2,1);
 }
-.ab-segment-option:hover { background: var(--aether-s3); color: var(--aether-ink); }
+.ab-segment-option:hover { color: var(--aether-ink); }
 .ab-segment-option[aria-pressed="true"], .ab-segment-option[aria-selected="true"] {
   color: var(--aether-ether-hi);
-  background: linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s3) 100%);
-  box-shadow: inset 0 1px 0 var(--aether-rim-ether), 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.28);
 }
 
 /* 이동 줄(거울 · 교환소 · 칭호) */
@@ -7104,39 +5695,25 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 /* 임무 카드 — 호박빛 바탕(시안 B 접목) */
 .ab-mission {
   position: relative;
-  border-radius: var(--aether-r-lg);
-  background:
-    radial-gradient(80% 60% at 100% 0%, rgb(var(--aether-gold-rgb) / 0.12), transparent 70%),
-    linear-gradient(180deg, rgb(var(--aether-gold-rgb) / 0.06), transparent 60%),
-    linear-gradient(180deg, var(--aether-s2) 0%, var(--aether-s1) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-gold-hi-rgb) / 0.16), var(--aether-e1);
-}
-.ab-mission.is-ready {
-  background:
-    radial-gradient(80% 60% at 100% 0%, rgb(var(--aether-good-rgb) / 0.12), transparent 70%),
-    linear-gradient(180deg, var(--aether-s2) 0%, var(--aether-s1) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--aether-good-rgb) / 0.22), 0 0 0 1px rgb(var(--aether-good-rgb) / 0.18), var(--aether-e1);
 }
 .ab-count {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
+  padding: 1px 8px;
   font-variant-numeric: tabular-nums;
   font-feature-settings: "kern" 0;
   font-size: var(--aether-type-body);
   font-weight: 700;
   color: var(--aether-ether-hi);
-  background: var(--aether-ether-wash);
 }
-.ab-count.is-good { color: var(--aether-good); background: rgb(var(--aether-good-rgb) / 0.12); }
-.ab-count.is-gold { color: var(--aether-gold-text); background: rgb(var(--aether-gold-rgb) / 0.12); }
+.ab-count.is-good { color: var(--aether-good); }
+.ab-count.is-gold { color: var(--aether-gold-text); }
 
 /* 얇은 게이지 · 색 변형 */
 .ab-gauge-thin { height: 4px; }
-.ab-gauge-gold > .ae-gauge-fill { background: linear-gradient(90deg, var(--aether-gold-lo), var(--aether-gold)); }
-.ab-gauge-good > .ae-gauge-fill { background: linear-gradient(90deg, rgb(var(--aether-good-rgb) / 0.7), var(--aether-good)); }
+.ab-gauge-gold > .ae-gauge-fill { background: var(--aether-gold); }
+.ab-gauge-good > .ae-gauge-fill { background: var(--aether-good); }
 
 /* 등급 한 곳: 토큰 채널을 변수로 집어 타일 빛에 쓴다 */
 .ab-rar-common { --ab-rar: var(--aether-rarity-common-rgb); }
@@ -7148,21 +5725,10 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 /* 도감 발견 타일 */
 .ab-tile {
   position: relative;
-  border-radius: var(--aether-r-md);
-  background:
-    radial-gradient(90% 70% at 50% 0%, rgb(var(--ab-rar, var(--aether-ether-rgb)) / 0.14), transparent 70%),
-    linear-gradient(180deg, var(--aether-s3) 0%, var(--aether-s2) 100%);
-  box-shadow: inset 0 1px 0 rgb(var(--ab-rar, var(--aether-ether-rgb)) / 0.22), inset 0 0 0 1px rgb(var(--ab-rar, var(--aether-ether-rgb)) / 0.16), var(--aether-e1);
   transition: box-shadow 200ms cubic-bezier(.2,.8,.2,1), transform 110ms cubic-bezier(.2,.8,.2,1);
 }
-.ab-tile:is(button):hover { box-shadow: inset 0 1px 0 rgb(var(--ab-rar, var(--aether-ether-rgb)) / 0.34), inset 0 0 0 1px rgb(var(--ab-rar, var(--aether-ether-rgb)) / 0.32), var(--aether-e1); }
 .ab-tile:is(button):active { transform: scale(.98); }
-.ab-tile[aria-pressed="true"], .ab-tile[aria-current="true"] {
-  box-shadow: inset 0 1px 0 rgb(var(--ab-rar, var(--aether-ether-rgb)) / 0.4), 0 0 0 2px rgb(var(--ab-rar, var(--aether-ether-rgb)) / 0.55), var(--aether-e1);
-}
 .ab-tile.is-undiscovered {
-  background: var(--aether-sunk);
-  box-shadow: inset 0 0 0 1px var(--aether-hairline);
   color: var(--aether-ink-3);
 }
 
@@ -7170,10 +5736,7 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 .ab-rail {
   display: grid;
   gap: 4px;
-  padding: 4px;
-  border-radius: var(--aether-r-md);
-  background: var(--aether-sunk);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+  padding: 2px;
 }
 .ab-rail-tab {
   display: flex;
@@ -7182,24 +5745,21 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   align-items: center;
   justify-content: center;
   gap: 3px;
-  border-radius: var(--aether-r-sm);
   font-size: var(--aether-type-label);
   font-weight: 700;
   color: var(--aether-ink-3);
   transition: background-color 200ms cubic-bezier(.2,.8,.2,1), color 200ms cubic-bezier(.2,.8,.2,1);
 }
-.ab-rail-tab:hover { color: var(--aether-ink); background: var(--aether-s2); }
+.ab-rail-tab:hover { color: var(--aether-ink); }
 .ab-rail-tab[aria-selected="true"], .ab-rail-tab[aria-current="page"], .ab-rail-tab[aria-current="true"] {
   color: var(--aether-ether-hi);
-  background: linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s3) 100%);
-  box-shadow: inset 0 1px 0 var(--aether-rim-ether), 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.24);
 }
 
 /* 시즌 단계 길 — 30마디 */
 .ab-track { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 2px; }
-.ab-node { height: 8px; border-radius: 2px; background: var(--aether-sunk); box-shadow: inset 0 0 0 1px var(--aether-hairline); }
+.ab-node { height: 8px; background: var(--aether-sunk); box-shadow: inset 0 0 0 2px var(--aether-groove); }
 .ab-node.is-claimed { background: var(--aether-ether); box-shadow: none; }
-.ab-node.is-claimable { background: linear-gradient(180deg, var(--aether-gold-hi), var(--aether-gold)); box-shadow: 0 0 6px rgb(var(--aether-gold-rgb) / 0.5); }
+.ab-node.is-claimable { background: var(--aether-gold); box-shadow: none; }
 .ab-node.is-chapter { margin-left: 3px; }
 
 /* 이야기 연대기 */
@@ -7211,7 +5771,7 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   top: 6px;
   bottom: 6px;
   width: 1px;
-  background: linear-gradient(180deg, rgb(var(--aether-gold-rgb) / 0.55), rgb(var(--aether-gold-rgb) / 0.08));
+  background: rgb(var(--aether-gold-rgb) / 0.4);
 }
 .ab-chronicle-dot {
   position: absolute;
@@ -7227,9 +5787,9 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 .ab-chronicle-dot.is-past { background: var(--aether-s4); box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.4); }
 
 /* 알림 줄 */
-.ab-notice { border-radius: var(--aether-r-sm); padding: 8px 12px; font-size: var(--aether-type-meta); }
-.ab-notice.is-good { color: var(--aether-good); background: rgb(var(--aether-good-rgb) / 0.10); box-shadow: inset 0 0 0 1px rgb(var(--aether-good-rgb) / 0.2); }
-.ab-notice.is-threat { color: var(--aether-threat); background: var(--aether-threat-wash); box-shadow: inset 0 0 0 1px rgb(var(--aether-threat-rgb) / 0.2); }
+.ab-notice { padding: 6px 10px; font-size: var(--aether-type-meta); }
+.ab-notice.is-good { color: var(--aether-good); }
+.ab-notice.is-threat { color: var(--aether-threat); }
 
 /* 장비 도감 카드 모서리 장식 — 등급 토큰 */
 .ab-corner { position: absolute; width: 14px; height: 14px; pointer-events: none; border-color: rgb(var(--ab-rar, var(--aether-ether-rgb)) / 0.7); }
@@ -7240,14 +5800,10 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 
 .ab-field {
   width: 100%;
-  border-radius: var(--aether-r-sm);
-  background: var(--aether-sunk);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6), inset 0 0 0 1px var(--aether-hairline);
   color: var(--aether-ink);
   outline: none;
 }
 .ab-field::placeholder { color: var(--aether-ink-3); }
-.ab-field:focus-visible { box-shadow: inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.5), 0 0 0 2px rgb(var(--aether-ether-rgb) / 0.2); }
 
 @media (prefers-reduced-motion: reduce) {
   .ab-chevron, .ab-segment-option, .ab-link-row, .ab-tile, .ab-rail-tab { transition: none; }
@@ -7264,35 +5820,10 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   background: radial-gradient(circle at center, transparent 42%, rgb(var(--aether-void-rgb) / 0.44) 100%);
 }
 
-/* ── 상태 표시줄 · 상태 카드 ── */
-.ae-status-shell.aether-status-shell {
-  border: 0;
-  background:
-    radial-gradient(90% 120% at 0% 0%, rgb(var(--aether-ether-rgb) / 0.08), transparent 55%),
-    linear-gradient(180deg, rgb(var(--aether-s2-rgb) / 0.95) 0%, rgb(var(--aether-s1-rgb) / 0.97) 100%);
-  box-shadow: var(--aether-e2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.1);
-  backdrop-filter: blur(14px) saturate(1.1);
-}
-
-.ae-status-shell.aether-status-shell::before {
-  border-radius: inherit;
-  background: linear-gradient(180deg, var(--aether-rim), transparent 38%);
-}
-
-.ae-status-shell.aether-status-shell[data-status-mode="combat"] {
-  border-radius: var(--aether-r-lg);
-  background:
-    linear-gradient(90deg, rgb(var(--aether-threat-rgb) / 0.07), transparent 42%),
-    linear-gradient(180deg, rgb(var(--aether-s2-rgb) / 0.97) 0%, rgb(var(--aether-s1-rgb) / 0.99) 100%);
-}
-
 /* 휴대폰 전투의 내 줄(2026-12 화면 다듬기 묶음 D) — 바탕 없는 한 줄이다. 카드 바탕이 쓰던 높이는 무대가 갖는다. */
 .ae-status-shell.aether-status-shell[data-status-surface="line"] {
   background: none;
   box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
 }
 
 .ae-status-shell.aether-status-shell[data-status-surface="line"]::before {
@@ -7306,14 +5837,7 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 
 .ae-status-shell[data-status-surface="card"] .aether-combat-player-status {
   padding-bottom: 6px;
-  box-shadow: 0 1px 0 var(--aether-hairline);
-}
-
-.ae-status-metric.aether-status-metric {
-  border: 0;
-  border-radius: var(--aether-r-sm);
-  background: rgb(var(--aether-s3-rgb) / 0.72);
-  box-shadow: inset 0 1px 0 var(--aether-rim);
+  box-shadow: 0 2px 0 var(--aether-groove);
 }
 
 .ae-status-chip.ae-chip {
@@ -7332,33 +5856,11 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 
 /* 교전 카드 — 적의 무게(보스 · 우두머리 · 정예)는 안쪽 테두리 빛 하나로 말한다. 초상의 등급 테두리는 초상 부품이 그린다. */
 .ae-encounter-stage.aether-encounter-stage {
-  border: 0;
-  background: linear-gradient(180deg, rgb(var(--aether-s3-rgb) / 0.78) 0%, rgb(var(--aether-s1-rgb) / 0.92) 100%);
-  box-shadow: inset 0 1px 0 var(--aether-rim);
   transition: box-shadow var(--aether-dur-ui) var(--aether-ease);
 }
 
-.ae-status-shell[data-status-mode="combat"] .ae-encounter-stage.aether-encounter-stage {
-  border-radius: var(--aether-r-md);
-}
-
 .ae-encounter-stage.aether-encounter-stage[data-hit-flash="true"]:not([data-defeated]) {
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-threat-rgb) / 0.5), inset 0 1px 0 var(--aether-rim);
-}
-
-.ae-encounter-stage.aether-encounter-stage[data-enemy-rank="boss"] {
-  background-image:
-    radial-gradient(circle at 12% 50%, var(--aether-glow-gold), transparent 36%),
-    linear-gradient(180deg, rgb(var(--aether-threat-rgb) / 0.16) 0%, rgb(var(--aether-s1-rgb) / 0.95) 100%);
-}
-
-.ae-encounter-stage.aether-encounter-stage[data-enemy-rank="boss"]:not([data-hit-flash]) {
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.42), 0 10px 24px rgb(var(--aether-void-rgb) / 0.4);
-}
-
-.ae-encounter-stage.aether-encounter-stage[data-enemy-rank="elite"]:not([data-hit-flash]),
-.ae-encounter-stage.aether-encounter-stage[data-enemy-rank="champion"]:not([data-hit-flash]) {
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-threat-rgb) / 0.3), inset 0 1px 0 var(--aether-rim);
+  box-shadow: inset 0 0 0 2px rgb(var(--aether-threat-rgb) / 0.5);
 }
 
 .ae-encounter-stage.aether-encounter-stage[data-enemy-rank="boss"]:not([data-hit-flash]) .ae-gauge > .aether-enemy-health-fill.ae-gauge-fill {
@@ -7373,22 +5875,9 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   text-shadow: 0 0 12px rgb(var(--aether-gold-rgb) / 0.55), 0 2px 6px rgb(var(--aether-void-rgb) / 0.85);
 }
 
-/* 높은 가독성: 유리 대신 불투명한 바탕 + 또렷한 안쪽 선(흐림 없음). 위의 유리 규칙보다 뒤에 둔다. */
-[data-readability-mode="high"] .ae-status-shell.aether-status-shell {
-  background: linear-gradient(180deg, var(--aether-s2) 0%, var(--aether-sunk) 100%);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ink-rgb) / 0.2), var(--aether-e2);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
 [data-readability-mode="high"] .ae-status-shell.aether-status-shell[data-status-surface="line"] {
   background: none;
   box-shadow: none;
-}
-
-[data-readability-mode="high"] .ae-status-metric.aether-status-metric {
-  background: var(--aether-s3);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-ink-rgb) / 0.16);
 }
 
 /* ── 시작 · 부팅 화면 (VD-09) ── */
@@ -7481,10 +5970,6 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 
 .ae-intro-input:focus {
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 0 2px rgb(var(--aether-ether-rgb) / 0.55);
-}
-
-.ae-mark {
-  box-shadow: 0 0 0 1px var(--aether-rim-ether), 0 0 24px var(--aether-glow-ether);
 }
 
 /* 부팅 진행 점 — 예전 깜빡임(animate-pulse, 기존 유틸)을 그대로 쓰고 빛만 토큰으로. */
@@ -7623,9 +6108,7 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   gap: 3px;
   width: max-content;
   max-width: 5.5rem;
-  padding: 2px 7px;
-  border-radius: var(--aether-r-sm);
-  background: rgb(var(--aether-void-rgb) / 0.74);
+  padding: 0 5px;
   color: var(--aether-ink);
   font-size: 12px;
   font-weight: 700;
@@ -7646,7 +6129,6 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   position: static;
   min-height: 0;
   max-height: none;
-  box-shadow: var(--aether-e2);
   pointer-events: auto;
 }
 
@@ -7682,8 +6164,6 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   align-items: center;
   gap: 4px;
   padding: 1px 8px;
-  border-radius: 9999px;
-  background: rgb(var(--aether-void-rgb) / 0.72);
   color: var(--aether-ink);
   font-size: 12px;
   font-weight: 700;
@@ -7693,6 +6173,17 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 
 .ae-road-pickup-line.is-exp { color: var(--aether-ether-hi); }
 .ae-road-pickup-line.is-gold { color: var(--aether-gold-text); }
+
+/* 골드 · 경험은 판 없이 숫자만 튄다. 많이 얻을수록 크다(설계서 L4) */
+.ae-road-pickup-line:is(.is-exp, .is-gold) {
+  padding: 0;
+  text-shadow:
+    2px 0 0 rgb(var(--aether-void-rgb)), -2px 0 0 rgb(var(--aether-void-rgb)), 0 2px 0 rgb(var(--aether-void-rgb)), 0 -2px 0 rgb(var(--aether-void-rgb)),
+    1px 1px 0 rgb(var(--aether-void-rgb)), -1px -1px 0 rgb(var(--aether-void-rgb));
+}
+
+.ae-road-pickup-line[data-gain-size="2"] { font-size: 15px; }
+.ae-road-pickup-line[data-gain-size="3"] { font-size: 20px; line-height: 24px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .ae-road-pickup-drop {
@@ -7712,8 +6203,9 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 }
 
 @keyframes ae-road-pickup-line {
-  0% { opacity: 0; transform: translateY(10px); }
-  18%, 78% { opacity: 1; transform: translateY(0); }
+  0% { opacity: 0; transform: translateY(10px) scale(0.8); }
+  12% { opacity: 1; transform: translateY(-3px) scale(1.18); }
+  22%, 78% { opacity: 1; transform: translateY(0) scale(1); }
   100% { opacity: 0; transform: translateY(-10px); }
 }
 
@@ -7737,7 +6229,7 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   flex: none;
   width: 56px;
   height: 56px;
-  border-radius: 9999px;
+  border-radius: 0;
   pointer-events: auto;
 }
 
@@ -7745,9 +6237,6 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: inherit;
-  background: linear-gradient(180deg, var(--aether-s4) 0%, var(--aether-s1) 100%);
-  box-shadow: inset 0 0 0 2px rgb(var(--aether-gold-rgb) / 0.72), 0 4px 12px rgb(var(--aether-void-rgb) / 0.5);
 }
 
 /* 정면 그림(160px)의 머리 · 어깨만 보인다 */
@@ -7755,10 +6244,10 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   position: absolute;
   top: -2px;
   left: 50%;
-  width: 124px;
+  width: 106.67px;
   max-width: none;
-  height: 124px;
-  margin-left: -62px;
+  height: 106.67px;
+  margin-left: -53.33px;
   image-rendering: pixelated;
 }
 
@@ -7768,9 +6257,6 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   bottom: -3px;
   min-width: 22px;
   padding: 0 5px;
-  border-radius: 9999px;
-  background: var(--aether-void);
-  box-shadow: inset 0 0 0 1px rgb(var(--aether-gold-rgb) / 0.6);
   color: var(--aether-gold-text);
   line-height: 18px;
   text-align: center;
@@ -7782,8 +6268,6 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   display: grid;
   gap: 4px;
   padding: 5px;
-  border-radius: var(--aether-r-sm);
-  background: rgb(var(--aether-s1-rgb) / 0.78);
 }
 
 .ae-world-bars > .ae-gauge-life { height: 9px; }
@@ -7810,9 +6294,6 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   min-width: 8.5rem;
   margin: 0;
   padding: 6px 10px;
-  border-radius: var(--aether-r-sm);
-  background: rgb(var(--aether-s1-rgb) / 0.94);
-  box-shadow: inset 0 0 0 1px var(--aether-rim), var(--aether-e2);
 }
 
 .ae-world-where {
@@ -7833,9 +6314,6 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   gap: 4px;
   margin: 0;
   padding: 4px 9px;
-  border-radius: 14px;
-  background: rgb(var(--aether-s1-rgb) / 0.82);
-  box-shadow: inset 0 0 0 1px var(--aether-rim);
 }
 
 .ae-world-pin { color: var(--region-accent); }
@@ -7844,7 +6322,7 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 .ae-world-goal { min-height: 44px; margin-right: 50px; gap: 6px; }
 
 .ae-world-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.ae-world-chip { min-height: 26px; background: rgb(var(--aether-s1-rgb) / 0.82); }
+.ae-world-chip { min-height: 26px; }
 .ae-world-chip > img { display: block; }
 
 .ae-world-banners { display: grid; gap: 6px; margin-top: 6px; pointer-events: auto; }
@@ -7881,9 +6359,6 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   width: 48px;
   height: 48px;
   place-items: center;
-  border-radius: 9999px;
-  background: linear-gradient(180deg, rgb(var(--aether-s4-rgb) / 0.94) 0%, rgb(var(--aether-s2-rgb) / 0.94) 100%);
-  box-shadow: inset 0 0 0 1px var(--aether-rim), 0 4px 12px rgb(var(--aether-void-rgb) / 0.45);
   color: var(--aether-ink);
   pointer-events: auto;
   transition: transform var(--aether-dur-press) var(--aether-ease);
@@ -7894,11 +6369,10 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 
 .ae-world-icon[aria-expanded="true"],
 .ae-world-icon.is-running {
-  box-shadow: inset 0 0 0 2px rgb(var(--aether-ether-rgb) / 0.7), 0 4px 12px rgb(var(--aether-void-rgb) / 0.45);
   color: var(--aether-ether-hi);
 }
 
-.ae-btn.ae-world-context { min-height: 52px; border-radius: 26px; padding: 0 20px; pointer-events: auto; }
+.ae-btn.ae-world-context { min-height: 52px; padding: 0 20px; pointer-events: auto; }
 
 .ae-world-menu {
   position: absolute;
@@ -7908,7 +6382,6 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   width: min(17rem, calc(100vw - 20px));
   gap: 6px;
   padding: 10px;
-  box-shadow: var(--aether-e2);
   pointer-events: auto;
 }
 
@@ -7922,7 +6395,7 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px 4px;
   padding: 2px 0 8px;
-  border-bottom: 1px solid var(--aether-rim);
+  border-bottom: 2px solid var(--aether-groove);
 }
 
 .ae-world-bottom.is-town { flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 10px; }
@@ -7938,9 +6411,6 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   max-width: 17rem;
   margin: 0;
   padding: 8px 12px;
-  border-radius: var(--aether-r-md);
-  background: rgb(var(--aether-s1-rgb) / 0.88);
-  box-shadow: inset 0 0 0 1px var(--aether-rim);
   color: var(--aether-ink);
   font-size: 13px;
   line-height: 1.45;
@@ -7954,9 +6424,6 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   max-height: min(60dvh, 30rem);
   overflow-y: auto;
   padding: 10px calc(var(--aether-safe-area-right) + 8px) calc(var(--aether-safe-area-bottom) + 8px) calc(var(--aether-safe-area-left) + 8px);
-  border-radius: var(--aether-r-xl) var(--aether-r-xl) 0 0;
-  background: rgb(var(--aether-bg-rgb) / 0.94);
-  box-shadow: inset 0 1px 0 var(--aether-rim), 0 -8px 24px rgb(var(--aether-void-rgb) / 0.5);
   pointer-events: auto;
   animation: ae-world-sheet-in 220ms var(--aether-ease) both;
 }
@@ -7997,9 +6464,6 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   flex-shrink: 0;
   margin: 0;
   padding: 10px 14px 12px;
-  border-radius: var(--aether-r-lg);
-  background: rgb(var(--aether-s1-rgb) / 0.94);
-  box-shadow: inset 0 0 0 1px var(--aether-rim), var(--aether-e2);
 }
 
 .ae-world-bottom.is-route > .ae-world-speech {
@@ -8017,7 +6481,6 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   width: 14px;
   height: 8px;
   margin-left: -7px;
-  background: rgb(var(--aether-s1-rgb) / 0.94);
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
@@ -8061,9 +6524,7 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   flex-shrink: 0;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
-  border-radius: var(--aether-r-md);
-  background: rgb(var(--aether-s1-rgb) / 0.9);
+  padding: 4px 10px;
   color: var(--aether-ink-2);
   font-size: 13px;
 }
@@ -8165,9 +6626,6 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 
 .ae-world-sheet.is-facility > .aether-focus-panel {
   padding-bottom: calc(var(--aether-safe-area-bottom) + 8px);
-  border: 0;
-  border-radius: inherit;
-  box-shadow: none;
 }
 
 .ae-field-log-strip.is-world.is-facility .ae-log-ticker-row { display: none; }
@@ -8215,9 +6673,9 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
 .ae-world-combat { --ae-combat-top: var(--aether-safe-area-top); gap: 0; }
 /* 오늘의 시련 줄은 무대 맨 위에 뜨고, 이름 줄 · '지난 소식' · 적은 그만큼 내려온다 */
 .ae-world-combat.has-trial-hud { --ae-combat-top: calc(var(--aether-safe-area-top) + 50px); }
-.ae-world-combat .ae-trial-hud { position: absolute; z-index: 6; top: calc(var(--aether-safe-area-top) + 6px); right: calc(var(--aether-safe-area-right) + 8px); left: calc(var(--aether-safe-area-left) + 8px); background: rgb(var(--aether-s1-rgb) / 0.88); }
+.ae-world-combat .ae-trial-hud { position: absolute; z-index: 6; top: calc(var(--aether-safe-area-top) + 6px); right: calc(var(--aether-safe-area-right) + 8px); left: calc(var(--aether-safe-area-left) + 8px); }
 .ae-world-combat > .ae-status-shell { position: absolute; top: calc(var(--ae-combat-top) + 6px); left: calc(var(--aether-safe-area-left) + 10px); width: auto; max-width: 70%; text-shadow: 0 1px 3px rgb(var(--aether-void-rgb) / 0.9); }
-.ae-world-combat .ae-combat-stage.aether-encounter-stage { --ae-stage-head: calc(var(--ae-combat-top) + 2rem); border-radius: 0; padding-top: var(--ae-stage-head); box-shadow: none; }
+.ae-world-combat .ae-combat-stage.aether-encounter-stage { --ae-stage-head: calc(var(--ae-combat-top) + 2rem); padding-top: var(--ae-stage-head); }
 .ae-world-combat .ae-combat-log-strip { padding: 0 10px; }
 .ae-world-combat .ae-combat-log-strip .ae-log-ticker-row { top: calc(var(--ae-combat-top) + 6px); right: calc(var(--aether-safe-area-right) + 8px); }
 .ae-world-combat .ae-mobile-dock { padding: 8px calc(var(--aether-safe-area-right) + 8px) calc(var(--aether-safe-area-bottom) + 8px) calc(var(--aether-safe-area-left) + 8px); }
@@ -8242,7 +6700,7 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   flex: 1;
   flex-direction: column;
   padding: 0 calc(var(--aether-safe-area-right) + 10px) 0 calc(var(--aether-safe-area-left) + 10px);
-  background: linear-gradient(to bottom, var(--aether-s1), var(--aether-void));
+  background: rgb(var(--aether-stone-sunk-rgb));
 }
 .ae-hero-screen > [data-testid='mobile-archive-console-content'] { padding-bottom: calc(var(--aether-safe-area-bottom) + 12px); }
 .ae-hero-screen[data-hero-map] { padding-top: calc(var(--aether-safe-area-top) + 8px); }
@@ -8310,14 +6768,11 @@ button.ae-hero-slot[aria-pressed='true'] { outline: 2px solid var(--aether-ink);
 .ae-altar-sheet .ae-choice-card-body { display: block; }
 .ae-altar-sheet .ae-choice-card[data-choice-layout="row"] { min-height: 56px; padding: 8px 12px; }
 .ae-altar-sheet .ae-altar-pass { flex-shrink: 0; }
-.ae-altar-sheet > .ae-world-speech { box-shadow: inset 0 0 0 1px rgb(var(--aether-ether-rgb) / 0.4), var(--aether-e2); }
 .ae-field-altar > .ae-altar-sheet { max-height: 100%; padding: 0; }
 
 /* 꼭대기의 결산은 지도 위에 서서 누르기를 막지 않는다(걸어서 떠난다). */
 .ae-world-floor > .ae-climb-summary {
   margin-bottom: 6px;
-  background: rgb(var(--aether-s1-rgb) / 0.92);
-  box-shadow: var(--aether-e2);
 }
 
 .ae-desktop-world-view .ae-altar-sheet { max-width: 36rem; margin-inline: auto; }
@@ -8347,7 +6802,7 @@ button.ae-hero-slot[aria-pressed='true'] { outline: 2px solid var(--aether-ink);
 .ae-desktop-world-view [data-world-command='bag'],
 .ae-world-combat .ae-desktop-world-view > .ae-status-shell,
 .ae-desktop-hero .ae-hero-stage-where { display: none; }
-.ae-desktop-hero { display: flex; min-width: 0; min-height: 0; flex-direction: column; overflow: hidden; border-left: 1px solid var(--aether-line); }
+.ae-desktop-hero { display: flex; min-width: 0; min-height: 0; flex-direction: column; overflow: hidden; border-left: 2px solid var(--aether-groove); }
 .ae-desktop-hero > .ae-hero-screen { overflow: hidden; }
 /* === /w4:world === */
 
@@ -8376,6 +6831,7 @@ button.ae-hero-slot[aria-pressed='true'] { outline: 2px solid var(--aether-ink);
   --ae-stone-key-will: url('./assets/stone/key-will.png');
   --ae-stone-key-good: url('./assets/stone/key-good.png');
   --ae-stone-key-steel: url('./assets/stone/key-steel.png');
+  --ae-stone-key-peril: url('./assets/stone/key-peril.png');
   --ae-stone-key-plain: url('./assets/stone/key-plain.png');
   --ae-stone-key-off: url('./assets/stone/key-off.png');
   --ae-stone-mark-disc: url('./assets/stone/mark-disc.png');
@@ -8503,9 +6959,568 @@ button.ae-stone-socket:focus-visible {
 .ae-pixel-light { fill: rgb(var(--aether-ink-rgb) / 0.42); }
 .ae-pixel-shade { fill: rgb(var(--aether-void-rgb) / 0.4); }
 
+/* ── 공용 부품의 재료(2026-12-28 L2 확장) — 카드 · 시트 · 우물 · 칩 · 단추 · 막대가 모든 화면에서 같은 돌이다.
+   시트  새긴 빛이 있는 판   카드  빛 없는 판   우물 · 홈  파인 돌   칩  꼬리표   단추  누르는 돌(금 = 주 행동, 붉은 돌 = 되돌릴 수 없음)
+   전투 화면의 `.ae-stone-*`는 같은 그림을 자리에 맞게 쓴 것이다. 결은 그림이 그리므로 유리 광채 · 둥근 모서리 · 번지는 그림자는 없다. */
+.ae-card,
+.ae-sheet,
+.ae-well,
+.ae-chip,
+.ae-ornate,
+.ae-sunk:not(.ae-gauge) {
+  border: 2px solid transparent;
+  border-radius: 0;
+  image-rendering: pixelated;
+}
+
+/* 픽셀로 그리는 것은 테두리뿐이다 — 안의 그림은 제 방식대로 그린다(`image-rendering`은 물려받는다) */
+:where(.ae-card, .ae-sheet, .ae-well, .ae-chip, .ae-ornate, .ae-sunk, .ae-btn, .ae-stone-slab, .ae-stone-tablet, .ae-stone-socket) > * {
+  image-rendering: auto;
+}
+
+.ae-card,
+.ae-sheet,
+.ae-ornate {
+  border-image: var(--ae-stone-slab) 24 / 8px stretch;
+  background: rgb(var(--aether-stone-rgb)) padding-box;
+  box-shadow: none;
+}
+
+/* 결은 넓은 판에만 있다 — 글이 놓이는 카드의 바닥은 매끈하다 */
+.ae-sheet { background: rgb(var(--aether-stone-rgb)) var(--ae-stone-grain) 0 0 / 128px 128px padding-box; }
+
+.ae-card::before { content: none; }
+
+.ae-sheet::before {
+  inset: 0 auto auto 50%;
+  width: 154px;
+  height: 10px;
+  margin-left: -77px;
+  background: var(--ae-stone-rune) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.ae-well,
+.ae-sunk:not(.ae-gauge) {
+  border-image: var(--ae-stone-socket) 6 / 2px stretch;
+  background-color: rgb(var(--aether-stone-sunk-rgb));
+  background-clip: padding-box;
+  box-shadow: none;
+}
+
+.ae-chip {
+  min-height: 22px;
+  padding: 0 7px;
+  border-image: var(--ae-stone-tag) 18 / 6px stretch;
+  background: rgb(var(--aether-stone-tag-rgb)) padding-box;
+}
+
+.ae-btn:not(.ae-btn-ghost) {
+  border: 2px solid transparent;
+  border-radius: 0;
+  border-image: var(--ae-key, var(--ae-stone-key-plain)) 30 30 36 fill / 10px 10px 12px stretch;
+  background: none;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+
+.ae-btn { padding-bottom: 4px; border-radius: 0; }
+.ae-btn-primary { --ae-key: var(--ae-stone-key-gold); }
+.ae-btn-danger { --ae-key: var(--ae-stone-key-peril); }
+.ae-btn:disabled { --ae-key: var(--ae-stone-key-off); }
+
+/* 낮은 위험 행동 — 솟지 않은 돌이다 */
+.ae-btn-ghost {
+  padding-bottom: 0;
+  border: 2px solid transparent;
+  border-image: var(--ae-stone-tag) 18 / 6px stretch;
+  background: rgb(var(--aether-stone-tag-rgb)) padding-box;
+  image-rendering: pixelated;
+}
+
+.ae-btn:active:not(:disabled) { transform: translateY(2px); filter: brightness(0.92); }
+
+/* 막대 — 각진 끝과 세 단 명암, 윤곽 하나(전투의 `.ae-stone-gauge`와 같은 모양, 얇은 막대라 윤곽은 1px) */
+.ae-gauge,
+.ae-gauge > :is(.ae-gauge-trail, .ae-gauge-fill) { border-radius: 0; }
+.ae-gauge > .ae-gauge-fill { box-shadow: inset 0 2px 0 rgb(var(--aether-ink-rgb) / 0.28), inset 0 -2px 0 rgb(var(--aether-void-rgb) / 0.3); }
+.ae-gauge-life > .ae-gauge-fill { background: rgb(var(--aether-life-rgb)); }
+.ae-gauge-will > .ae-gauge-fill { background: rgb(var(--aether-will-rgb)); }
+.ae-gauge-exp > .ae-gauge-fill { background: rgb(var(--aether-exp-rgb)); }
+.ae-gauge-ether > .ae-gauge-fill { background: rgb(var(--aether-ether-rgb)); }
+
+/* 고르는 카드 — 고른 것 · 추천은 빛이 든 돌, 받을 대상 · 확정은 금빛 윤곽 */
+.ae-choice-card { border-image: var(--ae-stone-tablet) 18 / 6px stretch; background: rgb(var(--aether-stone-rgb)) padding-box; }
+.ae-choice-card[data-choice-emphasis="recommended"],
+.ae-choice-card[data-choice-emphasis="selected"] { border-image-source: var(--ae-stone-tablet-lit); box-shadow: none; }
+.ae-choice-card[data-choice-emphasis="selected"] { background-color: rgb(var(--aether-stone-lit-rgb)); }
+
+/* 자기 이름을 가진 부품 — 마을 · 사건 · 전직 판, 지도 위 표시, 머리글 단추, 고르는 줄. 자리는 각 묶음이 정하고 재료만 여기서 준다. */
+.aether-focus-panel.aether-focus-panel,
+.ae-log-sheet,
+.ae-world-sheet:not(.is-facility),
+.ae-world-hint,
+.ae-world-numbers,
+.ae-world-speech,
+.ae-town-story-card,
+.ae-world-portrait-face {
+  border: 2px solid transparent;
+  border-image: var(--ae-stone-slab) 24 / 8px stretch;
+  background: rgb(var(--aether-stone-rgb)) padding-box;
+  box-shadow: none;
+}
+
+.ae-town-pill,
+.ae-moment-close,
+.ae-road-more,
+.ae-world-icon {
+  padding-bottom: 4px;
+  border: 2px solid transparent;
+  border-image: var(--ae-stone-key-plain) 30 30 36 fill / 10px 10px 12px stretch;
+  background: none;
+  box-shadow: none;
+}
+
+.ae-town-pill:active,
+.ae-moment-close:active,
+.ae-world-icon:active { transform: translateY(2px); }
+.ae-world-icon:disabled { border-image-source: var(--ae-stone-key-off); }
+.ae-world-icon[aria-expanded="true"],
+.ae-world-icon.is-running { border-image: var(--ae-stone-tablet-lit) 18 fill / 6px stretch; box-shadow: none; }
+
+.ae-world-pill,
+.ae-world-level,
+.ae-road-pickup-line:not(.is-exp, .is-gold) {
+  border: 2px solid transparent;
+  border-image: var(--ae-stone-tag) 18 / 6px stretch;
+  background: rgb(var(--aether-stone-tag-rgb) / 0.94) padding-box;
+  box-shadow: none;
+}
+
+.ae-town-group,
+.ae-town-seg,
+.ae-world-bars,
+.ae-town .aether-craft-row,
+.ae-town .aether-locked-row {
+  border: 2px solid transparent;
+  border-image: var(--ae-stone-socket) 6 / 2px stretch;
+  background: rgb(var(--aether-stone-sunk-rgb) / 0.94) padding-box;
+  box-shadow: none;
+}
+
+.ae-town-seg { padding: 2px; gap: 2px; }
+
+.ae-town-pick,
+.ae-town-mission,
+.ae-town-seg-btn[aria-pressed="true"],
+.ae-town-tile,
+.ae-archive-tab.ae-archive-tab[data-active="true"] {
+  border: 2px solid transparent;
+  border-image: var(--ae-stone-tablet) 18 / 6px stretch;
+  background: rgb(var(--aether-stone-rgb)) padding-box;
+  box-shadow: none;
+}
+
+.ae-town-pick[aria-pressed="true"],
+.ae-town-seg-btn[aria-pressed="true"],
+.ae-archive-tab.ae-archive-tab[data-active="true"] {
+  border-image-source: var(--ae-stone-tablet-lit);
+  background-color: rgb(var(--aether-stone-lit-rgb));
+}
+
+.ae-status-metric.aether-status-metric {
+  border: 2px solid transparent;
+  border-image: var(--ae-stone-socket) 6 / 2px stretch;
+  background: rgb(var(--aether-stone-sunk-rgb)) padding-box;
+  box-shadow: none;
+}
+
+/* 기록 탭의 임무 · 받을 보상 카드 — 같은 판에 금빛(받을 것은 초록)이 비친다. 숫자 · 그림 칸은 파인 자리라 윗변의 빛이 없다.
+   판의 테두리 2px만큼 안쪽 여백을 줄여 카드의 길이는 그대로다. */
+.ab-card-pad { padding: 12px 12px 10px; }
+.ab-icon-well { background-color: rgb(var(--aether-stone-sunk-rgb)); box-shadow: none; }
+
+.ab-mission,
+.ab-mission.is-ready {
+  --ab-mission-rgb: var(--aether-gold-rgb);
+  border: 2px solid transparent;
+  border-image: var(--ae-stone-slab) 24 / 8px stretch;
+  background: linear-gradient(rgb(var(--ab-mission-rgb) / 0.07) 0 0) padding-box, rgb(var(--aether-stone-rgb)) padding-box;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+
+.ab-mission.is-ready { --ab-mission-rgb: var(--aether-good-rgb); }
+.ab-mission > * { image-rendering: auto; }
+.ae-archive-tab.is-tile:not([data-active='true']) { box-shadow: none; }
+
+/* ── 나머지 부품의 재료(2026-12-29) — 화면에 남아 있던 유리 판 · 가는 선 · 번지는 그림자를 모두 같은 돌로 바꿨다.
+   판    상태 표시줄 · 기록 · 원정 준비 · 임무 · 알림처럼 글을 담아 얹는 것
+   홈    그림 창 · 빈 칸 · 입력 · 수치처럼 돌을 파낸 자리
+   조각  누르거나 고르는 작은 돌(고른 것은 빛이 든 돌)
+   꼬리표 개수 · 이름 · 상태를 새긴 것
+   뜻이 있는 색(보상 · 위협 · 이야기)은 `--ae-tint` 한 겹으로 평평하게 얹는다 — 물려받지 않아 안쪽 부품이 물들지 않는다. */
+@property --ae-tint {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+/* 판 */
+.ae-status-shell.aether-status-shell:not([data-status-surface="line"]),
+.ae-encounter-stage:not(.ae-combat-stage),
+.ae-mission-card,
+.ae-job-panel,
+.ae-choice-settings,
+.ae-town-facilities,
+.ae-trial-hud,
+.ae-climb-summary,
+.ae-phase-banner,
+.ae-log-notice,
+.ae-moment-stage-plate {
+  border: 2px solid transparent;
+  border-image: var(--ae-stone-slab) 24 / 8px stretch;
+  background: linear-gradient(var(--ae-tint, transparent) 0 0) padding-box, rgb(var(--aether-stone-rgb)) padding-box;
+  box-shadow: none;
+}
+
+.ae-mission-card[data-tracker-kind="claimable"] { --ae-tint: rgb(var(--aether-gold-rgb) / 0.12); }
+.ae-mission-card[data-tracker-kind="bounty"] { --ae-tint: rgb(var(--aether-life-rgb) / 0.08); }
+.ae-phase-banner { box-shadow: 0 0 0 2px rgb(var(--ae-phase-accent)); }
+.ae-trial-hud { box-shadow: 0 0 0 2px rgb(var(--aether-ether-rgb) / 0.5); }
+.ae-encounter-stage[data-enemy-rank="boss"] { --ae-tint: rgb(var(--aether-life-rgb) / 0.12); }
+.ae-log-notice[data-log-type="error"] { --ae-tint: rgb(var(--aether-threat-rgb) / 0.14); }
+
+/* 홈 */
+.ae-avatar-frame,
+.ae-showcase,
+.ae-quest-thumb,
+.ae-scene-art,
+.ae-event-scene-art,
+.ae-moment-stage,
+.ae-enemy-portrait,
+.ae-item-icon,
+.ae-equip-empty,
+.ae-quick-slot.is-empty,
+.ae-choice-card-well,
+.ae-moment-medallion,
+.ae-class-icon,
+.ae-moment-stat,
+.ae-moment-tile,
+.ae-moment-signal,
+.ae-moment-legendary,
+.ae-moment-advice,
+.ae-moment-pill-icon,
+.ae-inventory-equipped,
+.ae-equip-slot.is-signature,
+.ae-route-signal,
+.ae-town-receipt,
+.aether-route-topology,
+.ab-segment,
+.ab-rail,
+.ab-field,
+.ab-notice,
+.ab-icon-well,
+.ab-tile.is-undiscovered {
+  border: 2px solid transparent;
+  border-image: var(--ae-stone-socket) 6 / 2px stretch;
+  background: linear-gradient(var(--ae-tint, transparent) 0 0) padding-box, rgb(var(--aether-stone-sunk-rgb)) padding-box;
+  box-shadow: none;
+}
+
+.ab-icon-well.is-ether,
+.ae-moment-pill.is-ether .ae-moment-pill-icon { --ae-tint: rgb(var(--aether-ether-rgb) / 0.12); }
+.ab-icon-well.is-gold,
+.ae-moment-pill.is-gold .ae-moment-pill-icon,
+.ae-moment-advice[data-run-tone="growth"],
+.ae-moment-signal[data-signal-tone="amber"] { --ae-tint: rgb(var(--aether-gold-rgb) / 0.12); }
+.ab-icon-well.is-exp,
+.ae-moment-signal[data-signal-tone="purple"] { --ae-tint: rgb(var(--aether-exp-rgb) / 0.12); }
+.ab-icon-well.is-good,
+.ab-notice.is-good,
+.ae-town-receipt,
+.ae-inventory-equipped,
+.ae-moment-advice[data-run-tone="breakthrough"],
+.ae-moment-signal[data-signal-tone="success"] { --ae-tint: rgb(var(--aether-good-rgb) / 0.12); }
+.ab-icon-well.is-threat,
+.ab-notice.is-threat,
+.ae-moment-pill.is-threat .ae-moment-pill-icon,
+.ae-moment-advice[data-run-tone="pressure"] { --ae-tint: rgb(var(--aether-threat-rgb) / 0.12); }
+.ae-equip-slot.is-signature { --ae-tint: rgb(var(--aether-sig-holy-rgb) / 0.12); }
+.ae-moment-legendary,
+.ae-moment-pill.is-legendary .ae-moment-pill-icon { --ae-tint: rgb(var(--aether-rarity-legendary-rgb) / 0.12); }
+.ae-class-icon { --ae-tint: rgb(var(--ae-class-tone, var(--aether-ink-3-rgb)) / 0.14); }
+.ab-field:focus-visible { outline: 2px solid var(--aether-ether); outline-offset: 0; }
+
+/* 홈 안의 홈은 틀을 하나만 둔다 */
+.ae-showcase .ae-avatar-frame { border-image: none; background: none; }
+
+/* 그림 창의 윤곽은 상대의 무게를 말한다 */
+.ae-avatar-frame { --ae-tint: rgb(var(--ae-frame-tone, 0 0 0) / 0.1); }
+.ae-enemy-portrait[data-enemy-rank="elite"] { box-shadow: 0 0 0 2px rgb(var(--aether-threat-rgb) / 0.7); }
+.ae-enemy-portrait[data-enemy-rank="champion"] { box-shadow: 0 0 0 2px rgb(var(--aether-gold-lo-rgb)); }
+.ae-enemy-portrait[data-enemy-rank="boss"] { box-shadow: 0 0 0 2px rgb(var(--aether-gold-rgb)); }
+
+/* 아이템 그림 — 등급은 홈의 윤곽 색이다(`--ae-item-tone`, `components/icons/ItemIcon`) */
+.ae-item-icon {
+  --ae-tint: color-mix(in srgb, var(--ae-item-tone, transparent) 14%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ae-item-tone, transparent) 75%, transparent);
+}
+
+/* 조각 */
+.ae-quick-slot:not(.is-empty),
+.ae-town-badge-icon,
+.ae-node,
+.ae-archive-tab.is-tile,
+.ab-tile:not(.is-undiscovered),
+.aether-route-topology-current,
+.aether-route-topology-node,
+.ab-segment-option:is([aria-pressed="true"], [aria-selected="true"]),
+.ab-rail-tab:is([aria-selected="true"], [aria-current="page"], [aria-current="true"]),
+.ae-select-row[data-active="true"] {
+  border: 2px solid transparent;
+  border-image: var(--ae-stone-tablet) 18 / 6px stretch;
+  background: linear-gradient(var(--ae-tint, transparent) 0 0) padding-box, rgb(var(--aether-stone-tablet-rgb)) padding-box;
+  box-shadow: none;
+}
+
+.ab-segment-option:is([aria-pressed="true"], [aria-selected="true"]),
+.ab-rail-tab:is([aria-selected="true"], [aria-current="page"], [aria-current="true"]),
+.ae-select-row[data-active="true"],
+.aether-route-topology-current,
+.ae-node.is-current {
+  border-image-source: var(--ae-stone-tablet-lit);
+  background-color: rgb(var(--aether-stone-lit-rgb));
+}
+
+.ab-segment-option:not([aria-pressed="true"], [aria-selected="true"]):hover,
+.ab-rail-tab:not([aria-selected="true"], [aria-current="page"], [aria-current="true"]):hover,
+.ae-select-row:not([data-active="true"]):hover,
+.ae-archive-tab:not(.is-tile, [data-active="true"]):hover { background-color: rgb(var(--aether-stone-tablet-rgb) / 0.6); }
+
+.ae-quick-slot:active:not(:disabled),
+.ae-town-badge:active:not(:disabled) .ae-town-badge-icon,
+.ae-node:active:not(:disabled) { filter: brightness(0.92); }
+
+.ae-town-badge:hover:not(:disabled) .ae-town-badge-icon,
+.aether-route-topology-node:hover:not(:disabled),
+button.ab-tile:hover { filter: brightness(1.1); }
+
+.ab-tile:not(.is-undiscovered) { background-color: rgb(var(--aether-stone-rgb)); --ae-tint: rgb(var(--ab-rar, 0 0 0) / 0.08); }
+.ab-tile:is([aria-pressed="true"], [aria-current="true"]) { box-shadow: 0 0 0 2px rgb(var(--ab-rar, var(--aether-ether-rgb))); }
+
+.ae-town-badge.is-recommended .ae-town-badge-icon,
+.aether-route-topology-node.is-selected { box-shadow: 0 0 0 2px rgb(var(--aether-gold-rgb)); }
+.aether-route-topology-node.is-recommended { --ae-tint: rgb(var(--aether-ether-rgb) / 0.12); }
+.aether-route-topology-node.is-mission { --ae-tint: rgb(var(--aether-gold-rgb) / 0.14); }
+.aether-route-topology-node.is-boss { --ae-tint: rgb(var(--aether-life-rgb) / 0.14); }
+.aether-route-topology-node.is-locked { background-color: rgb(var(--aether-stone-sunk-rgb)); }
+
+/* 노드 지도의 칸 — 갈 수 있는 곳은 청록, 가려는 곳은 금빛 윤곽이다 */
+.ae-node.is-fog { background-color: rgb(var(--aether-stone-sunk-rgb)); }
+.ae-node.is-next { box-shadow: 0 0 0 2px rgb(var(--aether-ether-hi-rgb)); }
+.ae-node.is-current,
+.ae-node.is-target { box-shadow: 0 0 0 2px rgb(var(--aether-gold-rgb)); }
+.ae-node.is-role-altar:not(.is-current, .is-target) { --ae-tint: rgb(var(--aether-ether-rgb) / 0.2); }
+.ae-node.is-role-pack:not(.is-current, .is-target) { --ae-tint: rgb(var(--aether-threat-rgb) / 0.2); }
+
+/* 고른 카드 · 받을 카드 */
+.ae-job-option[data-selected="true"],
+.ae-choice-option[data-selected="true"] {
+  border-image: var(--ae-stone-tablet-lit) 18 / 6px stretch;
+  background-color: rgb(var(--aether-stone-lit-rgb));
+}
+.ae-choice-option[data-locked="true"],
+.ae-choice-card[data-choice-emphasis="target"] { box-shadow: 0 0 0 2px rgb(var(--aether-gold-rgb) / 0.75); }
+.ae-choice-card[data-choice-emphasis="confirming"] { box-shadow: 0 0 0 2px rgb(var(--aether-gold-hi-rgb)); }
+.ae-grave-here { box-shadow: 0 0 0 2px rgb(var(--aether-ether-rgb) / 0.6); }
+.ae-altar-sheet > .ae-world-speech { box-shadow: 0 0 0 2px rgb(var(--aether-ether-rgb) / 0.6); }
+.ae-world-speech::before { background: rgb(var(--aether-stone-rgb)); }
+
+.ae-town-tile.is-ether { background-color: rgb(var(--aether-stone-lit-rgb)); }
+.ae-town-mission:is(.is-story, .is-reward) { background: linear-gradient(var(--ae-tint, transparent) 0 0) padding-box, rgb(var(--aether-stone-rgb)) padding-box; }
+.ae-town-mission.is-story { --ae-tint: rgb(var(--aether-ether-rgb) / 0.08); }
+.ae-town-mission.is-reward { --ae-tint: rgb(var(--aether-good-rgb) / 0.1); }
+.ae-town-mission.is-quiet { background-color: rgb(var(--aether-stone-sunk-rgb)); }
+.ae-town-pick:hover:not([aria-pressed="true"]) { background-color: rgb(var(--aether-stone-tablet-rgb)); }
+
+/* 꼬리표 */
+.ae-field-map-chips,
+.ae-field-map-news,
+.ae-mission-count,
+.ae-archive-badge,
+.ae-loot-chip,
+.ae-route-choice-marker,
+.ae-road-exit-name,
+.ae-world-relic-advice,
+.ae-choice-toggle,
+.aether-lock-note,
+.aether-defeated-stamp,
+.ab-count {
+  border: 2px solid transparent;
+  border-image: var(--ae-stone-tag) 18 / 6px stretch;
+  background: linear-gradient(var(--ae-tint, transparent) 0 0) padding-box, rgb(var(--aether-stone-tag-rgb)) padding-box;
+  box-shadow: none;
+}
+
+.ae-chip { background: linear-gradient(var(--ae-tint, transparent) 0 0) padding-box, rgb(var(--aether-stone-tag-rgb)) padding-box; }
+.ae-chip-ether { --ae-tint: rgb(var(--aether-ether-rgb) / 0.1); }
+.ae-chip-gold,
+.ab-count.is-gold,
+.ae-choice-toggle[data-selected="true"] { --ae-tint: rgb(var(--aether-gold-rgb) / 0.12); }
+.ae-chip-threat { --ae-tint: rgb(var(--aether-threat-rgb) / 0.12); }
+.ae-chip-good,
+.ab-count.is-good { --ae-tint: rgb(var(--aether-good-rgb) / 0.12); }
+.ae-loot-chip:not(.is-more) { --ae-tint: rgb(var(--ae-loot-rarity-rgb) / 0.14); }
+
+/* 홈선 — 판 안에서 칸을 나누는 새긴 줄 */
+.ae-town-row + .ae-town-row { border-top: 2px solid var(--aether-groove); }
+.ae-rule-t { border-top: 2px solid var(--aether-groove); }
+.ae-rule-b { border-bottom: 2px solid var(--aether-groove); }
+.ae-rule-l { border-left: 2px solid var(--aether-groove); }
+.ae-rule-x { border-right: 2px solid var(--aether-groove); border-left: 2px solid var(--aether-groove); }
+
+/* 붙박이 줄 — 화면 위 · 아래에 붙는 머리글과 행동 줄은 같은 돌 면이고, 2px 홈선이 내용과 나눈다 */
+.ae-town-head,
+.ae-moment-foot,
+.ae-town-sheet-foot,
+.ae-choice-sheet-foot { background: rgb(var(--aether-stone-rgb)); }
+.ae-town-head { box-shadow: inset 0 -2px 0 var(--aether-groove); }
+.ae-moment-foot,
+.ae-town-sheet-foot { box-shadow: inset 0 2px 0 var(--aether-groove); }
+
+/* 갈림길 카드의 틀 — 그림 위에 얹는 홈 */
+.ae-route-choice::after { border: 2px solid transparent; border-image: var(--ae-stone-socket) 6 / 2px stretch; }
+
+/* 새김 — 큰 사건 · 전설 판의 네 귀 */
+.ae-ornate::before {
+  --ae-corner: rgb(var(--aether-gold-rgb));
+  background:
+    linear-gradient(var(--ae-corner) 0 0) top 6px left 6px / 14px 2px no-repeat,
+    linear-gradient(var(--ae-corner) 0 0) top 6px left 6px / 2px 14px no-repeat,
+    linear-gradient(var(--ae-corner) 0 0) top 6px right 6px / 14px 2px no-repeat,
+    linear-gradient(var(--ae-corner) 0 0) top 6px right 6px / 2px 14px no-repeat,
+    linear-gradient(var(--ae-corner) 0 0) bottom 6px left 6px / 14px 2px no-repeat,
+    linear-gradient(var(--ae-corner) 0 0) bottom 6px left 6px / 2px 14px no-repeat,
+    linear-gradient(var(--ae-corner) 0 0) bottom 6px right 6px / 14px 2px no-repeat,
+    linear-gradient(var(--ae-corner) 0 0) bottom 6px right 6px / 2px 14px no-repeat;
+}
+.ae-ornate.ae-moment-ornate-legendary::before { --ae-corner: rgb(var(--aether-rarity-legendary-rgb)); }
+
+/* 유물 — 육각 돌. 윤곽이 등급이다 */
+.ae-relic-medal { filter: none; }
+.ae-relic-medal::before { background: rgb(var(--ae-relic-tone, var(--aether-ether-rgb))); }
+.ae-relic-medal::after { background: rgb(var(--aether-stone-sunk-rgb)); }
+
+/* 입력이 열리기 전(결과 카드 350ms)의 단추는 꺼진 돌이 아니라 제 색이다 */
+.ae-moment-sheet[data-input-ready="false"] .ae-btn-primary:disabled { --ae-key: var(--ae-stone-key-gold); }
+.ae-moment-sheet[data-input-ready="false"] .ae-btn-glass:disabled { --ae-key: var(--ae-stone-key-plain); }
+
+/* 순간 알림 — 색은 이름표와 그림이 말한다 */
+.ae-moment-pill.ae-moment-pill {
+  border: 2px solid transparent;
+  border-image: var(--ae-stone-slab) 24 / 8px stretch;
+  background: rgb(var(--aether-stone-rgb)) padding-box;
+  box-shadow: 0 6px 0 -2px rgb(var(--aether-void-rgb) / 0.5);
+}
+
+/* ── 큰 순간(설계서 L4) — 보스 · 전직이 화면 전체를 쓴다. 누르면 걷힌다. 움직임 줄이기에서는 그리지 않는다(`useLargeMoment`). ── */
+.ae-splash {
+  --ae-splash-tone: var(--aether-gold-rgb);
+  position: fixed;
+  z-index: 70;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: rgb(var(--aether-void-rgb));
+  animation: ae-splash-hold calc(1200ms * var(--ae-combat-time, 1)) linear both;
+}
+
+.ae-splash.is-boss { --ae-splash-tone: var(--aether-life-rgb); }
+
+.ae-splash-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.42;
+  image-rendering: pixelated;
+  animation: ae-splash-scene calc(1200ms * var(--ae-combat-time, 1)) var(--aether-ease) both;
+}
+
+.ae-splash-rays {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgb(var(--aether-void-rgb) / 0.55), transparent 30%, transparent 55%, rgb(var(--aether-void-rgb) / 0.92)),
+    radial-gradient(circle at 50% 44%, rgb(var(--ae-splash-tone) / 0.42), transparent 58%);
+}
+
+.ae-splash-figure {
+  position: relative;
+  width: 320px;
+  max-width: 88vw;
+  max-height: 54dvh;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 10px 0 rgb(var(--aether-void-rgb) / 0.55));
+  animation: ae-splash-figure calc(420ms * var(--ae-combat-time, 1)) var(--aether-ease) both;
+}
+
+.ae-splash-plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: min(88vw, 420px);
+  margin-top: -12px;
+  padding: 18px 16px 16px;
+  text-align: center;
+  animation: ae-splash-plate calc(360ms * var(--ae-combat-time, 1)) var(--aether-ease) calc(140ms * var(--ae-combat-time, 1)) both;
+}
+
+.ae-splash-label { display: inline-flex; align-items: center; gap: 6px; color: rgb(var(--ae-splash-tone)); font-size: 13px; font-weight: 700; }
+.ae-splash-name { color: var(--aether-ink); font-size: 28px; font-weight: 800; line-height: 1.2; word-break: keep-all; }
+
+@keyframes ae-splash-hold {
+  0% { opacity: 0; }
+  8%, 86% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes ae-splash-scene {
+  0% { transform: scale(1.18); }
+  100% { transform: scale(1.04); }
+}
+
+@keyframes ae-splash-figure {
+  0% { opacity: 0; transform: scale(1.7); }
+  60% { opacity: 1; transform: scale(0.97); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes ae-splash-plate {
+  0% { opacity: 0; transform: translateY(22px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
 /* 읽기 편한 화면 — 결을 걷고 면만 남긴다. */
 [data-readability-mode="high"] .ae-stone-slab {
   background-image: none;
+}
+
+[data-readability-mode="high"] :is(.ae-card, .ae-sheet, .ae-ornate) {
+  background-image: none;
+}
+
+/* 물든 색을 걷고 돌 면만 남긴다 — 글자 색 · 홈선은 위쪽 `[data-readability-mode="high"]` 토큰이 진하게 한다 */
+[data-readability-mode="high"] :is(.ae-status-shell, .ae-encounter-stage, .ae-mission-card, .ae-moment-advice, .ae-moment-signal, .ae-moment-legendary, .ae-choice-card, .ae-chip, .ab-tile, .ab-notice, .aether-lock-note, .aether-route-topology-node) {
+  --ae-tint: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

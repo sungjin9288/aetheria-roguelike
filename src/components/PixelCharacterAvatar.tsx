@@ -36,21 +36,6 @@ const FRAME_TONE_CLASS: Record<string, string> = {
     대지: 'is-earth',
 };
 
-// cycle 529: alpha default 0.24 제거 — 1 internal callsite (line 89)
-//   softenColor(palette.glow || palette.accent, 0.28) 명시 전달이라 default
-//   도달 불가. components/ private helper로 lens 확장 (cycle 502-528 utils
-//   메가 시리즈 26번째).
-const softenColor = (hex: string | null | undefined, alpha: number) => {
-    if (!hex || typeof hex !== 'string' || !hex.startsWith('#') || hex.length !== 7) {
-        return `rgba(255,255,255,${alpha})`;
-    }
-
-    const red = Number.parseInt(hex.slice(1, 3), 16);
-    const green = Number.parseInt(hex.slice(3, 5), 16);
-    const blue = Number.parseInt(hex.slice(5, 7), 16);
-    return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
-};
-
 // cycle 499: 5 redundant default 제거 — 2 callsite 모두 명시 전달이라 default
 //   도달 불가 (player / size / className / dataTestId / label). 활성 default
 //   보존: providedAppearance / onClick / interactive / showEnhanceBadge (호출자
@@ -119,7 +104,6 @@ const PixelCharacterAvatar = ({
             className={`ae-avatar-frame relative overflow-hidden ${sizeConfig.frame} ${frameToneClass} ${className ?? ''}`.trim()}
             aria-label={`${label} · ${appearance.job}`}
         >
-            <div className="pointer-events-none absolute -right-1 top-1 h-5 w-5 rounded-full blur-[10px]" style={{ backgroundColor: softenColor(appearance.palette.glow || appearance.palette.accent, 0.28) }} />
             <div className={`relative h-full w-full overflow-hidden ${sizeConfig.inner}`}>
                 {/* cycle 56+: avatar = cycle 46 직업별 sprite (망토+갑옷+무기 baked-in).
                     장비 변화는 슬롯 UI + 스탯 + 세트 효과(직업 호환 카탈로그)로만 표현. */}
