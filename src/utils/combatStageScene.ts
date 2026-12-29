@@ -1,12 +1,12 @@
 import { getFieldRoadPalette, type FieldRoadColor, type FieldRoadPalette } from '../data/fieldRoadPalette';
 import type { FieldBiome } from '../systems/fieldBiome';
-import { getFieldRoadBiomePropSprite } from './fieldRoadBiomeSprites';
+import { getFieldRoadBiomePropSprite, getFieldRoadTufts } from './fieldRoadBiomeSprites';
 import { getFieldRoadLandmarkSprite } from './fieldRoadLandmarks';
 import {
     DIRT, createCanvas, dirtKey, fbm, grassKey, lattice, paintGroundDetail, paintShadow, stamp,
     type Canvas, type FieldRoadPixels,
 } from './fieldRoadPaint';
-import { TALL_TUFTS, bayer, type FieldRoadSprite } from './fieldRoadSprites';
+import { bayer, type FieldRoadSprite } from './fieldRoadSprites';
 import { createDomainRandom, type RandomSource } from './seededRandom';
 
 /**
@@ -180,8 +180,9 @@ const shadeFront = (c: Canvas, floor: number, palette: FieldRoadPalette): void =
 const paintFront = (input: StageSceneInput, palette: FieldRoadPalette, rng: RandomSource): FieldRoadPixels => {
     const floor = input.above;
     const c = createCanvas(input.width, floor + input.below, palette);
+    const tufts = getFieldRoadTufts(input.biome);
     const tuftAt = (x: number, y: number) => {
-        const tuft = TALL_TUFTS[rng() < 0.5 ? 0 : 1];
+        const tuft = tufts[rng() < 0.5 ? 0 : 1];
         stamp(c, tuft, x - Math.floor(tuft.w / 2), y - tuft.h + 1, rng() < 0.5);
     };
     for (let i = 0; i < FOOT_CLUMPS; i += 1) {

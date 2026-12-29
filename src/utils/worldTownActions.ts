@@ -11,13 +11,15 @@ import { getClaimableQuestEntries } from './questProgress';
 import { getTownActionPresentation } from './townActionPresentation';
 import type { TownFacilityStates } from './townPeople';
 import { isDailyTrialUnlocked } from '../systems/dailyTrial';
+import { getMealMenu, getPackedMeal } from '../systems/townMeal';
+import { TOWN_LIFE_TEXT, TOWN_MEALS } from '../data/townLife';
 
 /**
  * 걷는 마을의 행동(2026-12, docs/design/overhaul-2026-12/ONE_WORLD_PLAN.md §4.2) — 마을 조작판이 하던 일을 자리와 묶음으로 나눈다.
  * 시설은 그 문 앞이고, 나머지(보상 받기 · 출발 · 떠나기 · 회수 …)는 지도 묶음이다. **어느 행동도 사라지지 않는다.**
  * 가능 · 비용 · 이름은 새로 정하지 않는다 — 조작판과 같은 뷰모델(`getTownActionPresentation` · `getExpeditionPreparation`)을 읽는다.
  */
-export type WorldTownErrandId = 'claim' | 'depart' | 'leave' | 'explore' | 'grave' | 'ascension' | 'debrief';
+export type WorldTownErrandId = 'claim' | 'depart' | 'leave' | 'explore' | 'grave' | 'ascension' | 'debrief' | 'meal';
 export type WorldTownActionId = TownFacilityId | WorldTownErrandId;
 
 export interface WorldTownAction<Id extends WorldTownActionId = WorldTownActionId> {
@@ -72,6 +74,13 @@ const getFacilitySublabel = (id: TownFacilityId, player: Player, now: Date): str
 
 const errand = (id: WorldTownErrandId, testId: string, label: string): WorldTownAction<WorldTownErrandId> => ({ id, testId, label, sublabel: null });
 
+/** 여관의 한 끼(LIVING_LOOP_SPEC §3) — 둘째 줄은 들고 떠날 것이다. 여관이 낼 것이 없으면 없다 */
+const getMealErrand = (player: Player): WorldTownAction<WorldTownErrandId> | null => {
+    if (getMealMenu(player).length === 0) return null;
+    const packed = getPackedMeal(player);
+    return { ...errand('meal', 'town-meal', TOWN_LIFE_TEXT.MEAL_ACTION), sublabel: packed ? TOWN_MEALS[packed].name : TOWN_LIFE_TEXT.MEAL_NONE };
+};
+
 export const getWorldTownView = ({ player, stats, grave, gameState, now }: WorldTownInput): WorldTownView => {
     const mapData = player.loc ? DB.MAPS[player.loc] : null;
     const hasGrave = getGravesAtLoc(grave, player.loc).length > 0;
@@ -96,9 +105,10 @@ export const getWorldTownView = ({ player, stats, grave, gameState, now }: World
         exploreIntent !== null && errand('explore', 'control-explore', exploreIntent === 'chain' ? MSG.TOWN_EXPLORE_CHAIN : MSG.TOWN_EXPLORE_INVESTIGATE),
         player.ascensionOfferDeferred === true && errand('ascension', 'control-reopen-ascension', MSG.ASCENSION_REOPEN_LABEL),
         departTo !== null && errand('depart', 'control-expedition-start', MSG.TOWN_DEPART(preparation.destination)),
+        getMealErrand(player),
         errand('leave', 'control-move', MSG.WORLD_LEAVE),
         Boolean(player.lastExpeditionSummary) && errand('debrief', 'control-last-expedition', MSG.LAST_EXPEDITION_LABEL),
-    ].filter((action): action is WorldTownAction<WorldTownErrandId> => typeof action === 'object');
+    ].filter((action): action is WorldTownAction<WorldTownErrandId> => typeof action === 'object' && action !== null);
     return {
         facilityStates: Object.fromEntries(open.map((id) => [id, {
             available: true,
@@ -124,3 +134,8 @@ export const getWorldTownContext = (view: WorldTownView, near: TownSpotId | null
     if (near === 'quests' && view.claimQuestId !== null) return find('claim');
     return view.facilities.find(({ id }) => id === near) ?? null;
 };
+
+/** 금빛 단추 곁의 둘째 단추 — 여관 문 앞의 한 끼뿐이다 */
+export const getWorldTownSideAction = (view: WorldTownView, near: TownSpotId | null): WorldTownAction<WorldTownErrandId> | null => (
+    near === 'rest' ? view.errands.find(({ id }) => id === 'meal') ?? null : null
+);

@@ -38,6 +38,8 @@ interface FieldRoadMotionInput {
     stepMs: number;
     /** 풀숲 칸인가 — 정강이까지 묻힌다 */
     isTall: (tile: number) => boolean;
+    /** 그림마다 주인공이 그려진 자리(칸 단위) — 굴의 어둠이 따라간다 */
+    onPaint?: (hero: RoadPoint) => void;
 }
 
 export interface FieldRoadMotion {
@@ -62,7 +64,7 @@ const prefersReducedMotion = (): boolean => (
 
 const standing = (tile: number): HeroWalk => ({ tile, from: tile, walking: false, facing: 'up' });
 
-export function useFieldRoadMotion({ scrollRef, heroRef, road, tile, stepMs, isTall }: FieldRoadMotionInput): FieldRoadMotion {
+export function useFieldRoadMotion({ scrollRef, heroRef, road, tile, stepMs, isTall, onPaint }: FieldRoadMotionInput): FieldRoadMotion {
     const [hero, setHero] = useState<HeroWalk>(() => standing(tile));
     // 새 지도의 칸 번호는 지난 지도와 이어지지 않는다 — 걷지 않고, 바뀐 그 그림에서 곧바로 선다
     const [heroRoad, setHeroRoad] = useState(road);
@@ -73,6 +75,7 @@ export function useFieldRoadMotion({ scrollRef, heroRef, road, tile, stepMs, isT
 
     const roadRef = useRef(road);
     const isTallRef = useRef(isTall);
+    const onPaintRef = useRef(onPaint);
     const walkRef = useRef<RoadWalk>(standRoadWalk(tile));
     const lastTileRef = useRef(tile);
     /** React가 주인공을 세워 둔 칸 */
@@ -99,6 +102,7 @@ export function useFieldRoadMotion({ scrollRef, heroRef, road, tile, stepMs, isT
         const point = getRoadWalkPoint(map, walk);
         // 주인공과 땅을 같은 화소에 맞춘다 — 따로 반올림하면 주인공이 화면에서 1px씩 떤다
         const at = { x: Math.round(point.x * size), y: Math.round(point.y * size) };
+        onPaintRef.current?.({ x: at.x / size, y: at.y / size });
         const node = heroRef.current;
         if (node) {
             const rendered = getRoadTilePoint(map, renderedTileRef.current);
@@ -179,6 +183,7 @@ export function useFieldRoadMotion({ scrollRef, heroRef, road, tile, stepMs, isT
 
     useLayoutEffect(() => {
         isTallRef.current = isTall;
+        onPaintRef.current = onPaint;
     });
     // 선 칸이 바뀌었다 — 그 칸까지 걷는다. 새 지도 · 먼 칸(지도를 되돌렸다) · 움직임 줄이기는 곧바로 선다
     useLayoutEffect(() => {

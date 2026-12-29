@@ -26,6 +26,14 @@ export interface FieldRoadExit {
     readonly signTile: number;
 }
 
+/** 굴의 횃불대 하나 */
+export interface FieldRoadTorch {
+    /** 밟으면 켜지는 노드 */
+    readonly nodeId: number;
+    /** 횃불대가 선 칸 */
+    readonly tile: number;
+}
+
 export interface FieldRoadLayout {
     width: number;
     height: number;
@@ -37,6 +45,8 @@ export interface FieldRoadLayout {
     edgeRoutes: Readonly<Record<string, readonly number[]>>;
     /** 칸 → 그 칸을 밟으면 오르는 노드 — 풀숲에서 조우가 터지는 자리다(`pickMeetTiles`). 화면에 그리지 않는다 */
     meetTiles?: Readonly<Record<number, number>>;
+    /** 굴의 횃불대 — 그 노드의 옆 칸에 선다. 굴이 아닌 지도에는 없다(`systems/caveTorch.ts`) */
+    torches?: readonly FieldRoadTorch[];
     /**
      * 손으로 짠 땅(걷는 마을, `systems/townWalk.ts`)의 걸을 수 있는 칸 — 있으면 이 칸들을 걷고, 없으면 길 지도의 그림이 길로 칠한 칸을 읽는다
      * (`systems/fieldTileWalk.ts`의 `readGround`). 씨앗에서 만드는 길 지도에는 없다.

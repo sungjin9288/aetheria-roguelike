@@ -1217,7 +1217,7 @@ export const MSG = {
     //   유물을 받은 순간의 띠: 받은 유물, 그 유물로 켜진 조합은 이름과 대가를 함께(고르는 카드 · 능력치 화면이 이미 보이는 값이다).
     RELIC_ACQUIRED_LABEL: '유물 획득',
     // 2026-12 V1 무대 알림층 — 표식 머리의 종류 이름과 여러 개를 얻었을 때의 수.
-    STAGE_TOAST_LABELS: { item: '획득', quest: '임무 완료', title: '칭호', achievement: '업적 달성', story: '이야기' },
+    STAGE_TOAST_LABELS: { item: '획득', quest: '임무 완료', title: '칭호', achievement: '업적 달성', story: '이야기', guest: '함께 돌아갑니다' },
     STAGE_TOAST_COUNT: (count: number) => `×${count}`,
     // 보스 · 토벌 의뢰 우두머리가 처음 나타나는 순간의 띠 — 위협 수치는 기록 줄(BOSS_THREAT)에 두고 권고는 붙이지 않는다(Wave 88 · 111).
     BOSS_ENTRY_BANNER: '보스 등장',
@@ -2387,9 +2387,9 @@ export const MSG = {
     SYSTEM_WORLD_SHELL_TITLE: '넓은 지도 화면',
     SYSTEM_WORLD_SHELL_DESC: '지역과 마을을 화면 가득 걸어 다니고, 상태와 행동은 그 위의 작은 그림으로 씁니다. 끄면 기록과 단추가 중심인 화면입니다. 조우 · 상자 · 시설의 규칙은 같습니다.',
     SYSTEM_WORLD_SHELL_CHANGED: (enabled: boolean) => (enabled ? '넓은 지도 화면을 켰습니다.' : '넓은 지도 화면을 껐습니다.'),
-    SYSTEM_FOREST_SLICE_TITLE: '새 전투 시험',
+    SYSTEM_FOREST_SLICE_TITLE: '새 전투',
     SYSTEM_FOREST_SLICE_DESC: '사냥 지역의 지도에서 새 싸움과 등반을 씁니다. 적의 다음 행동이 정해져 보이고, 막기 · 돌기둥의 축복 · 꼭대기 지킴이가 생깁니다.',
-    SYSTEM_FOREST_SLICE_CHANGED: (enabled: boolean) => (enabled ? '새 전투 시험을 켰습니다. 사냥 지역의 지도에서 시작합니다.' : '새 전투 시험을 껐습니다.'),
+    SYSTEM_FOREST_SLICE_CHANGED: (enabled: boolean) => (enabled ? '새 전투를 켰습니다. 사냥 지역의 지도에서 시작합니다.' : '새 전투를 껐습니다.'),
     // 2026-11 디자인 고도화 A5: 전투 속도 — 연출 시간만 바뀐다(판정 · 확률은 같다).
     SYSTEM_COMBAT_SPEED_TITLE: '전투 속도',
     SYSTEM_COMBAT_SPEED_DESC: '[빠르게]를 고르면 피해 숫자 · 반격 · 처치 · 보상 공개 연출이 두 배 빨라집니다. 전투 결과와 확률은 같습니다.',
@@ -2593,6 +2593,7 @@ export const MSG = {
         campfire: '모닥불의 기척',
         event: '사건의 기척',
     } as Record<'elite' | 'campfire' | 'event', string>,
+    FIELD_NODE_DARK: '어둠 속',
     FIELD_NODE_ROW_LABEL: (row: number, name: string) => `${row}층 ${name}`,
     FIELD_NODE_STATE_LABEL: {
         current: '지금 자리',

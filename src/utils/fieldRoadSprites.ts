@@ -364,3 +364,31 @@ const PROP_SPRITES: Readonly<Record<FieldRoadPropSpriteKind, readonly [FieldRoad
 };
 
 export const getFieldRoadPropSprite = (kind: FieldRoadPropSpriteKind, variant: 0 | 1): FieldRoadSprite => PROP_SPRITES[kind][variant];
+
+/** 굴의 버섯밭 포기(풀 포기와 같은 크기 · 같은 key) — 갓이 빛나는 작은 버섯 두셋 */
+export const CAVE_TUFTS: readonly FieldRoadSprite[] = [
+    spriteFromRows([
+        '..........',
+        '..ttt.....',
+        '.tttmm....',
+        'ttmmmmb...',
+        'bbbmbbb.t.',
+        '...m...tmm',
+        '...m..tmmb',
+        '...m...bm.',
+        '.ddmdd.dmd',
+        'dddddddddd',
+    ]),
+    spriteFromRows([
+        '..........',
+        '.....tt...',
+        '....ttmm..',
+        '...ttmmmb.',
+        '.t.bbmmbb.',
+        'tmm..mm...',
+        'bmmb.mm...',
+        '.mm..mm...',
+        'ddmdddmdd.',
+        'dddddddddd',
+    ]),
+];

@@ -84,17 +84,18 @@ const stage = (player, enemy, props = {}) => renderStatic(createElement(EnemySta
     enemy, layout: 'stage', intent: getEnemyIntent(player, enemy), hero: { src: '/assets/avatars/canonical/warrior-male.png', hit: false }, ...props,
 }));
 
-test('설정: "숲 조각 시험"은 꺼진 채 시작하고, 하는 일을 한 줄로 말한다', () => {
+test('설정: "새 전투"는 켜진 채 시작하고, 하는 일을 한 줄로 말한다', () => {
     const row = (settings) => sliceElementByTestId(renderStatic(createElement(SystemTab, {
         player: makePlayerFixture({ name: '시험', settings }), actions: ACTIONS, stats: null, runtime: { platform: 'web' },
     })), 'forest-slice-settings');
     assert.ok(row({}).includes(MSG.SYSTEM_FOREST_SLICE_TITLE) && row({}).includes(MSG.SYSTEM_FOREST_SLICE_DESC));
-    assert.match(row({}), /aria-(?:checked|pressed)="false"/);
-    assert.match(row(ON), /aria-(?:checked|pressed)="true"/);
+    // 켜는 단추가 눌려 있으면 켬이다 — 끈 플레이어만 끔이다(2026-12-29, LIVING_LOOP_SPEC §1)
+    assert.equal(row({}), row(ON));
+    assert.notEqual(row({}), row({ forestSlice: false }));
 });
 
 test('숲 조각이 아닌 싸움: 조작판 · 무대에 아무 흔적이 없고 도주는 원래 자리의 네 번째 단추다', () => {
-    const player = fighter({ settings: {} });
+    const player = fighter({ settings: { forestSlice: false } });
     const html = panel(player, wolf());
     assert.doesNotMatch(html, SLICE_TRACE);
     assert.doesNotMatch(stage(player, wolf()), SLICE_TRACE);
@@ -183,7 +184,7 @@ test('알림 줄: 지나간 차례의 일은 생명 막대 위에만 서고 예�
     assert.deepEqual(getSliceLane(null, guard, 'heavy').marks, guard);
     assert.deepEqual(getSliceLane(null, [{ id: 'guard', target: 'hero' }], 'guard').marks.length, 1, '내 표식은 적의 예고와 상관없다');
     // 숲 조각이 아닌 싸움의 표식은 지금 자리 그대로다
-    const plain = stage(fighter({ settings: {} }), wolf(), { marks });
+    const plain = stage(fighter({ settings: { forestSlice: false } }), wolf(), { marks });
     assert.equal(count(plain, 'slice-lane'), 0);
     assert.equal(count(plain, 'combat-marks-enemy'), 1);
 });
@@ -329,7 +330,7 @@ test('지도: 제단은 돌기둥이고 이름이 읽힌다, 무리는 노드 �
         }
         const marks = sliceElementByTestId(roadMap(player), `field-node-${node.id}`).match(/<canvas/gu) ?? [];
         assert.equal(marks.length, role === 'altar' ? 1 : 0, `${role}의 표식 겹`);
-        const off = beside(role, {}).player;
+        const off = beside(role, { forestSlice: false }).player;
         assert.doesNotMatch(roadMap(off), SLICE_TRACE);
         assert.doesNotMatch(nodeMap(off), SLICE_TRACE);
     }
@@ -340,7 +341,7 @@ test('기척이 겹칠 자리라도 제단 · 무리에는 기척을 그리지 �
     for (let seed = 1; seed <= 60; seed += 1) {
         const player = withField(climber(), { seed });
         const layout = layoutOf(player);
-        const plain = getFieldNodeViewModel({ ...player, settings: {} }, player.fieldMap, layout, { canWalk: true, seasonActive: false }).nodes;
+        const plain = getFieldNodeViewModel({ ...player, settings: { forestSlice: false } }, player.fieldMap, layout, { canWalk: true, seasonActive: false }).nodes;
         const { nodes } = getFieldNodeViewModel(player, player.fieldMap, layout, { canWalk: true, seasonActive: false });
         nodes.forEach((node, at) => {
             if (!node.role) return assert.equal(node.omen, plain[at].omen, '맡은 일이 없는 노드의 기척은 그대로다');
@@ -425,7 +426,7 @@ test('꼭대기: 결산이 고르기의 맨 위에 서고 지킴이를 고를 �
     assert.deepEqual(lines, ['blessings', 'worst', 'broken', 'guarded', 'fights', 'slashes']);
     for (const screen of [shell(seeded), nodeMap(seeded)]) for (const { text: line } of getClimbSummary(seeded)) assert.ok(screen.includes(line), line);
     const off = atSummit();
-    const plain = { ...off, settings: {} };
+    const plain = { ...off, settings: { forestSlice: false } };
     assert.doesNotMatch(nodeMap(plain), SLICE_TRACE);
     assert.doesNotMatch(shell(plain), /data-testid="(?:climb-|altar|field-summit-guardian)/);
 });
@@ -516,6 +517,6 @@ test('색: 숲 조각이 서면 땅 · 나무만 한 단계 가라앉고 상자 
     assert.equal(getFieldRoadPalette('forest', true), toned, '한 번만 만든다');
     // 싸움터도 같은 색이고, 쓰러뜨린 순간의 적에는 숲 조각 표시가 없어도 색이 바뀌지 않는다(자리가 정한다)
     assert.equal(getCombatStageSetting(climber()).toned, true);
-    assert.equal('toned' in getCombatStageSetting(climber({})), false);
+    assert.equal('toned' in getCombatStageSetting(climber({ forestSlice: false })), false);
     assert.equal('toned' in getCombatStageSetting(climber(ON, { challengeModifiers: ['blindMap'] })), false);
 });

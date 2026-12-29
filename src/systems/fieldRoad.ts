@@ -1,11 +1,14 @@
 import { BALANCE } from '../data/constants';
+import { DB } from '../data/db';
 import { FIELD_ROAD_TILE_PX } from '../utils/fieldRoadPaint';
 import { valueNoise } from '../utils/fieldRoadNoise';
 import { isFieldRoadEnabled } from '../utils/playerSettings';
 import { createDomainRandom } from '../utils/seededRandom';
 import type { FieldNodeLayout } from '../types/fieldNodeMap';
-import type { FieldRoadLayout, FieldRoadPoint, FieldRoadTile, FieldRoadTileKind } from '../types/fieldRoad';
+import type { FieldRoadLayout, FieldRoadPoint, FieldRoadTile, FieldRoadTileKind, FieldRoadTorch } from '../types/fieldRoad';
 import type { Player } from '../types/player';
+import { planCaveTorches } from './caveTorch';
+import { getFieldBiome } from './fieldBiome';
 import { planClimb } from './fieldClimb';
 
 /**
@@ -128,9 +131,10 @@ const growGrass = (layout: FieldNodeLayout, points: readonly FieldRoadPoint[], w
 
 /**
  * 조우가 터지는 칸 — 노드로 가는 길마다, 그 노드로만 이어지는 풀숲 가운데 하나(또는 노드의 칸)다. 어디서 터질지는 지도 씨앗이 정하고 화면은
- * 말하지 않는다. 그 칸을 비켜 가면 노드의 칸에서 터지므로 조우 수는 노드 지도 그대로다. 제단이 서는 층은 돌기둥 앞에서 열려야 하므로 뺀다.
+ * 말하지 않는다. 그 칸을 비켜 가면 노드의 칸에서 터지므로 조우 수는 노드 지도 그대로다. 제단이 서는 층은 돌기둥 앞에서 열려야 하므로 빼고, 횃불대가 선 노드도
+ * 그 앞에 닿아야 불이 켜지므로 뺀다.
  */
-const pickMeetTiles = (layout: FieldNodeLayout, edgeRoutes: Readonly<Record<string, readonly number[]>>, grass: ReadonlySet<number>): Record<number, number> => {
+const pickMeetTiles = (layout: FieldNodeLayout, edgeRoutes: Readonly<Record<string, readonly number[]>>, grass: ReadonlySet<number>, torches: readonly FieldRoadTorch[]): Record<number, number> => {
     const roll = createDomainRandom(layout.seed, layout.loc, 'road', 'meet');
     const { altarFloors } = planClimb(layout);
     const leadsTo = new Map<number, Set<number>>();
@@ -140,12 +144,23 @@ const pickMeetTiles = (layout: FieldNodeLayout, edgeRoutes: Readonly<Record<stri
     edges.forEach(({ to, inner }) => {
         const pick = roll();
         const node = layout.nodes[to];
-        if (!isWildNode(node.kind) || altarFloors.includes(node.row)) return;
+        if (!isWildNode(node.kind) || altarFloors.includes(node.row) || torches.some(({ nodeId }) => nodeId === to)) return;
         const spots = inner.filter((tile) => grass.has(tile) && leadsTo.get(tile)?.size === 1);
         const tile = spots[Math.floor(pick * (spots.length + 1))];
         if (tile !== undefined) meet[tile] = to;
     });
     return meet;
+};
+
+/** 굴의 횃불대 — 노드의 왼쪽이나 오른쪽 옆 칸(길이 아닌 쪽)이다. 굴이 아니면 없다. */
+const placeTorches = (layout: FieldNodeLayout, points: readonly FieldRoadPoint[], width: number, path: ReadonlySet<number>): FieldRoadTorch[] => {
+    if (getFieldBiome(layout.loc, DB.MAPS[layout.loc]) !== 'cave') return [];
+    const roll = createDomainRandom(layout.seed, layout.loc, 'road', 'torch-side');
+    return planCaveTorches(layout).flatMap((nodeId) => {
+        const at = tileIndex(width, points[nodeId].x, points[nodeId].y);
+        const tile = (roll() < 0.5 ? [at - 1, at + 1] : [at + 1, at - 1]).find((side) => !path.has(side));
+        return tile === undefined ? [] : [{ nodeId, tile }];
+    });
 };
 
 /** 노드 그래프 → 숲길 격자. 같은 노드 지도면 같은 길이다. */
@@ -196,13 +211,15 @@ export const generateFieldRoad = (layout: FieldNodeLayout): FieldRoadLayout => {
         if (!path.has(index)) return { kind: pickDecoration(roll) };
         return grass.has(index) ? { kind: 'path', grass: true } : { kind: 'path' };
     });
+    const torches = placeTorches(layout, points, width, path);
     const road: FieldRoadLayout = {
         width,
         height,
         tiles,
         nodeTiles: points.map((p) => tileIndex(width, p.x, p.y)),
         edgeRoutes,
-        meetTiles: pickMeetTiles(layout, edgeRoutes, grass),
+        meetTiles: pickMeetTiles(layout, edgeRoutes, grass, torches),
+        ...(torches.length > 0 ? { torches } : {}),
     };
     if (roadCache.size >= ROAD_CACHE_LIMIT) {
         const oldest = roadCache.keys().next().value;

@@ -87,6 +87,8 @@ const SKY_BEFORE_CHAPTERS = {
     arcane: 'day/clear day/motes dusk/clear night/clear dawn/motes night/clear day/clear day/clear',
     abyss: 'dusk/clear dusk/motes dusk/clear night/clear night/mist night/motes dusk/motes dusk/clear',
     ruin: 'day/clear day/clear dusk/clear night/clear dusk/dust night/clear day/clear day/clear',
+    // 굴에는 하늘이 없다(2026-12-29)
+    cave: Array(8).fill('day/clear').join(' '),
 };
 const CHAPTERS = CHAPTER_BANDS.map((band) => band.chapter);
 

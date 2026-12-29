@@ -108,7 +108,7 @@ const OFF_CLIMB_DIGEST = '370f9237795eedc78b9e94a8f21b7452a94047083ea9536663b497
 
 test('끈 숲 — 지도 · 탐험 · 걸음 · 난수 수 · 액션 순서가 숲 조각을 넣기 전과 같다(값 고정)', async () => {
     const rows = [];
-    for (let seed = 1; seed <= 12; seed += 1) rows.push(await climbTrace(FOREST, {}, seed));
+    for (let seed = 1; seed <= 12; seed += 1) rows.push(await climbTrace(FOREST, { forestSlice: false }, seed));
     const digest = createHash('sha256').update(JSON.stringify(rows)).digest('hex');
     assert.ok(rows.flat().length > 100, '걸음이 충분해야 한다');
     assert.equal(digest, OFF_CLIMB_DIGEST);
@@ -126,7 +126,7 @@ test('끈 숲에는 숲 조각의 흔적이 없다 — 표시 · 기록 · 제�
             assert.equal(isGuardianWaiting(harness.state().player), false);
         });
     }
-    const off = makeClimbState(FOREST, { settings: {} });
+    const off = makeClimbState(FOREST, { settings: { forestSlice: false } });
     const enemy = foe();
     assert.equal(stampSliceEnemy(off.player, enemy), enemy, '같은 참조');
     assert.equal(reduce(off, AT.SET_ENEMY, enemy).enemy, enemy);
@@ -199,7 +199,7 @@ test('제단 층 · 무리 층의 상자가 아닌 노드는 모두 그 일을 �
             const expected = !holds ? null : plan.altarFloors.includes(node.row) ? 'altar' : plan.packFloors.includes(node.row) ? 'pack' : null;
             assert.equal(getClimbNodeRole(field, node.id), expected);
             assert.equal(getActiveClimbRole(state.player, node.id), expected);
-            assert.equal(getActiveClimbRole({ ...state.player, settings: {} }, node.id), null, '끄면 없다');
+            assert.equal(getActiveClimbRole({ ...state.player, settings: { forestSlice: false } }, node.id), null, '끄면 없다');
             if (expected) roles[expected].add(node.kind);
         }
         for (const id of getFieldMapOmens(state.player).keys()) assert.equal(getClimbNodeRole(field, id), null, '제단 · 무리에는 기척을 달지 않는다');
@@ -246,12 +246,12 @@ test('제단 — 밟으면 탐험하지 않고 아직 없는 축복 셋을 보�
     assert.deepEqual(getAltarOffer(next.player), field.altarOffer);
     assert.equal(next.logs.at(-1).text, MSG.SLICE_ALTAR_FOUND);
     assert.equal(next.player.stats.explores, state.player.stats.explores);
-    const off = withPlayer(state, { settings: {} });
+    const off = withPlayer(state, { settings: { forestSlice: false } });
     assert.deepEqual(step(off, altar.id).player.fieldMap.pending, { kind: 'encounter' }, '끄면 보통 조우다');
     const quiet = findState((layout, plan) => nodesOn(layout, plan.altarFloors[0], 'path').length > 0);
     const path = nodesOn(layoutOf(quiet), planClimb(layoutOf(quiet)).altarFloors[0], 'path')[0];
     assert.equal(step(below(quiet, path), path.id).player.fieldMap.altarOffer.length, RULES.ALTAR_OFFER_COUNT, '빈 길도 제단 층이면 제단이다');
-    assert.equal(step(below(withPlayer(quiet, { settings: {} }), path), path.id).player.fieldMap.altarOffer, undefined);
+    assert.equal(step(below(withPlayer(quiet, { settings: { forestSlice: false } }), path), path.id).player.fieldMap.altarOffer, undefined);
 });
 
 test('축복 후보는 지도 씨앗 · 층이 정한다 — 가진 것은 빠지고 뒤의 것이 그 자리를 채운다', () => {
@@ -339,7 +339,7 @@ test('제단의 세이브 — 다시 불러와도 같은 셋이고, 망가진 �
     const elsewhere = withField(open, { pos: 0 });
     assert.equal(getAltarOffer(elsewhere.player), null, '제단에 서 있지 않으면 없는 것이다');
     assert.notEqual(step(elsewhere, layoutOf(open).nodes[0].next[0]), elsewhere);
-    const off = withPlayer(open, { settings: {} });
+    const off = withPlayer(open, { settings: { forestSlice: false } });
     assert.equal(getAltarOffer(off.player), null, '설정을 끄면 막지 않는다');
     assert.notEqual(step(off, altar.next[0]), off);
 });
@@ -503,7 +503,7 @@ test('무리 노드 — 처음 밟으면 탐험이 아니라 무리와의 싸움
         assert.deepEqual(step(cleared, twin.id).player.fieldMap.pending, { kind: 'pack' }, '옆 노드는 다른 무리다');
         const back = step(cleared, state.player.fieldMap.pos);
         assert.equal(step(back, pack.id).player.fieldMap.pending ?? null, null, '이미 밟은 노드는 조용하다');
-        const off = step(withPlayer(state, { settings: {} }), pack.id).player.fieldMap.pending ?? null;
+        const off = step(withPlayer(state, { settings: { forestSlice: false } }), pack.id).player.fieldMap.pending ?? null;
         assert.deepEqual(off, kind === 'encounter' ? { kind: 'encounter' } : null, '끄면 그 노드의 종류 그대로다');
     }
 });
@@ -571,7 +571,7 @@ test('무리의 처리할 일은 다시 불러와도 남는다 — 설정을 꺼
     const saved = JSON.parse(JSON.stringify({ player: waiting.player, gameState: GS.IDLE, enemy: null, grave: null, currentEvent: null, quickSlots: [null, null, null], pendingRelics: null }));
     const loaded = reduce(structuredClone(INITIAL_STATE), AT.LOAD_DATA, migrateData(saved, { now: NOW }));
     assert.deepEqual(loaded.player.fieldMap.pending, { kind: 'pack' });
-    for (const [settings, companions] of [[ON, RULES.PACK_SIZE], [{}, 0]]) {
+    for (const [settings, companions] of [[ON, RULES.PACK_SIZE], [{ forestSlice: false }, 0]]) {
         const harness = createClimbHarness(withPlayer(waiting, { settings }), 4);
         await withFixedWorld(4, async () => harness.actions().processFieldPending());
         assert.equal(harness.state().gameState, GS.COMBAT);
@@ -687,7 +687,7 @@ test('등반 기록 — 싸움 · 끊은 강타 · 막은 강타 · 가장 위�
     const better = withField(guarded, { climb: { ...record, worst: { hpPct: 5, foe: '슬라임' } } });
     assert.deepEqual(readClimbRecord(act(better, 'attack').player.fieldMap).worst, { hpPct: 5, foe: '슬라임' }, '더 낮은 순간만 바꾼다');
 
-    const outside = makeClimbState(FOREST, { settings: {}, atk: 400 });
+    const outside = makeClimbState(FOREST, { settings: { forestSlice: false }, atk: 400 });
     const plain = act(meet(outside, foe({ hp: 10, maxHp: 10 })), 'attack');
     assert.equal('climb' in plain.player.fieldMap, false, '끈 싸움은 적지 않는다');
 });
@@ -699,7 +699,7 @@ test('결산은 0이 아닌 줄만 만든다', () => {
     const full = withField(state, { climb, blessings: ['sweep', 'topple'] });
     assert.deepEqual(getClimbSummary(full.player).map((line) => line.id), ['blessings', 'worst', 'broken', 'fights', 'guardian']);
     assert.ok(getClimbSummary(full.player).every((line) => line.text.length > 0 && !/undefined|NaN/.test(line.text)));
-    assert.deepEqual(getClimbSummary({ ...full.player, settings: {} }), []);
+    assert.deepEqual(getClimbSummary({ ...full.player, settings: { forestSlice: false } }), []);
     assert.deepEqual(getClimbSummary({ ...full.player, loc: '시작의 마을' }), [], '떠나면 없다');
     assert.deepEqual(readClimbRecord({ climb: { fights: '많이', worst: { hpPct: -3 } } }), { fights: 0, slashes: 0, packs: 0, broken: 0, guarded: 0 });
 });

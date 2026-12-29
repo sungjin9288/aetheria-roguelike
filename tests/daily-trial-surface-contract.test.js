@@ -158,7 +158,7 @@ test('시련의 지도에서는 오솔길도 조우이고, 같은 지도의 본�
         const now = new Date(`${dayKey}T12:00:00`).getTime();
         const begun = gameReducer({
             ...structuredClone(INITIAL_STATE), bootStage: 'ready',
-            player: makePlayerFixture({ name: '여행자', job: '전사', level: 10, loc: CONSTANTS.START_LOCATION }),
+            player: makePlayerFixture({ name: '여행자', job: '전사', level: 10, loc: CONSTANTS.START_LOCATION, settings: { forestSlice: false } }),
         }, { type: AT.BEGIN_DAILY_TRIAL, payload: { now, saved: null } });
         assert.ok(begun.dailyTrial, dayKey);
         for (let map = 1; map <= BALANCE.DAILY_TRIAL_MAPS; map += 1) {

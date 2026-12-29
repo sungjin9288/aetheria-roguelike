@@ -4,6 +4,8 @@ import type { LootLog } from './CombatEngine.loot.js';
 import { getClimbBlessingName, hasClimbBlessing } from './climbBlessing.js';
 import { fellCompanion, getPackCompanions, isSliceAttackDeclared } from './forestSlice.js';
 import { armStagger } from './sliceGuard.js';
+import { hasMealInFight } from './townMeal.js';
+import { TOWN_MEALS } from '../data/townLife.js';
 
 /**
  * 계승이 여는 축복이 한 차례에 하는 일(2026-12-28, FOREST_SLICE_SPEC §6 "계승이 여는 축복") — 행동의 종류를 기억하고(물 흐르듯 · 세 갈래 손 ·
@@ -26,13 +28,22 @@ const mark = (enemy: Monster, patch: Partial<SliceState>): Monster => (enemy.sli
 /** 다음 행동을 잃은 적 — 기절과 같은 칸을 쓴다(예고된 강타도 끊긴다). */
 const withLostTurn = (enemy: Monster): Monster => ({ ...enemy, stunnedTurns: Math.max(enemy.stunnedTurns ?? 0, 1) });
 
+/** 한 끼 '매운 꼬치' — 이 싸움에서 처음 막으면 동료 하나가 쓰러진다. 그 한 끼가 없으면 같은 참조다. */
+const biteOnGuard = (player: Player, before: Monster, after: Monster, kind: SliceActionKind, logs: LootLog[]): Monster => {
+    if (kind !== 'guard' || before.slice?.bitten || !hasMealInFight(player, before, 'skewer')) return after;
+    const felled = fellCompanion(after);
+    if (felled !== after) logs.push({ type: 'event', text: MSG.SLICE_BLESSING_FELLS(TOWN_MEALS.skewer.name, after.mechanics?.summon?.name ?? '', getPackCompanions(felled)) });
+    return mark(felled, { bitten: true });
+};
+
 /**
  * 내 행동 하나를 적는다 — `kind`가 null이면 행동을 잃은 차례(빙결 · 기절)라 아무것도 적지 않는다. `before`는 행동 앞의 적이다.
  * 막기 미리보기도 이것을 부른다(`dealt` 0).
  */
-export const markSliceAction = (player: Player, before: Monster, after: Monster, kind: SliceActionKind | null, dealt: number, logs: LootLog[] = []): Monster => {
-    if (!after.slice || !before.slice || kind === null) return after;
-    let next = dealt > 0 && after.slice.idled ? mark(after, { idled: false }) : after;
+export const markSliceAction = (player: Player, before: Monster, struck: Monster, kind: SliceActionKind | null, dealt: number, logs: LootLog[] = []): Monster => {
+    if (!struck.slice || !before.slice || kind === null) return struck;
+    const after = biteOnGuard(player, before, struck, kind, logs);
+    let next = dealt > 0 && after.slice?.idled ? mark(after, { idled: false }) : after;
     const { lastKind } = before.slice;
     const flows = hasClimbBlessing(player, before, 'flow');
     if (flows || hasClimbBlessing(player, before, 'onslaught')) next = mark(next, { lastKind: kind });

@@ -48,6 +48,8 @@ const clone = (value) => structuredClone(value);
 const basePlayer = (overrides = {}) => {
     const player = {
         ...clone(INITIAL_STATE.player),
+        // 새 전투가 없던 게임의 계약이다 — 새 전투(기본 켬)의 계약은 forest-slice-* 시험이 맡는다
+        settings: { forestSlice: false },
         name: '걷는 사람',
         job: '전사',
         level: 10,

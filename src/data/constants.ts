@@ -334,6 +334,7 @@ export const BALANCE = {
         PACK_HIT_MULT: 0.25,          // 동료 한 명의 타격 — 방어력을 뺀 우두머리 일반 공격의 비율(최소 1)
         PACK_FLOORS: 3,               // 지도마다 무리가 서는 층 수 — 그 층의 상자가 아닌 노드는 모두 무리다
         ALTAR_OFFER_COUNT: 3,         // 제단이 보이는 축복 수(§6) — 아직 없는 것이 모자라면 남은 만큼
+        MEAL_TEA_OFFERS: 1, // 한 끼 '맑은 차' — 제단이 더 보이는 축복 수(LIVING_LOOP_SPEC §3)
         REFILL_RATIO: 0.3,            // 축복 '끊는 숨' — 강타를 끊으면 돌려받는 기력(실효 최대 기력의 비율)
         DOUBLE_EDGE_HP_RATIO: 0.4,    // 축복 '벼랑 끝' — 생명이 실효 최대의 이 비율 아래일 때(§6)
         STAGGER_HEAL_RATIO: 0.08,     // 갈래 '버텨 낸 숨' — 받아냄을 얻을 때마다 되찾는 실효 최대 생명의 비율(BUILD_RULES_SPEC §3)
@@ -844,6 +845,16 @@ export const BALANCE = {
     FIELD_ROAD_SWAY_PX: 1,                 // 앞 · 뒤로 걸을 때 디딘 발 쪽으로 기우는 폭
     FIELD_ROAD_FOLLOW_EDGE_TILES: 2,       // 옆으로 걸을 때 화면 가장자리에서 이만큼 남으면 화면이 함께 간다
     FIELD_ROAD_CAMERA_EASE_MS: 90,         // 노드에 올라 다음 갈 곳을 비추러 화면이 옮겨 가는 느긋함(시간 상수) — 걷는 동안의 화면은 주인공에 붙어 있다
+    // 굴의 어둠과 횃불(2026-12-29, docs/design/overhaul-2026-12/LIVING_LOOP_SPEC.md §2, `systems/caveTorch.ts`) — 표시만이다. 거리는 칸 단위
+    FIELD_CAVE: Object.freeze({
+        REGIONS: Object.freeze(['버려진 광산'] as readonly string[]), // 바닥이 굴인 지역
+        TORCH_FLOORS: 2,       // 이만큼의 층마다 횃불대 하나
+        HERO_SIGHT: 1.9,       // 주인공 둘레에서 다 보이는 거리
+        LANTERN_SIGHT: 3.1,    // 한 끼 '등불씨 볶음'을 든 주인공 둘레
+        TORCH_SIGHT: 2.6,      // 켠 횃불 둘레
+        ENTRANCE_SIGHT: 3,     // 입구는 언제나 밝다
+        FADE: 1.5,             // 다 보이는 곳에서 완전한 어둠까지
+    }),
     FIELD_CHEST_BASE: 3,
     FIELD_CHEST_EXTRA_MAX: 1,
     FIELD_CHEST_GOLD_MULT: 1.5,

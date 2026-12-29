@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Chip from '../ui/Chip';
+import CaveDark, { type CaveDarkHandle } from './CaveDark';
+import CaveGuest from './CaveGuest';
+import CaveTorches from './CaveTorches';
 import ClimbBlessingChip from './ClimbBlessingChip';
 import ClimbSummary from './ClimbSummary';
 import { SummitCard } from './NodeMapView';
@@ -18,6 +21,9 @@ import { useMomentApproach } from './useMomentApproach';
 import { useFieldRoadStick } from './useFieldRoadStick';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
+import { getLostGuest } from '../../systems/townGuest';
+import { getActiveMeal } from '../../systems/townMeal';
+import { getCaveHeroLightAt, getCaveLights, isCaveTileSeen } from '../../systems/caveTorch';
 import { FIELD_BIOME_ART, getFieldBiome } from '../../systems/fieldBiome';
 import { isGroundToned } from '../../utils/combatStageSetting';
 import { getVisibleFieldRoadAtmosphere } from '../../systems/fieldRoadAtmosphere';
@@ -30,7 +36,7 @@ import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { getVisibleLocationName, isBlindMap } from '../../utils/challengeRules';
 import { getChapterOf } from '../../utils/chapters';
-import { getFieldNodeViewModel } from '../../utils/fieldNodeView';
+import { getFieldNodeViewModel, shadeFieldNode } from '../../utils/fieldNodeView';
 import type { FieldRoadChestMark } from '../../utils/fieldRoadPaint';
 import { buildFieldRoadTilemap, getSolidRoadTiles, roadTileToCell } from '../../utils/fieldRoadScene';
 import { WORLD_SKIRT_TOP_ROWS, extendRoadTilemap, getWorldRoadMaxTop, getWorldSkirtStyle } from '../../utils/worldRoadScene';
@@ -145,8 +151,21 @@ const FieldRoadView = ({
     const isTall = useCallback((at: number) => tilemap.ground[roadTileToCell(road, at)] === 'tall', [tilemap, road]);
     const nodeTile = road.nodeTiles[field.pos];
     const standing = tile ?? nodeTile;
+    // 굴의 어둠(LIVING_LOOP_SPEC §2) — 주인공 둘레와 켠 횃불 둘레만 보인다. 위치를 가린 회차는 굴을 그리지 않으므로 어둠도 없다
+    const cave = biome === 'cave';
+    const caveDarkRef = useRef<CaveDarkHandle>(null);
+    const caveSight = getActiveMeal(player) === 'lantern' ? BALANCE.FIELD_CAVE.LANTERN_SIGHT : BALANCE.FIELD_CAVE.HERO_SIGHT;
+    const lostGuest = useMemo(() => (cave ? getLostGuest(player, layout) : null), [cave, player, layout]);
+    const caveLights = useMemo(() => getCaveLights(road, field.visited), [road, field.visited]);
+    const nodes = useMemo(() => {
+        if (!cave) return view.nodes;
+        const lights = [...caveLights, getCaveHeroLightAt(road, standing, caveSight)];
+        return view.nodes.map((node) => (isCaveTileSeen(road, lights, road.nodeTiles[node.id]) ? node : shadeFieldNode(node)));
+    }, [cave, view, caveLights, road, standing, caveSight]);
     // 걷는 모습 — 주인공의 자리 · 발 · 화면이 한 시계로 움직인다
-    const { hero, heroPoint, aim, panTo } = useFieldRoadMotion({ scrollRef, heroRef, road, tile: standing, stepMs, isTall });
+    const { hero, heroPoint, aim, panTo } = useFieldRoadMotion({
+        scrollRef, heroRef, road, tile: standing, stepMs, isTall, onPaint: (at) => caveDarkRef.current?.follow(at),
+    });
     useMomentApproach({ scrollRef, heroRef, moment, timeScale: getCombatTimeScale(player) });
     const heroPos = tilePosition(road, hero.tile);
     // 마당의 고르기는 마당에 서 있는 동안만이다 — 걸어 내려가면 닫히고, 다시 밟으면 다시 뜬다
@@ -190,7 +209,7 @@ const FieldRoadView = ({
     const walkToTile = (at: number) => onDrive?.(createTapDriver(() => walkMap, at, stay));
 
     // 상자 — 밟은(연) 상자는 열린 그림이다. 목록이 같으면 같은 객체를 써서 지도를 다시 칠하지 않는다
-    const chestKey = view.nodes.filter((node) => node.kind === 'chest').map((node) => `${node.id}:${node.state === 'visited' || node.state === 'current' ? 1 : 0}`).join(',');
+    const chestKey = nodes.filter((node) => node.kind === 'chest').map((node) => `${node.id}:${node.state === 'visited' || node.state === 'current' ? 1 : 0}`).join(',');
     const chests = useMemo<FieldRoadChestMark[]>(() => chestKey.split(',').filter(Boolean).map((entry) => {
         const [id, open] = entry.split(':');
         return { cell: scene.nodeCells[Number(id)], open: open === '1' };
@@ -209,6 +228,9 @@ const FieldRoadView = ({
     // 옆 화살표 · 휠로 굴려 본 곳은 주인공이 움직이거나 칸 크기가 바뀔 때까지 그대로다. 손가락은 지도를 굴리지 않는다(조이스틱이다).
     const nextKey = !summitOpen ? view.nodes.filter((node) => node.state === 'next').map((node) => node.id).join(',') : '';
     const nextIds = useMemo(() => nextKey.split(',').filter(Boolean).map(Number), [nextKey]);
+    // 어둠 속의 갈 곳은 화살표로도 가리키지 않는다
+    const seenNextKey = nodes.filter((node) => nextIds.includes(node.id) && !(cave && node.kind === 'fog')).map((node) => node.id).join(',');
+    const seenNextIds = useMemo(() => seenNextKey.split(',').filter(Boolean).map(Number), [seenNextKey]);
     const instantScrollRef = useRef(true);
     const focusRoadRef = useRef(road);
     // 칸 크기 — 아래 소식 띠 · 마당 카드 · 화면 회전으로 칸 높이가 바뀌면 지난 초점이 갈 곳을 자른다. 크기가 바뀌면 초점을 다시 맞춘다.
@@ -233,11 +255,11 @@ const FieldRoadView = ({
         const box = scrollRef.current;
         if (!box || box.scrollWidth <= 0) return;
         const size = box.scrollWidth / road.width;
-        const centers = nextIds.map((id) => ((road.nodeTiles[id] % road.width) + 0.5) * size);
+        const centers = seenNextIds.map((id) => ((road.nodeTiles[id] % road.width) + 0.5) * size);
         const left = centers.some((x) => x - FIELD_ROAD_NODE_HALF_PX < box.scrollLeft - OFFSCREEN_TOLERANCE_PX);
         const right = centers.some((x) => x + FIELD_ROAD_NODE_HALF_PX > box.scrollLeft + box.clientWidth + OFFSCREEN_TOLERANCE_PX);
         setOffscreen((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
-    }, [road, nextIds]);
+    }, [road, seenNextIds]);
     useLayoutEffect(() => {
         const box = scrollRef.current;
         if (!box) return;
@@ -293,7 +315,7 @@ const FieldRoadView = ({
         const box = scrollRef.current;
         if (!box) return;
         const size = box.scrollWidth / road.width;
-        const centers = nextIds.map((id) => ((road.nodeTiles[id] % road.width) + 0.5) * size);
+        const centers = seenNextIds.map((id) => ((road.nodeTiles[id] % road.width) + 0.5) * size);
         const edge = side === 'left' ? Math.min(...centers) - size : Math.max(...centers) + size - box.clientWidth;
         panTo(Math.min(Math.max(0, edge), box.scrollWidth - box.clientWidth));
     };
@@ -340,7 +362,7 @@ const FieldRoadView = ({
             data-road-weather={atmosphere.weather}
             data-field-summit={summitOpen ? 'open' : undefined}
             aria-label={MSG.FIELD_STAGE_ARIA(locationName)}
-            className={`ae-field-map ae-road-map relative h-full min-h-0 w-full overflow-hidden ${wide ? 'is-world' : 'rounded-ae-lg'}${encounterFlash ? ' is-encounter' : ''}`}
+            className={`ae-field-map ae-road-map relative h-full min-h-0 w-full overflow-hidden ${wide ? 'is-world' : 'rounded-ae-lg'}${cave ? ' is-cave' : ''}${encounterFlash ? ' is-encounter' : ''}`}
         >
             <div className="ae-node-map-backdrop" aria-hidden="true">
                 <img data-testid="field-map-backdrop" data-biome-art={biome} src={FIELD_BIOME_ART[biome]} alt="" decoding="async" />
@@ -356,7 +378,9 @@ const FieldRoadView = ({
                     <RoadCanvas tilemap={scene} biome={biome} walkedKeys={walkedKeys} chests={chests} toned={toned} style={sceneStyle} />
                     {atmosphere.time !== 'day' && <div className="ae-road-light" aria-hidden="true" data-testid="field-road-light" style={sceneStyle} />}
                     <RoadPillarGlow tilemap={tilemap} width={road.width} height={road.height} doorOpen={walkOut && view.summit.door.state === 'open'} />
-                    {view.nodes.map((node) => (
+                    {lostGuest && <CaveGuest guest={lostGuest} nodeTile={road.nodeTiles[lostGuest.nodeId]} torches={road.torches ?? []} positionOf={(at) => tilePosition(road, at)} />}
+                    {cave && <CaveTorches layer="stand" torches={road.torches ?? []} visited={field.visited} biome={biome} toned={toned} positionOf={(at) => tilePosition(road, at)} />}
+                    {nodes.map((node) => (
                         <RoadNode
                             key={node.id}
                             node={node}
@@ -370,6 +394,12 @@ const FieldRoadView = ({
                     ))}
                     {walkOut && (
                         <RoadExits road={road} exits={view.summit.exits} positionOf={(at) => tilePosition(road, at)} open={atTop && canWalk} onSelect={walkToTile} isPointerClick={isPointerClick} />
+                    )}
+                    {cave && (
+                        <>
+                            <CaveDark ref={caveDarkRef} width={road.width} height={scene.height} skirtTop={wide ? WORLD_SKIRT_TOP_ROWS : 0} lights={caveLights} sight={caveSight} style={sceneStyle} />
+                            <CaveTorches layer="fire" torches={road.torches ?? []} visited={field.visited} biome={biome} toned={toned} positionOf={(at) => tilePosition(road, at)} />
+                        </>
                     )}
                     {goal !== null && <span key={goal} aria-hidden="true" data-testid="field-road-goal" className="ae-road-goal" style={tilePosition(road, goal)} />}
                     {/* 발먼지 — 떠나온 칸의 땅에 남는다(걸을 때마다 새로) */}

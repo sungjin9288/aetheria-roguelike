@@ -111,6 +111,17 @@ const getNodeLabel = (
     return MSG.FIELD_NODE_ARIA(place, MSG.FIELD_NODE_STATE_LABEL[state]);
 };
 
+/**
+ * 어둠 속의 노드(굴, LIVING_LOOP_SPEC §2) — 무엇이 있는지 그리지도 말하지도 않는다. 이미 밟은 곳은 아는 곳이라 그대로다.
+ * 누를 수 있는지는 바꾸지 않는다 — 키보드 · 화면 읽기로도 어둠 속으로 걸어 들어간다.
+ */
+export const shadeFieldNode = (node: FieldNodeViewNode): FieldNodeViewNode => (
+    node.state === 'current' || node.state === 'visited' ? node : {
+        ...node, kind: 'fog', omen: null, role: null, roleSpent: false,
+        label: MSG.FIELD_NODE_ARIA(MSG.FIELD_NODE_ROW_LABEL(node.row, MSG.FIELD_NODE_DARK), MSG.FIELD_NODE_STATE_LABEL[node.state]),
+    }
+);
+
 const getNodeState = (layout: FieldNodeLayout, field: FieldMapState, id: number): FieldNodeViewState => {
     if (id === field.pos) return 'current';
     if (field.visited.includes(id)) return 'visited';

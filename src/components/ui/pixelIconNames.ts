@@ -1,4 +1,5 @@
 import type { ClimbBlessingId } from '../../data/climbBlessings';
+import type { TownMealId } from '../../data/townLife';
 import type { WorldFieldActionId } from '../../utils/worldContextAction';
 import type { WorldTownErrandId } from '../../utils/worldTownActions';
 import type { PixelIconName } from './pixelIconMaps';
@@ -18,8 +19,11 @@ export const FIELD_ACTION_PIXEL: Readonly<Record<WorldFieldActionId, PixelIconNa
 
 /** 마을 행동 — 금빛 단추와 지도 묶음 */
 export const TOWN_ERRAND_PIXEL: Readonly<Record<WorldTownErrandId, PixelIconName>> = {
-    claim: 'gift', depart: 'steps', leave: 'signpost', explore: 'book', grave: 'grave', ascension: 'crown', debrief: 'flag',
+    claim: 'gift', depart: 'steps', leave: 'signpost', explore: 'book', grave: 'grave', ascension: 'crown', debrief: 'flag', meal: 'bowl',
 };
+
+/** 여관의 한 끼 */
+export const MEAL_PIXEL: Readonly<Record<TownMealId, PixelIconName>> = { tea: 'cup', skewer: 'skewer', lantern: 'bowl' };
 
 /** 마을 시설 — 열쇠는 조작판의 시설 단추(`control/controlButtons.ts`)와 같다 */
 const TOWN_FACILITY_PIXEL: Readonly<Record<string, PixelIconName>> = {

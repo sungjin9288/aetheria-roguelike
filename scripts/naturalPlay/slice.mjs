@@ -540,7 +540,7 @@ const climbOnce = async (game, climb, options, tally) => {
     clearScreen(game);
     if (game.state().player.loc !== region) throw new Error(`${region}에 들어가지 못했다`);
     if (!game.state().player.fieldMap) game.dispatch({ type: AT.FIELD_ENTER });
-    setPlayer(game, (player) => ({ ...player, fieldMap: { ...player.fieldMap, seed: deriveSeed(seed, 'slice-map', climb), pos: 0, visited: [0] } }));
+    setPlayer(game, (player) => ({ ...player, fieldMap: { ...player.fieldMap, seed: deriveSeed(seed, 'slice-map', climb), pos: 0, visited: [0] }, ...(options.meal ? { meal: { id: options.meal } } : {}) }));
     const layout = layoutOf(game, region);
     const rng = createDomainRandom(seed, 'slice-walk', climb);
     for (let at = layout.entrance; at !== layout.summit;) {
@@ -569,10 +569,10 @@ const restInTown = async (game) => {
 
 /**
  * 한 씨앗을 돈다.
- * @param {{ seed: number, climbs?: number, policy?: string, blessing?: string, level?: number, job?: string, growth?: boolean }} input
+ * @param {{ seed: number, climbs?: number, policy?: string, blessing?: string, level?: number, job?: string, growth?: boolean, meal?: string | null }} input — `meal`은 등반마다 들고 가는 여관의 한 끼(LIVING_LOOP_SPEC §3)
  */
 export const runSlice = async (input) => {
-    const options = { climbs: 5, policy: 'read', blessing: 'random', level: 1, job: CONSTANTS.DEFAULT_JOB, growth: false, region: FIRST_REGION, player: null, ...input };
+    const options = { climbs: 5, policy: 'read', blessing: 'random', level: 1, job: CONSTANTS.DEFAULT_JOB, growth: false, region: FIRST_REGION, player: null, meal: null, ...input };
     if (!SLICE_POLICIES.includes(options.policy)) throw new Error(`unknown policy ${options.policy}`);
     if (!SLICE_BLESSINGS.includes(options.blessing)) throw new Error(`unknown blessing ${options.blessing}`);
     if (!BALANCE.FOREST_SLICE.REGIONS.includes(options.region)) throw new Error(`unknown region ${options.region}`);

@@ -15,6 +15,7 @@ import { returnSupplyRewardActionMap } from './handlers/rewardedAdHandlers';
 import { boundedEncounterActionMap } from './handlers/boundedEncounterHandlers';
 import { chapterPickActionMap } from './handlers/chapterPickHandlers';
 import { fieldActionMap } from './handlers/fieldHandlers';
+import { townActionMap } from './handlers/townHandlers';
 import { makeDailyTrialActionMap, reduceDailyTrial, type DailyTrialSlot } from './dailyTrial';
 import { settleSignatureAcquisitions } from './handlers/signatureAcquisition';
 import type { ActionOf, ActionType, GameAction, RunSummary } from './actionTypes';
@@ -216,6 +217,7 @@ const ACTION_MAP = {
     ...boundedEncounterActionMap,
     ...chapterPickActionMap,
     ...fieldActionMap,
+    ...townActionMap,
     ...makeDailyTrialActionMap(INITIAL_STATE),
 } satisfies HandlerMap;
 

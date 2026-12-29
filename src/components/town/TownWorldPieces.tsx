@@ -5,7 +5,7 @@ import { MSG } from '../../data/messages';
 import { TOWN_WORLD_TEXT, type TownLook, type TownPerson, type TownSpotId } from '../../data/townMaps';
 import { getRoadTilePoint } from '../../systems/fieldRoadMotion';
 import type { TownPlace, TownRect, TownWorld } from '../../systems/townWalk';
-import type { TownFacilityState, TownFacilityStates } from '../../utils/townPeople';
+import type { TownFacilityState, TownFacilityStates, TownGuestPlace } from '../../utils/townPeople';
 import { getSpriteSheet } from '../../utils/spriteArt';
 import { paintTown } from '../../utils/townScene';
 import { getTownPosition, getTownTilePosition } from './townPosition';
@@ -160,6 +160,17 @@ export const TownPersonFigure = ({ world, place }: { world: TownWorld; place: To
         >
             <span className="ae-road-hero-shadow" />
             <SheetFigure sheet={getSpriteSheet('town', person.sheet)} cell={person.cell} />
+        </div>
+    );
+};
+
+/** 데려온 사람(LIVING_LOOP_SPEC §3) — 마을 사람과 같은 모습으로 자기 자리에 선다 */
+export const TownGuestFigure = ({ world, guest: { id, def, tile } }: { world: TownWorld; guest: TownGuestPlace }) => {
+    const { left, top } = getTownTilePosition(world, tile);
+    return (
+        <div aria-hidden="true" data-testid={`town-guest-${id}`} className="ae-road-hero is-facing-down" style={{ left: getPersonLeft(left, def.side), top: `calc(${top} - ${PERSON_BACK_PX}px)` }}>
+            <span className="ae-road-hero-shadow" />
+            <SheetFigure sheet={getSpriteSheet('town', def.sheet)} cell={def.cell} />
         </div>
     );
 };

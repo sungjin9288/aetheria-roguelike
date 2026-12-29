@@ -12,6 +12,7 @@ import { getEnemyThreat } from '../../utils/enemyThreat';
 import { applyBattleStartRelics } from './exploreFlow';
 import { slashOnMeeting } from './sliceWalk';
 import type { ClimbBlessingId } from '../../data/climbBlessings';
+import type { TownMealId } from '../../data/townLife';
 import type { FieldMapTrait, FieldSummitChoice } from '../../types/fieldMap';
 import type { Monster, Player } from '../../types';
 import type { GameActionDeps } from '../actionDeps';
@@ -111,6 +112,8 @@ export const createFieldActions = (deps: GameActionDeps, links: FieldActionLinks
             type: AT.FIELD_CHOOSE_BLESSING,
             payload: { blessingId, now: Date.now() },
         }),
+        /** 여관의 한 끼 — 다음에 걷는 지도 한 장 동안 이어진다. 받을 수 있는지는 리듀서가 정한다. */
+        chooseTownMeal: (mealId: TownMealId) => dispatch({ type: AT.CHOOSE_TOWN_MEAL, payload: { mealId, now: Date.now() } }),
         /** 숲 조각의 꼭대기 지킴이에게 도전한다 — `fieldSummit(seq, { kind: 'guardian' })`과 같다. 전투는 처리할 일이 연다. */
         fieldChallengeGuardian: () => {
             const field = player.fieldMap;

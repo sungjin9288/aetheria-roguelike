@@ -131,6 +131,8 @@ const makePlayer = (over = {}) => ({
     maxMp: 120,
     atk: 40,
     def: 60,
+    // 새 전투가 없던 게임의 계약이다 — 새 전투(기본 켬)의 계약은 forest-slice-* 시험이 맡는다
+    settings: { forestSlice: false },
     loc: MAP,
     inv: [potion],
     ...over,

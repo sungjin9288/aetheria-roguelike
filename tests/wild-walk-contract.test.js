@@ -129,7 +129,7 @@ const meet = (state, enemy) => reduce(reduce(state, AT.SET_ENEMY, enemy), AT.SET
 const fight = (state, auto) => reduce(state, AT.FIELD_SLASH, { seed: 11, now: NOW, ...(auto ? { auto } : {}) });
 
 test('자동 걷기의 싸움: 안전하면 지도 위에서 끝나고, 위험하면 아무 일도 없던 것처럼 전투 화면이 그대로 열린다 — 새 전투를 켜든 끄든', () => {
-    for (const settings of [{}, { forestSlice: true }]) {
+    for (const settings of [{ forestSlice: false }, { forestSlice: true }]) {
         const base = makeClimbState(FOREST, { settings, atk: 60, hp: 400, maxHp: 400, level: 8 });
         let tough = null;
         for (let hp = 60; hp < 900 && !tough; hp += 20) {

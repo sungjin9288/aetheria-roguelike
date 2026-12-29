@@ -149,6 +149,17 @@ const BIOME_OVERRIDES: Readonly<Record<Exclude<FieldBiome, 'forest'>, BiomeOverr
         waterDeep: [30, 70, 96], water: [48, 110, 130], waterShallow: [88, 156, 160], waterLight: [170, 214, 204], shore: [150, 134, 96],
         petalPink: [226, 140, 120], firefly: [255, 232, 160], fireflyGlow: [150, 130, 70],
     },
+    // 굴 — 젖은 돌바닥 · 다져진 흙길 · 푸른빛 버섯 · 고인 물(`leaf*`는 버섯 갓, `tall*`은 버섯밭, `pine*`은 종유석)
+    cave: {
+        grassA: [72, 70, 82], grassB: [62, 60, 73], grassDark: [46, 45, 57], grassLight: [98, 95, 107], grassShadow: [30, 29, 40],
+        tallBase: [34, 58, 72], tallMid: [66, 124, 136], tallTip: [148, 214, 204],
+        dirt: [142, 104, 70], dirtLight: [180, 138, 94], dirtDark: [104, 74, 52], dirtEdge: [60, 46, 42],
+        leafDeep: [24, 38, 58], leafDark: [42, 76, 100], leafMid: [66, 126, 144], leafLight: [118, 188, 190], leafGlint: [190, 236, 222],
+        pineDeep: [34, 30, 40], pineDark: [60, 54, 64], pineMid: [94, 84, 92], pineLight: [136, 122, 122], pineGlint: [184, 168, 158],
+        trunk: [126, 114, 116], trunkLight: [168, 156, 152], trunkDark: [74, 66, 74],
+        waterDeep: [14, 40, 66], water: [24, 70, 98], waterShallow: [52, 116, 140], waterLight: [142, 208, 212], shore: [88, 82, 88],
+        petalPink: [186, 150, 220], petalGold: [226, 190, 110], petalWhite: [214, 232, 230], firefly: [190, 246, 232], fireflyGlow: [56, 112, 120],
+    },
 };
 
 export const FIELD_ROAD_PALETTES: Readonly<Record<FieldBiome, FieldRoadPalette>> = {
@@ -160,6 +171,7 @@ export const FIELD_ROAD_PALETTES: Readonly<Record<FieldBiome, FieldRoadPalette>>
     arcane: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.arcane },
     abyss: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.abyss },
     ruin: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.ruin },
+    cave: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.cave },
 };
 
 /** 가라앉히는 색 — 바닥 · 풀 · 길 · 나무 · 물 · 꽃. 상자 · 바위 · 돌기둥 · 에테르 · 외곽선은 그대로 두어 앞으로 나온다. */

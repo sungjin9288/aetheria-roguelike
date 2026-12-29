@@ -1,4 +1,5 @@
 import type { FieldBiome } from '../systems/fieldBiome';
+import { withJosa } from './koreanParticles';
 import { MSG } from './messages';
 import type { TownGround } from './townPalette';
 
@@ -245,6 +246,11 @@ export const TOWN_TALK = {
     TRIAL: '모래가 다 떨어지면 오늘은 끝이네. 준비되었나?',
     STORY_NEXT: (label: string, place: string) => `'${label}' 이야기는 ${place}에서 이어진다더군.`,
     STORY_NEXT_FLOOR: (place: string, floor: number) => `${place} ${floor}층`,
+    // 기억(LIVING_LOOP_SPEC §3) — 할 일이 있는 말이 없을 때만 한다
+    CLASS_JOB: (job: string) => `이제 ${job}의 자세가 나오는군. 서두르지 말게.`,
+    MARKET_VISITED: (place: string) => `${place}까지 다녀왔다며? 필요한 게 있으면 골라 봐.`,
+    CRAFT_BOSS: (boss: string) => `${withJosa(boss, '을/를')} 쓰러뜨렸다는 소식은 들었네. 대단하군.`,
+    STORY_GRAVE: (place: string) => `자네가 잃은 것이 아직 ${place}에 있네.`,
     STORY_DEATHS: '자네를 돌려보낸 빛이 아직 문에 남아 있네.',
     STORY_IDLE: '오래된 돌문일세. 아직은 잠잠하군.',
 } as const;

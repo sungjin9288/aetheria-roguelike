@@ -4,10 +4,10 @@ import { FIELD_ROAD_TILE_PX, hash01, type FieldRoadProp, type FieldRoadTilemap }
 import { fbm, lattice, valueNoise } from './fieldRoadNoise';
 import { getPavingStone, pavingCover } from './fieldRoadPaving';
 import { buildTrails, segDistance } from './fieldRoadTrails';
-import { FIELD_ROAD_LILY_BIOMES, getFieldRoadBiomePropSprite } from './fieldRoadBiomeSprites';
+import { FIELD_ROAD_LILY_BIOMES, getFieldRoadBiomePropSprite, getFieldRoadTufts } from './fieldRoadBiomeSprites';
 import { getFieldRoadLandmarkSprite } from './fieldRoadLandmarks';
 import { getFieldRoadPillarSprite } from './fieldRoadPillar';
-import { CHEST_CLOSED, CHEST_OPEN, TALL_TUFTS, bayer, type FieldRoadSprite } from './fieldRoadSprites';
+import { CHEST_CLOSED, CHEST_OPEN, bayer, type FieldRoadSprite } from './fieldRoadSprites';
 
 /**
  * 2026-12 숲길 지도의 화가 — 타일 지도(`utils/fieldRoadScene.ts`)를 픽셀 버퍼(RGBA)로 칠한다. 캔버스 없이 도는 순수 함수라 테스트가 픽셀을 본다.
@@ -293,9 +293,9 @@ const startStructures = (c: Canvas, structures: readonly FieldRoadStructure[]): 
 };
 
 /** 풀숲 포기 — 풀숲 바닥 위에만, 위에서 아래로 심어 아랫줄이 윗줄을 덮는다 */
-const paintTallGrass = (c: Canvas): void => scatter(c, TUFT_GRID_PX, 1, 47, (x, y, roll) => {
+const paintTallGrass = (c: Canvas, tufts: readonly FieldRoadSprite[]): void => scatter(c, TUFT_GRID_PX, 1, 47, (x, y, roll) => {
     if (c.kindAt(x, y) !== TALL) return;
-    const tuft = TALL_TUFTS[roll < 0.5 ? 0 : 1];
+    const tuft = tufts[roll < 0.5 ? 0 : 1];
     stamp(c, tuft, x - Math.floor(tuft.w / 2), y - tuft.h + 1, lattice(x, y, 50) < 0.5);
 });
 
@@ -421,7 +421,7 @@ const getGroundLayer = (tilemap: FieldRoadTilemap, biome: FieldBiome, palette: F
     const c = createCanvas(tilemap.width * T, tilemap.height * T, palette);
     paintGround(c, tilemap);
     paintGroundDetail(c);
-    paintTallGrass(c);
+    paintTallGrass(c, getFieldRoadTufts(biome));
     if (FIELD_ROAD_LILY_BIOMES.includes(biome)) paintLilies(c, tilemap);
     const layer = { data: c.data, kind: c.kind };
     byBiome.set(key, layer);

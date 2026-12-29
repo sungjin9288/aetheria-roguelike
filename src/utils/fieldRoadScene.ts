@@ -78,8 +78,9 @@ export const roadTileToCell = (road: Pick<FieldRoadLayout, 'width' | 'height'>, 
 };
 
 /** 이미 무엇이 있어 사람이 설 수 없는 칸(격자 번호) — 물과 꽃이 아닌 모든 소품이다. 표시만 읽는다(걷는 칸은 `getWalkableFieldTiles`). */
-export const getSolidRoadTiles = (road: Pick<FieldRoadLayout, 'width' | 'height'>, tilemap: Pick<FieldRoadTilemap, 'ground' | 'props'>): ReadonlySet<number> => {
+export const getSolidRoadTiles = (road: Pick<FieldRoadLayout, 'width' | 'height' | 'torches'>, tilemap: Pick<FieldRoadTilemap, 'ground' | 'props'>): ReadonlySet<number> => {
     const taken = new Set(tilemap.props.filter(({ kind }) => kind !== 'flowers').map(({ col, row }) => row * road.width + col));
+    (road.torches ?? []).forEach(({ tile }) => taken.add(roadTileToCell(road, tile)));
     return new Set(tilemap.ground.flatMap((_, index) => {
         const cell = roadTileToCell(road, index);
         return taken.has(cell) || tilemap.ground[cell] === 'water' ? [index] : [];
@@ -177,7 +178,9 @@ export const buildFieldRoadTilemap = (road: FieldRoadLayout): FieldRoadTilemap =
     const isWalk = (cell: number) => ground[cell] === 'path' || ground[cell] === 'tall';
     // 출구의 푯말이 설 칸(`systems/fieldRoadExits.ts`)에는 연못을 파지 않는다
     const exitSignCells = new Set((road.exits ?? []).map(({ signTile }) => roadTileToCell(road, signTile)));
-    const walkSet = new Set([...ground.flatMap((kind, cell) => (kind === 'grass' ? [] : [cell])), ...exitSignCells]);
+    // 굴의 횃불대(`systems/caveTorch.ts`)가 설 칸은 비워 둔다 — 횃불대는 켜고 꺼지므로 지도 그림이 아니라 그 위의 층이다
+    const torchCells = new Set((road.torches ?? []).map(({ tile }) => roadTileToCell(road, tile)));
+    const walkSet = new Set([...ground.flatMap((kind, cell) => (kind === 'grass' ? [] : [cell])), ...exitSignCells, ...torchCells]);
     pickPonds(width, height, walkSet).forEach((cell) => { ground[cell] = 'water'; });
 
     // 입구 = 노드 0(생성기가 언제나 처음에 둔다) — 들어오는 길 옆에 푯말을 세운다
@@ -200,6 +203,7 @@ export const buildFieldRoadTilemap = (road: FieldRoadLayout): FieldRoadTilemap =
     road.tiles.forEach((tile, index) => {
         const cell = roadTileToCell(road, index);
         if (ground[cell] !== 'grass') return;
+        if (torchCells.has(cell)) return;
         if (cell === signCell || exitSignCells.has(cell)) {
             place('sign', cell, false);
             return;
@@ -215,7 +219,7 @@ export const buildFieldRoadTilemap = (road: FieldRoadLayout): FieldRoadTilemap =
         const border = colOf(cell) === 0 || colOf(cell) === width - 1;
         // 윗칸이 길 · 물이면 키 큰 나무를 세우지 않는다(길 위의 것 · 연못을 가린다) — 돌기둥 · 출구 푯말의 앞도 낮은 것만 둔다
         const above = cell - width;
-        const lowOnly = above >= 0 && (ground[above] !== 'grass' || above === pillarCell || exitSignCells.has(above));
+        const lowOnly = above >= 0 && (ground[above] !== 'grass' || above === pillarCell || exitSignCells.has(above) || torchCells.has(above));
         const tree = (pineChance: number): FieldRoadPropKind => (hash01(cell, 7) < pineChance ? 'pine' : 'oak');
         if (!roadside && !lakeside) {
             place(lowOnly ? 'bush' : tree(DEEP_PINE_CHANCE), cell, false);

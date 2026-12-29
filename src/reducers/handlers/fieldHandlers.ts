@@ -15,6 +15,9 @@ import { getAltarOffer, resolveClimbStep, settleAltarOffer } from '../../systems
 import { isGuardianWaiting } from '../../systems/fieldGuardian';
 import { getFieldTraitOffer, isFieldTraitChoiceOpen, readFieldTrait } from '../../systems/fieldTrait';
 import { getFirstChestRelicOffer, isFirstChestRelicOpen } from '../../systems/firstChestRelic';
+import { getLostGuest } from '../../systems/townGuest';
+import { bindMeal, getTownGuests } from '../../systems/townMeal';
+import { TOWN_LIFE_TEXT } from '../../data/townLife';
 import { createFieldMapState, isFieldMapRegion } from '../../systems/fieldMapWalk';
 import { getMapAccess } from '../../utils/mapAccess';
 import { canPayFieldAutoCost, getFieldAutoRunCost, getFieldAutoRunsUsed } from '../../utils/fieldAuto';
@@ -22,6 +25,7 @@ import { getProtocolDayKey } from '../../utils/protocolCycle';
 import { createDomainRandom } from '../../utils/seededRandom';
 import { isTrialPlayer } from '../../utils/trialPlayer';
 import type { FieldMapState } from '../../types/fieldMap';
+import type { FieldNodeLayout } from '../../types/fieldNodeMap';
 import type { Player } from '../../types/player';
 import type { LogEntry } from '../../types/session.js';
 import { GS } from '../gameStates';
@@ -111,15 +115,25 @@ const openFieldChest = (state: GameState, { loc, field, opened, chestId, auto, n
     };
 };
 
+/** 이 걸음이 데려온 사람(LIVING_LOOP_SPEC §3) — 길 잃은 사람 곁의 횃불을 켜면 함께 돌아온다. 없으면 같은 참조다. */
+const rescueGuest = (state: GameState, layout: FieldNodeLayout, nodeId: number, now: number): GameState => {
+    const guest = getLostGuest(state.player, layout);
+    if (guest?.nodeId !== nodeId) return state;
+    return withLogs(state, { ...state.player, townGuests: [...getTownGuests(state.player), guest.id] }, [{ type: 'event', text: TOWN_LIFE_TEXT.GUEST_FOUND }], now);
+};
+
 /**
  * 노드 지도의 한 걸음(2026-12, 설계 NODE_MAP_RULES §3 · FREE_WALK_PLAN §2) — 밟은 노드이거나 밟은 가장 높은 층 + 1 이하의 노드로 간다. 조우 노드는 처리할 일
  * `encounter`, 상자 노드는 상자 전이고, 이미 밟은 노드는 자리만 바뀐다. 꼭대기 마당에 처음 닿으면 이 지역을 클리어한다(정할 사항 5 (a), 시련은 클리어가 없다).
  */
-const fieldNodeStep = (state: GameState, loc: string, field: FieldMapState, nodeId: number, auto: boolean, now: number): GameState => {
+const fieldNodeStep = (before: GameState, loc: string, field: FieldMapState, nodeId: number, auto: boolean, now: number): GameState => {
     const layout = getFieldNodeLayout(field, DB.MAPS[loc]);
-    const trial = isTrialPlayer(state.player);
-    const { state: next, outcome } = resolveClimbStep(state.player, field, layout, nodeId, { pathIsEncounter: trial });
-    if (outcome.kind === 'blocked') return state;
+    const trial = isTrialPlayer(before.player);
+    const { state: next, outcome } = resolveClimbStep(before.player, field, layout, nodeId, { pathIsEncounter: trial });
+    if (outcome.kind === 'blocked') return before;
+    // 걷기 시작한 지도가 한 끼를 쓴다 · 횃불이 켜진다
+    const bound = bindMeal(before.player);
+    const state = rescueGuest(bound === before.player ? before : { ...before, player: bound }, layout, nodeId, now);
     if (outcome.kind === 'altar') {
         return withLogs(state, { ...state.player, fieldMap: next }, [{ type: 'event', text: MSG.SLICE_ALTAR_FOUND }], now);
     }

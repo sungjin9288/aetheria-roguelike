@@ -1,5 +1,9 @@
 import { CONSTANTS } from '../data/constants';
+import { DB } from '../data/db';
 import { TOWN_TALK, type TownFacilityId, type TownSpotId } from '../data/townMaps';
+import { TOWN_GUESTS, type TownGuestDef, type TownGuestId } from '../data/townLife';
+import { getTownGuests } from '../systems/townMeal';
+import { toTownTile, type TownWorld } from '../systems/townWalk';
 import { isBlindMap } from './challengeRules';
 import { getEffectiveMaxHp } from '../systems/vitals';
 import type { Player } from '../types/index.js';
@@ -44,29 +48,66 @@ const getQuestLine = (player: Player): string => {
 };
 
 /** 임무 탭의 이야기 일지와 같은 첫 줄 — 진입 레벨처럼 일지에 없는 것은 말하지 않는다 */
-const getStoryLine = (player: Player): string => {
+const getStoryLine = (player: Player, graveLoc: string | null): string => {
     const next = buildChainJournal(player.eventChainProgress, undefined, player.stats?.claimedQuestIds).find(({ nextLoc }) => nextLoc);
     if (next?.nextLoc) {
         const place = next.nextMinAbyssFloor === null ? next.nextLoc : TOWN_TALK.STORY_NEXT_FLOOR(next.nextLoc, next.nextMinAbyssFloor);
         return TOWN_TALK.STORY_NEXT(next.label, place);
     }
+    if (graveLoc && !isBlindMap(player)) return TOWN_TALK.STORY_GRAVE(graveLoc);
     // 쓰러진 자가 돌아오는 문은 시작의 마을의 것이다
     return player.loc === CONSTANTS.START_LOCATION && !isBlindMap(player) && (player.stats?.deaths ?? 0) > 0 ? TOWN_TALK.STORY_DEATHS : TOWN_TALK.STORY_IDLE;
 };
 
+/** 이번 여정에 마지막으로 처음 간 땅 — 받은 순서로 쌓인 목록의 끝이다. 안전지대는 뺀다 */
+const getMarketLine = (player: Player): string => {
+    const lands = (player.firstVisitRewardMaps ?? []).filter((loc) => DB.MAPS[loc] && DB.MAPS[loc].type !== 'safe');
+    const latest = lands[lands.length - 1];
+    return latest && !isBlindMap(player) ? TOWN_TALK.MARKET_VISITED(latest) : TOWN_TALK.MARKET;
+};
+
+const getClassWaitLine = (player: Player): string => (
+    player.job && player.job !== CONSTANTS.DEFAULT_JOB ? TOWN_TALK.CLASS_JOB(player.job) : TOWN_TALK.CLASS_WAIT
+);
+
+/** 이번 여정에 쓰러뜨린 구역 보스 가운데 가장 깊은 지역의 것 — 기록에 순서가 없어 마지막이 누구인지는 말하지 않는다 */
+const getCraftLine = (player: Player): string => {
+    const levelOf = (loc: string) => Number([DB.MAPS[loc]?.level].flat()[0]) || 0;
+    const slain = Object.keys(DB.MAPS).filter((loc) => typeof DB.MAPS[loc].boss === 'string' && player.stats?.areaBossDefeated?.[String(DB.MAPS[loc].boss)]);
+    if (slain.length === 0 || isBlindMap(player)) return TOWN_TALK.CRAFT;
+    return TOWN_TALK.CRAFT_BOSS(String(DB.MAPS[slain.reduce((best, loc) => (levelOf(loc) > levelOf(best) ? loc : best))].boss));
+};
+
 /** 문 앞에 섰을 때 그 사람이 하는 한 줄 — 열 수 없으면 이유가 먼저다. 남쪽 길에는 사람이 없다 */
-export const getTownLine = (player: Player, id: TownSpotId, state?: TownFacilityState): string | null => {
+export const getTownLine = (player: Player, id: TownSpotId, state?: TownFacilityState, graveLoc: string | null = null): string | null => {
     if (state && !state.available && state.reason) return state.reason;
     switch (id) {
         case 'rest': return getRestLine(player);
         case 'quests': return getQuestLine(player);
-        case 'market': return TOWN_TALK.MARKET;
-        case 'class': return (state?.ready ?? state?.available) ? TOWN_TALK.CLASS : TOWN_TALK.CLASS_WAIT;
-        case 'craft': return state?.ready ? TOWN_TALK.CRAFT_READY : TOWN_TALK.CRAFT;
+        case 'market': return getMarketLine(player);
+        case 'class': return (state?.ready ?? state?.available) ? TOWN_TALK.CLASS : getClassWaitLine(player);
+        case 'craft': return state?.ready ? TOWN_TALK.CRAFT_READY : getCraftLine(player);
         case 'mirror': return TOWN_TALK.MIRROR;
         case 'crystal': return TOWN_TALK.CRYSTAL;
         case 'trial': return TOWN_TALK.TRIAL;
-        case 'story': return getStoryLine(player);
+        case 'story': return getStoryLine(player, graveLoc);
         case 'leave': return null;
     }
 };
+
+export interface TownGuestPlace {
+    readonly id: TownGuestId;
+    readonly def: TownGuestDef;
+    /** 그 앞의 걷는 칸 */
+    readonly tile: number;
+}
+
+/** 이 마을에 자리를 잡은 사람들 */
+export const getTownGuestsHere = (player: Pick<Player, 'townGuests'>, world: TownWorld): readonly TownGuestPlace[] => getTownGuests(player)
+    .filter((id) => TOWN_GUESTS[id].home === world.map.loc)
+    .map((id) => ({ id, def: TOWN_GUESTS[id], tile: toTownTile(world.map, ...TOWN_GUESTS[id].stand) }));
+
+/** 선 칸이 그 칸이거나 바로 곁인가(대각선 포함) */
+export const isBesideTile = (width: number, target: number, tile: number): boolean => (
+    Math.abs((target % width) - (tile % width)) <= 1 && Math.abs(Math.floor(target / width) - Math.floor(tile / width)) <= 1
+);

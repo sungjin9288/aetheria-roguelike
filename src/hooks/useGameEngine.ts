@@ -271,7 +271,7 @@ export const useGameEngine = () => {
                     settings: { ...(currentPlayer.settings || {}), worldShell: val === true },
                 }),
             }),
-            // 숲 조각 시험 켬/끔(2026-12-28, 기본 끔) — 이미 만난 적과 만든 지도는 바꾸지 않는다.
+            // 새 전투 켬/끔(2026-12-28, 2026-12-29부터 기본 켬) — 이미 만난 적과 만든 지도는 바꾸지 않는다.
             setForestSliceEnabled: (val: boolean) => dispatch({
                 type: AT.SET_PLAYER,
                 payload: (currentPlayer: Player) => ({

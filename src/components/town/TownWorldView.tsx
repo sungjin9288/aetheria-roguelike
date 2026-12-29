@@ -10,12 +10,12 @@ import { getTownSpotAt, getTownSpotTile, getVisibleTownWorld, type TownWorld } f
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { getCombatTimeScale, isKeyboardShortcutsEnabled } from '../../utils/playerSettings';
-import { getTownLine } from '../../utils/townPeople';
+import { getTownGuestsHere, getTownLine, isBesideTile } from '../../utils/townPeople';
 import { getVisibleSky } from '../../utils/visibleSky';
 import { WORLD_SKIRT_TOP_ROWS, getWorldSkirtStyle } from '../../utils/worldRoadScene';
 import type { Player } from '../../types/index.js';
 import type { WorldInsets } from '../world/useWorldInsets';
-import { TownBubble, TownCanvas, TownDoors, TownGlows, TownPersonFigure } from './TownWorldPieces';
+import { TownBubble, TownCanvas, TownDoors, TownGlows, TownGuestFigure, TownPersonFigure } from './TownWorldPieces';
 import { getTownTilePosition } from './townPosition';
 import RoadPickup from '../field/RoadPickup';
 import { useMomentApproach } from '../field/useMomentApproach';
@@ -49,6 +49,8 @@ interface TownWorldViewProps extends TownVisitHandlers {
     moment?: MediumMoment | null;
     /** 처음 서는 자리 — 마을 화면이 내려갔다 돌아올 때 그 문 앞에 다시 선다. 없으면 입구 */
     startAt?: TownSpotId | null;
+    /** 잃어버린 것이 남은 곳 — 돌문의 사람이 말한다 */
+    graveLoc?: string | null;
 }
 
 const NO_INSETS: WorldInsets = { top: 0, bottom: 0 };
@@ -115,7 +117,7 @@ const useTownStreet = ({ world, player, inert = false, insets = NO_INSETS, start
 };
 
 const TownStreet = (props: TownWorldViewProps & { world: TownWorld }) => {
-    const { world, player, facilityStates, inert = false, pickup = null, moment = null } = props;
+    const { world, player, facilityStates, inert = false, pickup = null, moment = null, graveLoc = null } = props;
     const { map, road } = world;
     const { scrollRef, trackRef, heroRef, stickRef, stepMs, places, tile, hero, near, heading, goTo, goal: pressed, bump, onPress, isPointerClick } = useTownStreet(props);
     const sky = useMemo(() => getVisibleSky(player), [player]);
@@ -123,7 +125,10 @@ const TownStreet = (props: TownWorldViewProps & { world: TownWorld }) => {
     const sceneStyle = useMemo(() => getWorldSkirtStyle(road.height), [road]);
     const goal = heading ? getTownSpotTile(world, heading) : pressed;
     const speaker = inert ? null : places.find(({ spot }) => spot.id === near) ?? null;
-    const line = speaker && getTownLine(player, speaker.spot.id, isTownFacility(speaker.spot.id) ? facilityStates[speaker.spot.id] : undefined);
+    const line = speaker && getTownLine(player, speaker.spot.id, isTownFacility(speaker.spot.id) ? facilityStates[speaker.spot.id] : undefined, graveLoc);
+    // 데려온 사람 — 시설이 아니라 단추가 없다. 곁에 서면 말한다
+    const guests = useMemo(() => getTownGuestsHere(player, world), [player, world]);
+    const met = inert || speaker || hero.walking ? null : guests.find(({ tile: stand }) => isBesideTile(road.width, stand, hero.tile)) ?? null;
     return (
         <section
             data-testid="town-world"
@@ -151,12 +156,14 @@ const TownStreet = (props: TownWorldViewProps & { world: TownWorld }) => {
                         onSelect={(id, event) => { if (!isPointerClick(event)) goTo(id); }}
                     />
                     {places.map((place) => <TownPersonFigure key={place.spot.id} world={world} place={place} />)}
+                    {guests.map((guest) => <TownGuestFigure key={guest.id} world={world} guest={guest} />)}
                     {goal !== null && <span key={goal} aria-hidden="true" data-testid="town-world-goal" className="ae-road-goal" style={getTownTilePosition(world, goal)} />}
                     <TownHero world={world} hero={hero} bump={bump} src={getAvatarSpriteCandidates(appearance)[0]} stepMs={stepMs} heroRef={heroRef} pickup={pickup} moment={moment} />
                     {speaker && line && <TownBubble world={world} door={speaker.door} side={speaker.spot.person.side} name={speaker.spot.name} line={line} />}
+                    {met && <TownBubble world={world} door={met.tile} side={met.def.side} name={met.def.homeName} line={met.def.line} />}
                 </div>
             </div>
-            <p role="status" data-testid="town-world-status" className="sr-only">{line}</p>
+            <p role="status" data-testid="town-world-status" className="sr-only">{line ?? met?.def.line}</p>
             <SceneWeather weather={sky.weather} />
             <div className="ae-road-vignette" aria-hidden="true" />
             <div ref={stickRef} aria-hidden="true" data-testid="town-world-stick" data-stick="off" className="ae-road-stick"><span className="ae-road-stick-knob" /></div>

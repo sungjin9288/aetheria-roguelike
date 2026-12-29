@@ -2,7 +2,7 @@ import type { FieldRoadColorKey } from '../data/fieldRoadPalette';
 import type { FieldBiome } from '../systems/fieldBiome';
 import { hash01 } from './fieldRoadScene';
 import {
-    LEAF, PINE, ROCK, blank, fillRect, getFieldRoadPropSprite, grain, outline, paintTrunk, setPx,
+    CAVE_TUFTS, LEAF, PINE, ROCK, TALL_TUFTS, blank, fillRect, getFieldRoadPropSprite, grain, outline, paintTrunk, setPx,
     type FieldRoadPropSpriteKind, type FieldRoadSprite, type Ramp,
 } from './fieldRoadSprites';
 
@@ -10,7 +10,7 @@ import {
  * 2026-12 길 지도의 바이옴별 소품 — 지역마다 서 있는 것이 다르다(색만 바꾸던 것의 다음 걸음).
  * 배치(`utils/fieldRoadScene.ts`)는 그대로다: 같은 자리의 같은 종류 칸에 그 바이옴의 조각을 세운다 — 키 큰 것(참나무 · 침엽수 자리)은 키 큰 것으로,
  * 낮은 것(덤불 · 그루터기 자리)은 낮은 것으로만 바꾼다(길 위의 상자 · 말을 가리지 않는다는 배치 규칙이 그대로 선다).
- * 수역 = 버드나무 · 갈대, 화염 = 탄 나무 · 현무암 기둥 · 마른 가지, 한랭 = 눈 얹힌 것들, 창공 = 꽃 핀 나무 · 돌기둥, 폐허 = 무너진 돌담 · 돌기둥 · 돌무더기, 비전 = 큰 버섯 · 수정 · 버섯 무리, 심연 = 죽은 나무 · 가시 기둥.
+ * 수역 = 버드나무 · 갈대, 화염 = 탄 나무 · 현무암 기둥 · 마른 가지, 한랭 = 눈 얹힌 것들, 창공 = 꽃 핀 나무 · 돌기둥, 폐허 = 무너진 돌담 · 돌기둥 · 돌무더기, 비전 = 큰 버섯 · 수정 · 버섯 무리, 심연 = 죽은 나무 · 가시 기둥, 굴 = 석순 · 뾰족한 돌 · 빛나는 버섯.
  * 색은 팔레트 key만 쓴다(key 이름은 숲 기준 — 비전의 `water*`는 빛나는 수정, 화염의 `water*`는 용암 빛이다). 순수 함수이고 난수를 쓰지 않는다.
  */
 
@@ -319,6 +319,36 @@ const snowCap = (source: FieldRoadSprite): FieldRoadSprite => {
     return s;
 };
 
+/** 석순 하나(가운데 x · 꼭대기 y · 밑 반폭) — 끝이 둥글고 아래로 갈수록 퍼진다 */
+type Stalagmite = readonly [cx: number, top: number, half: number];
+const STALAGMITES: readonly (readonly Stalagmite[])[] = [
+    [[13, 34, 9], [36, 42, 8], [25, 4, 13]],
+    [[36, 28, 9], [11, 46, 8], [22, 10, 13]],
+];
+const STALAGMITE_BASE = 68;
+
+/** 굴의 석순 무리 — 물이 흘러 굳은 층이 테처럼 둘러 있다. 수정 · 현무암 기둥과 달리 모서리가 없다. */
+const makeStalagmites = (variant: 0 | 1): FieldRoadSprite => {
+    const s = blank(48, 71);
+    STALAGMITES[variant].forEach(([cx, top, half], index) => {
+        for (let y = top; y <= STALAGMITE_BASE; y += 1) {
+            const t = (y - top) / (STALAGMITE_BASE - top);
+            // 층마다 살짝 불거진다
+            const ring = (y + index * 3) % 9;
+            const hw = Math.min(half, 2 + half * Math.pow(t, 0.72) * 0.94) + (ring < 3 ? 1 : 0);
+            for (let x = Math.ceil(cx - hw); x <= Math.floor(cx + hw); x += 1) {
+                const rel = (x - cx) / hw;
+                let step = rel < -0.6 ? 2 : rel < -0.1 ? 3 : rel < 0.42 ? 2 : rel < 0.76 ? 1 : 0;
+                if (ring === 0) step += 1;
+                else if (ring === 3) step -= 1;
+                if (grain(x >> 1, y >> 1, 221 + index) < 0.12) step -= 1;
+                setPx(s, x, y, PINE[Math.max(0, Math.min(4, step))]);
+            }
+        }
+    });
+    return outline(s);
+};
+
 const both = (make: (variant: 0 | 1) => FieldRoadSprite): Pair => [make(0), make(1)];
 const base = (kind: FieldRoadPropSpriteKind): Pair => [getFieldRoadPropSprite(kind, 0), getFieldRoadPropSprite(kind, 1)];
 const snowy = (pair: Pair): Pair => [snowCap(pair[0]), snowCap(pair[1])];
@@ -341,7 +371,11 @@ const BIOME_PROP_SPRITES: Readonly<Record<FieldBiome, Partial<Record<FieldRoadPr
     arcane: { oak: both(makeMushroomTree), pine: both((v) => makeSpire(v, CRYSTAL)), bush: both(makeMushrooms) },
     abyss: { oak: both((v) => makeDeadTree(v, 'petalPink')), pine: both((v) => makeSpire(v, PINE, 'waterLight')), bush: both((v) => makeDeadBush(v)) },
     ruin: { oak: both(makeWall), pine: COLUMNS, bush: both(makeRubble), stump: COLUMN_STUB },
+    cave: { oak: both(makeStalagmites), pine: both((v) => makeSpire(v, PINE)), bush: both(makeMushrooms), stump: both(makeRubble) },
 };
+
+/** 풀숲 자리에 빽빽하게 나는 것 — 굴에는 풀이 자라지 않는다(작은 버섯밭). 나머지는 풀 포기다. */
+export const getFieldRoadTufts = (biome: FieldBiome): readonly FieldRoadSprite[] => (biome === 'cave' ? CAVE_TUFTS : TALL_TUFTS);
 
 /** 물 위에 연잎을 띄우는 바이옴 — 용암 · 얼음 · 핏빛 물에는 띄우지 않는다. */
 export const FIELD_ROAD_LILY_BIOMES: readonly FieldBiome[] = ['forest', 'water', 'sky', 'arcane', 'ruin'];

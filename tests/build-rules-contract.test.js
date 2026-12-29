@@ -100,8 +100,8 @@ test('새 전투가 서지 않는 곳의 능력치는 지금까지의 수치이�
     const read = (player) => { const stats = calculateFullStats(player); return [stats.atk, stats.def, stats.critChance, stats.maxHp, stats.maxMp, stats.regenRatio ?? null]; };
     const pickers = [(def) => ['atkPct', 'defPct', 'regen'].includes(def.stat), (def) => ['crit', 'hpPct', 'mpPct'].includes(def.stat)];
     for (const pick of pickers) {
-        const off = read(makePlayer({ equip: equip(pick), settings: {} }));
-        const bare = read(makePlayer({ equip: equip(null), settings: {} }));
+        const off = read(makePlayer({ equip: equip(pick), settings: { forestSlice: false } }));
+        const bare = read(makePlayer({ equip: equip(null), settings: { forestSlice: false } }));
         assert.notDeepEqual(off, bare);
         for (const loc of ['시작의 마을', '혼돈의 심연']) assert.deepEqual(read(makePlayer({ equip: equip(pick), loc })), off, `${loc}에서는 수치 그대로다`);
         assert.deepEqual(read(makePlayer({ equip: equip(pick), trialRun: { dayKey: 'x' } })), off, '오늘의 시련도 수치다');
@@ -276,7 +276,7 @@ test('공허의 용: 끊겼거나 헛돈 적을 추격하면 남은 동료가 �
 test('강화 화면: 새 전투를 켜면 규칙 이름 · 효과와 그 밖의 수치를 함께 말하고, 끄면 지금까지와 같다', () => {
     const item = { id: 'w', name: '장검', type: 'weapon', val: 20, enhance: 2 };
     const options = (settings) => getEnhanceBranchStages(makePlayer({ equip: { weapon: item }, settings }), item, 'weapon')[0].options;
-    const [on, off] = [options({ forestSlice: true }), options({})];
+    const [on, off] = [options({ forestSlice: true }), options({ forestSlice: false })];
     for (const [index, id] of on.map((one) => one.id).entries()) {
         const def = ENHANCE_BRANCHES[id];
         const numeric = MSG.ENHANCE_BRANCH_EFFECT(def.stat, def.value);
@@ -285,6 +285,6 @@ test('강화 화면: 새 전투를 켜면 규칙 이름 · 효과와 그 밖의 
     }
     const chosen = { ...item, enhance: 3, enhanceBranches: [on[0].id] };
     assert.ok(getEnhanceBranchSummary(chosen, makePlayer()).includes(on[0].name));
-    assert.ok(getEnhanceBranchSummary(chosen, makePlayer({ settings: {} })).includes(off[0].name));
-    assert.equal(getEnhanceBranchSummary(chosen), getEnhanceBranchSummary(chosen, makePlayer({ settings: {} })));
+    assert.ok(getEnhanceBranchSummary(chosen, makePlayer({ settings: { forestSlice: false } })).includes(off[0].name));
+    assert.equal(getEnhanceBranchSummary(chosen), getEnhanceBranchSummary(chosen, makePlayer({ settings: {} })), '플레이어를 모르면 기본값(켬)이다');
 });

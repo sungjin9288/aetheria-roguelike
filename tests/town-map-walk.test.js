@@ -147,11 +147,16 @@ test('걷는 마을은 실제 안전지대에만 있고, 길 잃은 여행이면
 
 test('필드의 걷는 칸 · 노드 칸은 고정값 그대로다(사냥 지역 전부)', () => {
     const hash = createHash('sha256');
+    // 굴(버려진 광산)은 횃불대 앞에서 조우가 먼저 터지지 않아 노드로 이어지는 칸이 다르다(LIVING_LOOP_SPEC §2) — 나머지는 이전 값 그대로다
+    const others = createHash('sha256');
     for (const loc of BALANCE.FIELD_MAP_REGIONS) {
         const road = generateFieldRoad(generateFieldNodeMap(loc, 4242, DB.MAPS[loc].level, DB.MAPS[loc].exits ?? [], 'plain'));
-        hash.update(JSON.stringify([loc, [...getWalkableFieldTiles(road)].sort((a, b) => a - b).map((tile) => [tile, getFieldTileNode(road, tile)])]));
+        const line = JSON.stringify([loc, [...getWalkableFieldTiles(road)].sort((a, b) => a - b).map((tile) => [tile, getFieldTileNode(road, tile)])]);
+        hash.update(line);
+        if (loc !== '버려진 광산') others.update(line);
     }
-    assert.equal(hash.digest('hex'), '0867b35701772adb58e66dd54cc1db92c6c2edadf95dadb2ce6c2886afb1317b');
+    assert.equal(others.digest('hex'), 'b0752b2d70940d28cd9f122c9e8dd75fba383a0642a5f905de9c9141b9005e8e');
+    assert.equal(hash.digest('hex'), 'f8ce06ec8a0e436457ac3f98dc4bb252d26949a27e241f3ba6538b0443b39f47');
 });
 
 test('필드의 그림은 고정값과 화소까지 같다', () => {

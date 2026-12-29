@@ -8,9 +8,11 @@ import { isSignatureItem } from '../data/signatureItems.js';
 import { isAchievementUnlocked } from './achievementProgress.js';
 import { getClaimableQuestEntries } from './questProgress.js';
 import { getTitleLabel } from './gameUtils.js';
+import { TOWN_GUESTS } from '../data/townLife.js';
+import { getTownGuests } from '../systems/townMeal.js';
 import type { Item, Player } from '../types/index.js';
 
-export type StageToastKind = 'item' | 'quest' | 'title' | 'achievement' | 'story';
+export type StageToastKind = 'item' | 'quest' | 'title' | 'achievement' | 'story' | 'guest';
 
 export interface StageToast {
     kind: StageToastKind;
@@ -106,9 +108,15 @@ const getStoryToasts = (prev: Player, next: Player): StageToast[] => (
     })
 );
 
+/** 데려온 사람 — 굴에서 함께 돌아가기로 한 순간 */
+const getGuestToasts = (prev: Player, next: Player): StageToast[] => {
+    const before = getTownGuests(prev);
+    return getTownGuests(next).filter((id) => !before.includes(id)).map((id) => ({ kind: 'guest' as const, key: `guest:${id}`, name: TOWN_GUESTS[id].name }));
+};
+
 /**
  * 직전 → 지금 플레이어에서 새로 생긴 표식들. 같은 플레이어(참조)면 빈 목록이다.
- *   순서는 이야기 → 임무 → 칭호 → 업적 → 아이템(한 순간의 무게 순)이고 `STAGE_TOAST_MAX`까지 남긴다.
+ *   순서는 데려온 사람 → 이야기 → 임무 → 칭호 → 업적 → 아이템(한 순간의 무게 순)이고 `STAGE_TOAST_MAX`까지 남긴다.
  */
 export const getStageToasts = (
     prev: Player | null | undefined,
@@ -117,6 +125,7 @@ export const getStageToasts = (
 ): StageToast[] => {
     if (!prev || !next || prev === next) return [];
     return [
+        ...getGuestToasts(prev, next),
         ...getStoryToasts(prev, next),
         ...getQuestToasts(prev, next),
         ...getTitleToasts(prev, next),

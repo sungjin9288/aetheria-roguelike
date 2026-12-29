@@ -21,6 +21,7 @@ const TOAST_TONE: Record<StageToastKind, string> = {
     title: 'is-gold',
     achievement: 'is-gold',
     story: 'is-ether',
+    guest: 'is-gold',
 };
 
 const ToastGlyph = ({ toast }: { toast: StageToastMoment }): ReactNode => {
@@ -30,6 +31,7 @@ const ToastGlyph = ({ toast }: { toast: StageToastMoment }): ReactNode => {
         case 'title': return <PixelIcon name="medal" />;
         case 'achievement': return <PixelIcon name="trophy" />;
         case 'story': return <PixelIcon name="book" />;
+        case 'guest': return <PixelIcon name="steps" />;
     }
 };
 

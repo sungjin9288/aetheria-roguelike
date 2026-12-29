@@ -56,7 +56,9 @@ test('마을 하늘은 탐험 8번 동안 그대로이고 그 뒤 바뀐다 — 
         const first = getVisibleSky(at(loc, 0));
         for (let explores = 0; explores < OPEN_SKY_EXPLORES; explores += 1) assert.deepEqual(getVisibleSky(at(loc, explores)), first, `${loc} · 탐험 ${explores}`);
         assert.notEqual(getVisibleSky(at(loc, OPEN_SKY_EXPLORES)).seed, first.seed, `${loc}: 다녀오면 다른 하늘을 고른다`);
-        assert.ok(weathersAt(loc).size > 1, `${loc}: 늘 같은 날씨`);
+        // 굴에는 하늘이 없다 — 언제나 맑음이다
+        if (getFieldBiome(loc, DB.MAPS[loc]) === 'cave') assert.deepEqual([...weathersAt(loc)], ['clear'], loc);
+        else assert.ok(weathersAt(loc).size > 1, `${loc}: 늘 같은 날씨`);
     }
 }));
 

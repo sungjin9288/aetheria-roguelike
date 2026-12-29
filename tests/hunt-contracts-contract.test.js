@@ -44,6 +44,8 @@ const HARMLESS_RELIC = RELICS.find((relic) => relic.effect === 'gold_mult');
 const basePlayer = (overrides = {}) => ({
     ...structuredClone(INITIAL_STATE.player),
     name: '용사', job: '전사', level: 44, hp: 5_000, maxHp: 5_000, mp: 200, maxMp: 200, atk: 400, loc: SKY,
+    // 새 전투가 없던 게임의 계약이다 — 새 전투(기본 켬)의 계약은 forest-slice-* 시험이 맡는다
+    settings: { forestSlice: false },
     relics: [structuredClone(HARMLESS_RELIC)],
     stats: { ...structuredClone(INITIAL_STATE.player.stats), exploreState: { sinceRelic: 0, quietStreak: 0 }, explores: 12 },
     ...overrides,

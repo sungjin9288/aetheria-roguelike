@@ -1,6 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import PixelIcon from '../ui/PixelIcon';
 import WorldHud from './WorldHud';
+import TownMealSheet from './TownMealSheet';
 import WorldTownActions from './WorldTownActions';
 import { useSheetEscape } from './useSheetEscape';
 import { useWorldInsets } from './useWorldInsets';
@@ -11,8 +12,9 @@ import { MSG } from '../../data/messages';
 import type { TownFacilityId, TownSpotId } from '../../data/townMaps';
 import { GS, type GameMode } from '../../reducers/gameStates';
 import { getOpenTownStory, isFirstJourneyIntro } from '../../utils/fieldStage';
-import type { getGravesAtLoc } from '../../utils/graveUtils';
-import { getWorldTownContext, getWorldTownView, type WorldTownActionId } from '../../utils/worldTownActions';
+import { normalizeGraves, type getGravesAtLoc } from '../../utils/graveUtils';
+import { getMealMenu, getPackedMeal } from '../../systems/townMeal';
+import { getWorldTownContext, getWorldTownSideAction, getWorldTownView, type WorldTownActionId } from '../../utils/worldTownActions';
 import type { GameActions } from '../../hooks/actionDeps';
 import type { MediumMoment } from '../../utils/momentScale';
 import { isTownFacilitySheet } from '../../utils/worldShell';
@@ -56,9 +58,14 @@ const WorldTownShell = ({
     const { topRef, bottomRef, insets } = useWorldInsets();
     const choosingRoute = gameState === GS.MOVING;
     const facilityOpen = isTownFacilitySheet(gameState);
-    const covered = choosingRoute || facilityOpen;
-    const mode = choosingRoute ? 'route' : facilityOpen ? 'facility' : 'town';
-    useSheetEscape(covered, () => actions.setGameState(GS.IDLE));
+    // 여관의 한 끼 — 마을 위의 시트다. 갈림길 · 시설이 열리면 그것이 먼저다
+    const [mealAsked, setMealAsked] = useState(false);
+    const closeMeal = useCallback(() => setMealAsked(false), []);
+    const mealOpen = mealAsked && !choosingRoute && !facilityOpen;
+    const covered = choosingRoute || facilityOpen || mealOpen;
+    const mode = choosingRoute ? 'route' : facilityOpen ? 'facility' : mealOpen ? 'meal' : 'town';
+    useSheetEscape(choosingRoute || facilityOpen, () => actions.setGameState(GS.IDLE));
+    useSheetEscape(mealOpen, closeMeal);
     // 바로 가기는 걷지 않고 그 문 앞에 선다 — 마을을 그 자리에서 다시 세운다(그림은 한 번 칠한 것을 쓴다)
     const [arrivals, setArrivals] = useState(0);
     // 여관에 들어갔다 나온다(§4.8) — 쉴 때마다 밤이 한 번 지나간다(표시만)
@@ -94,6 +101,7 @@ const WorldTownShell = ({
             case 'explore': actions.explore(); return;
             case 'grave': actions.lootGrave(); return;
             case 'ascension': actions.reopenAscension(); return;
+            case 'meal': setMealAsked(true); return;
             case 'debrief': actions.openExpeditionDebrief(); return;
             default:
                 if (near !== id) setArrivals((count) => count + 1);
@@ -111,7 +119,7 @@ const WorldTownShell = ({
                 <TownWorldView
                     key={arrivals}
                     player={player} inert={covered} insets={insets} startAt={startAt} facilityStates={view.facilityStates}
-                    onFacility={visitFacility} onLeave={moveButton.onClick} onNearChange={standAt} moment={moment}
+                    onFacility={visitFacility} onLeave={moveButton.onClick} onNearChange={standAt} moment={moment} graveLoc={normalizeGraves(grave)[0]?.loc ?? null}
                 />
             </div>
             {nights > 0 && <div key={nights} aria-hidden="true" data-testid="world-night" className="ae-world-night"><PixelIcon name="moon" scale={2} /></div>}
@@ -120,7 +128,12 @@ const WorldTownShell = ({
                 {banners && !facilityOpen && <div className="ae-world-banners">{banners}</div>}
             </div>
             <div ref={bottomRef} data-testid="world-bottom" className={`ae-world-bottom${covered ? ' is-route' : ' is-town'}`}>
-                {covered ? (
+                {mealOpen ? (
+                    <TownMealSheet
+                        menu={getMealMenu(player)} packed={getPackedMeal(player)} onClose={closeMeal}
+                        onChoose={(id) => { actions.chooseTownMeal(id); closeMeal(); }}
+                    />
+                ) : covered ? (
                     <div key={gameState} data-testid={choosingRoute ? 'world-route-sheet' : 'world-facility-sheet'} className={`ae-world-sheet${facilityOpen ? ' is-facility' : ''}`}>{sheet}</div>
                 ) : (
                     <>
@@ -133,6 +146,7 @@ const WorldTownShell = ({
                         <WorldTownActions
                             view={view}
                             context={getWorldTownContext(view, near)}
+                            side={getWorldTownSideAction(view, near)}
                             facilityButtons={safeZoneButtons}
                             onAct={runAction}
                             onOpenMap={() => onOpenArchive('map')}

@@ -37,6 +37,8 @@ const MATERIAL = { id: 'mat', name: '강화 재료', type: 'mat' };
 
 const makePlayer = (equip = {}, overrides = {}) => makePlayerFixture({
     gold: 1_000_000,
+    // 새 전투가 없던 게임의 계약이다 — 새 전투(기본 켬)의 계약은 forest-slice-* 시험이 맡는다
+    settings: { forestSlice: false },
     level: 30,
     maxHp: 1000,
     hp: 400,
@@ -242,7 +244,7 @@ test('화면 뷰모델: 장착 장비는 갈래마다 엔진 수치(전 → 뒤)
 
     assert.equal(getEnhanceBranchSummary({ ...WEAPON, enhance: 2 }), null);
     assert.equal(
-        getEnhanceBranchSummary({ ...WEAPON, enhance: 3, enhanceBranches: ['weapon_edge_3'] }),
+        getEnhanceBranchSummary({ ...WEAPON, enhance: 3, enhanceBranches: ['weapon_edge_3'] }, player),
         MSG.ENHANCE_BRANCH_CHOSEN([MSG.ENHANCE_BRANCH_CHOSEN_ITEM(3, MSG.ENHANCE_BRANCH_NAMES.atkPct, MSG.ENHANCE_BRANCH_EFFECT('atkPct', 0.06))]),
     );
 });

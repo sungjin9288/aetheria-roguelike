@@ -14,6 +14,7 @@ import type { ProgressionProfile } from './progression.js';
 import type { BattleRecord } from '../systems/DifficultyManager.js';
 import type { DailyTrialLedger, DailyTrialRun } from './dailyTrial.js';
 import type { FieldMapState } from './fieldMap.js';
+import type { TownGuestId, TownMealId } from '../data/townLife.js';
 import type { CurrentRunProgress } from '../utils/runProgress.js';
 
 /**
@@ -486,7 +487,7 @@ interface PlayerSettings {
     fieldRoadPrototype?: boolean;
     /** 넓은 지도 화면(2026-12, ONE_WORLD_PLAN): 길 지도 · 마을 · 심연이 화면 전체를 쓴다 — 없으면 켬, `false`만 끔. 표시만 바꾼다. */
     worldShell?: boolean;
-    /** 숲 조각 시험(2026-12-28, FOREST_SLICE_SPEC §1) — 없으면 끔, `true`만 켬. 판정은 `isForestSliceActive`(`systems/forestSlice.ts`). */
+    /** 새 전투(2026-12-28, FOREST_SLICE_SPEC §1) — 없으면 켬, `false`만 끔(2026-12-29, LIVING_LOOP_SPEC §1). 판정은 `isForestSliceActive`(`systems/forestSlice.ts`). */
     forestSlice?: boolean;
 }
 
@@ -842,6 +843,13 @@ export interface Player {
     fieldMap?: FieldMapState | null;
     /** 2026-11 지역 지도: 이번 여정에서 클리어한 지역(2026-12부터 노드 지도의 꼭대기 마당에 처음 닿음) — 자동 탐험 자격. 여정 범위. */
     fieldClearedRegions?: string[];
+    /**
+     * 2026-12-29 여관의 한 끼(LIVING_LOOP_SPEC §3): 고른 한 끼와 그것을 쓴 지도의 순번(`fieldMap.seq`) — 순번이 없으면 아직 들고 있다. 읽는 곳은
+     * `systems/townMeal.ts` 하나다. 런 범위라 `pickPermanentPlayerState`에 넣지 않는다.
+     */
+    meal?: { id: TownMealId; seq?: number } | null;
+    /** 2026-12-29 데려온 사람 — 시작의 마을에 자리를 잡는다(`systems/townGuest.ts`). 런 범위라 사망 · 계승에서 비워진다. */
+    townGuests?: TownGuestId[];
     /**
      * 2026-11 오늘의 시련을 걷는 플레이어의 표시 — 시련 플레이어에만 있고 본편 플레이어에는 없다(`isTrialPlayer`).
      * 런 범위라 `pickPermanentPlayerState`에 넣지 않는다.

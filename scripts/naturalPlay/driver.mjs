@@ -221,7 +221,7 @@ const installClock = (clock) => {
  *   사람이다: 지도 전체(`planFieldSweep`)를 돌고, 조우는 연속 탐험과 같은 판정(`getAutoExploreStep`)이 일반 공격 · 고른 기술을 내면
  *   그것을 쓴다. 멈추면 손으로 처리하고, 판정이 다시 탐험이면 같은 지도에서 이어 간다(횟수를 쓰지 않는다). `field`가 `off`면 쓸 수 없다.
  *   가짜 시계로 1회차가 하루 남짓이라 `on`은 회차당 몇 번뿐이다. `unlimited`는 측정 전용으로 하루 횟수를 지운다(횟수 결정 — 설계 §11-1).
- * @param {'off'|'strongest'|'read'} [options.slice] 새 전투(설정 '새 전투 시험', FOREST_SLICE_SPEC §11) — `off`(기본)는 꺼 둔 게임이다. 켜면 제단에서
+ * @param {'off'|'strongest'|'read'} [options.slice] 새 전투(설정 '새 전투', FOREST_SLICE_SPEC §11) — `off`(기본)는 꺼 둔 게임이다. 켜면 제단에서
  *   축복 하나를 무작위로 받고, 생명이 절반 이상이면 꼭대기 지킴이에게 도전한다(생명 25% 아래면 물러난다). `strongest`는 이 드라이버의 전투
  *   그대로(예고를 보지 않는다), `read`는 새 전투에서 예고를 읽는다(`slice.mjs`의 `read`). 지도 걷기(`field: 'all'`)가 필요하다.
  * @param {string|null} [options.trialDay] 오늘의 시련(H8, 2026-11) — 날짜 키('YYYY-MM-DD')를 주면 본편 대신 그날의 시련 한 판을 걷는다:
@@ -426,7 +426,8 @@ export const runNaturalPlay = async (options) => {
     const initial = structuredClone(INITIAL_STATE);
     initial.player.stats.currentRun.startedAt = firstRunStartedAt(seed);
     if (firstChest === 'off') initial.player.stats.firstChestRelic = true;
-    if (useSlice) initial.player.settings = { ...initial.player.settings, forestSlice: true };
+    // 새 전투는 기본 켬이다(2026-12-29) — `off`는 꺼 둔 게임을 재므로 끔을 적는다(이전 결과와 비교할 수 있다)
+    initial.player.settings = { ...initial.player.settings, forestSlice: useSlice };
     let state = { ...initial, bootStage: 'ready', logs: [] };
     if (trialDay !== null) {
         const [year, month, day] = trialDay.split('-').map(Number);

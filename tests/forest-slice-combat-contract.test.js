@@ -158,12 +158,12 @@ test('끈 게임: 지도에 축복이 있어도 enemy.slice가 없으면 결과�
 
 // ── 2. 켜지는 자리 · 찍기 ───────────────────────────────────────────────────
 
-test('켜짐은 설정 true ∧ 규칙이 서는 사냥 지역 ∧ 오늘의 시련이 아님 하나다', () => {
+test('켜짐은 설정이 false가 아님 ∧ 규칙이 서는 사냥 지역 ∧ 오늘의 시련이 아님 하나다', () => {
     const on = makePlayer({ settings: { forestSlice: true } });
     assert.equal(isForestSliceActive(on), true);
-    for (const settings of [undefined, {}, { forestSlice: false }, { forestSlice: 'true' }, { forestSlice: 1 }]) {
-        assert.equal(isForestSliceActive(makePlayer({ settings })), false, JSON.stringify(settings));
-    }
+    // 값이 없는 이전 세이브 · 새 캐릭터는 켬이고, 플레이어가 끈 경우만 끔이다(2026-12-29 소유자 결정, LIVING_LOOP_SPEC §1)
+    for (const settings of [undefined, {}]) assert.equal(isForestSliceActive(makePlayer({ settings })), true, JSON.stringify(settings));
+    assert.equal(isForestSliceActive(makePlayer({ settings: { forestSlice: false } })), false);
     for (const loc of RULES.REGIONS) assert.equal(isForestSliceActive({ ...on, loc }), true, loc);
     for (const loc of ['시작의 마을', '황금 왕국', '혼돈의 심연', undefined]) assert.equal(isForestSliceActive({ ...on, loc }), false, String(loc));
     assert.deepEqual([...RULES.REGIONS], [...BALANCE.FIELD_MAP_REGIONS], '지도를 걷는 사냥 지역 전부다(지역마다 쟀다 — FOREST_SLICE_SPEC §11)');

@@ -72,6 +72,8 @@ const baseState = (statsExtra = {}, playerExtra = {}) => {
     const player = startExpedition({
         ...structuredClone(INITIAL_STATE.player),
         name: '용사', job: '전사', level: 10, hp: 400, maxHp: 1_000, atk: 50, loc: LOC,
+        // 새 전투가 없던 게임의 계약이다 — 새 전투(기본 켬)의 계약은 forest-slice-* 시험이 맡는다
+        settings: { forestSlice: false },
         relics: [structuredClone(HARMLESS_RELIC)],
         eventChainProgress: { ...ALL_CHAINS_DONE },
         stats: {

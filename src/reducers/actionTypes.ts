@@ -17,6 +17,7 @@ import type { DailyTrialSave } from './dailyTrial';
 import type { GameMode } from './gameStates';
 import type { FieldMapTrait, FieldPending, FieldSummitChoice } from '../types/fieldMap';
 import type { ClimbBlessingId } from '../data/climbBlessings';
+import type { TownMealId } from '../data/townLife';
 
 export type UseCombatItemPayload = {
     itemId: string;
@@ -169,6 +170,8 @@ export const AT = Object.freeze({
     // 2026-12-28 숲 조각(docs/design/overhaul-2026-12/FOREST_SLICE_SPEC.md) — 제단의 축복 고르기 · 걸으며 베기.
     FIELD_CHOOSE_BLESSING: 'FIELD_CHOOSE_BLESSING',
     FIELD_SLASH: 'FIELD_SLASH',
+    // 2026-12-29 여관의 한 끼(docs/design/overhaul-2026-12/LIVING_LOOP_SPEC.md §3)
+    CHOOSE_TOWN_MEAL: 'CHOOSE_TOWN_MEAL',
 
     // v4.0 — Relic / Prestige / Title / Daily
     SET_PENDING_RELICS: 'SET_PENDING_RELICS',
@@ -442,6 +445,8 @@ export interface ActionPayloadMap {
     [AT.FIELD_SUMMIT]: { seq: number; choice: FieldSummitChoice; now: number };
     /** 제단의 축복 하나를 고른다 — `null`은 지나치기다. 지금 보인 축복(`getAltarOffer`) 안의 것만 받는다. */
     [AT.FIELD_CHOOSE_BLESSING]: { blessingId: ClimbBlessingId | null; now: number };
+    /** 여관의 한 끼 하나를 고른다 — 여관이 지금 내는 것(`getMealMenu`)만 받는다. */
+    [AT.CHOOSE_TOWN_MEAL]: { mealId: TownMealId; now: number };
     /** 막 나타난 적을 걸으며 벤다 — 벨 수 있는 싸움인지는 리듀서가 정한다(`systems/sliceSlash.ts`). 아니면 싸움이 그대로 열린다. */
     [AT.FIELD_SLASH]: { seed: number; now: number; /** 자동 걷기 · 자동 탐험 — 안전한 싸움을 지도 위에서 끝낸다 */ auto?: boolean };
 

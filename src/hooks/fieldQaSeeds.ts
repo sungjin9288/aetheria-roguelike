@@ -104,7 +104,11 @@ export const buildFieldQaBelowClimbNode = (field: FieldMapState, layout: FieldNo
     const plan = planClimb(layout);
     const floors = role === 'altar' ? plan.altarFloors : plan.packFloors;
     const target = layout.nodes.find((node) => node.kind !== 'chest' && floors.includes(node.row));
-    if (!target) return null;
+    return target ? buildFieldQaBelowNode(field, layout, target) : null;
+};
+
+/** 그 노드 바로 아래까지 올라온 지도 — 다음 걸음이 그 노드다. */
+export const buildFieldQaBelowNode = (field: FieldMapState, layout: FieldNodeLayout, target: FieldNodeLayout['nodes'][number]): FieldMapState | null => {
     const below: number[] = [];
     for (let at = target; at.row > 0;) {
         const parent = layout.nodes.find((node) => node.next.includes(at.id));

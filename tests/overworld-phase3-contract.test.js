@@ -52,6 +52,8 @@ const withThrowingRandom = (run) => {
 const doorPlayer = (statsExtra = {}, overrides = {}) => {
     const player = {
         ...structuredClone(INITIAL_STATE.player),
+        // 새 전투가 없던 게임의 계약이다 — 새 전투(기본 켬)의 계약은 forest-slice-* 시험이 맡는다
+        settings: { forestSlice: false },
         name: '문지기', job: '나이트', level: 14, hp: 5_000, maxHp: 5_000, mp: 300, maxMp: 300, loc: DOOR_LOC,
         relics: [structuredClone(HARMLESS_RELIC)],
         eventChainProgress: { ...ALL_CHAINS_DONE },
@@ -133,7 +135,7 @@ test('바이옴: 지도 지역마다 8종 중 하나이고 8종 모두 쓰인다
         used.add(biome);
         assert.equal(getFieldBiome(loc, DB.MAPS[loc], true), 'ruin', `${loc}: 길 잃은 여행이면 중립`);
     }
-    assert.deepEqual([...used].sort(), [...FIELD_BIOMES].sort(), '바이옴 8종이 모두 어느 지역에 쓰인다');
+    assert.deepEqual([...used].sort(), [...FIELD_BIOMES].sort(), '바이옴 9종이 모두 어느 지역에 쓰인다');
     assert.equal(getFieldBiome('고요한 숲', DB.MAPS['고요한 숲']), 'forest');
 });
 

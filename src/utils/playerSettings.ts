@@ -35,10 +35,11 @@ export const isFieldRoadEnabled = (player: SettingsSource): boolean => player?.s
 export const isWorldShellEnabled = (player: SettingsSource): boolean => player?.settings?.worldShell !== false;
 
 /**
- * 숲 조각 시험(2026-12-28, docs/design/overhaul-2026-12/FOREST_SLICE_SPEC.md §1) — **기본 끔**이다(위 둘과 반대: 값이 없으면 끔, `true`만 켬).
+ * 새 전투(2026-12-28, docs/design/overhaul-2026-12/FOREST_SLICE_SPEC.md §1) — 2026-12-29 소유자 결정(LIVING_LOOP_SPEC §1)부터 **기본 켬**이다
+ * (위 둘과 같은 규칙: 값이 없으면 켬, `false`만 끔). 끈 게임은 새 전투가 없던 게임과 같다.
  * 언제 서는지(지역 · 오늘의 시련)는 `isForestSliceActive`(`systems/forestSlice.ts`)가 정한다.
  */
-export const isForestSliceEnabled = (player: SettingsSource): boolean => player?.settings?.forestSlice === true;
+export const isForestSliceEnabled = (player: SettingsSource): boolean => player?.settings?.forestSlice !== false;
 
 /** 전투 연출 시간에 곱하는 배율 — 보통 1, 빠르게 `BALANCE.COMBAT_FAST_TIME_SCALE`. */
 export const getCombatTimeScale = (player: SettingsSource): number => (

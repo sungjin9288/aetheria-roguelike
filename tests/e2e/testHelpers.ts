@@ -36,6 +36,10 @@ export const startE2ERun = async (
         await expect(bootRelic).toBeHidden({ timeout: 10_000 });
     }
 
+    // 옛 화면 · 옛 걷기의 스펙은 탐험의 규칙을 센다(조우 = 탐험 1회). 기본으로 켜진 새 전투의 제단 · 무리는 그 규칙이 아니므로 끄고 시작한다 —
+    //   새 전투를 보는 스펙은 자기 시드가 켠다(`forest-slice` · `build-rules` · `living-loop`)
+    await page.evaluate(() => window.__AETHERIA_TEST_API__?.setForestSliceEnabled?.(false));
+
     if (options.openStatusConsole) {
         const statusChip = page.getByTestId('status-character-chip');
         if (await statusChip.waitFor({ state: 'visible', timeout: 3_000 }).then(() => true).catch(() => false)) {

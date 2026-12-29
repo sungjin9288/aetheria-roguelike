@@ -3,7 +3,8 @@ import type { FieldBiome } from '../systems/fieldBiome';
 import type { FieldNodeOmen } from '../types/fieldNodeMap';
 import { FIELD_ROAD_TILE_PX, type FieldRoadPixels } from './fieldRoadPaint';
 import { getFieldRoadPillarSprite } from './fieldRoadPillar';
-import { TALL_TUFTS, blank, fillRect, outline, setPx, shadeClumps, type FieldRoadSprite, ROCK, ROCK_STYLE } from './fieldRoadSprites';
+import { getFieldRoadTufts } from './fieldRoadBiomeSprites';
+import { blank, fillRect, outline, setPx, shadeClumps, type FieldRoadSprite, ROCK, ROCK_STYLE } from './fieldRoadSprites';
 
 /**
  * 길 위에 놓인 표식 — 모닥불(돌을 두른 불) · 사건(빛나는 선돌) · 숲 조각의 제단(제국 돌기둥, 쓴 제단은 빛이 꺼진다). 몬스터가 있는 자리(조우 · 정예의
@@ -12,7 +13,7 @@ import { TALL_TUFTS, blank, fillRect, outline, setPx, shadeClumps, type FieldRoa
  */
 
 /** 물건 뒤 · 앞의 풀 — 앞 포기는 물건 밑동을 가리는 맨 아랫줄만이다. 겹마다 따로 흔들린다(CSS). */
-export type FieldRoadMarkLayer = 'grassBack' | 'grassLow' | 'campfire' | 'flame' | 'event' | 'pedestal' | 'altar' | 'altarSpent';
+export type FieldRoadMarkLayer = 'grassBack' | 'grassLow' | 'campfire' | 'flame' | 'event' | 'pedestal' | 'altar' | 'altarSpent' | 'torch' | 'torchFlame';
 
 const T = FIELD_ROAD_TILE_PX;
 
@@ -92,11 +93,31 @@ const makePedestal = (): FieldRoadSprite => {
     return outline(s);
 };
 
-const OBJECTS: Readonly<Record<'campfire' | 'flame' | 'event' | 'pedestal', { sprite: FieldRoadSprite; bottom: number }>> = {
+/** 횃불대 — 박아 세운 나무 기둥과 쇠테 두른 불그릇. 불은 따로 한 겹이다(`torchFlame`) */
+const makeTorchStand = (): FieldRoadSprite => {
+    const s = blank(16, 38);
+    fillRect(s, 6, 12, 4, 23, 'wood');
+    fillRect(s, 6, 12, 1, 23, 'woodLight');
+    fillRect(s, 9, 12, 1, 23, 'woodDark');
+    fillRect(s, 5, 22, 6, 2, 'rockDark');
+    fillRect(s, 3, 6, 10, 5, 'rockDark');
+    fillRect(s, 3, 6, 10, 1, 'rockLight');
+    fillRect(s, 3, 7, 2, 4, 'rockMid');
+    fillRect(s, 5, 11, 6, 2, 'rockDeep');
+    // 밑동을 괸 돌
+    fillRect(s, 3, 33, 5, 4, 'stone');
+    fillRect(s, 3, 33, 5, 1, 'stoneLight');
+    fillRect(s, 9, 34, 5, 3, 'rockDark');
+    return outline(s);
+};
+
+const OBJECTS: Readonly<Record<'campfire' | 'flame' | 'event' | 'pedestal' | 'torch' | 'torchFlame', { sprite: FieldRoadSprite; bottom: number }>> = {
     campfire: { sprite: makeCampfire(), bottom: 40 },
     flame: { sprite: makeFlame(), bottom: 33 },
     event: { sprite: makeStandingStone(), bottom: 40 },
     pedestal: { sprite: makePedestal(), bottom: 46 },
+    torch: { sprite: makeTorchStand(), bottom: 44 },
+    torchFlame: { sprite: makeFlame(), bottom: 14 },
 };
 
 const isGrassLayer = (layer: FieldRoadMarkLayer): layer is 'grassBack' | 'grassLow' => layer in TUFTS;
@@ -138,7 +159,7 @@ export const paintFieldRoadMark = (layer: FieldRoadMarkLayer, biome: FieldBiome,
         const spent = layer === 'altarSpent';
         const px = spent ? pillar.px.map((color, i) => (i < ALTAR_LIGHT_ROWS * pillar.w || !color ? null : SPENT_COLORS[color] ?? color)) : pillar.px;
         stamp({ ...pillar, px }, Math.round((T - pillar.w) / 2), ALTAR_BOTTOM);
-    } else if (isGrassLayer(layer)) TUFTS[layer].forEach(([left, bottom, shape]) => stamp(TALL_TUFTS[shape], left, bottom));
+    } else if (isGrassLayer(layer)) TUFTS[layer].forEach(([left, bottom, shape]) => stamp(getFieldRoadTufts(biome)[shape], left, bottom));
     else {
         const { sprite, bottom } = OBJECTS[layer];
         stamp(sprite, Math.round((T - sprite.w) / 2), bottom);

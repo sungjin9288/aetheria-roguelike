@@ -224,4 +224,5 @@ export const WORLD_SCATTER = {
     arcane: [smallShard(), smallTree(PINE)],
     abyss: [smallDead(), smallRock()],
     ruin: [smallPillar(), smallTree(LEAF)],
+    cave: [smallRock(), smallShard()],
 } as const satisfies Record<string, WorldScatter>;

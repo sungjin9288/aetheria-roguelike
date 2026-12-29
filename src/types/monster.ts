@@ -84,6 +84,8 @@ export interface SliceState {
     readonly idled?: boolean;
     /** '이어지는 기세' — 막지 않은 강타 · 되받아치기를 맞았다. */
     readonly scarred?: boolean;
+    /** 한 끼 '매운 꼬치' — 이 싸움에서 이미 한 번 막았다(LIVING_LOOP_SPEC §3). */
+    readonly bitten?: boolean;
 }
 
 /**

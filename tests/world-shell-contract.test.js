@@ -269,15 +269,16 @@ test('꼭대기: 카드 대신 걸어 나가는 길의 이름표가 서고, 열�
     const route = planNodeChestRoute(layout, layout.entrance);
     const player = { ...base, fieldMap: { ...base.fieldMap, pos: layout.summit, visited: [layout.entrance, ...route].sort((a, b) => a - b) } };
     const exitTags = (html) => [...html.matchAll(/<button[^>]*data-testid="field-summit-exit"[^>]*>/gu)].map(([tag]) => tag);
-    for (const gauge of [0, 1]) {
-        const at = { ...player, stats: { ...player.stats, bossGauge: { [loc]: gauge } } };
+    // 새 전투(기본 켬)에서는 기다리는 지킴이가 묘비보다 먼저다 — 끈 플레이어는 묘비다
+    for (const [gauge, forestSlice, first] of [[0, false, /data-testid="control-recover"/], [0, true, /data-testid="field-summit-guardian"/], [1, false, /data-testid="field-summit-door"/], [1, true, /data-testid="field-summit-door"/]]) {
+        const at = { ...player, settings: { forestSlice }, stats: { ...player.stats, bossGauge: { [loc]: gauge } } };
         const html = renderShell(at, { grave: [{ loc, gold: 10, items: [] }] });
         assert.doesNotMatch(html, /data-testid="field-summit-card"|data-testid="field-door-chip"/);
         assert.match(html, /data-testid="field-summit-hint"/);
         assert.equal(html.includes('data-testid="field-road-door-glow"'), gauge === 1, '열린 돌문만 빛난다');
         const primary = [...html.matchAll(/<button[^>]*data-variant="primary"[^>]*>/gu)].map(([tag]) => tag);
         assert.equal(primary.length, 1);
-        assert.match(primary[0], gauge ? /data-testid="field-summit-door"/ : /data-testid="control-recover"/);
+        assert.match(primary[0], first);
         const exits = exitTags(html);
         assert.deepEqual(exits.map((tag) => /data-exit-to="([^"]+)"/.exec(tag)[1]), layout.exits);
         for (const tag of exits) assert.doesNotMatch(tag, /disabled=""/, '막힌 길도 걸어가 까닭을 들을 수 있다');

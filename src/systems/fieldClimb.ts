@@ -7,6 +7,7 @@ import type { FieldNode, FieldNodeLayout, FieldNodeOmen } from '../types/fieldNo
 import type { GameMap } from '../types/map.js';
 import type { Monster, Player } from '../types/index.js';
 import { getClimbBlessings, getUnlockedClimbBlessings, isClimbBlessingId } from './climbBlessing.js';
+import { getActiveMeal } from './townMeal.js';
 import { getFieldNodeLayout, resolveFieldNodeStep, type FieldNodeStepOptions, type FieldNodeStepOutcome } from './fieldNodeState.js';
 import { isForestSliceActive, prepareSliceEnemy } from './forestSlice.js';
 
@@ -24,7 +25,7 @@ const RULES = BALANCE.FOREST_SLICE;
 /** 지역이 적은 레벨 — 범위로 적은 지역은 아래쪽 값이고, 숫자가 아니면 0이다. */
 const getRegionLevel = (mapData: GameMap | undefined): number => Number([mapData?.level].flat()[0]) || 0;
 
-type ClimbPlayer = Pick<Player, 'settings' | 'loc' | 'trialRun' | 'fieldMap' | 'meta'>;
+type ClimbPlayer = Pick<Player, 'settings' | 'loc' | 'trialRun' | 'fieldMap' | 'meta' | 'meal' | 'challengeModifiers'>;
 
 export type ClimbNodeRole = 'altar' | 'pack';
 
@@ -109,16 +110,19 @@ export const withoutClimbRoleOmens = (
 
 // ── 제단(§6-1) ──────────────────────────────────────────────────────────────
 
+/** 제단이 한 번에 보이는 축복의 수 — 한 끼 '맑은 차'가 하나 더 보인다 */
+export const getAltarOfferCount = (player: ClimbPlayer | null | undefined): number => RULES.ALTAR_OFFER_COUNT + (getActiveMeal(player) === 'tea' ? RULES.MEAL_TEA_OFFERS : 0);
+
 /**
  * 그 층의 제단이 보일 축복 — 그 계승 단계까지 열린 것을 지도 씨앗 · 층으로 섞은 순서에서 아직 없는 것 앞 셋이다. 섞기 전에 거르므로 계승하지
  * 않은 플레이어의 제단은 묶음이 늘어도 그대로다.
  */
-export const drawAltarOffer = (field: Pick<FieldMapState, 'loc' | 'seed'>, floor: number, owned: readonly ClimbBlessingId[], rank = 0): ClimbBlessingId[] => {
+export const drawAltarOffer = (field: Pick<FieldMapState, 'loc' | 'seed'>, floor: number, owned: readonly ClimbBlessingId[], rank = 0, count: number = RULES.ALTAR_OFFER_COUNT): ClimbBlessingId[] => {
     const rng = createDomainRandom(field.seed, field.loc, 'node-map', 'altar', floor);
     const pool = getUnlockedClimbBlessings(rank);
     const order: ClimbBlessingId[] = [];
     while (pool.length > 0) order.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
-    return order.filter((id) => !owned.includes(id)).slice(0, RULES.ALTAR_OFFER_COUNT);
+    return order.filter((id) => !owned.includes(id)).slice(0, count);
 };
 
 /** 아직 쓰지 않은 제단인가 — 제단은 층마다 한 번이다. 같은 층의 다른 제단을 밟았으면 이미 썼다. */
@@ -139,7 +143,7 @@ export const getAltarOffer = (player: ClimbPlayer | null | undefined): ClimbBles
     if (!field || !Array.isArray(field.altarOffer) || getClimbNodeRole(field, field.pos) !== 'altar') return null;
     const owned = getClimbBlessings(player);
     const offer = [...new Set(field.altarOffer.filter(isClimbBlessingId))].filter((id) => !owned.includes(id));
-    return offer.length > 0 ? offer.slice(0, RULES.ALTAR_OFFER_COUNT) : null;
+    return offer.length > 0 ? offer.slice(0, getAltarOfferCount(player)) : null;
 };
 
 /** 축복을 고른(또는 지나친) 지도 — 제단은 닫힌다. */
@@ -165,7 +169,7 @@ export const resolveClimbStep = (
     if (role === 'pack') return { state: { ...step.state, pending: { kind: 'pack' } }, outcome: { kind: 'pack' } };
     const { altarOffer: _stale, ...rest } = step.state;
     const reached: FieldMapState = { ...rest, pending: null };
-    const offer = isUnusedAltar(player, nodeId) ? drawAltarOffer(field, layout.nodes[nodeId].row, getClimbBlessings(player), player?.meta?.prestigeRank) : [];
+    const offer = isUnusedAltar(player, nodeId) ? drawAltarOffer(field, layout.nodes[nodeId].row, getClimbBlessings(player), player?.meta?.prestigeRank, getAltarOfferCount(player)) : [];
     return offer.length > 0
         ? { state: { ...reached, altarOffer: offer }, outcome: { kind: 'altar' } }
         : { state: reached, outcome: { kind: 'moved' } };

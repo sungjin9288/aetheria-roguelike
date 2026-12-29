@@ -29,7 +29,8 @@ import { getClimbSummary, type ClimbSummaryLine } from '../utils/climbSummary';
 import { CLIMB_BLESSING_IDS, type ClimbBlessingId } from '../data/climbBlessings';
 import type { ClimbRecord } from '../types/fieldMap';
 import type { SlashSignal } from '../types/combatFeedback';
-import { buildFieldQaBelowClimbNode, buildFieldQaBesideChestMap, buildFieldQaMimicMap, buildFieldQaClimbedSummit, buildFieldQaSummitMap, pickFieldQaBiomeRegion,
+import { getLostGuest } from '../systems/townGuest';
+import { buildFieldQaBelowNode, buildFieldQaBelowClimbNode, buildFieldQaBesideChestMap, buildFieldQaMimicMap, buildFieldQaClimbedSummit, buildFieldQaSummitMap, pickFieldQaBiomeRegion,
     pickFieldQaMimicRegion, pickFieldQaTraitRegion } from './fieldQaSeeds';
 import { createDailyTrialField } from '../systems/dailyTrial';
 import { getLevelExpRequirement } from '../systems/expCurve';
@@ -433,7 +434,7 @@ export interface AetheriaTestApi {
     setWorldShellEnabled: (on: boolean) => void;
     /** 숲 조각 시험 설정(기본 끔, FOREST_SLICE_SPEC §1). */
     setForestSliceEnabled: (on: boolean) => void;
-    /** `forestSlice`는 새 전투 시험을 켜고, `comboEffect`는 그 행동 조합의 유물 두 조각을 쥐여 준다(2026-12-28 빌드 규칙 화면 검증). */
+    /** `forestSlice`는 새 전투를 켜고, `comboEffect`는 그 행동 조합의 유물 두 조각을 쥐여 준다(2026-12-28 빌드 규칙 화면 검증). */
     seedEnhanceScenario: (params: { gold: number; materialCount: number; weaponEnhance: number; forestSlice?: boolean; comboEffect?: string }) => void;
     seedItemInvestmentScenario: () => void;
     seedSeasonJourneyScenario: () => void;
@@ -455,6 +456,10 @@ export interface AetheriaTestApi {
     seedTownRecoveryScenario: () => void;
     /** 2026-12-25: 안전지대 `loc`에서 탐험 `explores`번 한 대기 상태 — 마을 하늘(`utils/visibleSky`)이 그 둘로 정해진다. */
     seedTownSkyScenario: (loc: string, explores: number) => boolean;
+    /** 2026-12-29: 버려진 광산에서 길 잃은 광부 바로 아래 노드에 선 상태 — 다음 걸음이 그 횃불을 켠다. 그 노드 번호를 돌려준다. */
+    seedLostMinerScenario: () => number | null;
+    /** 2026-12-29: 시작의 마을 대기 상태 — 데려온 광부가 있는가 · 새 전투를 켰는가(여관이 내는 것이 달라진다). */
+    seedLivingTownScenario: (miner: boolean, forestSlice: boolean) => void;
     seedDailyMissionRewardScenario: () => boolean;
     seedExpeditionDebriefScenario: () => boolean | undefined;
     /**
@@ -833,6 +838,8 @@ export const useGameTestApi = (
                     trialRun: e.player.trialRun ?? null,
                     dailyTrialDays: e.player.stats?.dailyTrial?.days ?? [],
                     fieldClearedRegions: e.player.fieldClearedRegions ?? [],
+                    townGuests: e.player.townGuests ?? [],
+                    meal: e.player.meal ?? null,
                     fieldAutoRuns: e.player.stats?.fieldAutoRuns ?? null,
                     // 노드 지도의 노드 · 길 · 입구 · 꼭대기 · 출구 · 보스 문 · 바이옴 — e2e 탐험 도우미가 길을 고른다.
                     fieldNodes: (() => {
@@ -1689,6 +1696,31 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_PLAYER, payload: (p: Player) => ({ ...p, loc, stats: { ...p.stats, explores } }) });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                 return true;
+            },
+            seedLostMinerScenario: () => {
+                const er = engineRef.current;
+                const [loc] = BALANCE.FIELD_CAVE.REGIONS;
+                const mapData = DB.MAPS[loc];
+                const base: Player = { ...er.player, loc, level: 12, townGuests: [], challengeModifiers: [], fieldMap: null };
+                const fresh = createFieldMapState(base, loc);
+                const layout = getFieldNodeLayout(fresh, mapData);
+                const guest = getLostGuest(base, layout);
+                const fieldMap = guest && buildFieldQaBelowNode(fresh, layout, layout.nodes[guest.nodeId]);
+                if (!guest || !fieldMap) return null;
+                er.dispatch({ type: AT.SET_PLAYER, payload: { ...base, exp: 0, nextExp: getLevelExpRequirement(12), atk: 60, status: [], activeExpedition: null, fieldMap } });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return guest.nodeId;
+            },
+            seedLivingTownScenario: (miner: boolean, forestSlice: boolean) => {
+                const er = engineRef.current;
+                er.dispatch({
+                    type: AT.SET_PLAYER,
+                    payload: (p: Player) => ({
+                        ...p, loc: CONSTANTS.START_LOCATION, level: 8, job: DB.CLASSES[CONSTANTS.DEFAULT_JOB].next?.[0] ?? CONSTANTS.DEFAULT_JOB, meal: null, townGuests: miner ? ['miner'] : [],
+                        firstVisitRewardMaps: [...BALANCE.FIELD_CAVE.REGIONS], settings: { ...(p.settings || {}), forestSlice },
+                    }),
+                });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
             },
             seedWorldHudScenario: (loc: string, questTitle: string, gold: number) => {
                 const er = engineRef.current;

@@ -43,6 +43,8 @@ const playerAt = (loc, level, extra = {}) => ({
     ...structuredClone(INITIAL_STATE.player),
     name: '용사', job: '전사', level, hp: 400, maxHp: 400, mp: 100, maxMp: 100,
     atk: 40 + level * 6, def: 10 + level * 3, loc,
+    // 새 전투가 없던 게임의 계약이다 — 새 전투(기본 켬)의 계약은 forest-slice-* 시험이 맡는다
+    settings: { forestSlice: false },
     relics: [structuredClone(HARMLESS_RELIC)],
     eventChainProgress: { ...ALL_CHAINS_DONE },
     stats: { ...structuredClone(INITIAL_STATE.player.stats), visitedMaps: ['시작의 마을', loc] },
