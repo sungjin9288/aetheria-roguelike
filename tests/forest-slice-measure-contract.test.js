@@ -123,7 +123,7 @@ test('정책은 화면만 본다 — 난수를 쓰지 않고, 화면이 말하�
     }
     const keys = Object.keys(readScreen(screenState())).sort();
     assert.deepEqual(keys, [
-        'actions', 'blessed', 'companions', 'foeHp', 'foeMaxHp', 'freePotion', 'freeTurn', 'guardReady', 'guardedLast', 'guardian', 'guarding', 'hp', 'intent', 'maxHp', 'mp', 'potions', 'staggerReady',
+        'actions', 'blessed', 'companions', 'foeHp', 'foeMaxHp', 'freePotion', 'freeTurn', 'guardReady', 'guardedLast', 'guardian', 'guarding', 'hp', 'intent', 'maxHp', 'maxMp', 'mp', 'potions', 'staggerReady',
     ], '화면에 새 값을 실으면 플레이어에게 보이는 값인지 먼저 확인할 것');
 });
 

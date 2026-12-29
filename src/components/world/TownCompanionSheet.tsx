@@ -28,6 +28,8 @@ const TownCompanionSheet = ({ met, active, onChoose, onClose }: TownCompanionShe
         const timer = window.setTimeout(() => setReady(true), POST_COMBAT_INPUT_GUARD_MS);
         return () => window.clearTimeout(timer);
     }, []);
+    // 함께 걷는 하나가 맨 위이고, 나머지는 최근에 데려온 순서다 — 광장에 선 순서와 같다
+    const listed = [...met].reverse().sort((a, b) => Number(b === active) - Number(a === active));
     return (
         <section data-testid="town-companion-sheet" aria-label={COMPANION_TEXT.TITLE} className="ae-world-event ae-altar-sheet is-meal">
             <div className="ae-world-speech">
@@ -40,7 +42,7 @@ const TownCompanionSheet = ({ met, active, onChoose, onClose }: TownCompanionShe
                 <p className="font-readable text-[13px] leading-snug text-ae-ink-2">{COMPANION_TEXT.SHEET_DESC}</p>
             </div>
             <div role="group" aria-label={COMPANION_TEXT.TITLE} className="ae-altar-cards">
-                {met.map((name) => (
+                {listed.map((name) => (
                     <ChoiceCard
                         key={name}
                         data-testid="town-companion-card"

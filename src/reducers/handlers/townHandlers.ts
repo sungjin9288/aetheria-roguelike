@@ -22,7 +22,7 @@ const chooseTownMeal = (state: GameState, action: ActionOf<typeof AT.CHOOSE_TOWN
     };
 };
 
-/** 광장에서 함께 걸을 길동무를 고른다(COMPANION_LOOP_SPEC §4) — 시작의 마을에서, 이번 여정에 데려온 종만이다. `null`이면 모두 두고 간다. */
+/** 광장에서 함께 걸을 길동무를 고른다(COMPANION_LOOP_SPEC §4) — 안전지대에서, 이번 여정에 데려온 종만이다. `null`이면 모두 두고 간다. */
 const chooseCompanion = (state: GameState, action: ActionOf<typeof AT.CHOOSE_COMPANION>): GameState => {
     const { player } = state;
     const name = action.payload?.name;

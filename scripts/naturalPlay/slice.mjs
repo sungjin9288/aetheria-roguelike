@@ -144,6 +144,7 @@ export const readScreen = (state) => {
         hp: player.hp,
         maxHp,
         mp: player.mp || 0,
+        maxMp: Math.max(1, stats.maxMp || 1),
         staggerReady: Boolean(player.combatFlags?.guardStagger),
         // 축복 '먼저 베기' — 싸움의 첫 행동이 피해 기술이면 적이 행동하지 않는다.
         freeTurn: !enemy.slice?.opened && hasClimbBlessing(player, enemy, 'first_move'),
@@ -253,19 +254,27 @@ export const playScreen = (policy, screen) => POLICY[policy](screen);
 
 const REACH = Object.freeze({ kind: 'reach' });
 
+/** 버릇이 말하는 때에 다가가는 행동 — 다가갈 것이 없으면 막으며 기다린다(예고 · 상대의 행동 수 · 이어 막기 · 받아냄이 모두 막는 동안 온다). */
+const approachReach = (screen, { foeHpAtMost, heroMpAtMost }) => {
+    const gentle = screen.actions.filter((one) => !one.finishes || screen.companions > 1);
+    if (foeHpAtMost !== undefined && screen.foeHp > screen.foeMaxHp * foeHpAtMost) return gentle.length > 0 ? act(cheapestOf(gentle)) : null;
+    const spenders = gentle.filter((one) => one.mp > 0);
+    if (heroMpAtMost !== undefined && screen.mp > screen.maxMp * heroMpAtMost && spenders.length > 0) return act(spenders.reduce((best, one) => (one.mp > best.mp ? one : best)));
+    return GUARD;
+};
+
 /**
- * 손 내밀기 정책(COMPANION_LOOP_SPEC §5) — `open`은 때가 열렸으면 내밀고, `seek`는 그 종의 버릇을 아는 사람처럼 때를 만든다(쓰러뜨릴 행동 대신 막으며
- * 기다린다). 생명이 물약 문턱 아래거나 데려올 수 없는 적이면 null이라 원래 정책을 쓴다.
+ * 손 내밀기 정책(COMPANION_LOOP_SPEC §5) — `open`은 때가 열렸으면 내밀고, `seek`는 그 종의 버릇을 아는 사람처럼 때를 만든다. 자리의 조건(날씨 · 층 …)이
+ * 맞지 않아 때가 올 수 없는 싸움 · 생명이 물약 문턱 아래인 차례에는 null이라 원래 정책을 쓴다 — 내 생명이 낮아야 하는 종만 그 아래에서도 내민다.
  */
 export const decideReach = (state, screen, mode) => {
     const reach = mode ? getCompanionReach(state.player, state.enemy) : null;
-    if (!reach || screen.hp / screen.maxHp <= POTION_HP) return null;
+    if (!reach?.possible) return null;
+    const { when } = COMPANIONS[reach.name];
+    if (screen.hp / screen.maxHp <= POTION_HP && when.heroHpAtMost === undefined) return null;
     if (reach.open) return REACH;
-    if (mode !== 'seek' || (state.enemy.actionCount ?? 0) >= 12) return null;
-    const { foeHpAtMost } = COMPANIONS[reach.name].when;
-    if (foeHpAtMost === undefined || screen.foeHp <= screen.foeMaxHp * foeHpAtMost) return GUARD;
-    const gentle = screen.actions.filter((one) => !one.finishes || screen.companions > 1);
-    return gentle.length > 0 ? act(cheapestOf(gentle)) : null;
+    if (mode !== 'seek' || screen.hp / screen.maxHp <= POTION_HP || (state.enemy.actionCount ?? 0) >= 12) return null;
+    return approachReach(screen, when);
 };
 
 /** 한 차례의 행동 — 화면(`readScreen`)만 보고 정한다. */

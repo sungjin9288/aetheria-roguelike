@@ -7636,7 +7636,7 @@ button.ab-tile:hover { filter: brightness(1.1); }
   pointer-events: none;
 }
 
-/* 길동무가 비켜 낸다 — 덤불은 눕고 바위는 뒤로 구른다 */
+/* 길동무가 비켜 낸다 — 덤불은 눕고 바위는 뒤로 구르며 거미줄 · 눈벽은 타서 내려앉는다. 웅덩이는 그 자리에서 언다(언 판이 아래에 있다) */
 .ae-road-spur.is-open {
   opacity: 0;
   transition: opacity 260ms ease-in, transform 260ms ease-in;
@@ -7644,6 +7644,9 @@ button.ab-tile:hover { filter: brightness(1.1); }
 }
 .ae-road-spur.is-thicket.is-open { transform: scale(1.1, 0.3); }
 .ae-road-spur.is-boulder.is-open { transform: translateY(-22px) rotate(-24deg); }
+.ae-road-spur.is-web.is-open { filter: sepia(1) saturate(5) brightness(1.3); transform: scale(1, 0.15); }
+.ae-road-spur.is-ice { opacity: 0; }
+.ae-road-spur.is-ice.is-open { opacity: 1; }
 
 .ae-road-wary {
   position: absolute;

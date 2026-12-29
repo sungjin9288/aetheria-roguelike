@@ -93,7 +93,7 @@ test('[맑은 차] 제단이 하나 더 보인다 — 앞 셋은 차가 없을 �
         if (!offers[0]) continue;
         seen += 1;
         assert.equal(offers[0].length, BALANCE.FOREST_SLICE.ALTAR_OFFER_COUNT);
-        assert.equal(offers[1].length, offers[0].length + BALANCE.FOREST_SLICE.MEAL_TEA_OFFERS);
+        assert.equal(offers[1].length, offers[0].length + BALANCE.FOREST_SLICE.EXTRA_OFFERS);
         assert.deepEqual(offers[1].slice(0, offers[0].length), offers[0]);
     }
     assert.ok(seen > 6, `비공허 ${seen}`);

@@ -7,7 +7,7 @@ import type { TownMap } from './townMaps';
  * 배치만 있다 — 어느 층이 어느 방인지는 `systems/abyssRoom.ts`가 정하고, 무엇을 만나는지는 언제나 탐험이 정한다.
  */
 const makeRoom = (entrance: TownMap['entrance'], exit: TownMap['exit'], rows: readonly string[]): TownMap => ({
-    loc: '혼돈의 심연', biome: 'abyss', rows, entrance, exit, exitName: '내려가는 계단', exitRise: 2, spots: [],
+    loc: '혼돈의 심연', biome: 'abyss', rows, entrance, exit, exitName: '내려가는 계단', exitRise: 2, spots: [], plaza: [],
 });
 
 /** 층마다 돌아가며 나오는 방 */

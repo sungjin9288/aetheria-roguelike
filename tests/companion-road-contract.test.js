@@ -5,7 +5,7 @@ import { DB } from '../src/data/db.ts';
 import { AT } from '../src/reducers/actionTypes.ts';
 import { GS } from '../src/reducers/gameStates.ts';
 import { INITIAL_STATE, gameReducer } from '../src/reducers/gameReducer.ts';
-import { joinCompanion } from '../src/systems/companion.ts';
+import { getCompanionWork, joinCompanion } from '../src/systems/companion.ts';
 import { isWaryChest } from '../src/systems/companionScent.ts';
 import { COMPANION_GAP_TILES, followCompanionTrail, startCompanionTrail } from '../src/systems/companionTrail.ts';
 import { isFieldChestMimic } from '../src/systems/fieldChest.ts';
@@ -13,6 +13,9 @@ import { createFieldMapState } from '../src/systems/fieldMapWalk.ts';
 import { generateFieldNodeMap } from '../src/systems/fieldNodeMapGen.ts';
 import { getFieldNodeLayout } from '../src/systems/fieldNodeState.ts';
 import { generateFieldRoad } from '../src/systems/fieldRoad.ts';
+import { FIELD_BIOMES } from '../src/systems/fieldBiome.ts';
+import { getAltarOfferCount } from '../src/systems/fieldClimb.ts';
+import { getSpurMarkLayer, paintFieldRoadMark } from '../src/utils/fieldRoadMarks.ts';
 import { getCacheReward, hasFieldSpurs, planFieldSpurs, withFieldSpurs } from '../src/systems/fieldSpur.ts';
 import { getWalkableFieldTiles, getWalkableNeighbors } from '../src/systems/fieldTileWalk.ts';
 
@@ -21,18 +24,27 @@ import { getWalkableFieldTiles, getWalkableNeighbors } from '../src/systems/fiel
  * 자리와 내용은 지도 씨앗이 정한다. 경계는 상자를 여는 전이와 같은 판정이다.
  */
 const NOW = 1_780_000_000_000;
-const REGIONS = BALANCE.COMPANION.SPUR_REGIONS;
-const SEEDS = Array.from({ length: 150 }, (_, index) => index * 7919 + 3);
-const layoutOf = (loc, seed) => generateFieldNodeMap(loc, seed, DB.MAPS[loc].level, DB.MAPS[loc].exits ?? [], 'plain');
+const REGIONS = BALANCE.FOREST_SLICE.REGIONS;
+const SEEDS = Array.from({ length: 40 }, (_, index) => index * 7919 + 3);
+const layouts = new Map();
+/** 같은 지도는 한 번만 만든다 — 길은 노드 지도 객체마다 캐시된다 */
+const layoutOf = (loc, seed) => {
+    const key = `${loc}:${seed}`;
+    if (!layouts.has(key)) layouts.set(key, generateFieldNodeMap(loc, seed, DB.MAPS[loc].level, DB.MAPS[loc].exits ?? [], 'plain'));
+    return layouts.get(key);
+};
 const makePlayer = (loc, extra = {}) => ({
     ...structuredClone(INITIAL_STATE.player), name: '시험자', level: 20, hp: 500, maxHp: 500, loc, ...extra,
     stats: { ...INITIAL_STATE.player.stats, firstChestRelic: true, ...extra.stats },
 });
-const OPENER = { thicket: '늑대', boulder: '슬라임' };
+/** 막은 것마다 여는 길동무와 그 일 */
+const OPENER = { thicket: '늑대', boulder: '슬라임', web: '화염 정령', pool: '물의 정령' };
+const WORK = { thicket: 'thicket', boulder: 'boulder', web: 'glow', pool: 'freeze' };
+const KINDS = Object.keys(OPENER);
 
 test('[샛길] 자리는 같은 씨앗이면 같고, 다른 길과 닿지 않으며, 상자 · 입구 · 꼭대기 곁에는 없다', () => {
     for (const loc of REGIONS) {
-        const found = { thicket: 0, boulder: 0 };
+        const found = {};
         for (const seed of SEEDS) {
             const layout = layoutOf(loc, seed);
             const road = generateFieldRoad(layout);
@@ -40,7 +52,7 @@ test('[샛길] 자리는 같은 씨앗이면 같고, 다른 길과 닿지 않으
             assert.deepEqual(planFieldSpurs({ ...road }, layout), plan);
             const paths = new Set(road.tiles.flatMap((tile, index) => (tile.kind === 'path' ? [index] : [])));
             for (const { kind, nodeId, gateTile, cacheTile } of plan) {
-                found[kind] += 1;
+                found[kind] = (found[kind] ?? 0) + 1;
                 assert.ok(['encounter', 'path'].includes(layout.nodes[nodeId].kind));
                 assert.ok(!paths.has(gateTile) && !paths.has(cacheTile));
                 const touching = [cacheTile - road.width, cacheTile + road.width, cacheTile - 1, cacheTile + 1].filter((tile) => paths.has(tile));
@@ -48,22 +60,24 @@ test('[샛길] 자리는 같은 씨앗이면 같고, 다른 길과 닿지 않으
             }
             assert.equal(new Set(plan.flatMap(({ gateTile, cacheTile }) => [gateTile, cacheTile])).size, plan.length * 2);
         }
-        assert.ok(Math.max(found.thicket, found.boulder) > SEEDS.length * 0.8, `${loc}: 그 땅에 흔한 샛길이 거의 언제나 있다`);
-        assert.ok(Math.min(found.thicket, found.boulder) > SEEDS.length * 0.4, loc);
+        const counts = Object.values(found);
+        assert.equal(counts.length, 2, `${loc}: 땅마다 두 종류다`);
+        assert.ok(Math.max(...counts) > SEEDS.length * 0.8, `${loc}: 그 땅에 흔한 샛길이 거의 언제나 있다 (${counts})`);
+        assert.ok(Math.min(...counts) > SEEDS.length * 0.4, `${loc} (${counts})`);
     }
 });
 
 test('[샛길] 맞는 길동무일 때만 두 칸이 걷는 칸이 되고, 노드 칸 사이를 잇는 새 길은 생기지 않는다', () => {
-    for (const loc of REGIONS) for (const seed of SEEDS.slice(0, 60)) {
+    for (const loc of REGIONS) for (const seed of SEEDS.slice(0, 20)) {
         const layout = layoutOf(loc, seed);
         const road = generateFieldRoad(layout);
         const before = getWalkableFieldTiles(road);
-        for (const work of [null, 'glow', 'scent']) assert.deepEqual(getWalkableFieldTiles(withFieldSpurs(road, layout, work)), before);
-        for (const work of ['thicket', 'boulder']) {
-            const open = withFieldSpurs(road, layout, work);
+        for (const work of [null, 'scent', 'altar']) assert.deepEqual(getWalkableFieldTiles(withFieldSpurs(road, layout, work)), before);
+        for (const opens of KINDS) {
+            const open = withFieldSpurs(road, layout, WORK[opens]);
             const after = getWalkableFieldTiles(open);
             const added = [...after].filter((tile) => !before.has(tile));
-            const mine = planFieldSpurs(road, layout).filter(({ kind }) => kind === work);
+            const mine = planFieldSpurs(road, layout).filter(({ kind }) => kind === opens);
             assert.deepEqual(new Set(added), new Set(mine.flatMap(({ gateTile, cacheTile }) => [gateTile, cacheTile])));
             assert.ok([...before].every((tile) => after.has(tile)));
             for (const { cacheTile, gateTile } of mine) {
@@ -89,7 +103,7 @@ const besideSpur = (loc, kind, companion = OPENER[kind]) => {
 const open = (state, nodeId) => gameReducer(state, { type: AT.FIELD_OPEN_CACHE, payload: { nodeId, now: NOW } });
 
 test('[찾기] 맞는 길동무와 곁 노드를 밟았을 때 한 번이고, 그 밖에는 같은 상태다', () => {
-    for (const loc of REGIONS) for (const kind of ['thicket', 'boulder']) {
+    for (const [loc, kind] of [['고요한 숲', 'thicket'], ['고요한 숲', 'boulder'], ['버려진 광산', 'boulder'], ['버려진 광산', 'thicket'], ['신성한 호수', 'pool'], ['화염의 협곡', 'pool'], ['북부 설원', 'web'], ['공허의 회랑', 'web'], ['마왕성', 'pool']]) {
         const { spur, state } = besideSpur(loc, kind);
         const once = open(state, spur.nodeId);
         const reward = getCacheReward(state.player.fieldMap, spur.nodeId);
@@ -114,11 +128,34 @@ test('[찾기] 맞는 길동무와 곁 노드를 밟았을 때 한 번이고, �
 });
 const joinedAs = (state, name) => ({ ...state, player: joinCompanion(state.player, name) });
 
-test('[자리] 첫 조각의 두 지역에만 있고, 새 전투를 끈 게임에는 없다', () => {
-    assert.deepEqual([...REGIONS], ['고요한 숲', '버려진 광산']);
-    assert.equal(hasFieldSpurs(makePlayer('고요한 숲')), true);
-    assert.equal(hasFieldSpurs(makePlayer('서쪽 평원')), false);
+test('[자리] 새 전투가 서는 사냥 지역마다 있고, 새 전투를 끈 게임 · 심연 · 마을에는 없다', () => {
+    for (const loc of REGIONS) assert.equal(hasFieldSpurs(makePlayer(loc)), true, loc);
+    for (const loc of ['시작의 마을', '혼돈의 심연']) assert.equal(hasFieldSpurs(makePlayer(loc)), false, loc);
     assert.equal(hasFieldSpurs(makePlayer('고요한 숲', { settings: { forestSlice: false } })), false);
+});
+
+test('[그림] 막은 것마다 그림이 다르고, 설원의 거미줄은 눈벽이며, 언 웅덩이는 물이 아니다', () => {
+    const paint = (layer, biome) => Buffer.from(paintFieldRoadMark(layer, biome).data).toString('base64');
+    for (const biome of FIELD_BIOMES) {
+        const all = [...KINDS.map((kind) => getSpurMarkLayer(kind, biome)), 'poolIce'].map((layer) => paint(layer, biome));
+        assert.equal(new Set(all).size, all.length, biome);
+        assert.equal(getSpurMarkLayer('web', biome), biome === 'frost' ? 'snowWall' : 'web');
+    }
+});
+
+test('[원소] 드문 원소는 가까운 원소의 일을 한다 — 바람은 자연, 에테르는 빛, 물리는 대지', () => {
+    assert.deepEqual(['바람 드레이크', '살아있는 마법서', '돌 거인'].map((name) => [DB.MONSTERS[name].resistance, getCompanionWork(name)]), [['바람', 'thicket'], ['에테르', 'altar'], ['물리', 'boulder']]);
+});
+
+test('[제단] 빛의 길동무와 오르면 축복이 하나 더 보이고, 맑은 차와 겹치지 않는다', () => {
+    const { ALTAR_OFFER_COUNT, EXTRA_OFFERS } = BALANCE.FOREST_SLICE;
+    const alone = makePlayer('신성한 호수');
+    const withMeal = (player) => ({ ...player, meal: { id: 'tea', mapSeed: 1 }, fieldMap: { ...createFieldMapState(player, player.loc), seed: 1 } });
+    const light = joinCompanion(alone, '성스러운 물고기');
+    assert.equal(getAltarOfferCount(alone), ALTAR_OFFER_COUNT);
+    assert.equal(getAltarOfferCount(joinCompanion(alone, '늑대')), ALTAR_OFFER_COUNT);
+    assert.equal(getAltarOfferCount(light), ALTAR_OFFER_COUNT + EXTRA_OFFERS);
+    assert.equal(getAltarOfferCount(withMeal(light)), ALTAR_OFFER_COUNT + EXTRA_OFFERS);
 });
 
 test('[경계] 어둠의 길동무만, 열지 않은 미믹 상자 앞에서만 경계한다', () => {

@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COMPANIONS, COMPANION_ROAD_WORK, COMPANION_TEXT, getCompanionWhenText } from '../src/data/companions.ts';
+import { COMPANIONS, COMPANION_ELEMENT, COMPANION_ROAD_WORK, COMPANION_TEXT, getCompanionWhenText } from '../src/data/companions.ts';
+import { FIELD_ROAD_WEATHER_WEIGHTS, REGION_WEATHER_WEIGHTS } from '../src/data/fieldRoadAtmosphere.ts';
+import { TOWN_MAPS } from '../src/data/townMaps.ts';
+import { TOWN_GUESTS } from '../src/data/townLife.ts';
 import { createElement } from 'react';
 import MonsterCodex from '../src/components/codex/MonsterCodex.tsx';
 import { BALANCE, CONSTANTS } from '../src/data/constants.ts';
@@ -14,14 +17,19 @@ import { planCaveTorches } from '../src/systems/caveTorch.ts';
 import { resolveCombatActionTurn } from '../src/systems/combatActionTurn.ts';
 import { aidByCompanion, canCompanionAid, getActiveCompanion, getCompanionElement, getCompanionLedger, getMetCompanions, joinCompanion } from '../src/systems/companion.ts';
 import { getCompanionReach } from '../src/systems/companionReach.ts';
+import { getFieldBiome } from '../src/systems/fieldBiome.ts';
+import { getFieldRoadAtmosphere } from '../src/systems/fieldRoadAtmosphere.ts';
 import { getPackCompanions } from '../src/systems/forestSlice.ts';
 import { createFieldMapState } from '../src/systems/fieldMapWalk.ts';
 import { getFieldNodeLayout } from '../src/systems/fieldNodeState.ts';
-import { getTownWorld } from '../src/systems/townWalk.ts';
+import { getTownWorld, toTownTile } from '../src/systems/townWalk.ts';
 import { planSlash } from '../src/systems/sliceSlash.ts';
+import { getChapterOf } from '../src/utils/chapters.ts';
+import { getEffectiveMaxHp, getEffectiveMaxMpFull } from '../src/systems/vitals.ts';
 import { pickPermanentPlayerState } from '../src/utils/permanentProgress.ts';
 import { getStageToasts } from '../src/utils/stageToast.ts';
 import { getPlazaCompanions } from '../src/utils/townPeople.ts';
+import { getVisibleSky } from '../src/utils/visibleSky.ts';
 import { renderStatic } from './helpers/render.ts';
 
 /**
@@ -34,6 +42,17 @@ const MINE = '버려진 광산';
 const NOW = 1_780_000_000_000;
 const RULES = BALANCE.FOREST_SLICE;
 const NAMES = Object.keys(COMPANIONS);
+const REGIONS = RULES.REGIONS;
+/** 종마다 사는 사냥 지역 — 보스로 정산되는 몬스터와 미믹은 뺀다 */
+const HOMES = new Map();
+for (const loc of REGIONS) for (const name of DB.MAPS[loc].monsters) {
+    if (!(DB.MAPS[loc].bossMonsters ?? []).includes(name) && !name.includes('미믹')) HOMES.set(name, [...(HOMES.get(name) ?? []), loc]);
+}
+const levelOf = (loc) => Number([DB.MAPS[loc].level].flat()[0]);
+const biomeOf = (loc) => getFieldBiome(loc, DB.MAPS[loc]);
+/** 원소마다 가장 먼저 데려올 수 있는 종 */
+const friendOf = (element) => NAMES.filter((name) => getCompanionElement(name) === element && !COMPANIONS[name].when.friend)
+    .sort((a, b) => levelOf(HOMES.get(a)[0]) - levelOf(HOMES.get(b)[0]))[0];
 
 const makePlayer = (extra = {}) => ({
     ...structuredClone(INITIAL_STATE.player), name: '시험자', job: '모험가', level: 10, hp: 1_000, maxHp: 1_000, mp: 50, maxMp: 100, atk: 58, def: 0, loc: FOREST, ...extra,
@@ -57,40 +76,113 @@ const inMine = (lit) => {
     const [torch] = planCaveTorches(getFieldNodeLayout(field, DB.MAPS[MINE]));
     return { ...player, fieldMap: { ...field, visited: lit ? [0, torch] : [0] } };
 };
+/** 자리의 조건을 맞춘(또는 일부러 어긋낸) 지도 — 그 종이 사는 곳에서 씨앗을 바꿔 가며 찾는다 */
+const onMap = (name, { weather, time, climb, chest, blessed, friend }) => {
+    const loc = HOMES.get(name)[0];
+    for (let seed = 1; seed < 900; seed += 1) {
+        const base = makePlayer({ loc });
+        const field = { ...createFieldMapState(base, loc), seed };
+        const sky = getVisibleSky({ ...base, fieldMap: field });
+        if ((weather && sky.weather !== weather) || (time && sky.time !== time)) continue;
+        const { nodes, rows } = getFieldNodeLayout(field, DB.MAPS[loc]);
+        const pos = nodes.find(({ row }) => (climb === 'high' ? row === rows - 2 : row === 1)).id;
+        const player = { ...base, fieldMap: { ...field, pos, visited: [0, pos], openedChests: chest === 'opened' ? [0] : [], blessings: blessed === 'some' ? ['sweep'] : [] } };
+        return friend && friend !== 'none' ? joinCompanion(player, friendOf(friend)) : player;
+    }
+    throw new Error(`${name}: ${weather ?? ''} ${time ?? ''} 지도가 없다`);
+};
+/** 실효 최대치의 몫 — 화면의 막대와 같다 */
+const MAX = [getEffectiveMaxHp(makePlayer()), getEffectiveMaxMpFull(makePlayer(), [], 0)];
+const vitals = (hp, mp) => ({ hp: MAX[0] * hp, mp: MAX[1] * mp });
 /** 종마다 때가 열린 싸움과, 조건 하나만 어긋난 싸움 */
 const openFight = (name) => {
     const { when } = COMPANIONS[name];
     const player = {
-        ...(DB.MAPS[MINE].monsters.includes(name) ? inMine(when.torches === 'lit') : makePlayer()),
+        ...(DB.MAPS[MINE].monsters.includes(name) ? inMine(when.torches === 'lit') : onMap(name, when)),
+        ...vitals(when.heroHpAtMost ?? 1, when.heroMpAtMost ?? 1),
         combatFlags: { ...(when.guarded ? { guardStreak: when.guarded } : {}), ...(when.staggerHeld ? { guardStagger: true } : {}) },
     };
-    const enemy = makeFoe(name, { next: when.intent ?? 'attack' }, { hp: when.foeHpAtMost ? Math.floor(1_000 * when.foeHpAtMost) : 1_000, actionCount: when.foeActed ?? 0 });
+    const enemy = makeFoe(name, { next: when.intent ?? 'attack' }, { hp: when.foeHpAtMost ? Math.floor(1_000 * when.foeHpAtMost) : 1_000, actionCount: when.foeActed ?? 0, ...(when.pack ? packOf(name) : {}) });
+    if (when.pack) enemy.slice = { ...enemy.slice, pack: true, next: when.intent ?? 'attack' };
     return { player, enemy };
 };
+const elsewhere = (key, value) => ({ player, enemy }) => {
+    const name = enemy.baseName;
+    const moved = onMap(name, { ...COMPANIONS[name].when, [key]: value(COMPANIONS[name].when[key], name) });
+    return { player: { ...moved, hp: player.hp, mp: player.mp, combatFlags: player.combatFlags }, enemy };
+};
+/** 그 지역에서 나오는 다른 날씨 · 시간대 */
+const otherSky = (key) => (now, name) => {
+    const loc = HOMES.get(name)[0];
+    for (let seed = 1; seed < 900; seed += 1) {
+        const sky = getFieldRoadAtmosphere({ seed, loc }, biomeOf(loc), getChapterOf(loc));
+        if (sky[key] !== now) return sky[key];
+    }
+    throw new Error(`${name}: 언제나 ${now}`);
+};
+const flip = (a, b) => (now) => (now === a ? b : a);
 const BREAKS = {
+    pack: ({ player, enemy }) => ({ player, enemy: { ...enemy, summons: 0 } }),
+    heroHpAtMost: ({ player, enemy }) => ({ player: { ...player, hp: player.hp + 1 }, enemy }),
+    heroHpAtLeast: ({ player, enemy }, when) => ({ player: { ...player, hp: MAX[0] * when.heroHpAtLeast - 1 }, enemy }),
+    heroMpAtMost: ({ player, enemy }) => ({ player: { ...player, mp: player.mp + 1 }, enemy }),
+    heroMpAtLeast: ({ player, enemy }, when) => ({ player: { ...player, mp: MAX[1] * when.heroMpAtLeast - 1 }, enemy }),
+    weather: elsewhere('weather', otherSky('weather')),
+    time: elsewhere('time', otherSky('time')),
+    climb: elsewhere('climb', flip('low', 'high')),
+    chest: elsewhere('chest', flip('opened', 'unopened')),
+    blessed: elsewhere('blessed', flip('some', 'none')),
+    friend: elsewhere('friend', (now) => (now === 'none' ? '자연' : 'none')),
     foeHpAtMost: ({ player, enemy }) => ({ player, enemy: { ...enemy, hp: enemy.hp + 1 } }),
     foeUnhurt: ({ player, enemy }) => ({ player, enemy: { ...enemy, hp: enemy.maxHp - 1 } }),
     intent: ({ player, enemy }) => ({ player, enemy: { ...enemy, slice: { ...enemy.slice, next: 'attack' } } }),
     foeActed: ({ player, enemy }) => ({ player, enemy: { ...enemy, actionCount: enemy.actionCount - 1 } }),
-    guarded: ({ player, enemy }) => ({ player: { ...player, combatFlags: { guardStreak: 1 } }, enemy }),
-    staggerHeld: ({ player, enemy }) => ({ player: { ...player, combatFlags: {} }, enemy }),
+    guarded: ({ player, enemy }, when) => ({ player: { ...player, combatFlags: { ...player.combatFlags, guardStreak: when.guarded - 1 } }, enemy }),
+    staggerHeld: ({ player, enemy }) => ({ player: { ...player, combatFlags: { ...player.combatFlags, guardStagger: undefined } }, enemy }),
     torches: ({ player, enemy }, when) => ({ player: { ...inMine(when.torches !== 'lit'), combatFlags: player.combatFlags }, enemy }),
 };
 
-test('[표] 데려오는 조건은 종마다 다르고, 확률은 0과 1 사이이며, 표의 종은 모두 첫 조각의 두 지역에 살고 길에서 할 일이 있다', () => {
+test('[표] 사냥 지역에 사는 종은 보스 · 미믹만 빼고 모두 표에 있고, 조건은 종마다 다르며, 확률은 0과 1 사이이고, 길에서 할 일이 있다', () => {
+    assert.deepEqual([...NAMES].sort(), [...HOMES.keys()].sort());
     const keys = NAMES.map((name) => JSON.stringify(Object.entries(COMPANIONS[name].when).sort()));
     assert.equal(new Set(keys).size, NAMES.length);
     assert.equal(new Set(NAMES.map((name) => COMPANIONS[name].habit)).size, NAMES.length);
-    const residents = new Set([...DB.MAPS[FOREST].monsters, ...DB.MAPS[MINE].monsters]);
     for (const name of NAMES) {
         const { when, chance } = COMPANIONS[name];
         assert.ok(chance > 0 && chance < 1, name);
         assert.ok(Object.keys(when).length > 0, `${name}: 조건이 있다`);
-        assert.ok(residents.has(name), name);
         assert.ok(COMPANION_ROAD_WORK[getCompanionElement(name)], `${name}: 길의 일`);
-        assert.ok(getCompanionWhenText(when).length > 0);
+        assert.ok(DB.MONSTERS[name].resistance in COMPANION_ELEMENT, name);
+        assert.equal(getCompanionWhenText(when).split(' · ').length, Object.keys(when).length, `${name}: 문구가 조건을 빠짐없이 말한다`);
     }
-    assert.deepEqual(new Set(NAMES.map((name) => COMPANION_ROAD_WORK[getCompanionElement(name)])), new Set(['thicket', 'boulder', 'glow', 'scent']));
+    assert.deepEqual(new Set(NAMES.map((name) => COMPANION_ROAD_WORK[getCompanionElement(name)])), new Set(['thicket', 'boulder', 'glow', 'freeze', 'scent', 'altar']));
+});
+
+test('[만들 수 있는 때] 예고 · 날씨 · 시간대 · 길동무 · 횃불 조건은 그 종이 사는 모든 곳에서 실제로 온다', () => {
+    const skies = (loc, key) => new Set(Array.from({ length: 400 }, (_, seed) => getFieldRoadAtmosphere({ seed: seed * 7919, loc }, biomeOf(loc), getChapterOf(loc))[key]));
+    for (const name of NAMES) {
+        const { when } = COMPANIONS[name];
+        const { guardChance, heavyChance } = DB.MONSTERS[name].pattern ?? { guardChance: 0.2, heavyChance: 0.2 };
+        if (when.intent === 'guard') assert.ok(guardChance >= 0.1, `${name}: 방어 자세를 예고한다`);
+        for (const loc of HOMES.get(name)) {
+            if (when.intent === 'counter') assert.ok(levelOf(loc) >= RULES.COUNTER_MIN_LEVEL && guardChance + heavyChance <= 1 - RULES.COUNTER_CHANCE, `${name}: 반격 자세를 예고한다`);
+            if (when.weather) {
+                assert.ok((REGION_WEATHER_WEIGHTS[loc] ?? FIELD_ROAD_WEATHER_WEIGHTS[biomeOf(loc)])[when.weather] > 0, `${name}: ${loc}에 ${when.weather}`);
+                assert.ok(skies(loc, 'weather').has(when.weather), `${name}: ${loc}`);
+            }
+            if (when.time) assert.ok(skies(loc, 'time').has(when.time), `${name}: ${loc}에 ${when.time}`);
+            if (when.torches) assert.equal(biomeOf(loc), 'cave', name);
+            //   그 레벨에 닿은 캐릭터는 싸움 한 번에 생명 · 기력을 거의 잃지 않는다(자연 플레이 Lv40 위: 생명 70% 이하 1% · 기력 60% 이하 10%)
+            if (levelOf(loc) >= 40) assert.ok(when.heroHpAtMost === undefined && (when.heroMpAtMost ?? 1) >= 0.6, `${name}: ${loc}에서 그만큼 지치지 않는다`);
+            if (when.friend && when.friend !== 'none') assert.ok(levelOf(HOMES.get(friendOf(when.friend))[0]) <= levelOf(loc), `${name}: ${when.friend} 길동무를 먼저 만난다`);
+        }
+    }
+});
+
+test('[위치를 가린 회차] 하늘의 조건은 묻지 않는다 — 가린 땅의 하늘로는 때가 오지 않는다', () => {
+    const { player, enemy } = BREAKS.weather(openFight('얼음 정령'));
+    assert.equal(getCompanionReach(player, enemy).open, false);
+    assert.equal(getCompanionReach({ ...player, challengeModifiers: ['blindMap'] }, enemy).open, true);
 });
 
 test('[때] 종마다 조건이 모두 맞을 때만 열리고, 하나라도 어긋나면 닫힌다', () => {
@@ -142,7 +234,7 @@ test('[확률] 굴림이 그 종의 확률 아래면 받아들이고, 그 이상
         const refused = turn(player, enemy, 'reach', counting(chance));
         assert.equal(refused.kind, 'continue', name);
         assert.equal(refused.enemy.actionCount, (enemy.actionCount ?? 0) + 1, `${name}: 적의 차례가 지나간다`);
-        assert.deepEqual(refused.player.companions, { active: null, met: [] });
+        assert.deepEqual(refused.player.companions, player.companions ?? { active: null, met: [] });
         assert.deepEqual(refused.logs.find(({ text }) => text === COMPANION_TEXT.REFUSED(name)).mark, MARK.enemyEvade, '무대가 보인다');
     }
 });
@@ -186,7 +278,7 @@ test('[싸움] 원소가 약점일 때 처음 막으면 동료 하나가 한 번
     assert.equal(turn(friend, foe, 'attack', counting(0.5)).enemy.slice.aided ?? false, false, '공격만으로는 돕지 않는다');
 });
 
-test('[베기] 한 번도 손을 내밀지 않은 여정은 그대로 베고, 내민 뒤에는 아직 데려오지 않은 종을 베지 않는다 — 자동은 벤다', () => {
+test('[베기] 한 번도 손을 내밀지 않은 여정은 그대로 베고, 내민 뒤에는 때가 올 수 있는 종을 베지 않는다 — 자동은 벤다', () => {
     const strong = makePlayer({ level: 40, atk: 900 });
     const enemy = makeFoe('슬라임', {}, { level: 1, hp: 20, maxHp: 20, atk: 1 });
     const slash = (player, auto = false) => planSlash({ ...stateOf(player), gameState: GS.COMBAT, enemy }, { auto }) !== null;
@@ -194,13 +286,35 @@ test('[베기] 한 번도 손을 내밀지 않은 여정은 그대로 베고, �
     assert.equal(slash({ ...strong, companions: { active: null, met: [] } }), false);
     assert.equal(slash({ ...strong, companions: { active: null, met: [] } }, true), true);
     assert.equal(slash(joinCompanion(strong, '슬라임')), true);
+    // 자리의 조건이 어긋난 싸움에서는 때가 오지 않으니 평소처럼 벤다
+    for (const right of [true, false]) {
+        const fight = right ? openFight('얼음 정령') : BREAKS.weather(openFight('얼음 정령'));
+        const walker = { ...fight.player, level: 40, atk: 900, companions: { active: null, met: [] } };
+        const weak = makeFoe('얼음 정령', {}, { level: 1, hp: 20, maxHp: 20, atk: 1 });
+        assert.equal(planSlash({ ...stateOf(walker), gameState: GS.COMBAT, enemy: weak }) !== null, !right);
+    }
 });
 
-test('[광장] 시작의 마을의 대기 상태에서, 데려온 종만 바꿔 데리고 나간다', () => {
+test('[광장] 안전지대마다 있고, 기다리는 자리는 서로 다른 걷는 칸이며 문 앞 · 손님 · 들고 나는 칸을 비켜 간다', () => {
+    const met = NAMES.slice(0, 9);
+    for (const [loc, map] of Object.entries(TOWN_MAPS)) {
+        assert.equal(DB.MAPS[loc].type, 'safe');
+        const world = getTownWorld(loc);
+        const tiles = map.plaza.map((spot) => toTownTile(map, ...spot));
+        const taken = new Set([...world.places.map(({ door }) => door), world.entrance, world.exit,
+            ...Object.values(TOWN_GUESTS).filter(({ home }) => home === loc).map(({ stand }) => toTownTile(map, ...stand))]);
+        assert.ok(tiles.length >= 6 && new Set(tiles).size === tiles.length, loc);
+        for (const tile of tiles) assert.ok(world.road.walkTiles.includes(tile) && !taken.has(tile), `${loc}: ${tile}`);
+        assert.equal(getPlazaCompanions(makePlayer({ loc, companions: { active: met[0], met } }), world).length, map.plaza.length, loc);
+    }
+});
+
+test('[광장] 안전지대의 대기 상태에서, 데려온 종만 바꿔 데리고 나간다', () => {
     const player = joinCompanion(joinCompanion(makePlayer({ loc: HOME }), '늑대'), '슬라임');
     const home = stateOf(player);
     const choose = (state, name) => dispatch(state, AT.CHOOSE_COMPANION, { name, now: NOW });
     assert.equal(getActiveCompanion(choose(home, '늑대').player), '늑대');
+    assert.equal(getActiveCompanion(choose(stateOf({ ...player, loc: '북부 요새' }), '늑대').player), '늑대');
     assert.equal(getActiveCompanion(choose(home, null).player), null);
     assert.deepEqual(getMetCompanions(choose(home, null).player), ['늑대', '슬라임']);
     for (const [state, name] of [

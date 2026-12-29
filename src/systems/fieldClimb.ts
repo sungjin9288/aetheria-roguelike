@@ -7,6 +7,7 @@ import type { FieldNode, FieldNodeLayout, FieldNodeOmen } from '../types/fieldNo
 import type { GameMap } from '../types/map.js';
 import type { Monster, Player } from '../types/index.js';
 import { getClimbBlessings, getUnlockedClimbBlessings, isClimbBlessingId } from './climbBlessing.js';
+import { getCompanionRoadWork } from './companion.js';
 import { getActiveMeal } from './townMeal.js';
 import { getFieldNodeLayout, resolveFieldNodeStep, type FieldNodeStepOptions, type FieldNodeStepOutcome } from './fieldNodeState.js';
 import { isForestSliceActive, prepareSliceEnemy } from './forestSlice.js';
@@ -25,7 +26,7 @@ const RULES = BALANCE.FOREST_SLICE;
 /** 지역이 적은 레벨 — 범위로 적은 지역은 아래쪽 값이고, 숫자가 아니면 0이다. */
 const getRegionLevel = (mapData: GameMap | undefined): number => Number([mapData?.level].flat()[0]) || 0;
 
-type ClimbPlayer = Pick<Player, 'settings' | 'loc' | 'trialRun' | 'fieldMap' | 'meta' | 'meal' | 'challengeModifiers'>;
+type ClimbPlayer = Pick<Player, 'settings' | 'loc' | 'trialRun' | 'fieldMap' | 'meta' | 'meal' | 'challengeModifiers' | 'companions'>;
 
 export type ClimbNodeRole = 'altar' | 'pack';
 
@@ -110,8 +111,10 @@ export const withoutClimbRoleOmens = (
 
 // ── 제단(§6-1) ──────────────────────────────────────────────────────────────
 
-/** 제단이 한 번에 보이는 축복의 수 — 한 끼 '맑은 차'가 하나 더 보인다 */
-export const getAltarOfferCount = (player: ClimbPlayer | null | undefined): number => RULES.ALTAR_OFFER_COUNT + (getActiveMeal(player) === 'tea' ? RULES.MEAL_TEA_OFFERS : 0);
+/** 제단이 한 번에 보이는 축복의 수 — 한 끼 '맑은 차'나 빛의 길동무가 하나 더 보인다(함께여도 하나다) */
+export const getAltarOfferCount = (player: ClimbPlayer | null | undefined): number => (
+    RULES.ALTAR_OFFER_COUNT + (getActiveMeal(player) === 'tea' || getCompanionRoadWork(player) === 'altar' ? RULES.EXTRA_OFFERS : 0)
+);
 
 /**
  * 그 층의 제단이 보일 축복 — 그 계승 단계까지 열린 것을 지도 씨앗 · 층으로 섞은 순서에서 아직 없는 것 앞 셋이다. 섞기 전에 거르므로 계승하지

@@ -5,13 +5,17 @@ import { MSG } from '../data/messages.js';
 import type { Monster, Player } from '../types/index.js';
 import { isBlindMap } from '../utils/challengeRules.js';
 import { isTrialPlayer } from '../utils/trialPlayer.js';
+import { getVisibleSky } from '../utils/visibleSky.js';
 import type { LootLog } from './CombatEngine.loot.js';
 import { planCaveTorches } from './caveTorch.js';
-import { getMetCompanions, isCompanionSpecies, joinCompanion } from './companion.js';
+import { getClimbBlessings } from './climbBlessing.js';
+import { getActiveCompanion, getCompanionElement, getMetCompanions, isCompanionSpecies, joinCompanion } from './companion.js';
 import { getFieldBiome } from './fieldBiome.js';
 import { getFieldNodeLayout } from './fieldNodeState.js';
 import { isFieldRoadActive } from './fieldRoad.js';
+import { getPackCompanions } from './forestSlice.js';
 import { getGuardStreak, getTurnBlock } from './sliceGuard.js';
+import { getEffectiveMaxHp, getEffectiveMaxMpFull } from './vitals.js';
 
 /**
  * 손 내밀기의 판정(2026-12-29, COMPANION_LOOP_SPEC §2) — 이 적에게 지금 손을 내밀 수 있는가, 내밀면 어떻게 되는가. 새 전투가 서지 않는 싸움
@@ -31,6 +35,47 @@ const isTorchRight = (player: Player, want: CompanionWhen['torches']): boolean =
     return lit === null || (want === 'lit' ? lit > 0 : lit === 0);
 };
 
+/** 이 지도의 날씨 · 시간대 — 위치를 가린 회차의 하늘은 가린 땅의 것이라 묻지 않는다 */
+const isSkyRight = (player: Player, { weather, time }: CompanionWhen): boolean => {
+    if ((!weather && !time) || isBlindMap(player)) return true;
+    const sky = getVisibleSky(player);
+    return (!weather || sky.weather === weather) && (!time || sky.time === time);
+};
+
+/** 오른 층 · 연 상자 · 받은 축복 — 걷는 지도가 없으면 묻지 않는다 */
+const isMapRight = (player: Player, { climb, chest, blessed }: CompanionWhen): boolean => {
+    const { fieldMap: field, loc } = player;
+    const map = loc ? DB.MAPS[loc] : undefined;
+    if ((!climb && !chest && !blessed) || !field || !map || field.loc !== loc) return true;
+    const { nodes, rows } = getFieldNodeLayout(field, map);
+    return (!climb || ((nodes[field.pos]?.row ?? 0) * 2 >= rows - 1) === (climb === 'high'))
+        && (!chest || ((field.openedChests?.length ?? 0) > 0) === (chest === 'opened'))
+        && (!blessed || (getClimbBlessings(player).length > 0) === (blessed === 'some'));
+};
+
+const isFriendRight = (player: Player, want: CompanionWhen['friend']): boolean => {
+    if (!want) return true;
+    const active = getActiveCompanion(player);
+    return want === 'none' ? active === null : active !== null && getCompanionElement(active) === want;
+};
+
+/** 자리의 조건이 맞는가 — 싸우는 동안 바뀌지 않는 것들이다. 맞지 않으면 이 싸움에서는 때가 오지 않으므로 걸으며 벨 수 있다(`planSlash`) */
+const isPlaceRight = (player: Player, when: CompanionWhen): boolean => (
+    isTorchRight(player, when.torches) && isSkyRight(player, when) && isMapRight(player, when) && isFriendRight(player, when.friend)
+);
+
+const isWithin = (ratio: () => number, atMost: number | undefined, atLeast: number | undefined): boolean => {
+    if (atMost === undefined && atLeast === undefined) return true;
+    const now = ratio();
+    return (atMost === undefined || now <= atMost) && (atLeast === undefined || now >= atLeast);
+};
+
+/** 내 생명 · 기력 — 화면의 막대와 같은 실효 최대치의 몫이다 */
+const isHeroRight = (player: Player, when: CompanionWhen): boolean => (
+    isWithin(() => (player.hp ?? 0) / Math.max(1, getEffectiveMaxHp(player)), when.heroHpAtMost, when.heroHpAtLeast)
+    && isWithin(() => (player.mp ?? 0) / Math.max(1, getEffectiveMaxMpFull(player, player.relics ?? [], player.maxMp ?? 1)), when.heroMpAtMost, when.heroMpAtLeast)
+);
+
 const isWhen = (player: Player, enemy: Monster, when: CompanionWhen): boolean => {
     const maxHp = Math.max(1, enemy.maxHp || enemy.hp || 1);
     const hp = enemy.hp ?? 0;
@@ -40,13 +85,17 @@ const isWhen = (player: Player, enemy: Monster, when: CompanionWhen): boolean =>
         && (when.foeActed === undefined || (enemy.actionCount ?? 0) >= when.foeActed)
         && (when.guarded === undefined || getGuardStreak(player) >= when.guarded)
         && (!when.staggerHeld || Boolean(player.combatFlags?.guardStagger))
-        && isTorchRight(player, when.torches);
+        && (!when.pack || getPackCompanions(enemy) > 0)
+        && isHeroRight(player, when)
+        && isPlaceRight(player, when);
 };
 
 export interface CompanionReach {
     readonly name: string;
     /** 지금이 그때인가 — 아니면 손을 내밀 수 없다. 동료가 남아 있어도 내밀 수 있다(그 차례에 동료가 친다) */
     readonly open: boolean;
+    /** 이 싸움에서 때가 올 수 있는가 — 자리의 조건(날씨 · 층 · 상자 …)이 맞는다 */
+    readonly possible: boolean;
     readonly chance: number;
     readonly habit: string;
 }
@@ -58,7 +107,7 @@ export const getCompanionReach = (player: Player | null | undefined, enemy: Mons
     if (enemy.isBoss || enemy.isElite || enemy.huntChampion || enemy.climbGuardian || (enemy.hp ?? 0) <= 0) return null;
     if (getMetCompanions(player).includes(name)) return null;
     const { when, chance, habit } = COMPANIONS[name];
-    return { name, open: isWhen(player, enemy, when), chance, habit };
+    return { name, open: isWhen(player, enemy, when), possible: isPlaceRight(player, when), chance, habit };
 };
 
 export interface ReachOutcome {

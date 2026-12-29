@@ -120,15 +120,14 @@ export interface TownCompanionPlace {
     readonly facing: 'left' | 'right';
 }
 
-// 우물 둘레의 자리 — 문 앞과 광부의 자리를 비켜 간다. 가운데를 본다
-const PLAZA_STANDS: readonly (readonly [col: number, row: number])[] = [[4, 11], [8, 11], [3, 13], [9, 13], [8, 14], [7, 14]];
-
 /** 광장에서 기다리는 길동무 — 함께 걷는 하나는 빼고, 최근에 데려온 순서로 자리만큼이다 */
 export const getPlazaCompanions = (player: Player, world: TownWorld): readonly TownCompanionPlace[] => {
     if (!isCompanionPlaza(player) || world.map.loc !== player.loc) return [];
     const active = getActiveCompanion(player);
-    return getMetCompanions(player).filter((name) => name !== active).reverse().slice(0, PLAZA_STANDS.length)
-        .map((name, index) => ({ name, tile: toTownTile(world.map, ...PLAZA_STANDS[index]), facing: PLAZA_STANDS[index][0] < 6 ? 'right' as const : 'left' as const }));
+    const { plaza, rows } = world.map;
+    const middle = (rows[0].length - 1) / 2;
+    return getMetCompanions(player).filter((name) => name !== active).reverse().slice(0, plaza.length)
+        .map((name, index) => ({ name, tile: toTownTile(world.map, ...plaza[index]), facing: plaza[index][0] < middle ? 'right' as const : 'left' as const }));
 };
 
 /** 선 칸이 그 칸이거나 바로 곁인가(대각선 포함) */

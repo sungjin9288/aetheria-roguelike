@@ -1,6 +1,7 @@
 import { getFieldRoadPalette, type FieldRoadColorKey } from '../data/fieldRoadPalette';
 import type { FieldBiome } from '../systems/fieldBiome';
 import type { FieldNodeOmen } from '../types/fieldNodeMap';
+import type { FieldRoadSpurKind } from '../types/fieldRoad';
 import { FIELD_ROAD_TILE_PX, type FieldRoadPixels } from './fieldRoadPaint';
 import { getFieldRoadPillarSprite } from './fieldRoadPillar';
 import { getFieldRoadTufts } from './fieldRoadBiomeSprites';
@@ -13,7 +14,7 @@ import { blank, fillRect, outline, setPx, shadeClumps, type FieldRoadSprite, LEA
  */
 
 /** 물건 뒤 · 앞의 풀 — 앞 포기는 물건 밑동을 가리는 맨 아랫줄만이다. 겹마다 따로 흔들린다(CSS). */
-export type FieldRoadMarkLayer = 'grassBack' | 'grassLow' | 'campfire' | 'flame' | 'event' | 'pedestal' | 'altar' | 'altarSpent' | 'torch' | 'torchFlame' | 'thicket' | 'boulder' | 'cache';
+export type FieldRoadMarkLayer = 'grassBack' | 'grassLow' | 'campfire' | 'flame' | 'event' | 'pedestal' | 'altar' | 'altarSpent' | 'torch' | 'torchFlame' | 'thicket' | 'boulder' | 'web' | 'snowWall' | 'pool' | 'poolIce' | 'cache';
 
 const T = FIELD_ROAD_TILE_PX;
 
@@ -130,6 +131,57 @@ const makeBoulder = (): FieldRoadSprite => {
     return outline(s);
 };
 
+/** 샛길을 막은 거미줄 — 말뚝 둘 사이에 걸려 있다. 줄은 성기어 너머의 땅이 비친다 */
+const makeWeb = (): FieldRoadSprite => {
+    const s = blank(46, 42);
+    const [cx, cy] = [22, 19];
+    const line = (x0: number, y0: number, x1: number, y1: number, color: FieldRoadColorKey): void => {
+        const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+        for (let i = 0; i <= steps; i += 1) setPx(s, Math.round(x0 + ((x1 - x0) * i) / steps), Math.round(y0 + ((y1 - y0) * i) / steps), color);
+    };
+    const anchors: readonly (readonly [number, number])[] = [[5, 4], [22, 2], [40, 4], [41, 20], [40, 35], [22, 37], [5, 35], [4, 20]];
+    [0.34, 0.62, 0.88].forEach((ratio) => anchors.forEach(([x, y], i) => {
+        const [nx, ny] = anchors[(i + 1) % anchors.length];
+        line(Math.round(cx + (x - cx) * ratio), Math.round(cy + (y - cy) * ratio), Math.round(cx + (nx - cx) * ratio), Math.round(cy + (ny - cy) * ratio), 'rockLight');
+    }));
+    anchors.forEach(([x, y]) => line(cx, cy, x, y, 'petalWhite'));
+    [2, 40].forEach((x) => {
+        fillRect(s, x, 3, 4, 38, 'wood');
+        fillRect(s, x, 3, 1, 38, 'woodLight');
+        fillRect(s, x + 3, 3, 1, 38, 'woodDark');
+    });
+    fillRect(s, cx - 1, cy - 1, 3, 3, 'petalWhite');
+    return s;
+};
+
+/** 설원에서는 거미줄 대신 굳은 눈벽이 막는다 */
+const makeSnowWall = (): FieldRoadSprite => {
+    const s = blank(46, 38);
+    shadeClumps(s, [[14, 22, 13, 14, 0.04], [32, 22, 13, 14, 0], [23, 13, 14, 11, 0.12], [23, 29, 18, 8, -0.08]], ['waterShallow', 'rockLight', 'rockGlint', 'petalWhite', 'petalWhite'], ROCK_STYLE);
+    [[9, 24], [27, 19], [35, 28], [18, 31]].forEach(([x, y]) => { fillRect(s, x, y, 5, 1, 'waterLight'); fillRect(s, x + 2, y + 1, 4, 1, 'waterShallow'); });
+    return outline(s);
+};
+
+/** 샛길을 막은 웅덩이 — 화염 지대에서는 용암이다(팔레트의 `water*`). 얼면 서리 낀 판이 된다 */
+const makePool = (frozen: boolean): FieldRoadSprite => {
+    const s = blank(48, 42);
+    for (let y = 0; y < 42; y += 1) {
+        for (let x = 0; x < 48; x += 1) {
+            const wobble = ((x * 7 + y * 13) % 5) * 0.008;
+            const d = ((x - 23.5) / 24) ** 2 + ((y - 20.5) / 20.5) ** 2 + wobble;
+            if (d > 1) continue;
+            const rim = frozen ? 'rockMid' : 'shore';
+            setPx(s, x, y, d > 0.86 ? rim : frozen ? (d > 0.72 ? 'rockLight' : 'rockGlint') : d > 0.7 ? 'waterShallow' : d > 0.34 ? 'water' : 'waterDeep');
+        }
+    }
+    if (frozen) {
+        [[12, 14], [13, 15], [14, 16], [15, 16], [16, 17], [17, 18], [18, 18], [29, 24], [30, 25], [31, 25], [32, 26], [33, 27], [30, 23], [31, 22], [32, 21]].forEach(([x, y]) => setPx(s, x, y, 'rockMid'));
+        fillRect(s, 26, 10, 7, 1, 'petalWhite');
+        fillRect(s, 12, 28, 8, 1, 'petalWhite');
+    } else [[14, 13, 8], [27, 17, 9], [17, 26, 10], [32, 28, 5]].forEach(([x, y, w]) => fillRect(s, x, y, w, 1, 'waterLight'));
+    return s;
+};
+
 /** 샛길 끝에 놓인 낡은 짐 보따리 */
 const makeCache = (): FieldRoadSprite => {
     const s = blank(26, 20);
@@ -140,7 +192,7 @@ const makeCache = (): FieldRoadSprite => {
     return outline(s);
 };
 
-const OBJECTS: Readonly<Record<'campfire' | 'flame' | 'event' | 'pedestal' | 'torch' | 'torchFlame' | 'thicket' | 'boulder' | 'cache', { sprite: FieldRoadSprite; bottom: number }>> = {
+const OBJECTS: Readonly<Record<'campfire' | 'flame' | 'event' | 'pedestal' | 'torch' | 'torchFlame' | 'thicket' | 'boulder' | 'web' | 'snowWall' | 'pool' | 'poolIce' | 'cache', { sprite: FieldRoadSprite; bottom: number }>> = {
     campfire: { sprite: makeCampfire(), bottom: 40 },
     flame: { sprite: makeFlame(), bottom: 33 },
     event: { sprite: makeStandingStone(), bottom: 40 },
@@ -149,8 +201,15 @@ const OBJECTS: Readonly<Record<'campfire' | 'flame' | 'event' | 'pedestal' | 'to
     torchFlame: { sprite: makeFlame(), bottom: 14 },
     thicket: { sprite: makeThicket(), bottom: 45 },
     boulder: { sprite: makeBoulder(), bottom: 44 },
+    web: { sprite: makeWeb(), bottom: 45 },
+    snowWall: { sprite: makeSnowWall(), bottom: 45 },
+    pool: { sprite: makePool(false), bottom: 45 },
+    poolIce: { sprite: makePool(true), bottom: 45 },
     cache: { sprite: makeCache(), bottom: 36 },
 };
+
+/** 샛길을 막은 것의 그림 — 설원의 거미줄은 눈벽이다 */
+export const getSpurMarkLayer = (kind: FieldRoadSpurKind, biome: FieldBiome): FieldRoadMarkLayer => (kind === 'web' && biome === 'frost' ? 'snowWall' : kind);
 
 const isGrassLayer = (layer: FieldRoadMarkLayer): layer is 'grassBack' | 'grassLow' => layer in TUFTS;
 

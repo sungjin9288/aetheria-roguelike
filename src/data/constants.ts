@@ -334,7 +334,7 @@ export const BALANCE = {
         PACK_HIT_MULT: 0.25,          // 동료 한 명의 타격 — 방어력을 뺀 우두머리 일반 공격의 비율(최소 1)
         PACK_FLOORS: 3,               // 지도마다 무리가 서는 층 수 — 그 층의 상자가 아닌 노드는 모두 무리다
         ALTAR_OFFER_COUNT: 3,         // 제단이 보이는 축복 수(§6) — 아직 없는 것이 모자라면 남은 만큼
-        MEAL_TEA_OFFERS: 1, // 한 끼 '맑은 차' — 제단이 더 보이는 축복 수(LIVING_LOOP_SPEC §3)
+        EXTRA_OFFERS: 1, // 한 끼 '맑은 차' · 빛의 길동무 — 제단이 더 보이는 축복 수(LIVING_LOOP_SPEC §3 · COMPANION_LOOP_SPEC §3)
         REFILL_RATIO: 0.3,            // 축복 '끊는 숨' — 강타를 끊으면 돌려받는 기력(실효 최대 기력의 비율)
         DOUBLE_EDGE_HP_RATIO: 0.4,    // 축복 '벼랑 끝' — 생명이 실효 최대의 이 비율 아래일 때(§6)
         STAGGER_HEAL_RATIO: 0.08,     // 갈래 '버텨 낸 숨' — 받아냄을 얻을 때마다 되찾는 실효 최대 생명의 비율(BUILD_RULES_SPEC §3)
@@ -856,10 +856,7 @@ export const BALANCE = {
         FADE: 1.5,             // 다 보이는 곳에서 완전한 어둠까지
     }),
     // 길동무(COMPANION_LOOP_SPEC §3) — 샛길 끝의 골드는 그 지역 일반 적 한 마리의 몫이고, 지역 재료 하나가 함께 있다
-    COMPANION: Object.freeze({
-        SPUR_REGIONS: Object.freeze(['고요한 숲', '버려진 광산'] as readonly string[]),
-        CACHE_GOLD_MULT: 1,
-    }),
+    COMPANION: Object.freeze({ CACHE_GOLD_MULT: 1 }),
     FIELD_CHEST_BASE: 3,
     FIELD_CHEST_EXTRA_MAX: 1,
     FIELD_CHEST_GOLD_MULT: 1.5,

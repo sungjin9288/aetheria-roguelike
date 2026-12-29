@@ -3,7 +3,7 @@ import { SIZES, readTile } from './fieldRoadHelpers';
 import { startE2ERun } from './testHelpers';
 import { CLEAN, readFaults, setShell } from './worldShellHelpers';
 
-/** 길동무의 첫 조각(2026-12-29, docs/design/overhaul-2026-12/COMPANION_LOOP_SPEC.md) — 따라 걷기 · 샛길 · 손 내밀기 · 광장 */
+/** 길동무(2026-12-29, docs/design/overhaul-2026-12/COMPANION_LOOP_SPEC.md) — 따라 걷기 · 샛길 · 손 내밀기 · 제단 · 광장 */
 const api = (page: Page, name: string, ...args: unknown[]) => page.evaluate(
     ([key, list]) => (window.__AETHERIA_TEST_API__ as unknown as Record<string, (...rest: unknown[]) => unknown>)[key as string](...(list as unknown[])),
     [name, args] as const,
@@ -34,8 +34,8 @@ for (const size of SIZES) {
             expect(await readFaults(page, '[data-testid="world-shell"]')).toEqual(CLEAN);
         });
 
-        test('맞는 길동무와 걸으면 막힌 샛길이 열리고, 끝까지 걸으면 한 번 찾는다', async ({ page }) => {
-            const spot = await api(page, 'seedFieldSpurScenario', '고요한 숲', '숲의 정령', 'thicket') as { nodeId: number; cacheTile: number };
+        for (const [loc, friend, kind] of [['고요한 숲', '숲의 정령', 'thicket'], ['북부 설원', '화염 정령', 'web'], ['신성한 호수', '물의 정령', 'pool']]) test(`맞는 길동무와 걸으면 막힌 샛길이 열리고, 끝까지 걸으면 한 번 찾는다 — ${loc} · ${kind}`, async ({ page }) => {
+            const spot = await api(page, 'seedFieldSpurScenario', loc, friend, kind) as { nodeId: number; cacheTile: number };
             const spur = page.locator(`[data-testid="road-spur"][data-spur-node="${spot.nodeId}"]`);
             await expect(spur).toHaveAttribute('data-spur-open', 'false');
             await page.locator(`[data-node-id="${spot.nodeId}"]`).focus();
@@ -80,6 +80,36 @@ for (const size of SIZES) {
                 expect((await readPlayer(page)).hp).toBe(hp);
                 await expect(page.getByTestId('combat-focus-panel')).toBeVisible();
             }
+        });
+
+        test('빛의 길동무와 오르면 제단이 축복을 넷 보이고, 넷 모두 화면 안에서 고를 수 있다', async ({ page }) => {
+            await api(page, 'seedForestSliceScenario', 'altar');
+            await api(page, 'setCompanions', '성스러운 물고기', ['성스러운 물고기']);
+            const node = page.locator('[data-node-role="altar"][data-node-state="next"]').first();
+            await node.focus();
+            await page.keyboard.press('Enter');
+            const cards = page.getByTestId('altar-sheet').locator('[data-testid^="altar-blessing-"]');
+            await expect(cards).toHaveCount(4, { timeout: 10_000 });
+            await expect.poll(() => readFaults(page, '[data-testid="altar-sheet"]'), { timeout: 3_000 }).toEqual(CLEAN);
+            await cards.last().scrollIntoViewIfNeeded();
+            await expect(cards.last()).toBeInViewport({ ratio: 0.95 });
+        });
+
+        test('멀리 있는 안전지대의 광장에서도 바꿔 데리고 나가고, 많이 데려왔어도 끝까지 고를 수 있다', async ({ page }) => {
+            const met = ['늑대', '슬라임', '숲의 정령', '거미떼', '독버섯', '숲 요정', '물의 정령', '화염 정령', '성스러운 물고기', '해골 병사', '얼음 정령', '돌 거인'];
+            await api(page, 'seedCompanionScenario', '북부 요새', '돌 거인', met, 30);
+            await expect(page.getByTestId('town-companion-figure')).toHaveCount(6);
+            const spot = (await page.locator('[data-testid="town-companion-figure"][data-companion="얼음 정령"]').locator(FIGURE).boundingBox())!;
+            await page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height * 0.8);
+            const open = page.getByTestId('town-companion');
+            await expect(open).toBeVisible({ timeout: 10_000 });
+            await open.click();
+            const cards = page.getByTestId('town-companion-card');
+            await expect(cards).toHaveCount(met.length);
+            await expect(cards.first()).toHaveAttribute('data-companion', '돌 거인');
+            await expect.poll(() => readFaults(page, '[data-testid="town-companion-sheet"]'), { timeout: 3_000 }).toEqual(CLEAN);
+            await cards.last().click();
+            await expect(page.getByTestId('road-companion')).toHaveAttribute('data-companion', '늑대');
         });
 
         test('광장의 길동무 곁에서 바꿔 데리고 나가고, 모두 두고 갈 수도 있다', async ({ page }) => {

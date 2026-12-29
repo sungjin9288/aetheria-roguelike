@@ -3,31 +3,44 @@ import { DB } from '../data/db.js';
 import type { CompanionRoadWork } from '../data/companions.js';
 import type { FieldMapState } from '../types/fieldMap.js';
 import type { FieldNodeLayout } from '../types/fieldNodeMap.js';
-import type { FieldRoadLayout, FieldRoadSpur } from '../types/fieldRoad.js';
+import type { FieldRoadLayout, FieldRoadSpur, FieldRoadSpurKind } from '../types/fieldRoad.js';
 import type { Player } from '../types/index.js';
 import { isBlindMap } from '../utils/challengeRules.js';
 import { createDomainRandom } from '../utils/seededRandom.js';
 import { getCompanionRoadWork } from './companion.js';
 import { getFieldRegionEnemyGold, getFieldRegionMaterials, type FieldChestReward } from './fieldChest.js';
-import { getFieldBiome } from './fieldBiome.js';
+import { getFieldBiome, type FieldBiome } from './fieldBiome.js';
 import { planClimb } from './fieldClimb.js';
 import { isFieldRoadActive } from './fieldRoad.js';
 import { isForestSliceActive } from './sliceRegion.js';
 
 /**
- * 막힌 샛길(2026-12-29, COMPANION_LOOP_SPEC §3) — 덤불은 자연 길동무가, 바위는 대지 길동무가 연다. 자리는 지도 씨앗의 도메인 난수이고 게임 난수를
+ * 막힌 샛길(2026-12-29, COMPANION_LOOP_SPEC §3) — 덤불은 자연, 바위는 대지, 거미줄 · 눈벽은 화염, 웅덩이는 냉기 길동무가 연다. 땅마다 두 종류다. 자리는 지도 씨앗의 도메인 난수이고 게임 난수를
  * 쓰지 않는다. **지나가는 길이 아니다**: 노드 하나의 옆으로 두 칸이고 다른 길과 닿지 않아, 열리지 않아도 막히는 지도가 없고 열려도 노드를 건너뛰지
  * 못한다. 칸 · 노드의 번호는 그대로다.
  */
 
-type SpurKind = FieldRoadSpur['kind'];
 type SpurPlan = Omit<FieldRoadSpur, 'open'>;
 
-const SPUR_KINDS: readonly SpurKind[] = ['thicket', 'boulder'];
+/** 그 땅의 샛길 두 종류 — 앞이 흔한 것이다(자리가 하나뿐이면 앞의 것만 선다) */
+const BIOME_SPURS: Readonly<Record<FieldBiome, readonly [FieldRoadSpurKind, FieldRoadSpurKind]>> = {
+    forest: ['thicket', 'boulder'],
+    cave: ['boulder', 'thicket'],
+    water: ['pool', 'thicket'],
+    ember: ['pool', 'boulder'],
+    frost: ['web', 'pool'],
+    sky: ['boulder', 'thicket'],
+    arcane: ['web', 'boulder'],
+    abyss: ['web', 'pool'],
+    ruin: ['boulder', 'web'],
+};
+
+/** 막은 것을 여는 일 */
+const SPUR_WORK: Readonly<Record<FieldRoadSpurKind, CompanionRoadWork>> = { thicket: 'thicket', boulder: 'boulder', web: 'glow', pool: 'freeze' };
 
 /** 이 플레이어의 지금 지도에 샛길이 보이는가 — 새 전투를 끈 게임 · 노드 지도 · 오늘의 시련 · 길 잃은 여행에는 없다 */
 export const hasFieldSpurs = (player: Player): boolean => (
-    BALANCE.COMPANION.SPUR_REGIONS.includes(String(player.loc)) && isForestSliceActive(player) && isFieldRoadActive(player, player.loc) && !isBlindMap(player)
+    isForestSliceActive(player) && isFieldRoadActive(player, player.loc) && !isBlindMap(player)
 );
 
 /** 노드의 한쪽 옆 두 칸 — 지도 가장자리이거나 다른 길과 닿으면 null */
@@ -42,7 +55,7 @@ const findSpurTiles = (road: FieldRoadLayout, nodeTile: number, side: -1 | 1): r
 
 const plans = new WeakMap<FieldRoadLayout, readonly SpurPlan[]>();
 
-/** 이 지도의 샛길 — 덤불 하나 · 바위 하나까지(설 자리가 없으면 비운다). 상자 · 제단 · 횃불 곁에는 두지 않는다 */
+/** 이 지도의 샛길 — 그 땅의 두 종류가 하나씩까지(설 자리가 없으면 비운다). 상자 · 제단 · 횃불 곁에는 두지 않는다 */
 export const planFieldSpurs = (road: FieldRoadLayout, layout: FieldNodeLayout): readonly SpurPlan[] => {
     const cached = plans.get(road);
     if (cached) return cached;
@@ -55,9 +68,7 @@ export const planFieldSpurs = (road: FieldRoadLayout, layout: FieldNodeLayout): 
             const found = findSpurTiles(road, road.nodeTiles[id], side);
             return found ? [{ nodeId: id, gateTile: found[0], cacheTile: found[1] }] : [];
         }));
-    // 자리가 하나뿐이면 그 땅에 흔한 것이 선다 — 굴에는 바위, 숲에는 덤불
-    const kinds = getFieldBiome(layout.loc, DB.MAPS[layout.loc]) === 'cave' ? [...SPUR_KINDS].reverse() : SPUR_KINDS;
-    const plan = kinds.reduce<readonly SpurPlan[]>((made, kind) => {
+    const plan = BIOME_SPURS[getFieldBiome(layout.loc, DB.MAPS[layout.loc])].reduce<readonly SpurPlan[]>((made, kind) => {
         const free = spots.filter((spot) => made.every((other) => other.nodeId !== spot.nodeId && other.cacheTile !== spot.cacheTile && other.cacheTile !== spot.gateTile));
         const spot = free[Math.floor(rng() * free.length)];
         return spot ? [...made, { kind, ...spot }] : made;
@@ -74,7 +85,7 @@ export const withFieldSpurs = (road: FieldRoadLayout, layout: FieldNodeLayout, w
     opened.set(road, cache);
     const cached = cache.get(work);
     if (cached) return cached;
-    const spurs = planFieldSpurs(road, layout).map((spur) => ({ ...spur, open: spur.kind === work }));
+    const spurs = planFieldSpurs(road, layout).map((spur) => ({ ...spur, open: SPUR_WORK[spur.kind] === work }));
     const walkable = new Set(spurs.filter(({ open }) => open).flatMap(({ gateTile, cacheTile }) => [gateTile, cacheTile]));
     const tiles = road.tiles.map((tile, index) => (walkable.has(index) ? { kind: 'path' as const } : tile));
     const result: FieldRoadLayout = { ...road, tiles, spurs };
@@ -90,7 +101,7 @@ export const findOpenSpur = (
 ): SpurPlan | null => {
     if (!hasFieldSpurs(player) || !field.visited.includes(nodeId) || isCacheTaken(field, nodeId)) return null;
     const work = getCompanionRoadWork(player);
-    return planFieldSpurs(road, layout).find((spur) => spur.nodeId === nodeId && spur.kind === work) ?? null;
+    return planFieldSpurs(road, layout).find((spur) => spur.nodeId === nodeId && SPUR_WORK[spur.kind] === work) ?? null;
 };
 
 /** 샛길 끝에 있는 것 — 지역 재료 하나와 적 한 마리 몫의 골드 */

@@ -1,14 +1,13 @@
-import { COMPANIONS, COMPANION_ROAD_WORK, COMPANION_TEXT, type CompanionRoadWork } from '../data/companions.js';
-import { CONSTANTS } from '../data/constants.js';
+import { COMPANIONS, COMPANION_ELEMENT, COMPANION_ROAD_WORK, COMPANION_TEXT, type CompanionElement, type CompanionRoadWork } from '../data/companions.js';
 import { DB } from '../data/db.js';
-import type { ElementKey, Monster, Player } from '../types/index.js';
+import type { Monster, Player } from '../types/index.js';
 import { isBlindMap } from '../utils/challengeRules.js';
 import { isTrialPlayer } from '../utils/trialPlayer.js';
 import type { LootLog } from './CombatEngine.loot.js';
 import { fellCompanion, getPackCompanions } from './forestSlice.js';
 
 /**
- * 길동무(2026-12-29, COMPANION_LOOP_SPEC) — 누구를 데려왔고 누가 함께 걷는가, 싸움에서 무엇을 돕는가. 표는 `data/companions.ts`, 손을 내밀 때의
+ * 길동무(2026-12-29, COMPANION_LOOP_SPEC) — 누구를 데려왔고 누가 함께 걷는가, 싸움에서 무엇을 돕는가. 표는 `data/companionRoster.ts`, 손을 내밀 때의
  * 판정은 `companionReach.ts`다. 난수를 쓰지 않는다.
  *
  * `player.companions`는 런 범위다 — 사망 · 계승에서 비워진다. 데려온 적 있는 종(`stats.companionLedger`)만 계정에 남는다.
@@ -30,12 +29,16 @@ export const getActiveCompanion = (player: CompanionHolder): string | null => {
     return isCompanionSpecies(active) && !isTrialPlayer(player) && getMetCompanions(player).includes(active) ? active : null;
 };
 
-export const getCompanionElement = (name: string): ElementKey | null => (DB.MONSTERS[name]?.resistance as ElementKey | undefined) ?? null;
+/** 이 종의 원소 — 드문 원소는 가까운 것으로 친다(`COMPANION_ELEMENT`) */
+export const getCompanionElement = (name: string): CompanionElement | null => {
+    const element = DB.MONSTERS[name]?.resistance;
+    return element && Object.hasOwn(COMPANION_ELEMENT, element) ? COMPANION_ELEMENT[element] : null;
+};
 
 /** 이 종이 길에서 하는 일 — 원소가 정한다. 없으면 null */
 export const getCompanionWork = (name: string): CompanionRoadWork | null => {
     const element = getCompanionElement(name);
-    return (element && COMPANION_ROAD_WORK[element]) || null;
+    return element && COMPANION_ROAD_WORK[element];
 };
 
 /** 지금 함께 걷는 길동무가 길에서 하는 일 */
@@ -44,8 +47,10 @@ export const getCompanionRoadWork = (player: CompanionHolder): CompanionRoadWork
     return active ? getCompanionWork(active) : null;
 };
 
-/** 길동무들이 기다리는 광장인가 — 시작의 마을이다. 위치를 가린 회차에는 말하지 않는다 */
-export const isCompanionPlaza = (player: Pick<Player, 'loc' | 'challengeModifiers'>): boolean => player.loc === CONSTANTS.START_LOCATION && !isBlindMap(player);
+/** 길동무들이 기다리는 광장인가 — 안전지대마다 있다(어디까지 가도 바꿔 데리고 나갈 수 있게). 위치를 가린 회차에는 말하지 않는다 */
+export const isCompanionPlaza = (player: Pick<Player, 'loc' | 'challengeModifiers'>): boolean => (
+    DB.MAPS[String(player.loc)]?.type === 'safe' && !isBlindMap(player)
+);
 
 /** 데려온 뒤 — 곧바로 함께 걷고, 앞서 걷던 길동무는 마을로 돌아간다 */
 export const joinCompanion = <T extends Player>(player: T, name: string): T => {
