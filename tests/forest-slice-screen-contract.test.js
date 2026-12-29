@@ -194,8 +194,10 @@ test('조작판: 공격 · 기술 · 막기 · 소모품이 네 단추이고 도
     const enemy = sliced('heavy');
     const html = panel(player, enemy);
     const order = [...html.matchAll(/data-combat-action="([a-z]+)"/gu)].map((match) => match[1]);
-    assert.deepEqual([...order].sort(), ['attack', 'escape', 'guard', 'item', 'skill']);
-    assert.deepEqual(order.filter((action) => action !== 'escape'), ['attack', 'skill', 'guard', 'item']);
+    assert.deepEqual([...order].sort(), ['attack', 'escape', 'guard', 'item', 'reach', 'skill']);
+    //   손 내밀기는 데려올 수 있는 적 앞에서만 도주 옆 모서리에 선다(2026-12-29, COMPANION_LOOP_SPEC §2)
+    assert.doesNotMatch(panel(player, { ...enemy, isElite: true }), /data-combat-action="reach"/);
+    assert.deepEqual(order.filter((action) => action !== 'escape' && action !== 'reach'), ['attack', 'skill', 'guard', 'item']);
     assert.match(tag(html, 'combat-action-escape'), /ae-slice-escape/);
     const before = getEnemyIntent(player, enemy).hit;
     const preview = text(sliceElementByTestId(html, 'combat-guard-preview'));

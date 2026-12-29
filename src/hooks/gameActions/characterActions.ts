@@ -99,6 +99,7 @@ export const createCharacterActions = (deps: GameActionDeps, { emitUnlockedTitle
                 // 한 끼 · 데려온 사람도 여정 범위다(LIVING_LOOP_SPEC §3)
                 meal: null,
                 townGuests: [],
+                companions: undefined,
                 stats: { ...(player.stats || {}), visitedMaps: [CONSTANTS.START_LOCATION] }
             }});
             const cls = CLASSES[jobId] || CLASSES[CONSTANTS.DEFAULT_JOB];

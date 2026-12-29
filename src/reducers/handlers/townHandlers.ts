@@ -1,3 +1,5 @@
+import { COMPANION_TEXT } from '../../data/companions';
+import { getActiveCompanion, getMetCompanions, isCompanionPlaza } from '../../systems/companion';
 import { TOWN_LIFE_TEXT, TOWN_MEALS } from '../../data/townLife';
 import { DB } from '../../data/db';
 import { getMealMenu, getPackedMeal } from '../../systems/townMeal';
@@ -20,4 +22,21 @@ const chooseTownMeal = (state: GameState, action: ActionOf<typeof AT.CHOOSE_TOWN
     };
 };
 
-export const townActionMap = { CHOOSE_TOWN_MEAL: chooseTownMeal } satisfies HandlerMap;
+/** 광장에서 함께 걸을 길동무를 고른다(COMPANION_LOOP_SPEC §4) — 시작의 마을에서, 이번 여정에 데려온 종만이다. `null`이면 모두 두고 간다. */
+const chooseCompanion = (state: GameState, action: ActionOf<typeof AT.CHOOSE_COMPANION>): GameState => {
+    const { player } = state;
+    const name = action.payload?.name;
+    if (state.gameState !== GS.IDLE || !isCompanionPlaza(player) || name === undefined) return state;
+    const met = getMetCompanions(player);
+    const active = getActiveCompanion(player);
+    if (name === active || (name !== null && !met.includes(name))) return state;
+    const text = name === null ? COMPANION_TEXT.LEFT(active ?? '') : COMPANION_TEXT.CHOSEN(name);
+    return {
+        ...state,
+        player: { ...player, companions: { active: name, met } },
+        logs: appendRewardLogs(state.logs, [{ type: 'system', text }], { now: action.payload.now, seed: state.logs.length }),
+        syncStatus: 'syncing',
+    };
+};
+
+export const townActionMap = { CHOOSE_TOWN_MEAL: chooseTownMeal, CHOOSE_COMPANION: chooseCompanion } satisfies HandlerMap;

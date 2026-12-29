@@ -1,3 +1,4 @@
+import { getCompanionReach, type CompanionReach } from '../systems/companionReach.js';
 import { BALANCE } from '../data/constants.js';
 import type { CombatMark } from '../data/combatMarks.js';
 import { MSG } from '../data/messages.js';
@@ -166,6 +167,8 @@ export interface SliceCombatView {
     /** 받아냄이 준비됐다 — 다음 피해 행동의 배율. 아니면 null */
     readonly staggerMult: number | null;
     readonly blessings: readonly string[];
+    /** 이 적에게 손을 내밀 수 있는가(COMPANION_LOOP_SPEC §2) — 데려올 수 없는 적이면 null */
+    readonly reach: CompanionReach | null;
 }
 
 export const getSliceCombatView = (player: Player, enemy: Monster | null | undefined): SliceCombatView | null => {
@@ -175,6 +178,7 @@ export const getSliceCombatView = (player: Player, enemy: Monster | null | undef
         guard: getGuardView(player, enemy),
         staggerMult: stagger > 1 ? stagger : null,
         blessings: getClimbBlessings(player).map(getClimbBlessingName),
+        reach: getCompanionReach(player, enemy),
     };
 };
 

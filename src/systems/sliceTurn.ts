@@ -7,6 +7,7 @@ import {
     advanceSliceIntent, fellCompanion, getPackCompanions, holdPackLeader, isSliceCounterDeclared, isSliceHeavyBroken, isSliceMechanicTurn, withCounterProvoked,
 } from './forestSlice.js';
 import { markEnemyTurn, markSliceAction, settleRout } from './blessingTurn.js';
+import { aidByCompanion } from './companion.js';
 import { gainStagger, hasBranchRule, rewardFelled } from './branchRules.js';
 import { armRhythmByGuard, countPlainBeat, getBehaviorComboLabel, getBreakStunTurns, getChargeBreakMult } from './relicBehaviorCombos.js';
 import { endGuardStreak, getGuardMpGain, getGuardStreak, getTurnBlock, isGuardRaised, raiseGuard } from './sliceGuard.js';
@@ -145,8 +146,9 @@ export const settleSliceAction = (input: SliceActionInput): SliceActionResult =>
     const broken: Monster = toppled.slice ? { ...toppled, slice: { ...toppled.slice, broken: true } } : toppled;
     //   조합 '끊는 일격' — 끊긴 차례에 더해 그다음 행동도 잃고(기절은 적 차례마다 하나씩 준다) 동료 하나가 쓰러진다.
     const stun = getBreakStunTurns(synergies);
-    const enemy: Monster = stun > 0 ? { ...fellCompanion(broken), stunnedTurns: Math.max(broken.stunnedTurns ?? 0, 1 + stun) } : broken;
-    if (getPackCompanions(enemy) < getPackCompanions(broken)) logs.push({ type: 'event', text: MSG.SLICE_BLESSING_FELLS(getBehaviorComboLabel(synergies, 'break_strike'), broken.mechanics?.summon?.name ?? '', getPackCompanions(enemy)) });
+    const struck: Monster = stun > 0 ? { ...fellCompanion(broken), stunnedTurns: Math.max(broken.stunnedTurns ?? 0, 1 + stun) } : broken;
+    if (getPackCompanions(struck) < getPackCompanions(broken)) logs.push({ type: 'event', text: MSG.SLICE_BLESSING_FELLS(getBehaviorComboLabel(synergies, 'break_strike'), broken.mechanics?.summon?.name ?? '', getPackCompanions(struck)) });
+    const enemy = aidByCompanion(player, struck, logs);
     const breaker = countPlainBeat(striker, synergies);
     if (!hasClimbBlessing(player, before, 'refill')) return { player: breaker, enemy, logs, heavyBroken: true };
     const refreshed = applyRefill(breaker, effectiveMaxMp, logs);

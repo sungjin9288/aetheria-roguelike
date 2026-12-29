@@ -2,6 +2,8 @@ import { CONSTANTS } from '../data/constants';
 import { DB } from '../data/db';
 import { TOWN_TALK, type TownFacilityId, type TownSpotId } from '../data/townMaps';
 import { TOWN_GUESTS, type TownGuestDef, type TownGuestId } from '../data/townLife';
+import { COMPANION_TEXT } from '../data/companions';
+import { getActiveCompanion, getMetCompanions, isCompanionPlaza } from '../systems/companion';
 import { getTownGuests } from '../systems/townMeal';
 import { toTownTile, type TownWorld } from '../systems/townWalk';
 import { isBlindMap } from './challengeRules';
@@ -36,7 +38,11 @@ const TIRED_HP_RATIO = 0.65;
 
 const getRestLine = (player: Player): string => {
     const ratio = (player.hp ?? 0) / getEffectiveMaxHp(player);
-    if (ratio >= 1) return TOWN_TALK.REST_READY;
+    if (ratio >= 1) {
+        // 할 일이 없을 때의 한마디 — 광장에 남은 길동무 이야기다
+        const waiting = isCompanionPlaza(player) ? getMetCompanions(player).find((name) => name !== getActiveCompanion(player)) : undefined;
+        return waiting ? COMPANION_TEXT.INN(waiting) : TOWN_TALK.REST_READY;
+    }
     return ratio <= TIRED_HP_RATIO ? TOWN_TALK.REST_TIRED : TOWN_TALK.REST_ROOM;
 };
 
@@ -106,6 +112,24 @@ export interface TownGuestPlace {
 export const getTownGuestsHere = (player: Pick<Player, 'townGuests'>, world: TownWorld): readonly TownGuestPlace[] => getTownGuests(player)
     .filter((id) => TOWN_GUESTS[id].home === world.map.loc)
     .map((id) => ({ id, def: TOWN_GUESTS[id], tile: toTownTile(world.map, ...TOWN_GUESTS[id].stand) }));
+
+/** 광장에 선 길동무 하나 */
+export interface TownCompanionPlace {
+    readonly name: string;
+    readonly tile: number;
+    readonly facing: 'left' | 'right';
+}
+
+// 우물 둘레의 자리 — 문 앞과 광부의 자리를 비켜 간다. 가운데를 본다
+const PLAZA_STANDS: readonly (readonly [col: number, row: number])[] = [[4, 11], [8, 11], [3, 13], [9, 13], [8, 14], [7, 14]];
+
+/** 광장에서 기다리는 길동무 — 함께 걷는 하나는 빼고, 최근에 데려온 순서로 자리만큼이다 */
+export const getPlazaCompanions = (player: Player, world: TownWorld): readonly TownCompanionPlace[] => {
+    if (!isCompanionPlaza(player) || world.map.loc !== player.loc) return [];
+    const active = getActiveCompanion(player);
+    return getMetCompanions(player).filter((name) => name !== active).reverse().slice(0, PLAZA_STANDS.length)
+        .map((name, index) => ({ name, tile: toTownTile(world.map, ...PLAZA_STANDS[index]), facing: PLAZA_STANDS[index][0] < 6 ? 'right' as const : 'left' as const }));
+};
 
 /** 선 칸이 그 칸이거나 바로 곁인가(대각선 포함) */
 export const isBesideTile = (width: number, target: number, tile: number): boolean => (

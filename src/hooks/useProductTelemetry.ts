@@ -162,7 +162,7 @@ export const collectProductTelemetryTransitions = (
             ? 'victory'
             : current.combatReceiptKind === 'defeat'
                 ? 'defeat'
-                : current.combatReceiptKind === 'escape'
+                : current.combatReceiptKind === 'escape' || current.combatReceiptKind === 'joined'
                     ? 'escaped'
                     : 'interrupted';
         emit({

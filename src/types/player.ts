@@ -91,6 +91,8 @@ interface PlayerStats {
      * 규칙을 정하지 않는다. 없으면(이전 세이브) 정복한 단계를 고정 순서로 읽고, 처음 쓸 때 그 값으로 채운다(`getRuleConquestLedger`).
      */
     ruleConquestRuleIds?: string[];
+    /** 2026-12-29 길동무로 데려온 적 있는 종(계정 단위) — 도감이 읽는다. 게임 판정은 읽지 않는다. */
+    companionLedger?: string[];
     /**
      * 2026-10 Wave 107 (소유자 결정 §111.7 (b)): 거절하고 지나간 회차 규칙 id(거절한 단계를 계승할 때마다 한 줄). 덱은 정복과 이 기록을 함께
      * 세어 "이번 순환에서 지나간 규칙"을 뺀다 — 거절한 카드가 정복되지 않아 덱에 남아 다음 계승부터 그 카드만 나오던 것을 막는다.
@@ -850,6 +852,11 @@ export interface Player {
     meal?: { id: TownMealId; seq?: number } | null;
     /** 2026-12-29 데려온 사람 — 시작의 마을에 자리를 잡는다(`systems/townGuest.ts`). 런 범위라 사망 · 계승에서 비워진다. */
     townGuests?: TownGuestId[];
+    /**
+     * 2026-12-29 길동무(COMPANION_LOOP_SPEC) — 이번 여정에 데려온 종과 지금 함께 걷는 종. 읽는 곳은 `systems/companion.ts` 하나다. 런 범위라
+     * `pickPermanentPlayerState`에 넣지 않는다(사망 · 계승에서 비워진다).
+     */
+    companions?: { active: string | null; met: string[] };
     /**
      * 2026-11 오늘의 시련을 걷는 플레이어의 표시 — 시련 플레이어에만 있고 본편 플레이어에는 없다(`isTrialPlayer`).
      * 런 범위라 `pickPermanentPlayerState`에 넣지 않는다.

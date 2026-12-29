@@ -3,6 +3,7 @@ import { GS } from '../reducers/gameStates.js';
 import { getAutoExploreHpStopRatio, getAutoExploreStep, type AutoExploreState } from '../utils/autoExplore.js';
 import { getEnemyRewardLevel } from '../utils/enemyLevel.js';
 import type { Monster, Player } from '../types/index.js';
+import { getCompanionReach } from './companionReach.js';
 import { canLeadPack, getPackCompanions, isForestSliceActive } from './forestSlice.js';
 import { getEffectiveMaxHp } from './vitals.js';
 
@@ -44,6 +45,8 @@ export const planSlash = (state: AutoExploreState, { auto = false }: { auto?: bo
     // 자동 걷기의 싸움은 새 전투가 서지 않는 곳에서도 지도 위에서 끝난다
     if (!auto && (!enemy.slice || !isForestSliceActive(player))) return null;
     if (enemy.climbGuardian || !canLeadPack(enemy)) return null;
+    //   한 번이라도 손을 내민 여정에서는 아직 데려오지 않은 종을 베지 않고 싸움을 연다 — 손을 내밀 자리가 있어야 한다(자동 걷기는 그대로 벤다)
+    if (!auto && player.companions && getCompanionReach(player, enemy)) return null;
     const step = getAutoExploreStep(state, { requireJob: false });
     if (step.kind === 'attack' || step.kind === 'skill') return { kind: step.kind, maxActions: 1 };
     if (step.kind !== 'stop' || step.reason !== 'not_one_shot') return null;

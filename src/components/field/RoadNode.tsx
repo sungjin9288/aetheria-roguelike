@@ -1,4 +1,5 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
+import PixelIcon from '../ui/PixelIcon';
 import type { FieldBiome } from '../../systems/fieldBiome';
 import type { FieldNodeViewNode } from '../../utils/fieldNodeView';
 import { getFieldRoadMarkLayers, paintFieldRoadMark, type FieldRoadMarkLayer } from '../../utils/fieldRoadMarks';
@@ -59,6 +60,7 @@ const RoadNode = ({ node, position, biome, toned = false, target, onSelect, isPo
             className={`ae-road-node is-${node.kind} is-${node.state}${node.omen ? ` is-omen-${node.omen}` : ''}${node.role ? ` is-role-${node.role}` : ''}${target ? ' is-target' : ''}`}
             style={position}
         >
+            {node.wary && <span aria-hidden="true" data-testid="companion-wary" className="ae-road-wary"><PixelIcon name="warning" /></span>}
             {layers.length > 0 && (
                 <span className="ae-road-marks" aria-hidden="true">
                     {layers.map((layer) => <MarkLayer key={layer} layer={layer} biome={biome} toned={toned} />)}

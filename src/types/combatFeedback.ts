@@ -65,7 +65,7 @@ export type DefeatedEnemySnapshot = Required<Pick<MonsterBase, 'name' | 'baseNam
     & Pick<MonsterBase, 'isBoss' | 'isElite' | 'huntChampion'>;
 
 /** 정산 영수증(`combatReceipt.kind`)과 같은 갈래 — 거부된 기술도 차례를 쓴다. */
-export type CombatFeedbackKind = 'continue' | 'victory' | 'defeat' | 'escape' | 'rejected';
+export type CombatFeedbackKind = 'continue' | 'victory' | 'defeat' | 'escape' | 'joined' | 'rejected';
 
 export interface CombatFeedback {
     /** 차례의 영수증 키(`combatReceipt.key`와 같다) — 연출이 새 차례를 알아보는 기준이다. */

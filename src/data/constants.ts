@@ -855,6 +855,11 @@ export const BALANCE = {
         ENTRANCE_SIGHT: 3,     // 입구는 언제나 밝다
         FADE: 1.5,             // 다 보이는 곳에서 완전한 어둠까지
     }),
+    // 길동무(COMPANION_LOOP_SPEC §3) — 샛길 끝의 골드는 그 지역 일반 적 한 마리의 몫이고, 지역 재료 하나가 함께 있다
+    COMPANION: Object.freeze({
+        SPUR_REGIONS: Object.freeze(['고요한 숲', '버려진 광산'] as readonly string[]),
+        CACHE_GOLD_MULT: 1,
+    }),
     FIELD_CHEST_BASE: 3,
     FIELD_CHEST_EXTRA_MAX: 1,
     FIELD_CHEST_GOLD_MULT: 1.5,

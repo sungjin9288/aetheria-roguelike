@@ -4,6 +4,9 @@ import { DB } from '../../data/db';
 import { getBossBrief, MONSTERS, type BossBrief } from '../../data/monsters';
 import { MSG } from '../../data/messages';
 import { getMonsterCodexDrops } from '../../utils/codexDropSources';
+import PixelIcon from '../ui/PixelIcon';
+import { COMPANIONS, COMPANION_TEXT, type CompanionDef } from '../../data/companions';
+import { getCompanionLedger } from '../../systems/companion';
 import MonsterIcon from '../icons/MonsterIcon';
 import SkillTypeIcon from '../icons/SkillTypeIcon';
 import Chip from '../ui/Chip';
@@ -37,6 +40,8 @@ interface MonsterCodexEntry {
     bossBrief: BossBrief | null;
     /** 장 보스 규칙(2026-11 B5) — 엔진 · 전투 칩과 같은 선언. */
     chapterRule: ActiveChapterRule | null;
+    /** 길동무로 데려온 적이 있다(계정 장부) — 그때의 조건과 확률을 함께 적는다 */
+    companion: CompanionDef | null;
 }
 
 const BRIEF_ROWS = [
@@ -89,6 +94,11 @@ const MonsterCodexDetail = ({ monster }: { monster: MonsterCodexEntry }) => (
             </div>
         )}
 
+        {monster.companion && (
+            <div data-testid="codex-monster-companion" className="ae-well aether-type-meta mt-3 px-3 py-2.5 text-ae-ink-2">
+                <strong className="text-ae-gold-text">{COMPANION_TEXT.TITLE}</strong> · {COMPANION_TEXT.CODEX(monster.companion)}
+            </div>
+        )}
         {monster.drops.length > 0 && (
             <div data-testid="codex-monster-drops" className="mt-3">
                 <div className="aether-type-meta text-ae-ink-3">{MSG.CODEX_MONSTER_DROPS_LABEL}</div>
@@ -126,6 +136,7 @@ const MonsterCodex = ({ player, initialSelectedMonster = null }: MonsterCodexPro
 
     const allMonsters = useMemo<MonsterCodexEntry[]>(() => {
         const registry = player?.stats?.killRegistry || {};
+        const joined = getCompanionLedger(player);
         const collectMapEncounters = (map: GameMap): string[] => [
             ...(Array.isArray(map?.monsters) ? map.monsters : []),
             ...(Array.isArray(map?.bossMonsters) ? map.bossMonsters : []),
@@ -142,7 +153,8 @@ const MonsterCodex = ({ player, initialSelectedMonster = null }: MonsterCodexPro
             return {
                 name,
                 kills,
-                encountered: kills > 0,
+                encountered: kills > 0 || joined.includes(name),
+                companion: joined.includes(name) ? COMPANIONS[name] : null,
                 // 2026-10 Wave 103: 아직 도감에 없는 전설 각인은 전리품 칩에 보이지 않는다.
                 drops: withoutUndiscoveredSignatures(getMonsterCodexDrops(name), player),
                 location: Object.entries(DB.MAPS)
@@ -208,6 +220,7 @@ const MonsterCodex = ({ player, initialSelectedMonster = null }: MonsterCodexPro
                                 >
                                     <MonsterIcon name={monster.name} discovered isBoss={monster.isBoss} size={28} />
                                     <span className="aether-type-body min-w-0 flex-1 font-semibold text-ae-ink">{monster.name}</span>
+                                    {monster.companion && <PixelIcon name="paw" />}
                                     {monster.weakness && <SkillTypeIcon type={monster.weakness} size={13} />}
                                     <span className="aether-type-meta shrink-0 tabular-nums text-ae-ink-3">{MSG.CODEX_MONSTER_LIST_KILLS(monster.kills)}</span>
                                 </button>

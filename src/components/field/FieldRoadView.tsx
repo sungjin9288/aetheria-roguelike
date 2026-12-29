@@ -8,6 +8,8 @@ import ClimbBlessingChip from './ClimbBlessingChip';
 import ClimbSummary from './ClimbSummary';
 import { SummitCard } from './NodeMapView';
 import RoadCanvas from './RoadCanvas';
+import RoadCompanion, { type RoadCompanionHandle } from './RoadCompanion';
+import RoadSpurs from './RoadSpurs';
 import RoadEventActor from './RoadEventActor';
 import RoadExits from './RoadExits';
 import RoadHero from './RoadHero';
@@ -21,6 +23,7 @@ import { useMomentApproach } from './useMomentApproach';
 import { useFieldRoadStick } from './useFieldRoadStick';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
+import { getActiveCompanion, getCompanionRoadWork } from '../../systems/companion';
 import { getLostGuest } from '../../systems/townGuest';
 import { getActiveMeal } from '../../systems/townMeal';
 import { getCaveHeroLightAt, getCaveLights, isCaveTileSeen } from '../../systems/caveTorch';
@@ -154,7 +157,10 @@ const FieldRoadView = ({
     // 굴의 어둠(LIVING_LOOP_SPEC §2) — 주인공 둘레와 켠 횃불 둘레만 보인다. 위치를 가린 회차는 굴을 그리지 않으므로 어둠도 없다
     const cave = biome === 'cave';
     const caveDarkRef = useRef<CaveDarkHandle>(null);
-    const caveSight = getActiveMeal(player) === 'lantern' ? BALANCE.FIELD_CAVE.LANTERN_SIGHT : BALANCE.FIELD_CAVE.HERO_SIGHT;
+    const companion = getActiveCompanion(player);
+    const companionRef = useRef<RoadCompanionHandle>(null);
+    // 등불씨 볶음과 화염 길동무는 같은 밝기다 — 겹쳐도 더 넓어지지 않는다
+    const caveSight = getActiveMeal(player) === 'lantern' || getCompanionRoadWork(player) === 'glow' ? BALANCE.FIELD_CAVE.LANTERN_SIGHT : BALANCE.FIELD_CAVE.HERO_SIGHT;
     const lostGuest = useMemo(() => (cave ? getLostGuest(player, layout) : null), [cave, player, layout]);
     const caveLights = useMemo(() => getCaveLights(road, field.visited), [road, field.visited]);
     const nodes = useMemo(() => {
@@ -164,7 +170,10 @@ const FieldRoadView = ({
     }, [cave, view, caveLights, road, standing, caveSight]);
     // 걷는 모습 — 주인공의 자리 · 발 · 화면이 한 시계로 움직인다
     const { hero, heroPoint, aim, panTo } = useFieldRoadMotion({
-        scrollRef, heroRef, road, tile: standing, stepMs, isTall, onPaint: (at) => caveDarkRef.current?.follow(at),
+        scrollRef, heroRef, road, tile: standing, stepMs, isTall, onPaint: (at) => {
+            caveDarkRef.current?.follow(at);
+            companionRef.current?.follow(at);
+        },
     });
     useMomentApproach({ scrollRef, heroRef, moment, timeScale: getCombatTimeScale(player) });
     const heroPos = tilePosition(road, hero.tile);
@@ -380,6 +389,7 @@ const FieldRoadView = ({
                     <RoadPillarGlow tilemap={tilemap} width={road.width} height={road.height} doorOpen={walkOut && view.summit.door.state === 'open'} />
                     {lostGuest && <CaveGuest guest={lostGuest} nodeTile={road.nodeTiles[lostGuest.nodeId]} torches={road.torches ?? []} positionOf={(at) => tilePosition(road, at)} />}
                     {cave && <CaveTorches layer="stand" torches={road.torches ?? []} visited={field.visited} biome={biome} toned={toned} positionOf={(at) => tilePosition(road, at)} />}
+                    {road.spurs && <RoadSpurs spurs={road.spurs} visited={field.visited} caches={field.caches ?? []} biome={biome} toned={toned} positionOf={(at) => tilePosition(road, at)} />}
                     {nodes.map((node) => (
                         <RoadNode
                             key={node.id}
@@ -408,6 +418,7 @@ const FieldRoadView = ({
                     )}
                     {actor && <RoadEventActor actor={actor} biome={biome} ahead={actorTile === standing + road.width} style={tilePosition(road, actorTile)} />}
                     {slash && slashSpot && <RoadSlash key={slash.key} moment={slash} style={tilePosition(road, slashSpot.tile)} heroStyle={tilePosition(road, slashSpot.from)} side={slashSide ?? 'up'} />}
+                    {companion && <RoadCompanion key={`${companion}:${layout.loc}:${layout.seed}`} ref={companionRef} road={road} tile={standing} name={companion} />}
                     {heroSrc && (
                         <div
                             ref={heroRef}

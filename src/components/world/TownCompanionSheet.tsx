@@ -1,0 +1,64 @@
+import { useEffect, useState } from 'react';
+import Chip from '../ui/Chip';
+import ChoiceCard from '../ui/ChoiceCard';
+import ActionButton from '../ui/ActionButton';
+import PixelIcon from '../ui/PixelIcon';
+import MonsterIcon from '../icons/MonsterIcon';
+import { COMPANION_TEXT } from '../../data/companions';
+import { getCompanionElement, getCompanionWork } from '../../systems/companion';
+import { POST_COMBAT_INPUT_GUARD_MS } from '../../utils/postCombatReveal';
+
+interface TownCompanionSheetProps {
+    /** 이번 여정에 데려온 종(데려온 순서) */
+    met: readonly string[];
+    active: string | null;
+    onChoose: (name: string | null) => void;
+    onClose: () => void;
+}
+
+const getWorkText = (name: string): string => {
+    const work = getCompanionWork(name);
+    return work ? COMPANION_TEXT.WORK[work] : COMPANION_TEXT.AID_RULE(getCompanionElement(name) ?? '');
+};
+
+/** 광장의 길동무 고르기(COMPANION_LOOP_SPEC §4) — 여관의 한 끼와 같은 시트다. 카드는 하는 일만 말하고 추천이 없다. 고르면 닫힌다. */
+const TownCompanionSheet = ({ met, active, onChoose, onClose }: TownCompanionSheetProps) => {
+    const [ready, setReady] = useState(false);
+    useEffect(() => {
+        const timer = window.setTimeout(() => setReady(true), POST_COMBAT_INPUT_GUARD_MS);
+        return () => window.clearTimeout(timer);
+    }, []);
+    return (
+        <section data-testid="town-companion-sheet" aria-label={COMPANION_TEXT.TITLE} className="ae-world-event ae-altar-sheet is-meal">
+            <div className="ae-world-speech">
+                <div className="flex min-w-0 items-center gap-2">
+                    <h2 className="min-w-0 flex-1 font-display text-[15px] font-extrabold leading-tight text-ae-ink">{COMPANION_TEXT.TITLE}</h2>
+                    <button type="button" data-testid="town-companion-close" aria-label={COMPANION_TEXT.SHEET_CLOSE_ARIA} onClick={onClose} className="ae-world-speech-close">
+                        <PixelIcon name="close" />
+                    </button>
+                </div>
+                <p className="font-readable text-[13px] leading-snug text-ae-ink-2">{COMPANION_TEXT.SHEET_DESC}</p>
+            </div>
+            <div role="group" aria-label={COMPANION_TEXT.TITLE} className="ae-altar-cards">
+                {met.map((name) => (
+                    <ChoiceCard
+                        key={name}
+                        data-testid="town-companion-card"
+                        data-companion={name}
+                        aria-pressed={active === name}
+                        disabled={!ready}
+                        onClick={() => (active === name ? onClose() : onChoose(name))}
+                        toneRgb="var(--aether-gold-rgb)"
+                        icon={<span className="ae-choice-card-well"><MonsterIcon name={name} discovered isBoss={false} size={40} /></span>}
+                        title={name}
+                        effect={getWorkText(name)}
+                        lines={active === name ? <Chip>{COMPANION_TEXT.WALKING}</Chip> : undefined}
+                    />
+                ))}
+            </div>
+            {active && <ActionButton variant="ghost" data-testid="town-companion-stay" disabled={!ready} label={COMPANION_TEXT.STAY_HERE} onClick={() => onChoose(null)} />}
+        </section>
+    );
+};
+
+export default TownCompanionSheet;

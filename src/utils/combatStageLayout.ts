@@ -2,7 +2,7 @@ import { getSpriteSheet, type SpriteSheet } from './spriteArt';
 import combatStageArt from '../data/combatStageArt.json' with { type: 'json' };
 import {
     STAGE_APPROACH_SCALE, STAGE_CELL_PX, STAGE_COMPACT_MAX_HEIGHT, STAGE_COMPANION_DROP_SCALE, STAGE_COMPANION_SIZE, STAGE_COMPANION_SPOTS, STAGE_ENEMY_SIZE, STAGE_ENEMY_SIZE_COMPACT, STAGE_ENEMY_SIZE_ROW, STAGE_FLOAT_LIFT,
-    STAGE_FLOOR_RATIO, STAGE_GAP, STAGE_HERO_ROWS, STAGE_LOW_MAX_HEIGHT, STAGE_REACH_OVERLAP, STAGE_ROW_ART_PX, STAGE_ROW_MAX_HEIGHT, STAGE_SCENE_STEP, STAGE_WIDE_MIN,
+    STAGE_FLOOR_RATIO, STAGE_FRIEND_DROP, STAGE_GAP, STAGE_HERO_ROWS, STAGE_LOW_MAX_HEIGHT, STAGE_REACH_OVERLAP, STAGE_ROW_ART_PX, STAGE_ROW_MAX_HEIGHT, STAGE_SCENE_STEP, STAGE_WIDE_MIN,
     type StageSizeLimit,
 } from '../data/combatStage';
 import { FLOATING_MONSTERS } from '../data/monsterFacing';
@@ -277,4 +277,19 @@ export const getStageCompanions = (layout: CombatStageLayout, spec: StageArtSpec
         centerX: snap(Math.min(most, Math.max(least, enemy.centerX + dx * enemy.width)) - body.width / 2) + body.width / 2,
         floorY: layout.floorY + Math.round(drop * STAGE_COMPANION_DROP_SCALE[mode]) * cell,
     }));
+};
+
+/** 주인공 뒤에 선 길동무의 자리 — 주인공 · 적의 자리는 바꾸지 않는다. 주인공이 없는 가장 낮은 무대에는 없다. */
+export const getStageFriend = (layout: CombatStageLayout, spec: StageArtSpec | null): StageCompanionBox | null => {
+    const { mode, cell, hero } = layout;
+    if (!hero) return null;
+    const artSpec = spec ?? FALLBACK_MONSTER;
+    const body = placeActor(artSpec, fitScale(artSpec.body, STAGE_COMPANION_SIZE[mode]), cell);
+    const snap = (value: number) => Math.round(value / cell) * cell;
+    const wanted = hero.centerX - hero.width / 2 - body.width * 0.2;
+    return {
+        ...body,
+        centerX: snap(Math.max(2 * cell, wanted - body.width / 2)) + body.width / 2,
+        floorY: layout.floorY + STAGE_FRIEND_DROP * cell,
+    };
 };

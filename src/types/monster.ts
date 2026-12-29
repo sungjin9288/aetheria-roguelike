@@ -86,6 +86,8 @@ export interface SliceState {
     readonly scarred?: boolean;
     /** 한 끼 '매운 꼬치' — 이 싸움에서 이미 한 번 막았다(LIVING_LOOP_SPEC §3). */
     readonly bitten?: boolean;
+    /** 길동무 — 이 싸움에서 이미 한 번 도왔다(COMPANION_LOOP_SPEC §2). */
+    readonly aided?: boolean;
 }
 
 /**

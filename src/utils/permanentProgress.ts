@@ -8,6 +8,7 @@ import { collectAchievedAchievementIds } from './achievementProgress';
 import { collectCrystalRewardedCodexMilestoneIds } from './codexCrystalLedger';
 import { recordCycleBestLevel } from './cycleBestLevel';
 import { readDeathLoreLedger } from './deathLore';
+import { getCompanionLedger } from '../systems/companion';
 import { ACHIEVEMENTS } from '../data/quests';
 import { TITLES } from '../data/titles';
 import {
@@ -186,6 +187,8 @@ export const pickPermanentPlayerState = (
             ...(stats.fieldAutoRuns ? { fieldAutoRuns: clone(stats.fieldAutoRuns) } : {}),
             // 2026-11 첫 여정의 첫 상자: 유물 고르기는 계정당 한 번이다 — 받은 영수증을 넘긴다.
             ...(stats.firstChestRelic ? { firstChestRelic: true } : {}),
+            // 길동무: 데려온 적 있는 종만 계정에 남는다(도감) — 함께 걷는 길동무(`player.companions`)는 여정 범위다.
+            ...(getCompanionLedger(player).length > 0 ? { companionLedger: getCompanionLedger(player) } : {}),
             // 2026-11 오늘의 시련: 기록 장부는 계정 단위라 사망 · 계승을 넘는다(쓰기가 아니라 운반).
             ...(stats.dailyTrial ? { dailyTrial: clone(stats.dailyTrial) } : {}),
             lastSeenAt: stats.lastSeenAt ?? null,

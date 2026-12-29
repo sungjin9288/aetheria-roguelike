@@ -44,7 +44,8 @@ export const getBattlePickup = (result: PostCombatResult | null | undefined, pla
 export const getChestPickup = (prev: Player | null | undefined, next: Player | null | undefined): WorldPickup | null => {
     const [before, after] = [prev?.fieldMap, next?.fieldMap];
     if (!prev || !next || !before || !after || before.loc !== after.loc || before.seed !== after.seed) return null;
-    if (after.openedChests.length <= before.openedChests.length) return null;
+    // 길동무가 연 샛길 끝에서 찾은 것도 같은 모습으로 줍는다
+    if (after.openedChests.length <= before.openedChests.length && (after.caches?.length ?? 0) <= (before.caches?.length ?? 0)) return null;
     const gold = Math.max(0, (next.gold ?? 0) - (prev.gold ?? 0));
     const names = getItemToasts(prev, next).flatMap(({ name, count = 1 }) => Array.from({ length: count }, () => name));
     return gold > 0 || names.length > 0 ? toPickup('chest', next, 0, gold, names) : null;

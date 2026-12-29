@@ -1,11 +1,12 @@
 import { useLayoutEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from 'react';
 import PixelIcon from '../ui/PixelIcon';
+import CompanionFigure from '../field/CompanionFigure';
 import { SheetFigure } from '../field/RoadHero';
 import { MSG } from '../../data/messages';
 import { TOWN_WORLD_TEXT, type TownLook, type TownPerson, type TownSpotId } from '../../data/townMaps';
 import { getRoadTilePoint } from '../../systems/fieldRoadMotion';
 import type { TownPlace, TownRect, TownWorld } from '../../systems/townWalk';
-import type { TownFacilityState, TownFacilityStates, TownGuestPlace } from '../../utils/townPeople';
+import type { TownFacilityState, TownFacilityStates, TownCompanionPlace, TownGuestPlace } from '../../utils/townPeople';
 import { getSpriteSheet } from '../../utils/spriteArt';
 import { paintTown } from '../../utils/townScene';
 import { getTownPosition, getTownTilePosition } from './townPosition';
@@ -174,6 +175,13 @@ export const TownGuestFigure = ({ world, guest: { id, def, tile } }: { world: To
         </div>
     );
 };
+
+/** 광장에서 기다리는 길동무(COMPANION_LOOP_SPEC §4) */
+export const TownCompanionFigure = ({ world, place: { name, tile, facing } }: { world: TownWorld; place: TownCompanionPlace }) => (
+    <div aria-hidden="true" data-testid="town-companion-figure" data-companion={name} data-companion-facing={facing} className="ae-road-companion is-waiting" style={getTownTilePosition(world, tile)}>
+        <CompanionFigure name={name} />
+    </div>
+);
 
 /** 문 앞에 섰을 때 그 사람의 한 줄 — 화면 읽기는 늘 있는 알림 줄(`TownWorldView`)이 읽는다 */
 export const TownBubble = ({ world, door, side, name, line }: { world: TownWorld; door: number; side: TownPerson['side']; name: string; line: string }) => {

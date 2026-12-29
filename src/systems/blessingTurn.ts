@@ -4,6 +4,7 @@ import type { LootLog } from './CombatEngine.loot.js';
 import { getClimbBlessingName, hasClimbBlessing } from './climbBlessing.js';
 import { fellCompanion, getPackCompanions, isSliceAttackDeclared } from './forestSlice.js';
 import { armStagger } from './sliceGuard.js';
+import { aidByCompanion } from './companion.js';
 import { hasMealInFight } from './townMeal.js';
 import { TOWN_MEALS } from '../data/townLife.js';
 
@@ -42,7 +43,8 @@ const biteOnGuard = (player: Player, before: Monster, after: Monster, kind: Slic
  */
 export const markSliceAction = (player: Player, before: Monster, struck: Monster, kind: SliceActionKind | null, dealt: number, logs: LootLog[] = []): Monster => {
     if (!struck.slice || !before.slice || kind === null) return struck;
-    const after = biteOnGuard(player, before, struck, kind, logs);
+    const bitten = biteOnGuard(player, before, struck, kind, logs);
+    const after = kind === 'guard' ? aidByCompanion(player, bitten, logs) : bitten;
     let next = dealt > 0 && after.slice?.idled ? mark(after, { idled: false }) : after;
     const { lastKind } = before.slice;
     const flows = hasClimbBlessing(player, before, 'flow');

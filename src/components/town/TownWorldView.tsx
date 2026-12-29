@@ -1,5 +1,6 @@
-import { useMemo, useRef, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties, type RefObject } from 'react';
 import { useReducedMotion } from 'framer-motion';
+import RoadCompanion, { type RoadCompanionHandle } from '../field/RoadCompanion';
 import RoadHero from '../field/RoadHero';
 import { useFieldRoadMotion, type HeroWalk } from '../field/useFieldRoadMotion';
 import SceneWeather from '../ui/SceneWeather';
@@ -10,12 +11,14 @@ import { getTownSpotAt, getTownSpotTile, getVisibleTownWorld, type TownWorld } f
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { getCombatTimeScale, isKeyboardShortcutsEnabled } from '../../utils/playerSettings';
-import { getTownGuestsHere, getTownLine, isBesideTile } from '../../utils/townPeople';
+import { COMPANIONS } from '../../data/companions';
+import { getActiveCompanion } from '../../systems/companion';
+import { getPlazaCompanions, getTownGuestsHere, getTownLine, isBesideTile } from '../../utils/townPeople';
 import { getVisibleSky } from '../../utils/visibleSky';
 import { WORLD_SKIRT_TOP_ROWS, getWorldSkirtStyle } from '../../utils/worldRoadScene';
 import type { Player } from '../../types/index.js';
 import type { WorldInsets } from '../world/useWorldInsets';
-import { TownBubble, TownCanvas, TownDoors, TownGlows, TownGuestFigure, TownPersonFigure } from './TownWorldPieces';
+import { TownBubble, TownCanvas, TownDoors, TownCompanionFigure, TownGlows, TownGuestFigure, TownPersonFigure } from './TownWorldPieces';
 import { getTownTilePosition } from './townPosition';
 import RoadPickup from '../field/RoadPickup';
 import { useMomentApproach } from '../field/useMomentApproach';
@@ -51,6 +54,8 @@ interface TownWorldViewProps extends TownVisitHandlers {
     startAt?: TownSpotId | null;
     /** 잃어버린 것이 남은 곳 — 돌문의 사람이 말한다 */
     graveLoc?: string | null;
+    /** 광장의 길동무 곁에 섰다(떠나면 null) */
+    onMeetCompanion?: (name: string | null) => void;
 }
 
 const NO_INSETS: WorldInsets = { top: 0, bottom: 0 };
@@ -96,6 +101,7 @@ const useTownStreet = ({ world, player, inert = false, insets = NO_INSETS, start
     const scrollRef = useRef<HTMLDivElement>(null);
     const trackRef = useRef<HTMLDivElement>(null);
     const heroRef = useRef<HTMLDivElement>(null);
+    const companionRef = useRef<RoadCompanionHandle>(null);
     const timeScale = getCombatTimeScale(player);
     const stepMs = BALANCE.FIELD_ROAD_STEP_MS * timeScale;
     const { facilityStates } = handlers;
@@ -105,7 +111,7 @@ const useTownStreet = ({ world, player, inert = false, insets = NO_INSETS, start
     );
     const start = (startAt ? getTownSpotTile(world, startAt) : null) ?? world.entrance;
     const walk = useTownWalk({ world, start, inert, stepMs, reducedMotion: useReducedMotion() === true });
-    const { hero, heroPoint, aim } = useFieldRoadMotion({ scrollRef, heroRef, road: world.road, tile: walk.tile, stepMs, isTall });
+    const { hero, heroPoint, aim } = useFieldRoadMotion({ scrollRef, heroRef, road: world.road, tile: walk.tile, stepMs, isTall, onPaint: (at) => companionRef.current?.follow(at) });
     // 그림이 다 걸은 뒤에 문 앞에 선 것이다 — 지나가는 동안 단추 · 말풍선이 깜박이지 않는다
     const standing = !hero.walking && hero.tile === walk.tile ? getTownSpotAt(world, walk.tile) : null;
     const near = standing === 'leave' || places.some(({ spot }) => spot.id === standing) ? standing : null;
@@ -113,13 +119,14 @@ const useTownStreet = ({ world, player, inert = false, insets = NO_INSETS, start
     const input = useTownInput({ world, trackRef, walk, visits, places, heroPoint, inert, letterKeys: isKeyboardShortcutsEnabled(player) });
     useTownCamera({ scrollRef, world, insets, aim });
     useMomentApproach({ scrollRef, heroRef, moment, timeScale });
-    return { ...input, scrollRef, trackRef, heroRef, stepMs, places, tile: walk.tile, hero, near, heading: visits.heading, goTo: visits.goTo };
+    return { ...input, scrollRef, trackRef, heroRef, companionRef, stepMs, places, tile: walk.tile, hero, near, heading: visits.heading, goTo: visits.goTo };
 };
 
 const TownStreet = (props: TownWorldViewProps & { world: TownWorld }) => {
     const { world, player, facilityStates, inert = false, pickup = null, moment = null, graveLoc = null } = props;
     const { map, road } = world;
-    const { scrollRef, trackRef, heroRef, stickRef, stepMs, places, tile, hero, near, heading, goTo, goal: pressed, bump, onPress, isPointerClick } = useTownStreet(props);
+    const active = getActiveCompanion(player);
+    const { scrollRef, trackRef, heroRef, companionRef, stickRef, stepMs, places, tile, hero, near, heading, goTo, goal: pressed, bump, onPress, isPointerClick } = useTownStreet(props);
     const sky = useMemo(() => getVisibleSky(player), [player]);
     const appearance = useMemo(() => deriveCharacterAppearance(player), [player]);
     const sceneStyle = useMemo(() => getWorldSkirtStyle(road.height), [road]);
@@ -128,7 +135,16 @@ const TownStreet = (props: TownWorldViewProps & { world: TownWorld }) => {
     const line = speaker && getTownLine(player, speaker.spot.id, isTownFacility(speaker.spot.id) ? facilityStates[speaker.spot.id] : undefined, graveLoc);
     // 데려온 사람 — 시설이 아니라 단추가 없다. 곁에 서면 말한다
     const guests = useMemo(() => getTownGuestsHere(player, world), [player, world]);
+    // 광장에서 기다리는 길동무 — 곁에 서면 버릇을 보이고, 바깥이 고르는 단추를 세운다
+    const waiting = useMemo(() => getPlazaCompanions(player, world), [player, world]);
     const met = inert || speaker || hero.walking ? null : guests.find(({ tile: stand }) => isBesideTile(road.width, stand, hero.tile)) ?? null;
+    const greeted = inert || speaker || met || hero.walking ? null : waiting.find(({ tile: stand }) => isBesideTile(road.width, stand, hero.tile)) ?? null;
+    const greetedName = greeted?.name ?? null;
+    const { onMeetCompanion } = props;
+    useEffect(() => {
+        onMeetCompanion?.(greetedName);
+    }, [onMeetCompanion, greetedName]);
+    const said = line ?? met?.def.line ?? (greeted && COMPANIONS[greeted.name].habit);
     return (
         <section
             data-testid="town-world"
@@ -157,13 +173,16 @@ const TownStreet = (props: TownWorldViewProps & { world: TownWorld }) => {
                     />
                     {places.map((place) => <TownPersonFigure key={place.spot.id} world={world} place={place} />)}
                     {guests.map((guest) => <TownGuestFigure key={guest.id} world={world} guest={guest} />)}
+                    {waiting.map((place) => <TownCompanionFigure key={place.name} world={world} place={place} />)}
+                    {active && <RoadCompanion key={active} ref={companionRef} road={road} tile={tile} name={active} />}
                     {goal !== null && <span key={goal} aria-hidden="true" data-testid="town-world-goal" className="ae-road-goal" style={getTownTilePosition(world, goal)} />}
                     <TownHero world={world} hero={hero} bump={bump} src={getAvatarSpriteCandidates(appearance)[0]} stepMs={stepMs} heroRef={heroRef} pickup={pickup} moment={moment} />
                     {speaker && line && <TownBubble world={world} door={speaker.door} side={speaker.spot.person.side} name={speaker.spot.name} line={line} />}
                     {met && <TownBubble world={world} door={met.tile} side={met.def.side} name={met.def.homeName} line={met.def.line} />}
+                    {greeted && <TownBubble world={world} door={greeted.tile} side={greeted.facing} name={greeted.name} line={COMPANIONS[greeted.name].habit} />}
                 </div>
             </div>
-            <p role="status" data-testid="town-world-status" className="sr-only">{line ?? met?.def.line}</p>
+            <p role="status" data-testid="town-world-status" className="sr-only">{said}</p>
             <SceneWeather weather={sky.weather} />
             <div className="ae-road-vignette" aria-hidden="true" />
             <div ref={stickRef} aria-hidden="true" data-testid="town-world-stick" data-stick="off" className="ae-road-stick"><span className="ae-road-stick-knob" /></div>

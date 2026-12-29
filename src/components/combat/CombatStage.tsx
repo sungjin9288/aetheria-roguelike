@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode, type RefObject }
 import CombatMarkStack from './CombatMarkStack';
 import PixelCanvas from './PixelCanvas';
 import { MonsterSprite, StageActor } from './StageActor';
+import StageFriend from './StageFriend';
 import StagePack from './StagePack';
 import { boxStyle, spriteStyle } from './stageActorStyle';
 import {
@@ -41,6 +42,8 @@ export interface CombatStageHero {
   src: string;
   hit: boolean;
   attack?: boolean;
+  /** 함께 걷는 길동무의 종 — 없으면 그리지 않는다 */
+  companion?: string | null;
 }
 
 interface CombatStageProps {
@@ -245,6 +248,7 @@ const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, ti
             <HeroOnStage hero={hero} actor={lead} spec={heroArt} cell={cell} floorY={floorY} meeting={meeting} stepRef={actors.hero} pose={actors.poses.hero} onSheetError={() => setBrokenSheet(heroSrc)} />
           )}
           <FoeOnStage enemy={enemy} rank={rank} actor={foe} spec={foeArt} cell={cell} floorY={floorY} stepRef={actors.enemy} pose={actors.poses.enemy} />
+          {hero?.companion && <StageFriend name={hero.companion} aided={Boolean(enemy.slice?.aided)} layout={layout} />}
           {pack && <StagePack enemy={enemy} pack={pack} layout={layout} spec={foeArt} stageWidth={box.width} />}
         </div>
         <div className="ae-stage-layer is-front">

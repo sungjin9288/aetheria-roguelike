@@ -19,7 +19,7 @@ export const FIELD_ACTION_PIXEL: Readonly<Record<WorldFieldActionId, PixelIconNa
 
 /** 마을 행동 — 금빛 단추와 지도 묶음 */
 export const TOWN_ERRAND_PIXEL: Readonly<Record<WorldTownErrandId, PixelIconName>> = {
-    claim: 'gift', depart: 'steps', leave: 'signpost', explore: 'book', grave: 'grave', ascension: 'crown', debrief: 'flag', meal: 'bowl',
+    claim: 'gift', depart: 'steps', leave: 'signpost', explore: 'book', grave: 'grave', ascension: 'crown', debrief: 'flag', meal: 'bowl', companion: 'paw',
 };
 
 /** 여관의 한 끼 */

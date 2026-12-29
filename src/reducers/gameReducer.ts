@@ -67,7 +67,7 @@ export interface GameState {
     combatTurn: number;
     combatReceipt: {
         key: string;
-        kind: 'continue' | 'victory' | 'defeat' | 'escape' | 'rejected';
+        kind: 'continue' | 'victory' | 'defeat' | 'escape' | 'joined' | 'rejected';
         stories: Array<{ type: string; data: Record<string, unknown> }>;
         lootSettlement?: LootSettlementReceipt;
     } | null;

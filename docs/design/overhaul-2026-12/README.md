@@ -16,6 +16,8 @@ GPT 이미지 API로 만든 방향 컨셉이다. 결정 전 자료이고 게임 
 
 게임 전체 고도화(요즘 인기 게임 대조, 2026-12-28): `GAME_OVERHAUL_PLAN.md` — 첫 조각은 고요한 숲으로 결정했다. 규칙 · 측정 · 진행은 `FOREST_SLICE_SPEC.md`(설정 '숲 조각 시험', 처음에는 꺼져 있다)
 
+포켓몬류 대조와 길동무 설계(2026-12-29): `COMPANION_LOOP_PLAN.md` — 첫 조각(숲 · 광산 · 시작의 마을)을 구현했다. 규칙 · 측정은 `COMPANION_LOOP_SPEC.md`, 시안은 `companion-mock.webp`
+
 결정: **A 그림 지도**. B · C는 기각.
 
 미로 대체 근거: `docs/recon/MAP_STRUCTURE_BENCHMARK_2026-12.md`.

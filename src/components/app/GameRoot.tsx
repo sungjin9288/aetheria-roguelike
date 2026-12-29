@@ -382,6 +382,7 @@ const GameRoot = ({
         actions: {
             fieldEnter: engine.actions.fieldEnter,
             fieldStepNode: engine.actions.fieldStepNode,
+            fieldOpenCache: engine.actions.fieldOpenCache,
             fieldSummit: engine.actions.fieldSummit,
             fieldStartAuto: engine.actions.fieldStartAuto,
             processFieldPending: engine.actions.processFieldPending,

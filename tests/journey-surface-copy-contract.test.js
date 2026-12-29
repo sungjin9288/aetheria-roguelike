@@ -46,6 +46,7 @@ const veteran = () => {
         premiumCurrency: 77,
         settings: { readabilityMode: 'large', equipmentDetailMode: 'full' },
         classJourney: normalizeClassJourneyLedger({ byJob: { 전사: { expeditionIds: ['exp-a'], bestLevel: 40 } } }),
+        companions: { active: '늑대', met: ['늑대'] },
         activeExpedition: { id: 'exp-live', startedAt: NOW - 5000, loc: '고요한 숲' },
         seasonPass: { ...(base.seasonPass || {}), tier: 12, xp: 345 },
         meta: {
@@ -111,6 +112,8 @@ const RESET = {
     codex: (b, a) => !a.stats.codex?.monsters?.슬라임 && !a.stats.codex?.weapons?.[SURFACE_SIGNATURE]
         && a.stats.codexBonusHp === 0 && !a.stats.visitedMaps.includes('버려진 광산'),
     activeExpedition: (b, a) => !a.activeExpedition,
+    // 2026-12-29: 길동무는 여정과 함께 떠난다 — 데려온 적 있는 종(도감)만 계정에 남는다
+    companions: (b, a) => b.companions.met.length > 0 && !a.companions,
 };
 
 test('표: 한 종류 안에서 남는 것과 새로 시작하는 것은 겹치지 않고, 모든 항목은 판정을 가진다', () => {

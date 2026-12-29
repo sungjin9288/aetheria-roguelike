@@ -25,7 +25,7 @@ const takeHarnessCombatSeed = (): number | undefined => {
  * 판정 집합은 리듀서(`RESOLVE_COMBAT_ACTION`)와 같다. 막기를 받는 싸움인지는 턴 해석기가 판정한다 — 여기서 막으면
  * 이미 잡은 차례(`claimCombatAction`)가 풀리지 않는다.
  */
-const COMBAT_ACTION_KINDS: ReadonlyArray<ResolveCombatActionPayload['kind']> = ['attack', 'skill', 'escape', 'guard'];
+const COMBAT_ACTION_KINDS: ReadonlyArray<ResolveCombatActionPayload['kind']> = ['attack', 'skill', 'escape', 'guard', 'reach'];
 
 const isCombatActionKind = (kind: string): kind is ResolveCombatActionPayload['kind'] => (
     COMBAT_ACTION_KINDS.some((candidate) => candidate === kind)

@@ -18,6 +18,9 @@ import type { FullStats } from '../utils/statsCalculator';
 import type { GraveEntry } from '../utils/graveUtils';
 import type { RunSummary } from '../reducers/actionTypes';
 import { BALANCE, CONSTANTS } from '../data/constants';
+import { generateFieldRoad } from '../systems/fieldRoad';
+import { planFieldSpurs } from '../systems/fieldSpur';
+import type { FieldRoadSpur } from '../types/fieldRoad';
 import { createFieldMapState, isFieldMapRegion } from '../systems/fieldMapWalk';
 import { getFieldNodeLayout } from '../systems/fieldNodeState';
 import { isFieldDoorOpen } from '../systems/fieldDoor';
@@ -460,6 +463,11 @@ export interface AetheriaTestApi {
     seedLostMinerScenario: () => number | null;
     /** 2026-12-29: 시작의 마을 대기 상태 — 데려온 광부가 있는가 · 새 전투를 켰는가(여관이 내는 것이 달라진다). */
     seedLivingTownScenario: (miner: boolean, forestSlice: boolean) => void;
+    /** 길동무를 데려온 여정 — `loc`의 새 지도(또는 마을)에 선다. `active`가 null이면 모두 광장에 둔다 */
+    seedCompanionScenario: (loc: string, active: string | null, met: string[], level?: number, explores?: number) => boolean;
+    setCompanions: (active: string | null, met: string[]) => void;
+    /** 막힌 샛길의 곁 노드 바로 아래에 선다 — 샛길이 난 노드와 샛길 끝의 칸을 돌려준다(없으면 null) */
+    seedFieldSpurScenario: (loc: string, active: string | null, kind: FieldRoadSpur['kind']) => { nodeId: number; cacheTile: number } | null;
     seedDailyMissionRewardScenario: () => boolean;
     seedExpeditionDebriefScenario: () => boolean | undefined;
     /**
@@ -1721,6 +1729,43 @@ export const useGameTestApi = (
                     }),
                 });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+            },
+            seedCompanionScenario: (loc: string, active: string | null, met: string[], level = 8, explores = 0) => {
+                if (!DB.MAPS[loc]) return false;
+                const er = engineRef.current;
+                er.dispatch({
+                    type: AT.SET_PLAYER,
+                    payload: (p: Player) => {
+                        const next: Player = {
+                            ...p, loc, level, exp: 0, nextExp: getLevelExpRequirement(level), companions: { active, met }, townGuests: [], challengeModifiers: [], fieldMap: null,
+                            activeExpedition: null, stats: { ...p.stats, explores, companionLedger: met }, settings: { ...(p.settings || {}), forestSlice: true },
+                        };
+                        return { ...next, fieldMap: isFieldMapRegion(loc, DB.MAPS[loc]) ? createFieldMapState(next, loc) : null };
+                    },
+                });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return true;
+            },
+            setCompanions: (active: string | null, met: string[]) => engineRef.current.dispatch({ type: AT.SET_PLAYER, payload: { companions: { active, met } } }),
+            seedFieldSpurScenario: (loc: string, active: string | null, kind: FieldRoadSpur['kind']) => {
+                const er = engineRef.current;
+                const mapData = DB.MAPS[loc];
+                const base: Player = {
+                    ...er.player, loc, level: 20, companions: { active, met: active ? [active] : [] }, townGuests: [], challengeModifiers: [], fieldMap: null, activeExpedition: null,
+                    status: [], settings: { ...(er.player.settings || {}), forestSlice: true }, stats: { ...er.player.stats, firstChestRelic: true },
+                };
+                for (let explores = 0; explores < 40; explores += 1) {
+                    const fresh = createFieldMapState({ ...base, stats: { ...base.stats, explores } }, loc);
+                    const layout = getFieldNodeLayout(fresh, mapData);
+                    const spur = planFieldSpurs(generateFieldRoad(layout), layout).find((one) => one.kind === kind);
+                    // 빈 길 노드의 샛길 — 닿아도 싸움이 열리지 않는다
+                    const fieldMap = spur && layout.nodes[spur.nodeId].kind === 'path' ? buildFieldQaBelowNode(fresh, layout, layout.nodes[spur.nodeId]) : null;
+                    if (!spur || !fieldMap) continue;
+                    er.dispatch({ type: AT.SET_PLAYER, payload: { ...base, exp: 0, nextExp: getLevelExpRequirement(20), fieldMap } });
+                    er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                    return { nodeId: spur.nodeId, cacheTile: spur.cacheTile };
+                }
+                return null;
             },
             seedWorldHudScenario: (loc: string, questTitle: string, gold: number) => {
                 const er = engineRef.current;

@@ -29,6 +29,8 @@ import { CombatEngine } from '../../src/systems/CombatEngine.ts';
 import { hasClimbBlessing } from '../../src/systems/climbBlessing.ts';
 import { drawAltarOffer, getAltarOffer } from '../../src/systems/fieldClimb.ts';
 import { isGuardianWaiting } from '../../src/systems/fieldGuardian.ts';
+import { COMPANIONS } from '../../src/data/companions.ts';
+import { getCompanionReach } from '../../src/systems/companionReach.ts';
 import { getFieldNodeLayout } from '../../src/systems/fieldNodeState.ts';
 import { getPackCompanions, getSweepMult } from '../../src/systems/forestSlice.ts';
 import { getEffectiveMaxHp } from '../../src/systems/vitals.ts';
@@ -249,6 +251,23 @@ const POLICY = {
 /** 생존 규칙(물약 · 물러나기)을 뺀 정책의 행동 — 자연 플레이 드라이버는 자기 생존 규칙을 먼저 쓴다. */
 export const playScreen = (policy, screen) => POLICY[policy](screen);
 
+const REACH = Object.freeze({ kind: 'reach' });
+
+/**
+ * 손 내밀기 정책(COMPANION_LOOP_SPEC §5) — `open`은 때가 열렸으면 내밀고, `seek`는 그 종의 버릇을 아는 사람처럼 때를 만든다(쓰러뜨릴 행동 대신 막으며
+ * 기다린다). 생명이 물약 문턱 아래거나 데려올 수 없는 적이면 null이라 원래 정책을 쓴다.
+ */
+export const decideReach = (state, screen, mode) => {
+    const reach = mode ? getCompanionReach(state.player, state.enemy) : null;
+    if (!reach || screen.hp / screen.maxHp <= POTION_HP) return null;
+    if (reach.open) return REACH;
+    if (mode !== 'seek' || (state.enemy.actionCount ?? 0) >= 12) return null;
+    const { foeHpAtMost } = COMPANIONS[reach.name].when;
+    if (foeHpAtMost === undefined || screen.foeHp <= screen.foeMaxHp * foeHpAtMost) return GUARD;
+    const gentle = screen.actions.filter((one) => !one.finishes || screen.companions > 1);
+    return gentle.length > 0 ? act(cheapestOf(gentle)) : null;
+};
+
 /** 한 차례의 행동 — 화면(`readScreen`)만 보고 정한다. */
 export const decideTurn = (policy, screen) => surviveFirst(screen) ?? POLICY[policy](screen);
 
@@ -372,7 +391,7 @@ const answerEvent = (game) => {
 const FIGHT_KINDS = ['pack', 'single', 'guardian'];
 const newTally = () => ({
     climbs: 0, completed: 0, deaths: 0, steps: 0, altars: 0, blessings: 0, fights: 0, packs: 0, elites: 0, slashes: 0, lossPct: 0, turns: 0,
-    guardian: { won: 0, fled: 0, lost: 0, skipped: 0 }, heavies: 0, heavyHits: 0, breaks: 0, counters: 0, countered: 0, guards: 0, heavyGuards: 0, wastedGuards: 0, items: 0, stuck: 0,
+    guardian: { won: 0, fled: 0, lost: 0, skipped: 0 }, heavies: 0, heavyHits: 0, breaks: 0, counters: 0, countered: 0, guards: 0, heavyGuards: 0, wastedGuards: 0, items: 0, stuck: 0, reaches: 0, joined: [],
     fightTurns: [], fightLoss: [],
     kinds: Object.fromEntries(FIGHT_KINDS.map((kind) => [kind, { fights: 0, lossPct: 0, companionPct: 0, turns: 0 }])),
 });
@@ -420,7 +439,7 @@ const fightKindOf = (enemy) => {
 };
 
 /** 열린 싸움을 정책대로 끝낸다 — 반환값은 끝난 모양(`victory` · `escape` · `defeat`)이다. */
-const playFight = (game, policy, tally) => {
+const playFight = (game, policy, tally, { observe = null, reach = null } = {}) => {
     const { enemy } = game.state();
     let turns = 0;
     let loss = 0;
@@ -428,8 +447,10 @@ const playFight = (game, policy, tally) => {
     let ended = null;
     while (game.state().gameState === GS.COMBAT && turns < TURN_CAP) {
         const before = game.state();
+        observe?.(before);
         const screen = readScreen(before);
-        const choice = decideTurn(policy, screen);
+        const choice = decideReach(before, screen, reach) ?? decideTurn(policy, screen);
+        if (choice.kind === 'reach') tally.reaches += 1;
         performTurn(game, choice);
         const feedback = game.state().combatFeedback;
         if (!feedback || feedback.key === before.combatFeedback?.key) throw new Error(`차례가 지나가지 않았다: ${JSON.stringify(choice)}`);
@@ -443,6 +464,7 @@ const playFight = (game, policy, tally) => {
         tally.stuck += 1;
         throw new Error(`${TURN_CAP}차례 안에 끝나지 않은 싸움: ${enemy.name}`);
     }
+    if (ended === 'joined') tally.joined.push(enemy.baseName);
     tally.fights += 1;
     tally.turns += turns;
     tally.lossPct += loss * 100;
@@ -510,7 +532,7 @@ const settleNode = async (game, options, tally) => {
         const state = game.state();
         if (state.gameState === GS.COMBAT) {
             if (getPackCompanions(state.enemy) > 0 && !state.enemy.climbGuardian) tally.packs += 1;
-            if (playFight(game, options.policy, tally) === 'defeat') return false;
+            if (playFight(game, options.policy, tally, options) === 'defeat') return false;
         }
         clearScreen(game);
         if (game.state().gameState === GS.COMBAT) continue;
@@ -569,10 +591,10 @@ const restInTown = async (game) => {
 
 /**
  * 한 씨앗을 돈다.
- * @param {{ seed: number, climbs?: number, policy?: string, blessing?: string, level?: number, job?: string, growth?: boolean, meal?: string | null }} input — `meal`은 등반마다 들고 가는 여관의 한 끼(LIVING_LOOP_SPEC §3)
+ * @param {{ seed: number, climbs?: number, policy?: string, blessing?: string, level?: number, job?: string, growth?: boolean, meal?: string | null }} input — `meal`은 등반마다 들고 가는 여관의 한 끼(LIVING_LOOP_SPEC §3), `observe(state)`는 차례마다 고르기 앞의 상태를 받고 `onDispatch`는 모든 전이를 본다(측정용)
  */
 export const runSlice = async (input) => {
-    const options = { climbs: 5, policy: 'read', blessing: 'random', level: 1, job: CONSTANTS.DEFAULT_JOB, growth: false, region: FIRST_REGION, player: null, meal: null, ...input };
+    const options = { climbs: 5, policy: 'read', blessing: 'random', level: 1, job: CONSTANTS.DEFAULT_JOB, growth: false, region: FIRST_REGION, player: null, meal: null, reach: null, observe: null, onDispatch: null, ...input };
     if (!SLICE_POLICIES.includes(options.policy)) throw new Error(`unknown policy ${options.policy}`);
     if (!SLICE_BLESSINGS.includes(options.blessing)) throw new Error(`unknown blessing ${options.blessing}`);
     if (!BALANCE.FOREST_SLICE.REGIONS.includes(options.region)) throw new Error(`unknown region ${options.region}`);
@@ -585,6 +607,7 @@ export const runSlice = async (input) => {
         Math.random = createSeededRandom(deriveSeed(options.seed, 'slice'));
         const game = createGame(clock);
         const tally = newTally();
+        if (options.onDispatch) game.listen(options.onDispatch);
         game.listen((before, action, after) => {
             if (action.type === AT.FIELD_SLASH && after !== before) tally.slashes += 1;
         });
@@ -597,7 +620,7 @@ export const runSlice = async (input) => {
             else tally.deaths += 1;
             if (alive && options.growth) await restInTown(game);
         }
-        const { player: _player, ...echoed } = options;
+        const { player: _player, observe: _observe, onDispatch: _onDispatch, ...echoed } = options;
         return { version: SLICE_DRIVER_VERSION, ...echoed, endLevel: game.state().player.level, ...tally };
     } finally {
         Math.random = realRandom;

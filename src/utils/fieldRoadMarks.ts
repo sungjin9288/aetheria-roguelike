@@ -4,7 +4,7 @@ import type { FieldNodeOmen } from '../types/fieldNodeMap';
 import { FIELD_ROAD_TILE_PX, type FieldRoadPixels } from './fieldRoadPaint';
 import { getFieldRoadPillarSprite } from './fieldRoadPillar';
 import { getFieldRoadTufts } from './fieldRoadBiomeSprites';
-import { blank, fillRect, outline, setPx, shadeClumps, type FieldRoadSprite, ROCK, ROCK_STYLE } from './fieldRoadSprites';
+import { blank, fillRect, outline, setPx, shadeClumps, type FieldRoadSprite, LEAF, LEAF_STYLE, ROCK, ROCK_STYLE } from './fieldRoadSprites';
 
 /**
  * 길 위에 놓인 표식 — 모닥불(돌을 두른 불) · 사건(빛나는 선돌) · 숲 조각의 제단(제국 돌기둥, 쓴 제단은 빛이 꺼진다). 몬스터가 있는 자리(조우 · 정예의
@@ -13,7 +13,7 @@ import { blank, fillRect, outline, setPx, shadeClumps, type FieldRoadSprite, ROC
  */
 
 /** 물건 뒤 · 앞의 풀 — 앞 포기는 물건 밑동을 가리는 맨 아랫줄만이다. 겹마다 따로 흔들린다(CSS). */
-export type FieldRoadMarkLayer = 'grassBack' | 'grassLow' | 'campfire' | 'flame' | 'event' | 'pedestal' | 'altar' | 'altarSpent' | 'torch' | 'torchFlame';
+export type FieldRoadMarkLayer = 'grassBack' | 'grassLow' | 'campfire' | 'flame' | 'event' | 'pedestal' | 'altar' | 'altarSpent' | 'torch' | 'torchFlame' | 'thicket' | 'boulder' | 'cache';
 
 const T = FIELD_ROAD_TILE_PX;
 
@@ -111,13 +111,45 @@ const makeTorchStand = (): FieldRoadSprite => {
     return outline(s);
 };
 
-const OBJECTS: Readonly<Record<'campfire' | 'flame' | 'event' | 'pedestal' | 'torch' | 'torchFlame', { sprite: FieldRoadSprite; bottom: number }>> = {
+/** 샛길을 막은 덤불 — 길가의 덤불보다 크고 가시 줄기가 엇갈린다(COMPANION_LOOP_SPEC §3) */
+const makeThicket = (): FieldRoadSprite => {
+    const s = blank(44, 40);
+    shadeClumps(s, [[12, 26, 11, 11, 0.02], [32, 25, 11, 12, 0], [22, 15, 13, 12, 0.08], [22, 30, 13, 9, -0.04]], LEAF, LEAF_STYLE);
+    for (let i = 0; i < 26; i += 1) {
+        fillRect(s, 8 + i, 32 - Math.round(i * 0.72), 2, 2, i % 6 === 0 ? 'woodLight' : 'woodDark');
+        fillRect(s, 36 - i, 33 - Math.round(i * 0.6), 2, 2, i % 6 === 3 ? 'woodLight' : 'wood');
+    }
+    return outline(s);
+};
+
+/** 샛길을 막은 바위 — 칸을 꽉 채운다 */
+const makeBoulder = (): FieldRoadSprite => {
+    const s = blank(44, 38);
+    shadeClumps(s, [[21, 21, 19, 16, 0.02], [32, 26, 11, 10, -0.06], [13, 14, 10, 9, 0.12]], ROCK, ROCK_STYLE);
+    [[19, 12], [20, 14], [22, 16], [22, 18], [24, 20], [23, 22]].forEach(([x, y]) => fillRect(s, x, y, 2, 2, 'rockDeep'));
+    return outline(s);
+};
+
+/** 샛길 끝에 놓인 낡은 짐 보따리 */
+const makeCache = (): FieldRoadSprite => {
+    const s = blank(26, 20);
+    shadeClumps(s, [[13, 12, 11, 7, 0.05]], ['woodDark', 'trunkDark', 'trunk', 'trunkLight', 'woodLight'], ROCK_STYLE);
+    fillRect(s, 11, 2, 5, 5, 'trunkLight');
+    fillRect(s, 10, 6, 7, 2, 'gold');
+    fillRect(s, 20, 13, 2, 2, 'goldLight');
+    return outline(s);
+};
+
+const OBJECTS: Readonly<Record<'campfire' | 'flame' | 'event' | 'pedestal' | 'torch' | 'torchFlame' | 'thicket' | 'boulder' | 'cache', { sprite: FieldRoadSprite; bottom: number }>> = {
     campfire: { sprite: makeCampfire(), bottom: 40 },
     flame: { sprite: makeFlame(), bottom: 33 },
     event: { sprite: makeStandingStone(), bottom: 40 },
     pedestal: { sprite: makePedestal(), bottom: 46 },
     torch: { sprite: makeTorchStand(), bottom: 44 },
     torchFlame: { sprite: makeFlame(), bottom: 14 },
+    thicket: { sprite: makeThicket(), bottom: 45 },
+    boulder: { sprite: makeBoulder(), bottom: 44 },
+    cache: { sprite: makeCache(), bottom: 36 },
 };
 
 const isGrassLayer = (layer: FieldRoadMarkLayer): layer is 'grassBack' | 'grassLow' => layer in TUFTS;

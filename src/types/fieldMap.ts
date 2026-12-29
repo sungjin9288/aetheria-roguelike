@@ -75,6 +75,8 @@ export interface FieldMapState {
     /** 밟은 노드 번호(오름차순) */
     visited: number[];
     openedChests: number[];
+    /** 길동무가 연 샛길에서 찾은 곳(곁 노드 번호, `systems/fieldSpur.ts`) — 찾은 것이 있을 때만 생긴다 */
+    caches?: number[];
     pending?: FieldPending | null;
     /** 이 지도에서 자동 탐험 횟수를 이미 썼다 — 멈춘 뒤 다시 켜도 횟수를 쓰지 않는다 */
     autoRun?: boolean;

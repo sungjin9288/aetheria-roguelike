@@ -7,6 +7,7 @@ import ActionButton, { type ActionButtonVariant } from '../ui/ActionButton';
 import Chip, { type ChipTone } from '../ui/Chip';
 import PixelIcon from '../ui/PixelIcon';
 import { MSG } from '../../data/messages.js';
+import { COMPANION_TEXT } from '../../data/companions.js';
 import type { PixelIconName } from '../ui/pixelIconMaps';
 import type { EnemyDotId, FullStats, Item, Player, Monster, StatusId } from '../../types/index.js';
 import type { GameActions } from '../../hooks/actionDeps';
@@ -37,7 +38,7 @@ interface CombatPanelProps {
     damageAmount?: VitalsFloatAmount;
 }
 
-type CombatActionKey = 'attack' | 'skill' | 'guard' | 'item' | 'escape';
+type CombatActionKey = 'attack' | 'skill' | 'guard' | 'item' | 'escape' | 'reach';
 
 interface CombatActionButton {
   key: CombatActionKey;
@@ -210,8 +211,23 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
       className={`ae-combat-deck ae-stone-slab relative z-10 w-full space-y-2.5 ${mobile ? '' : 'mt-2.5'}`}
     >
       {slice ? (
-        <div className="ae-slice-top">
+        <div className={`ae-slice-top${slice.reach ? ' has-reach' : ''}`}>
           {vitals}
+          {/* 손 내밀기 — 때가 되면 이름 자리에 받아들일 확률이 선다. 때가 아닐 때 누르면 그 몬스터의 버릇 한 줄이 뜨고 차례는 지나가지 않는다 */}
+          {slice.reach && (
+            <ActionButton
+              variant="glass"
+              data-testid="combat-action-reach"
+              data-combat-action="reach"
+              data-reach-open={slice.reach.open ? 'true' : 'false'}
+              aria-label={COMPANION_TEXT.ACTION_ARIA(slice.reach.name, slice.reach.open ? slice.reach.chance : null)}
+              disabled={isAiThinking}
+              onClick={() => handleAction('reach')}
+              className="ae-combat-action ae-stone-key ae-slice-escape ae-slice-reach"
+              icon={<PixelIcon name="hand" />}
+              label={<span className="font-readable tabular-nums">{slice.reach.open ? COMPANION_TEXT.CHANCE(slice.reach.chance) : COMPANION_TEXT.ACTION}</span>}
+            />
+          )}
           <ActionButton
             variant="ghost"
             data-testid="combat-action-escape"

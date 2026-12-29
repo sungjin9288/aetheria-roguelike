@@ -146,6 +146,8 @@ const TRIAL_ACTION_KIND: Record<ActionType, TrialActionKind> = {
     [AT.FIELD_CHOOSE_BLESSING]: 'blocked',
     [AT.FIELD_SLASH]: 'blocked',
     [AT.CHOOSE_TOWN_MEAL]: 'blocked',
+    [AT.CHOOSE_COMPANION]: 'blocked',
+    [AT.FIELD_OPEN_CACHE]: 'blocked',
     [AT.CLAIM_CHAPTER_PICK]: 'blocked',
     [AT.ASCEND]: 'blocked',
     [AT.DEFER_ASCENSION]: 'blocked',

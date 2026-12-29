@@ -34,6 +34,19 @@ export interface FieldRoadTorch {
     readonly tile: number;
 }
 
+/** 막힌 샛길 하나(COMPANION_LOOP_SPEC §3) — 노드 옆으로 두 칸이다 */
+export interface FieldRoadSpur {
+    readonly kind: 'thicket' | 'boulder';
+    /** 샛길이 갈라지는 노드 */
+    readonly nodeId: number;
+    /** 덤불 · 바위가 선 칸 */
+    readonly gateTile: number;
+    /** 샛길 끝 */
+    readonly cacheTile: number;
+    /** 지금 길동무가 여는 샛길인가 — 아니면 두 칸 모두 걷지 못한다 */
+    readonly open: boolean;
+}
+
 export interface FieldRoadLayout {
     width: number;
     height: number;
@@ -47,6 +60,8 @@ export interface FieldRoadLayout {
     meetTiles?: Readonly<Record<number, number>>;
     /** 굴의 횃불대 — 그 노드의 옆 칸에 선다. 굴이 아닌 지도에는 없다(`systems/caveTorch.ts`) */
     torches?: readonly FieldRoadTorch[];
+    /** 막힌 샛길(`systems/fieldSpur.ts`) — 새 전투가 서는 첫 두 지역의 길 지도에만 있다 */
+    spurs?: readonly FieldRoadSpur[];
     /**
      * 손으로 짠 땅(걷는 마을, `systems/townWalk.ts`)의 걸을 수 있는 칸 — 있으면 이 칸들을 걷고, 없으면 길 지도의 그림이 길로 칠한 칸을 읽는다
      * (`systems/fieldTileWalk.ts`의 `readGround`). 씨앗에서 만드는 길 지도에는 없다.

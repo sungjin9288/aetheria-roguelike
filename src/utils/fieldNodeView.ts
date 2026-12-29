@@ -1,3 +1,5 @@
+import { COMPANION_TEXT } from '../data/companions';
+import { isWaryChest } from '../systems/companionScent';
 import { DB } from '../data/db';
 import { MSG } from '../data/messages';
 import { getActiveClimbRole, getAltarOffer, isUnusedAltar, type ClimbNodeRole } from '../systems/fieldClimb';
@@ -39,6 +41,8 @@ export interface FieldNodeViewNode {
     role: ClimbNodeRole | null;
     /** 이미 쓴 제단 · 이미 밟은 무리 */
     roleSpent: boolean;
+    /** 함께 걷는 길동무가 경계하는 상자(어둠의 길동무 · 미믹) — 없으면 거짓 */
+    wary: boolean;
     /** 누르면 그 노드까지 걷는다(바로 위 층이면 한 걸음, 멀면 한 걸음씩) */
     tappable: boolean;
     label: string;
@@ -117,7 +121,7 @@ const getNodeLabel = (
  */
 export const shadeFieldNode = (node: FieldNodeViewNode): FieldNodeViewNode => (
     node.state === 'current' || node.state === 'visited' ? node : {
-        ...node, kind: 'fog', omen: null, role: null, roleSpent: false,
+        ...node, kind: 'fog', omen: null, role: null, roleSpent: false, wary: false,
         label: MSG.FIELD_NODE_ARIA(MSG.FIELD_NODE_ROW_LABEL(node.row, MSG.FIELD_NODE_DARK), MSG.FIELD_NODE_STATE_LABEL[node.state]),
     }
 );
@@ -174,6 +178,8 @@ export const getFieldNodeViewModel = (
         const roleSpent = role !== null && held.roleSpent;
         const omen = hidden && sign === 'elite' ? null : sign;
         // 내려온 뒤에는 밟은 노드도 위쪽이면 고른다 — 막히면 단추만 쓰는 사람이 제자리에 갇힌다
+        const wary = kind === 'chest' && state !== 'current' && state !== 'visited' && isWaryChest(climber, node.chestId);
+        const label = getNodeLabel(node.row, kind, state, isEdgeRow, omen, role && getRoleName(role, roleSpent));
         const above = state === 'visited' && canReachFieldNode(layout, field.pos, node.id);
         return {
             id: node.id,
@@ -185,7 +191,8 @@ export const getFieldNodeViewModel = (
             role,
             roleSpent,
             tappable: options.canWalk && (state === 'next' || state === 'ahead' || above),
-            label: getNodeLabel(node.row, kind, state, isEdgeRow, omen, role && getRoleName(role, roleSpent)),
+            wary,
+            label: wary ? `${label}, ${COMPANION_TEXT.WARY}` : label,
         };
     });
     const visited = new Set(field.visited);

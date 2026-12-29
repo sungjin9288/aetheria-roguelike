@@ -98,6 +98,8 @@ export const STAGE_COMPANION_SIZE: Readonly<Record<'tall' | 'compact' | 'row', S
   compact: { height: 32, width: 32 },
   row: { height: 24, width: 26 },
 };
+/** 길동무의 발이 바닥선에서 내려오는 칸 — 주인공보다 조금 앞이라 몸이 가려지지 않는다 */
+export const STAGE_FRIEND_DROP = 7;
 export const STAGE_COMPANION_SPOTS = [
   { dx: 0.52, drop: 5 },
   { dx: 0.02, drop: 14 },
@@ -106,6 +108,8 @@ export const STAGE_COMPANION_SPOTS = [
 /** 낮은 무대에서는 바닥선 아래가 좁다 — 앞으로 나온 거리를 이만큼 줄인다. */
 export const STAGE_COMPANION_DROP_SCALE = { tall: 1, compact: 0.5, row: 0.5 } as const;
 /** 지도 위에서 베인 적의 가장 큰 크기(칸, 칸 하나 = 1 CSS px) — 지도의 주인공(60칸)보다 조금 작다. */
+/** 지도 · 마을에 선 길동무 — 주인공(60)보다 작다 */
+export const ROAD_COMPANION_SIZE: StageSizeLimit = { height: 38, width: 44 };
 export const ROAD_SLASH_FOE_SIZE: StageSizeLimit = { height: 50, width: 56 };
 /** 동료가 때릴 때 · 쓰러질 때의 간격(ms) — 한꺼번에 움직이면 한 덩어리로 보인다. */
 export const STAGE_COMPANION_STAGGER_MS = 70;

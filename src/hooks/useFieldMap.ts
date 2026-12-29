@@ -10,6 +10,8 @@ import { getFieldNodeLayout } from '../systems/fieldNodeState';
 import { generateFieldRoad, isFieldRoadActive } from '../systems/fieldRoad';
 import { getRoadExitAt, openFieldRoad } from '../systems/fieldRoadExits';
 import { getRoadEaseMs } from '../systems/fieldRoadMotion';
+import { getCompanionRoadWork } from '../systems/companion';
+import { hasFieldSpurs, isCacheTaken, withFieldSpurs } from '../systems/fieldSpur';
 import { createTapDriver, type FieldWalkDriver } from '../systems/fieldWalkDrivers';
 import { planFieldSweep, planNodeRouteTo } from '../systems/fieldNodeWalk';
 import { isModalFocusScopeOpen } from '../platform/modalFocus';
@@ -23,6 +25,7 @@ import { isTrialPlayer } from '../utils/trialPlayer';
 import type { FieldMapState, FieldSummitChoice } from '../types/fieldMap';
 import type { FieldNodeLayout } from '../types/fieldNodeMap';
 import type { FieldRoadLayout } from '../types/fieldRoad';
+import type { Player } from '../types/index.js';
 import type { AddLog } from './actionDeps';
 import { useFieldTileWalk } from './useFieldTileWalk';
 import { useMediumMoment } from './useMediumMoment';
@@ -48,6 +51,8 @@ export interface FieldMapActions {
     /** 노드 지도 꼭대기 마당의 고르기 — `seq`는 화면이 본 지도 순번 */
     fieldSummit: (seq: number, choice: FieldSummitChoice) => unknown;
     fieldStartAuto: () => unknown;
+    /** 길동무가 연 샛길 끝의 것을 찾는다 */
+    fieldOpenCache?: (nodeId: number) => unknown;
     /** 처리할 일을 넘긴다 — `auto`면 안전한 싸움을 지도 위에서 끝낸다 */
     processFieldPending: (auto?: boolean) => unknown;
     combat: (kind: string) => unknown;
@@ -126,11 +131,15 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         [regionField, mapData],
     );
     const roadActive = isFieldRoadActive(player, loc);
+    // 막힌 샛길 — 함께 걷는 길동무가 여는 것은 걷는 칸이 된다(COMPANION_LOOP_SPEC §3)
+    const spurs = roadActive && Boolean(player) && hasFieldSpurs(player as Player);
+    const roadWork = spurs ? getCompanionRoadWork(player) : null;
     const road = useMemo(() => {
         if (!roadActive || !nodeLayout) return null;
-        const generated = generateFieldRoad(nodeLayout);
+        const plain = generateFieldRoad(nodeLayout);
+        const generated = spurs ? withFieldSpurs(plain, nodeLayout, roadWork) : plain;
         return walkOut ? openFieldRoad(generated, nodeLayout) : generated;
-    }, [roadActive, nodeLayout, walkOut]);
+    }, [roadActive, nodeLayout, walkOut, spurs, roadWork]);
 
     const stateRef = useRef(state);
     const actionsRef = useRef(actions);
@@ -351,6 +360,19 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
         }, stepMs + getRoadEaseMs(stepMs));
         return () => window.clearTimeout(timer);
     }, [exitTo, canWalk, stepMs, chooseSummit]);
+
+    // 길동무가 연 샛길 끝을 밟으면 거기 있는 것을 찾는다 — 자동 걷기 · 자동 탐험은 들르지 않고, 곁 노드에 서면 길동무가 다녀온다
+    const openSpur = regionField && road?.spurs?.find(({ open, nodeId, cacheTile }) => (
+        open && regionField.visited.includes(nodeId) && !isCacheTaken(regionField, nodeId) && (looping ? regionField.pos === nodeId : tile === cacheTile)
+    ));
+    const cacheNode = openSpur ? openSpur.nodeId : null;
+    useEffect(() => {
+        if (cacheNode === null || !steps) return undefined;
+        const timer = window.setTimeout(() => {
+            if (!isModalFocusScopeOpen()) actionsRef.current.fieldOpenCache?.(cacheNode);
+        }, looping ? 0 : stepMs + getRoadEaseMs(stepMs));
+        return () => window.clearTimeout(timer);
+    }, [cacheNode, steps, looping, stepMs]);
 
     // 하루 횟수의 날짜 — 렌더에서 시계를 읽지 않고 1분마다 다시 읽는다.
     const [clock, setClock] = useState(() => Date.now());

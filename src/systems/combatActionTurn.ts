@@ -12,13 +12,14 @@ import type { CombatTurnSignals, Monster, Player, SliceTurnEvents } from '../typ
 import type { GraveEntry } from '../utils/graveUtils.js';
 import { recordThreatEscape } from '../utils/judgmentLedger';
 import { getChapterRuleBlockedLog, isRuleEscapeSealed } from './chapterBossRule';
+import { resolveReach } from './companionReach';
 import { getPackCompanions } from './forestSlice';
 import { isBracedAction } from './blessingTurn';
 import { isDamagingSkill } from './skillPower';
 import { endGuardStreak, getStaggerMult, getTurnBlock } from './sliceGuard';
 import { resolveGuardAction, settleBrace, settleSliceAction, skipFirstEnemyTurn } from './sliceTurn';
 
-export type CombatActionKind = 'attack' | 'skill' | 'escape' | 'guard';
+export type CombatActionKind = 'attack' | 'skill' | 'escape' | 'guard' | 'reach';
 
 /**
  * 지역 지도 미믹에게서 달아나면 그 상자는 이미 연 것으로 남아 보상이 없다(설계 §6) — 일반 도주 줄 뒤에 그 사실을 한 줄 더 남긴다.
@@ -64,7 +65,7 @@ const sliceSignals = (
 } : {});
 
 export type CombatActionTurnResult = {
-    kind: 'continue' | 'victory' | 'defeat' | 'escape' | 'rejected';
+    kind: 'continue' | 'victory' | 'defeat' | 'escape' | 'joined' | 'rejected';
     player: Player;
     enemy: Monster | null;
     logs: LootLog[];
@@ -129,6 +130,16 @@ const resolveDefeat = (
         ],
     };
 };
+
+/** 손 내밀기가 적의 차례 없이 끝난 자리 — 때가 아니었거나, 받아들여 싸움이 끝났다(쓰러뜨린 것이 아니라 보상도 전투 기록도 없다). */
+const settleReach = (kind: 'rejected' | 'joined', player: Player, enemy: Monster, logs: LootLog[]): CombatActionTurnResult => ({
+    kind,
+    player: kind === 'joined' ? endCombatScope(endDevourBonus(player)) : player,
+    enemy: kind === 'joined' ? null : enemy,
+    logs,
+    visualEffect: null,
+    stories: [],
+});
 
 export const resolveCombatActionTurn = ({
     player,
@@ -224,6 +235,10 @@ export const resolveCombatActionTurn = ({
         };
     }
 
+    //   손 내밀기 — 때가 아니면 돌려보내고(난수 없음), 받아들이면 싸움이 끝난다. 뿌리치면 아래로 내려가 적이 행동한다.
+    const reached = kind === 'reach' ? resolveReach(player, enemy, random) : null;
+    if (reached && reached.kind !== 'refused') return settleReach(reached.kind, reached.player, enemy, reached.logs);
+
     let actionResult: CombatActionOutcome;
     const logs: LootLog[] = [];
     const lostTurn = getTurnBlock(player) !== null;
@@ -262,6 +277,8 @@ export const resolveCombatActionTurn = ({
                 stories: [],
             };
         }
+    } else if (reached) {
+        actionResult = { success: true, updatedPlayer: reached.player, updatedEnemy: enemy, logs: reached.logs, isCrit: false, isVictory: false };
     } else if (kind === 'guard') {
         actionResult = resolveGuardAction(player, enemy, CombatEngine.getEffectiveMaxMp(player, stats.relics || []), stats.activeSynergies);
     } else {
@@ -313,7 +330,7 @@ export const resolveCombatActionTurn = ({
     if (braced) ({ player: playerAfterAction, enemy: enemyAfterAction } = settleBrace(playerAfterAction, enemyAfterAction, stats.activeSynergies, logs));
     // 숲 조각: 끊기 · 자세 무너뜨리기를 정산한다. 무리의 동료는 행동이 이미 쓰러뜨렸다(친 수만큼) — 아래 하수인 규칙은 보스 몫이다.
     let heavyBroken = false;
-    if (enemy.slice) {
+    if (enemy.slice && kind !== 'reach') {
         const settled = settleSliceAction({
             player: playerAfterAction,
             before: enemy,

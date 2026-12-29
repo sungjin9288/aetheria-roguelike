@@ -17,6 +17,10 @@ import { getFieldTraitOffer, isFieldTraitChoiceOpen, readFieldTrait } from '../.
 import { getFirstChestRelicOffer, isFirstChestRelicOpen } from '../../systems/firstChestRelic';
 import { getLostGuest } from '../../systems/townGuest';
 import { bindMeal, getTownGuests } from '../../systems/townMeal';
+import { COMPANION_TEXT } from '../../data/companions';
+import { getActiveCompanion } from '../../systems/companion';
+import { generateFieldRoad } from '../../systems/fieldRoad';
+import { findOpenSpur, getCacheReward } from '../../systems/fieldSpur';
 import { TOWN_LIFE_TEXT } from '../../data/townLife';
 import { createFieldMapState, isFieldMapRegion } from '../../systems/fieldMapWalk';
 import { getMapAccess } from '../../utils/mapAccess';
@@ -270,7 +274,28 @@ const fieldSummit = (state: GameState, action: ActionOf<typeof AT.FIELD_SUMMIT>)
     return { ...state, player: { ...state.player, fieldMap: createFieldMapState(state.player, loc) }, syncStatus: 'syncing' };
 };
 
+/**
+ * 길동무가 연 샛길 끝(COMPANION_LOOP_SPEC §3) — 곁 노드를 밟았고, 지금 길동무가 여는 샛길이고, 아직 찾지 않았을 때 한 번이다. 아니면 동일 참조다.
+ * 지역 재료와 골드는 지도 씨앗의 도메인 난수가 정한다.
+ */
+const fieldOpenCache = (state: GameState, action: ActionOf<typeof AT.FIELD_OPEN_CACHE>): GameState => {
+    if (!isWalkingAllowed(state)) return state;
+    const walkable = getWalkableField(state);
+    const nodeId = action.payload?.nodeId;
+    if (!walkable || walkable.field.pending || typeof nodeId !== 'number') return state;
+    const { field, loc } = walkable;
+    const layout = getFieldNodeLayout(field, DB.MAPS[loc]);
+    if (!findOpenSpur(state.player, field, generateFieldRoad(layout), layout, nodeId)) return state;
+    const now = Number.isFinite(action.payload.now) ? action.payload.now : 0;
+    const found: Player = { ...state.player, fieldMap: { ...field, caches: [...(field.caches ?? []), nodeId] } };
+    const grant = grantFieldChestReward(found, getCacheReward(field, nodeId), createDomainRandom(field.seed, loc, nodeId, 'cache-item'), now);
+    const lines: LogLine[] = [{ type: 'success', text: COMPANION_TEXT.CACHE_FOUND(getActiveCompanion(state.player) ?? '', grant.gold, grant.admitted) }];
+    if (grant.dropped.length > 0) lines.push({ type: 'warning', text: MSG.FIELD_CHEST_BAG_FULL(grant.dropped) });
+    return withLogs(state, grant.player, lines, now);
+};
+
 export const fieldActionMap = {
+    FIELD_OPEN_CACHE: fieldOpenCache,
     FIELD_ENTER: fieldEnter,
     FIELD_STEP: fieldStep,
     FIELD_CLEAR_PENDING: fieldClearPending,

@@ -29,9 +29,11 @@ export const recordClimbTurn = (before: GameState, after: GameState, kind: Resol
     const field = after.player.fieldMap;
     if (after === before || !enemy?.slice || !feedback || feedback.kind === 'defeat') return after;
     if (!field || field.loc !== after.player.loc || field.seq !== before.player.fieldMap?.seq) return after;
+    //   손을 받아들여 끝난 싸움도 쓰러뜨리지 않고 끝난 싸움이다.
+    const endsUnbeaten = feedback.kind === 'escape' || feedback.kind === 'joined';
     const record = readClimbRecord(field);
     const climb = addClimbTurn(record, {
-        ended: feedback.kind === 'victory' ? 'won' : feedback.kind === 'escape' ? 'fled' : null,
+        ended: feedback.kind === 'victory' ? 'won' : endsUnbeaten ? 'fled' : null,
         slashed,
         pack: Boolean(enemy.slice.pack),
         guardian: Boolean(enemy.climbGuardian),
@@ -41,10 +43,10 @@ export const recordClimbTurn = (before: GameState, after: GameState, kind: Resol
         foe: enemy.baseName ?? enemy.name ?? '',
     });
     // 계승이 여는 축복이 다음 싸움에 남기는 것 — 쓰는 곳은 다음 적이 나타나는 전이(`SET_ENEMY`)다.
-    const ended = feedback.kind === 'victory' || feedback.kind === 'escape';
+    const ended = feedback.kind === 'victory' || endsUnbeaten;
     const carry = ended ? getSliceCarry(after.player, enemy, {
         won: feedback.kind === 'victory',
-        kind: kind === 'escape' || getTurnBlock(before.player) ? null : kind,
+        kind: kind === 'escape' || kind === 'reach' || getTurnBlock(before.player) ? null : kind,
         struckHard: Boolean(feedback.enemyHeavy && !feedback.slice?.heavyGuarded),
     }) : null;
     if (climb === record && !carry) return after;

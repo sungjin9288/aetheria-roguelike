@@ -172,6 +172,10 @@ export const AT = Object.freeze({
     FIELD_SLASH: 'FIELD_SLASH',
     // 2026-12-29 여관의 한 끼(docs/design/overhaul-2026-12/LIVING_LOOP_SPEC.md §3)
     CHOOSE_TOWN_MEAL: 'CHOOSE_TOWN_MEAL',
+    /** 광장에서 함께 걸을 길동무를 고른다(`null`이면 모두 두고 간다) */
+    CHOOSE_COMPANION: 'CHOOSE_COMPANION',
+    /** 길동무가 연 샛길 끝의 것을 찾는다 */
+    FIELD_OPEN_CACHE: 'FIELD_OPEN_CACHE',
 
     // v4.0 — Relic / Prestige / Title / Daily
     SET_PENDING_RELICS: 'SET_PENDING_RELICS',
@@ -269,9 +273,9 @@ export interface LoadDataPayload {
     lastActive?: number | { toMillis?: () => number } | null;
 }
 
-/** `RESOLVE_COMBAT_ACTION` — 공격/기술/도주/막기 1턴 (`systems/combatActionTurn.ts`). 막기는 숲 조각 싸움에서만 받는다. */
+/** `RESOLVE_COMBAT_ACTION` — 공격/기술/도주/막기/손 내밀기 1턴 (`systems/combatActionTurn.ts`). 막기는 숲 조각 싸움에서만 받는다. */
 export interface ResolveCombatActionPayload {
-    kind: 'attack' | 'skill' | 'escape' | 'guard';
+    kind: 'attack' | 'skill' | 'escape' | 'guard' | 'reach';
     expectedTurn: number;
     seed: number;
     now: number;
@@ -447,6 +451,8 @@ export interface ActionPayloadMap {
     [AT.FIELD_CHOOSE_BLESSING]: { blessingId: ClimbBlessingId | null; now: number };
     /** 여관의 한 끼 하나를 고른다 — 여관이 지금 내는 것(`getMealMenu`)만 받는다. */
     [AT.CHOOSE_TOWN_MEAL]: { mealId: TownMealId; now: number };
+    [AT.CHOOSE_COMPANION]: { name: string | null; now: number };
+    [AT.FIELD_OPEN_CACHE]: { nodeId: number; now: number };
     /** 막 나타난 적을 걸으며 벤다 — 벨 수 있는 싸움인지는 리듀서가 정한다(`systems/sliceSlash.ts`). 아니면 싸움이 그대로 열린다. */
     [AT.FIELD_SLASH]: { seed: number; now: number; /** 자동 걷기 · 자동 탐험 — 안전한 싸움을 지도 위에서 끝낸다 */ auto?: boolean };
 

@@ -270,7 +270,7 @@ const settleNonVictory = (
         enemy: result.enemy,
         gameState: result.kind === 'defeat'
             ? GS.DEAD
-            : result.kind === 'escape'
+            : result.kind === 'escape' || result.kind === 'joined'
                 ? GS.IDLE
                 : state.gameState,
         grave: result.kind === 'defeat'
@@ -321,7 +321,7 @@ const makeCombatTurnMap = (initialPlayer: Player) => ({
         const expectedTurn = action.payload?.expectedTurn;
         const seed = Number(action.payload?.seed);
         const now = Number(action.payload?.now);
-        if (!['attack', 'skill', 'escape', 'guard'].includes(kind)) return state;
+        if (!['attack', 'skill', 'escape', 'guard', 'reach'].includes(kind)) return state;
         if (typeof expectedTurn !== 'number' || !Number.isFinite(expectedTurn)) return state;
         if (expectedTurn !== (state.combatTurn || 0)) return state;
         if (!Number.isFinite(seed) || !Number.isFinite(now)) return state;

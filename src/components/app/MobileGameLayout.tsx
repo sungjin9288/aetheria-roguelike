@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
+import { getActiveCompanion } from '../../systems/companion';
 import { motion as Motion } from 'framer-motion';
 import { GS } from '../../reducers/gameStates';
 import TerminalView from '../TerminalView';
@@ -272,7 +273,7 @@ const MobileGameLayout = ({
                                         playerMaxHp: fullStats?.maxHp ?? engine.player?.maxHp ?? 1,
                                     }}
                                     intent={stageIntent}
-                                    hero={stageHeroSrc ? { src: stageHeroSrc, hit: damageFlash, attack: Boolean(combatStage?.heroAttack) } : null}
+                                    hero={stageHeroSrc ? { src: stageHeroSrc, hit: damageFlash, attack: Boolean(combatStage?.heroAttack), companion: getActiveCompanion(engine.player) } : null}
                                     marks={combatStage?.marks ?? []}
                                     events={combatStage?.slice ?? null}
                                 />
