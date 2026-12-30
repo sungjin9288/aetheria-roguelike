@@ -125,7 +125,9 @@ for (const size of SIZES) {
             await page.keyboard.up(KEYS[toward]);
             expect(await readTile(page)).not.toBe(gateTile);
             await page.screenshot({ path: test.info().outputPath('land.png') });
-            // 약한 적은 걸으며 베어 알림이 곧바로 떴다 진다 — 걷는 동안부터 적어 둔다
+            // 열쇠의 조우를 걸으며 베는 약한 적(접두어 없는 독 지네)으로 고정한다 — 정예의 결과 카드나 유물 선택이 열리면 돌아가는 걸음이 막힌다
+            await page.evaluate(() => { document.documentElement.dataset.aetheriaExploreSeed = '10'; });
+            // 알림이 곧바로 떴다 진다 — 걷는 동안부터 적어 둔다
             const keyToasts = await page.evaluateHandle(() => {
                 const seen = new Set<string>();
                 new MutationObserver(() => document.querySelectorAll('[data-stage-toast="key"]').forEach((toast) => seen.add(toast.textContent ?? '')))
@@ -134,13 +136,7 @@ for (const size of SIZES) {
             });
             await walkByKeys(page, road, road.nodeTiles[plan.keyNode!]);
             await expect.poll(async () => (await readPlayer(page)).fieldMap.visited.includes(plan.keyNode)).toBe(true);
-            // 싸움이 열렸으면 이긴다 — 알림은 지도로 돌아온 뒤에 뜬다. 모두 밟은 지도라 `settleToMap`(밟지 않은 다음 노드를 기다린다)은 쓰지 못한다
-            await expect.poll(async () => {
-                for (const id of ['combat-action-attack', 'post-combat-close']) {
-                    if (await page.getByTestId(id).isVisible()) await page.getByTestId(id).click({ timeout: 1_000 }).catch(() => undefined);
-                }
-                return keyToasts.evaluate((seen) => [...seen]);
-            }, { timeout: 20_000, intervals: [150] }).toEqual([expect.stringContaining('녹슨 열쇠')]);
+            await expect.poll(() => keyToasts.evaluate((seen) => [...seen])).toEqual([expect.stringContaining('녹슨 열쇠')]);
             await expect(spurOf(page, nodeId)).toHaveAttribute('data-spur-open', 'true');
             await walkByKeys(page, road, nodeTile);
             await push(page, toward, cacheTile);
