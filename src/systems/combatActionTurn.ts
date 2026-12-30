@@ -245,16 +245,20 @@ export const resolveCombatActionTurn = ({
     let ignoredGuard = false;
     //   축복 '몸을 낮춘 채' — 실제로 나간 위력 없는 기술이면 막은 것으로 친다.
     let braced = false;
+    //   무대가 그릴 이번 행동 — 표시만 읽는다(기절로 잃은 차례 · 불발은 그리지 않는다).
+    let act: CombatTurnSignals['act'] = lostTurn || kind === 'reach' ? undefined : { kind: kind === 'guard' ? 'guard' : 'attack' };
     if (kind === 'skill') {
         const selected = selectedSkill(player, random);
         ignoredGuard = Boolean(selected.skill && 'ignoreGuard' in selected.skill && selected.skill.ignoreGuard);
         braced = Boolean(selected.skill) && !isDamagingSkill(selected.skill) && !lostTurn && isBracedAction(player, enemy);
+        act = lostTurn ? undefined : { kind: 'skill', skill: selected.skill };
         if (selected.log) logs.push(selected.log);
         actionResult = CombatEngine.performSkill(player, enemy, stats, selected.skill, random);
         if (!actionResult.success && selected.shuffled) {
             // 2026-10 Wave 62 (원장 §61.4 C15): 뒤섞인 기술이 쓸 수 없는 기술(기력 부족 · 재사용 대기)을 뽑아도 차례는 지나간다 —
             //   기력은 쓰지 않고 적은 평소처럼 행동한다. 거부하던 동안 다음 입력이 새 씨앗으로 다시 뽑아 비용 없는 다시 굴리기였다.
             braced = false;
+            act = undefined;
             actionResult = {
                 success: true,
                 updatedPlayer: player,
@@ -317,7 +321,7 @@ export const resolveCombatActionTurn = ({
             deadEnemy: enemy,
             stories: [],
             signals: {
-                playerCrit, enemyHeavy: false, enemyActed: false, enemyHpAfter: actionResult.updatedEnemy?.hp ?? 0, enemyHpAfterAction: actionResult.updatedEnemy?.hp ?? 0,
+                act, playerCrit, enemyHeavy: false, enemyActed: false, enemyHpAfter: actionResult.updatedEnemy?.hp ?? 0, enemyHpAfterAction: actionResult.updatedEnemy?.hp ?? 0,
                 ...sliceSignals(enemy, actionResult.updatedEnemy, actionResult),
             },
         };
@@ -368,7 +372,7 @@ export const resolveCombatActionTurn = ({
                 );
                 return {
                     ...defeated,
-                    signals: { playerCrit, enemyHeavy: false, enemyActed: true, enemyHpAfter: enemyAfterAction.hp ?? 0, enemyHpAfterAction: enemyAfterAction.hp ?? 0 },
+                    signals: { act, playerCrit, enemyHeavy: false, enemyActed: true, enemyHpAfter: enemyAfterAction.hp ?? 0, enemyHpAfterAction: enemyAfterAction.hp ?? 0 },
                 };
             }
         }
@@ -383,7 +387,7 @@ export const resolveCombatActionTurn = ({
             visualEffect: null,
             stories: [],
             signals: {
-                playerCrit, enemyHeavy: false, enemyActed: false, enemyHpAfter: enemyAfterAction.hp ?? 0, enemyHpAfterAction: enemyAfterAction.hp ?? 0,
+                act, playerCrit, enemyHeavy: false, enemyActed: false, enemyHpAfter: enemyAfterAction.hp ?? 0, enemyHpAfterAction: enemyAfterAction.hp ?? 0,
                 ...sliceSignals(enemy, enemyAfterAction, actionResult, { heavyBroken }),
             },
         };
@@ -401,7 +405,7 @@ export const resolveCombatActionTurn = ({
             visualEffect: null,
             stories: [],
             signals: {
-                playerCrit, enemyHeavy: false, enemyActed: false, enemyHpAfter: enemyAfterAction.hp ?? 0, enemyHpAfterAction: enemyAfterAction.hp ?? 0,
+                act, playerCrit, enemyHeavy: false, enemyActed: false, enemyHpAfter: enemyAfterAction.hp ?? 0, enemyHpAfterAction: enemyAfterAction.hp ?? 0,
                 ...sliceSignals(enemy, enemyAfterAction, actionResult, { heavyBroken }),
             },
         };
@@ -420,6 +424,7 @@ export const resolveCombatActionTurn = ({
         : [];
     const turnLogs = [...logs, ...turnTick.logs, ...counterResult.logs];
     const signals: CombatTurnSignals = {
+        act,
         playerCrit,
         enemyHeavy: Boolean(counterResult.isCrit || counterResult.countered),
         enemyActed: true,

@@ -4,6 +4,7 @@ import PixelCanvas from './PixelCanvas';
 import { MonsterSprite, StageActor } from './StageActor';
 import StageFriend from './StageFriend';
 import StagePack from './StagePack';
+import StageSkillEffect from './StageSkillEffect';
 import { boxStyle, spriteStyle } from './stageActorStyle';
 import {
   STAGE_APPROACH_SCALE, STAGE_FALL_LIE_MAX_ASPECT, STAGE_MEETING_HEAVY_MS, STAGE_MEETING_MS, STAGE_STRIKE_OUT_MS,
@@ -18,6 +19,7 @@ import {
 } from '../../utils/combatStageLayout';
 import type { CombatStageSetting } from '../../utils/combatStageSetting';
 import { paintAlert, paintDust, paintLeaves } from '../../utils/combatStageEffects';
+import { getStageContactMs } from '../../utils/combatStageMotion';
 import { paintCombatStageScene } from '../../utils/combatStageScene';
 import type { EnemyRank } from '../../utils/enemyRank';
 import { getSlicePackView, isSetPieceEnemy } from '../../utils/sliceCombatView';
@@ -153,7 +155,8 @@ const HeroOnStage = ({ hero, actor, spec, cell, floorY, meeting, stepRef, pose, 
       data-hero-attack={hero.attack ? 'true' : undefined}
       aria-hidden="true"
       className="ae-stage-hero"
-      style={boxStyle(actor, floorY)}
+      // 적이 나를 치는 시각은 내 기술의 종류와 무관하다.
+      style={{ ...boxStyle(actor, floorY), '--ae-stage-contact': `${STAGE_STRIKE_OUT_MS}ms` } as CSSProperties}
     >
       <StageActor actor={actor} cell={cell} rank="hero" stepRef={stepRef}>
         <HeroSprite actor={actor} spec={spec} cell={cell} pose={pose} onSheetError={onSheetError} />
@@ -174,9 +177,9 @@ const FoeOnStage = ({ enemy, rank, actor, spec, cell, floorY, stepRef, pose }: O
 );
 
 /** 무대가 CSS에 넘기는 수치 — 만남 · 쓰러짐 · 다가가기의 축과 길이 */
-const getStageVars = ({ cell, floorY, focusX, shift, enemy: foe }: CombatStageLayout, heavy: boolean): CSSProperties => ({
+const getStageVars = ({ cell, floorY, focusX, shift, enemy: foe }: CombatStageLayout, heavy: boolean, contactMs: number): CSSProperties => ({
   '--ae-stage-cell': `${cell}px`,
-  '--ae-stage-contact': `${STAGE_STRIKE_OUT_MS}ms`,
+  '--ae-stage-contact': `${contactMs}ms`,
   '--ae-stage-meet': `${heavy ? STAGE_MEETING_HEAVY_MS : STAGE_MEETING_MS}ms`,
   '--ae-stage-zoom': heavy ? STAGE_APPROACH_SCALE.heavy : STAGE_APPROACH_SCALE.normal,
   '--ae-stage-shift': `${shift}px`,
@@ -220,6 +223,8 @@ const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, ti
     defeated, enemyHeld: Boolean(enemy.guarding || enemy.chargeArmed),
     meetingMs: meeting ? (heavy ? STAGE_MEETING_HEAVY_MS : STAGE_MEETING_MS) * timeScale : 0,
   });
+  const contactMs = getStageContactMs(feedback?.act?.motion);
+  const act = feedback?.act && actors.playedKey === feedback.key ? feedback.act : null;
   const groundStyle: CSSProperties = { left: ground.left, top: ground.top };
 
   return (
@@ -228,10 +233,11 @@ const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, ti
       ref={ref}
       data-stage-mode={layout.mode}
       data-stage-biome={biome}
+      data-hero-act={act?.motion}
       data-stage-meeting={meeting ? (heavy ? 'heavy' : 'normal') : undefined}
       data-stage-covered={pack && pack.left > 0 ? 'true' : undefined}
       data-stage-fall={foe.width > foe.height * STAGE_FALL_LIE_MAX_ASPECT ? 'sink' : 'lie'}
-      style={headline ? { ...getStageVars(layout, heavy), ...getHeadlineVars(layout) } : getStageVars(layout, heavy)}
+      style={headline ? { ...getStageVars(layout, heavy, contactMs), ...getHeadlineVars(layout) } : getStageVars(layout, heavy, contactMs)}
       className="aether-encounter-stage ae-encounter-stage ae-combat-stage relative h-full min-h-0 w-full overflow-hidden rounded-ae-lg px-3 pb-2.5 pt-2"
     >
       <div className="ae-stage-world" data-testid="combat-stage-world" data-stage-time={setting.time} aria-hidden="true">
@@ -250,6 +256,7 @@ const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, ti
           <FoeOnStage enemy={enemy} rank={rank} actor={foe} spec={foeArt} cell={cell} floorY={floorY} stepRef={actors.enemy} pose={actors.poses.enemy} />
           {hero?.companion && <StageFriend name={hero.companion} aided={Boolean(enemy.slice?.aided)} layout={layout} />}
           {pack && <StagePack enemy={enemy} pack={pack} layout={layout} spec={foeArt} stageWidth={box.width} />}
+          {act && <StageSkillEffect key={feedback?.key} act={act} layout={layout} />}
         </div>
         <div className="ae-stage-layer is-front">
           {meeting && <MeetingEffects setting={setting} cell={cell} foe={foe} floorY={floorY} />}

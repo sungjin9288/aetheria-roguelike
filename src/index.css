@@ -1706,6 +1706,71 @@
   .ae-stage-hero[data-hero-hit] .ae-stage-pose { animation: none; }
 }
 
+/* 기술의 화소 효과(`StageSkillEffect`) — 날아가 닿기 · 터지기 · 오르기 · 내리꽂힌 채 사라지기. 거리 · 때는 조각마다 변수로 온다. */
+.ae-stage-fx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ae-stage-fx {
+  position: absolute;
+  opacity: 0;
+  animation: ae-stage-fx-pop calc(var(--ae-fx-time) * var(--ae-combat-time, 1)) ease-out calc(var(--ae-fx-delay) * var(--ae-combat-time, 1)) 1;
+}
+
+.ae-stage-fx.is-travel { animation-name: ae-stage-fx-travel; animation-timing-function: cubic-bezier(.4, .1, .8, .7); }
+.ae-stage-fx.is-rise { animation-name: ae-stage-fx-rise; }
+.ae-stage-fx.is-settle { animation-name: ae-stage-fx-settle; animation-timing-function: linear; }
+
+@keyframes ae-stage-fx-travel {
+  0% { transform: translate(var(--ae-fx-x), var(--ae-fx-y)); opacity: 1; }
+  92% { opacity: 1; }
+  100% { transform: translate(0, 0); opacity: 1; }
+}
+
+@keyframes ae-stage-fx-pop {
+  0% { transform: scale(0.45); opacity: 1; }
+  35% { transform: scale(1.08); opacity: 1; }
+  65% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.04); opacity: 0; }
+}
+
+@keyframes ae-stage-fx-rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  20% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(0, var(--ae-fx-y)); opacity: 0; }
+}
+
+@keyframes ae-stage-fx-settle {
+  0%, 22%, 36%, 70% { opacity: 1; }
+  28% { opacity: 0.25; }
+  100% { opacity: 0; }
+}
+
+/* 은신 — 연기가 덮는 동안 몸이 옅어졌다 돌아온다 */
+.ae-combat-stage[data-hero-act='veil'] .ae-stage-hero .ae-stage-step {
+  animation: ae-stage-veil calc(620ms * var(--ae-combat-time, 1)) ease-out 1;
+}
+
+@keyframes ae-stage-veil {
+  0%, 100% { opacity: 1; }
+  25%, 65% { opacity: 0.25; }
+}
+
+/* 움직임 줄이기 — 날아가거나 커지지 않고, 닿은 자리의 모습만 잠깐 보였다 사라진다. */
+@media (prefers-reduced-motion: reduce) {
+  .ae-combat-stage[data-hero-act='veil'] .ae-stage-hero .ae-stage-step { animation: none; }
+  .ae-stage-fx { animation: ae-stage-fx-hold 700ms linear 1 !important; }
+}
+
+@keyframes ae-stage-fx-hold {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 /* 만나는 순간(한 번, 전체 `--ae-stage-meet`) — 지도에서 서 있던 자리로 다가가고, 적이 덤불에서 튀어나와 내려앉고, 주인공이 놀라 자세를 잡고,
    이름 · 의도 · 생명이 뜬다. 끝나면 속성째 사라져 정지한 장면은 언제나 정수 배율이다. 어두워지거나 번쩍이지 않고 입력을 막지 않는다. */
 .ae-combat-stage[data-stage-meeting] {

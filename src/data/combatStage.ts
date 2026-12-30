@@ -72,6 +72,9 @@ export const STAGE_SCENE_STEP = 16;
 /** 한 번 때리기(ms) — 나가는 시간 · 돌아오는(밀렸다 돌아오는) 시간. 그 사이가 타격 멈춤이다. */
 export const STAGE_STRIKE_OUT_MS = 150;
 export const STAGE_STRIKE_BACK_MS = 190;
+/** 제자리에서 쓴 기술이 적에게 닿는 시각 — 적 반격 박자(`ENEMY_TURN_DELAY_MS` 300)보다 앞이다. 앞의 `release`까지는 겨누고, 그 뒤에 날아간다. */
+export const STAGE_RANGED_OUT_MS = 230;
+export const STAGE_RANGED_RELEASE_MS = 80;
 /**
  * 자세 바꾸기 — 나서는 시간 중 무기를 드는 몫, 돌아오는 시간 중 자세가 풀리는 때. 기술만 쓴 차례는 이만큼 손을 뻗는다.
  */

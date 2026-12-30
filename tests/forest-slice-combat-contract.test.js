@@ -96,6 +96,9 @@ const legacyFoes = () => [
         mechanics: { summon: { name: '망자', count: 2, hitMult: 0.2 }, charge: { name: '분쇄' }, guardCounter: { mult: 0.6 } } },
 ];
 
+/** `act`(2026-12-30 기술 연출)는 무대만 읽는 표시용 이름이라 기준에서 뺀다 — 나머지 키 · 숫자 · 난수 수는 그대로여야 한다. */
+const signalKeys = (signals) => Object.keys(signals ?? {}).filter((key) => key !== 'act').sort().join();
+
 /** 숲 조각이 아닌 싸움 216판의 숫자 · 난수 수 · 상태의 키 목록을 한 값으로 접는다. */
 const digestLegacyFights = () => {
     const rows = [];
@@ -119,7 +122,7 @@ const digestLegacyFights = () => {
             const after = result.enemy;
             rows.push([
                 result.kind, result.player.hp, result.player.mp, after?.hp ?? null, after?.summons ?? null, after?.stunnedTurns ?? null, after?.guarding ?? null, calls,
-                Object.keys(after ?? {}).sort().join(), Object.keys(result.player.combatFlags ?? {}).sort().join(), Object.keys(result.signals ?? {}).sort().join(),
+                Object.keys(after ?? {}).sort().join(), Object.keys(result.player.combatFlags ?? {}).sort().join(), signalKeys(result.signals),
                 after ? estimateEnemyMaxHit(result.player, after) : null, after ? getEnemyIntent(result.player, after)?.hit ?? null : null,
             ].join('|'));
             if (['defeat', 'escape', 'victory'].includes(result.kind)) break;

@@ -33,6 +33,8 @@ export interface StageActorRefs {
     hero: RefObject<HTMLSpanElement | null>;
     enemy: RefObject<HTMLSpanElement | null>;
     poses: StagePoses;
+    /** 지금 효과를 그릴 차례의 열쇠 — 처음 그린 화면 · 복원에 있던 차례는 없다. 움직임 줄이기에서도 준다(CSS가 끝 모습만 보인다). */
+    playedKey: string | null;
 }
 
 export interface StagePoses {
@@ -54,6 +56,7 @@ export const useStageTurnMotion = (input: StageTurnMotionInput): StageActorRefs 
     const seen = useRef<{ epoch: number; key: string | null }>({ epoch: input.epoch, key: input.feedback?.key ?? null });
     const running = useRef<Animation[]>([]);
     const [posed, setPosed] = useState<{ epoch: number; poses: StagePoses }>({ epoch: input.epoch, poses: READY });
+    const [playedKey, setPlayedKey] = useState<string | null>(null);
     const timers = useRef<number[]>([]);
     const latest = useRef(input);
     const clearTimers = useCallback(() => {
@@ -77,7 +80,9 @@ export const useStageTurnMotion = (input: StageTurnMotionInput): StageActorRefs 
         const { feedback, epoch, timeScale, enemyMaxHp, playerMaxHp, defeated, enemyHeld, reach, cell } = latest.current;
         const isNew = seen.current.epoch === epoch && seen.current.key !== key;
         seen.current = { epoch, key };
-        if (!isNew || !feedback || reducedMotion) return;
+        if (!isNew || !feedback) return;
+        const shown = window.setTimeout(() => setPlayedKey(feedback.key), 0);
+        if (reducedMotion) return () => window.clearTimeout(shown);
         running.current.forEach((animation) => animation.cancel());
         const { delayMs } = getCounterStagger(feedback, false, timeScale);
         const turn = getStageTurnMotion({ feedback, enemyMaxHp, playerMaxHp, defeated, enemyHeld, counterDelayMs: delayMs, timeScale });
@@ -87,7 +92,8 @@ export const useStageTurnMotion = (input: StageTurnMotionInput): StageActorRefs 
             turn.enemy && play(enemy.current, getLungeMove(turn.enemy, -reach)),
             turn.enemy && play(hero.current, getRecoilMove(turn.enemy, -turn.enemy.push * cell)),
         ].filter((animation): animation is Animation => Boolean(animation));
-        schedule(epoch, getStagePoseCues(turn, { cast: isStageCast(feedback), defeated, timeScale }));
+        schedule(epoch, getStagePoseCues(turn, { cast: isStageCast(feedback), defeated, timeScale, motion: feedback.act?.motion }));
+        return () => window.clearTimeout(shown);
     }, [key, input.epoch, reducedMotion, schedule]);
 
     const { meetingMs } = input;
@@ -99,5 +105,5 @@ export const useStageTurnMotion = (input: StageTurnMotionInput): StageActorRefs 
         ]);
     }, [meetingMs, reducedMotion, schedule]);
 
-    return { hero, enemy, poses: posed.epoch === input.epoch ? posed.poses : READY };
+    return { hero, enemy, poses: posed.epoch === input.epoch ? posed.poses : READY, playedKey };
 };

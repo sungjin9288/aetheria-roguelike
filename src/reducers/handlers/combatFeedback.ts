@@ -1,5 +1,6 @@
 import type { CombatFeedback, CombatTurnSignals, Monster, Player } from '../../types/index.js';
 import { COMBAT_MARK_MAX_PER_TARGET, type CombatMark, type CombatMarkId } from '../../data/combatMarks';
+import { getCombatAct } from '../../data/skillMotion';
 import type { LootLog } from '../../systems/CombatEngine.loot';
 
 
@@ -102,6 +103,7 @@ export const buildCombatFeedback = ({
     const enemyHpBefore = enemyBefore.hp ?? 0;
     const killed = kind === 'victory';
     const enemyHpAfter = signals?.enemyHpAfter ?? (killed ? 0 : enemyAfter?.hp ?? enemyHpBefore);
+    const act = getCombatAct(playerBefore.job, signals?.act);
     return {
         key,
         kind,
@@ -124,6 +126,7 @@ export const buildCombatFeedback = ({
             }
             : null,
         marks: collectCombatMarks({ turnLogs, playerBefore, playerAfter, enemyBefore, enemyAfter }),
+        ...(act ? { act } : {}),
         ...(signals?.slice ? { slice: signals.slice } : {}),
     };
 };

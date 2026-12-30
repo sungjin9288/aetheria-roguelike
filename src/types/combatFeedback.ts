@@ -11,6 +11,7 @@
  */
 import type { MonsterBase } from './monster.js';
 import type { CombatMark } from '../data/combatMarks.js';
+import type { CombatAct, CombatActSource } from '../data/skillMotion.js';
 
 /** 전투 차례 해석기(`combatActionTurn` · `combatItemTurn`)가 결과와 함께 남기는 그 차례의 사실. */
 export interface CombatTurnSignals {
@@ -24,6 +25,8 @@ export interface CombatTurnSignals {
     enemyHpAfter: number;
     /** 내 행동 직후(적의 차례 전)의 적 생명 — 뒤이은 지속 피해 · 반사 피해와 내가 직접 준 피해를 가른다. */
     enemyHpAfterAction: number;
+    /** 이번 차례에 실제로 나간 행동(뒤섞인 기술이면 뽑힌 기술) — 행동하지 못한 차례 · 불발에는 없다. 무대의 몸짓만 읽는다. */
+    act?: CombatActSource;
     /** 숲 조각 싸움의 차례에만 있다 — 적 생명 차이로 알 수 없는 사실(감싸기로 막힌 피해 · 쓰러진 동료 · 끊고 막은 강타). */
     slice?: SliceTurnEvents;
 }
@@ -87,6 +90,8 @@ export interface CombatFeedback {
      * `COMBAT_MARK_MAX_PER_TARGET`이고 일어난 순서다. 피해 · 회복 숫자는 표식이 아니다(무대가 숫자를 띄운다).
      */
     marks: CombatMark[];
+    /** 이번 행동의 몸짓 분류(`data/skillMotion.ts`) — 소모품 · 도주 · 행동하지 못한 차례에는 없다. */
+    act?: CombatAct;
     /** 숲 조각 싸움의 차례에만 있다(`CombatTurnSignals.slice` 그대로). */
     slice?: SliceTurnEvents;
     /** 걸으며 벤 싸움에만 있다(`AT.FIELD_SLASH`). */
