@@ -1,5 +1,6 @@
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import type { ReactNode } from 'react';
+import { LAND_TOAST } from '../../data/landText';
 import { MSG } from '../../data/messages';
 import ItemIcon from '../icons/ItemIcon';
 import PixelIcon from '../ui/PixelIcon';
@@ -23,7 +24,13 @@ const TOAST_TONE: Record<StageToastKind, string> = {
     story: 'is-ether',
     guest: 'is-gold',
     companion: 'is-gold',
+    key: 'is-gold',
+    waterwheel: '',
 };
+
+const getToastLabel = (kind: StageToastKind): string => (
+    kind === 'key' || kind === 'waterwheel' ? LAND_TOAST[kind].label : MSG.STAGE_TOAST_LABELS[kind]
+);
 
 const ToastGlyph = ({ toast }: { toast: StageToastMoment }): ReactNode => {
     switch (toast.kind) {
@@ -34,6 +41,8 @@ const ToastGlyph = ({ toast }: { toast: StageToastMoment }): ReactNode => {
         case 'story': return <PixelIcon name="book" />;
         case 'companion': return <PixelIcon name="paw" />;
         case 'guest': return <PixelIcon name="steps" />;
+        case 'key': return <PixelIcon name="key" />;
+        case 'waterwheel': return <PixelIcon name="waterwheel" />;
     }
 };
 
@@ -48,7 +57,7 @@ const StageToastCard = ({ toast }: { toast: StageToastMoment }) => (
             <ToastGlyph toast={toast} />
         </span>
         <div className="min-w-0">
-            <div className="ae-moment-pill-label font-readable text-[11px] font-bold">{MSG.STAGE_TOAST_LABELS[toast.kind]}</div>
+            <div className="ae-moment-pill-label font-readable text-[11px] font-bold">{getToastLabel(toast.kind)}</div>
             <div className="break-keep font-display text-[14px] font-extrabold leading-tight text-ae-ink">
                 {toast.name}
                 {toast.count && (

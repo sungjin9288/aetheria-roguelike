@@ -116,9 +116,9 @@ export const createFieldActions = (deps: GameActionDeps, links: FieldActionLinks
         chooseTownMeal: (mealId: TownMealId) => dispatch({ type: AT.CHOOSE_TOWN_MEAL, payload: { mealId, now: Date.now() } }),
         /** 광장에서 함께 걸을 길동무를 고른다 — `null`이면 모두 두고 간다. */
         chooseCompanion: (name: string | null) => dispatch({ type: AT.CHOOSE_COMPANION, payload: { name, now: Date.now() } }),
-        /** 길동무가 연 샛길 끝의 것을 찾는다(곁 노드 번호). 받을 수 있는지는 리듀서가 정한다. */
         /** 물레를 돌린다 — `seq`는 화면이 본 지도 순번 */
         fieldTurnSluice: (seq: number) => dispatch({ type: AT.FIELD_TURN_SLUICE, payload: { seq, now: Date.now() } }),
+        /** 샛길 끝의 것을 찾는다(곁 노드 번호). 받을 수 있는지는 리듀서가 정한다. */
         fieldOpenCache: (nodeId: number) => dispatch({ type: AT.FIELD_OPEN_CACHE, payload: { nodeId, now: Date.now() } }),
         /** 숲 조각의 꼭대기 지킴이에게 도전한다 — `fieldSummit(seq, { kind: 'guardian' })`과 같다. 전투는 처리할 일이 연다. */
         fieldChallengeGuardian: () => {

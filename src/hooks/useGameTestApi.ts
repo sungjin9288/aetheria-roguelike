@@ -26,7 +26,7 @@ import { createFieldMapState, isFieldMapRegion } from '../systems/fieldMapWalk';
 import { getFieldNodeLayout } from '../systems/fieldNodeState';
 import { isFieldDoorOpen } from '../systems/fieldDoor';
 import { getFieldBiome } from '../systems/fieldBiome';
-import { getAltarOffer, getClimbPlan, type ClimbPlan } from '../systems/fieldClimb';
+import { planClimb, getAltarOffer, getClimbPlan, type ClimbPlan } from '../systems/fieldClimb';
 import { readClimbRecord } from '../systems/climbRecord';
 import { getPackCompanions, isForestSliceActive } from '../systems/forestSlice';
 import { getClimbSummary, type ClimbSummaryLine } from '../utils/climbSummary';
@@ -1761,8 +1761,9 @@ export const useGameTestApi = (
                     const fresh = createFieldMapState({ ...base, stats: { ...base.stats, explores } }, loc);
                     const layout = getFieldNodeLayout(fresh, mapData);
                     const spur = planFieldSpurs(generateFieldRoad(layout), layout).find((one) => one.kind === kind);
-                    // 빈 길 노드의 샛길 — 닿아도 싸움이 열리지 않는다
-                    const fieldMap = spur && layout.nodes[spur.nodeId].kind === 'path' ? buildFieldQaBelowNode(fresh, layout, layout.nodes[spur.nodeId]) : null;
+                    // 무리가 없는 층의 빈 길 노드 — 닿아도 싸움이 열리지 않는다
+                    const node = spur ? layout.nodes[spur.nodeId] : null;
+                    const fieldMap = node?.kind === 'path' && !planClimb(layout).packFloors.includes(node.row) ? buildFieldQaBelowNode(fresh, layout, node) : null;
                     if (!spur || !fieldMap) continue;
                     er.dispatch({ type: AT.SET_PLAYER, payload: { ...base, exp: 0, nextExp: getLevelExpRequirement(20), fieldMap } });
                     er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
@@ -1775,6 +1776,8 @@ export const useGameTestApi = (
                 const base: Player = {
                     ...er.player, loc, level: 20, companions: undefined, townGuests: [], challengeModifiers: [], fieldMap: null, activeExpedition: null,
                     status: [], settings: { ...(er.player.settings || {}), forestSlice: true }, stats: { ...er.player.stats, firstChestRelic: true },
+                    // 열쇠의 조우를 이기고 돌아올 수 있는 능력치
+                    atk: 5000, maxHp: 5000, hp: 5000,
                 };
                 for (let explores = 0; explores < 40; explores += 1) {
                     const fresh = createFieldMapState({ ...base, stats: { ...base.stats, explores } }, loc);

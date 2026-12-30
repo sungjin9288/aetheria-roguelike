@@ -52,9 +52,9 @@ export interface FieldMapActions {
     fieldSummit: (seq: number, choice: FieldSummitChoice) => unknown;
     fieldStartAuto: () => unknown;
     /** 길동무가 연 샛길 끝의 것을 찾는다 */
-    fieldOpenCache?: (nodeId: number) => unknown;
+    fieldOpenCache: (nodeId: number) => unknown;
     /** 물레 칸을 밟았다 */
-    fieldTurnSluice?: (seq: number) => unknown;
+    fieldTurnSluice: (seq: number) => unknown;
     /** 처리할 일을 넘긴다 — `auto`면 안전한 싸움을 지도 위에서 끝낸다 */
     processFieldPending: (auto?: boolean) => unknown;
     combat: (kind: string) => unknown;
@@ -372,18 +372,22 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     useEffect(() => {
         if (cacheNode === null || !steps) return undefined;
         const timer = window.setTimeout(() => {
-            if (!isModalFocusScopeOpen()) actionsRef.current.fieldOpenCache?.(cacheNode);
+            if (!isModalFocusScopeOpen()) actionsRef.current.fieldOpenCache(cacheNode);
         }, looping ? 0 : stepMs + getRoadEaseMs(stepMs));
         return () => window.clearTimeout(timer);
     }, [cacheNode, steps, looping, stepMs]);
 
-    // 물레 칸에 들어설 때마다 물길이 바뀐다(LAND_RULES_SPEC §2)
+    // 물레 칸에 들어설 때마다 물길이 한 번 바뀐다(LAND_RULES_SPEC §2) — 그 위에 선 채 창을 열었다 닫아도 다시 돌지 않는다
     const onWheel = road?.land?.rule === 'flood' && road.land.device?.tile === tile;
     const wheelSeq = onWheel && regionField ? regionField.seq : null;
+    const wheelTurnedRef = useRef(false);
     useEffect(() => {
-        if (wheelSeq === null || !steps) return undefined;
+        if (wheelSeq === null) wheelTurnedRef.current = false;
+        if (wheelSeq === null || !steps || wheelTurnedRef.current) return undefined;
         const timer = window.setTimeout(() => {
-            if (!isModalFocusScopeOpen()) actionsRef.current.fieldTurnSluice?.(wheelSeq);
+            if (isModalFocusScopeOpen()) return;
+            wheelTurnedRef.current = true;
+            actionsRef.current.fieldTurnSluice(wheelSeq);
         }, stepMs + getRoadEaseMs(stepMs));
         return () => window.clearTimeout(timer);
     }, [wheelSeq, steps, stepMs]);

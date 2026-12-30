@@ -9,11 +9,15 @@ import { isAchievementUnlocked } from './achievementProgress.js';
 import { getClaimableQuestEntries } from './questProgress.js';
 import { getTitleLabel } from './gameUtils.js';
 import { TOWN_GUESTS } from '../data/townLife.js';
+import { DB } from '../data/db.js';
+import { LAND_TOAST } from '../data/landText.js';
 import { getMetCompanions } from '../systems/companion.js';
+import { getFieldNodeLayout } from '../systems/fieldNodeState.js';
+import { isKeyFoundAt } from '../systems/fieldSpur.js';
 import { getTownGuests } from '../systems/townMeal.js';
 import type { Item, Player } from '../types/index.js';
 
-export type StageToastKind = 'item' | 'quest' | 'title' | 'achievement' | 'story' | 'guest' | 'companion';
+export type StageToastKind = 'item' | 'quest' | 'title' | 'achievement' | 'story' | 'guest' | 'companion' | 'key' | 'waterwheel';
 
 export interface StageToast {
     kind: StageToastKind;
@@ -121,9 +125,21 @@ const getCompanionToasts = (prev: Player, next: Player): StageToast[] => {
     return getMetCompanions(next).filter((name) => !before.includes(name)).map((name) => ({ kind: 'companion' as const, key: `companion:${name}`, name }));
 };
 
+/** 땅의 규칙(LAND_RULES_SPEC §2) — 같은 지도에서 열쇠의 노드를 처음 지났거나 물레가 돌았다 */
+const getLandToasts = (prev: Player, next: Player): StageToast[] => {
+    const [before, after] = [prev.fieldMap, next.fieldMap];
+    const mapData = after ? DB.MAPS[after.loc] : null;
+    if (!before || !after || !mapData || before === after || before.loc !== after.loc || before.seq !== after.seq || before.seed !== after.seed) return [];
+    const kinds: ('key' | 'waterwheel')[] = [];
+    const walked = after.visited.filter((id) => !before.visited.includes(id));
+    if (walked.length > 0 && walked.some((id) => isKeyFoundAt(prev, before, getFieldNodeLayout(before, mapData), id))) kinds.push('key');
+    if (Boolean(before.sluice) !== Boolean(after.sluice)) kinds.push('waterwheel');
+    return kinds.map((kind) => ({ kind, key: kind, name: LAND_TOAST[kind].name }));
+};
+
 /**
  * 직전 → 지금 플레이어에서 새로 생긴 표식들. 같은 플레이어(참조)면 빈 목록이다.
- *   순서는 데려온 사람 → 이야기 → 임무 → 칭호 → 업적 → 아이템(한 순간의 무게 순)이고 `STAGE_TOAST_MAX`까지 남긴다.
+ *   순서는 땅의 규칙 → 데려온 사람 → 이야기 → 임무 → 칭호 → 업적 → 아이템(한 순간의 무게 순)이고 `STAGE_TOAST_MAX`까지 남긴다.
  */
 export const getStageToasts = (
     prev: Player | null | undefined,
@@ -132,6 +148,7 @@ export const getStageToasts = (
 ): StageToast[] => {
     if (!prev || !next || prev === next) return [];
     return [
+        ...getLandToasts(prev, next),
         ...getGuestToasts(prev, next),
         ...getCompanionToasts(prev, next),
         ...getStoryToasts(prev, next),

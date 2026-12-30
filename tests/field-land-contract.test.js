@@ -17,6 +17,7 @@ import { getFieldRoadAtmosphere } from '../src/systems/fieldRoadAtmosphere.ts';
 import { getCacheReward, getCrustSide, withFieldSpurs } from '../src/systems/fieldSpur.ts';
 import { getWalkableFieldTiles, getWalkableNeighbors } from '../src/systems/fieldTileWalk.ts';
 import { createStickDriver, createTapDriver } from '../src/systems/fieldWalkDrivers.ts';
+import { getStageToasts } from '../src/utils/stageToast.ts';
 import { buildFieldRoadTilemap, roadTileToCell } from '../src/utils/fieldRoadScene.ts';
 
 /**
@@ -176,6 +177,8 @@ test('[물레] 돌릴 때마다 마른 샛길과 잠긴 샛길이 바뀌고, 두
     assert.deepEqual(find(turned, second).player.fieldMap.caches, [first, second]);
     const back = turn(turned);
     assert.ok(!('sluice' in back.player.fieldMap));
+    const told = (from, to) => getStageToasts(from.player, to.player).map(({ kind }) => kind);
+    assert.deepEqual([told(one, turned), told(turned, back), told(turned, turned)], [['waterwheel'], ['waterwheel'], []]);
     assert.equal(find(back, second), back);
     const other = gameReducer(ready, { type: AT.FIELD_TURN_SLUICE, payload: { seq: -1, now: NOW } });
     assert.equal(other, ready, '다른 지도의 물레다');
@@ -193,6 +196,7 @@ test('[문] 열쇠의 조우를 지나면 한 번 알리고 문이 열린다 —
     const passed = gameReducer(near, { type: AT.FIELD_STEP, payload: { nodeId: key, now: NOW } });
     const told = (one) => one.logs.filter(({ text }) => text.includes('열쇠')).length;
     assert.equal(told(passed) - told(near), 1);
+    assert.deepEqual(getStageToasts(near.player, passed.player).filter(({ kind }) => kind === 'key').length, 1, '줄이 없는 휴대폰 화면에서도 열쇠가 보인다');
     const opened = find({ ...withField(passed, { pending: null }), gameState: near.gameState }, nodeId);
     assert.deepEqual(opened.player.fieldMap.caches, [nodeId]);
 });

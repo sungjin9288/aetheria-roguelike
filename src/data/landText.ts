@@ -12,6 +12,12 @@ export const LAND_TEXT = {
     FRIEND_FOUND: (name: string, gold: number, items: readonly string[]): string => `${withJosa(name, '이/가')} 연 샛길 끝 — ${listFound(gold, items)}`,
 } as const;
 
+/** 무대 알림(`utils/stageToast.ts`)의 이름표와 이름 — 문 · 물길은 멀리 있어 화면에서 바뀐 것이 보이지 않을 수 있다 */
+export const LAND_TOAST = {
+    key: { label: '획득', name: '녹슨 열쇠' },
+    waterwheel: { label: '물레', name: '물길이 바뀌었습니다' },
+} as const;
+
 /** 색 테마와 땅의 모양이 다른 지역의 규칙 — 이름이 말하는 땅을 따른다. 어둠의 동굴은 굴이라 규칙이 없다(판정은 `systems/fieldLand.ts`) */
 export const LAND_REGION_RULE: Readonly<Record<string, FieldLandRule | null>> = {
     '어둠의 동굴': null,
