@@ -24,6 +24,7 @@ import { generateFieldRoad } from '../systems/fieldRoad';
 import { planFieldLand, type FieldLandPlan } from '../systems/fieldLand';
 import { planFieldSpurs } from '../systems/fieldSpur';
 import type { FieldRoadSpur } from '../types/fieldRoad';
+import type { LeaderboardEntry } from '../types/session';
 import { createFieldMapState, isFieldMapRegion } from '../systems/fieldMapWalk';
 import { getFieldNodeLayout } from '../systems/fieldNodeState';
 import { isFieldDoorOpen } from '../systems/fieldDoor';
@@ -472,6 +473,10 @@ export interface AetheriaTestApi {
     /** 길동무를 데려온 여정 — `loc`의 새 지도(또는 마을)에 선다. `active`가 null이면 모두 광장에 둔다 */
     seedCompanionScenario: (loc: string, active: string | null, met: string[], level?: number, explores?: number) => boolean;
     setCompanions: (active: string | null, met: string[]) => void;
+    /** 2026-12-30: 명예의 전당을 읽은 안전지대 — 비우면 접속하지 않은 광장(떠돌이만)이다 */
+    seedPlazaScenario: (loc: string, entries: LeaderboardEntry[], explores?: number) => boolean;
+    /** 2026-12-30: 꼭대기만 남기고 모두 밟은 지도의 노드 `pos`에 선다 — 걸어 다녀도 싸움이 열리지 않는다 */
+    seedWalkedFieldScenario: (loc: string, explores: number, pos: number) => void;
     /** 막힌 샛길의 곁 노드 바로 아래에 선다 — 샛길이 난 노드와 샛길 끝의 칸을 돌려준다(없으면 null) */
     /** 땅의 규칙이 선 지도 — 꼭대기와 열쇠의 조우만 남기고 모두 밟았다. 물레 · 돌기둥 곁(없으면 샛길 곁)에 선다 */
     seedFieldLandScenario: (loc: string) => (FieldLandPlan & { pos: number }) | null;
@@ -1753,6 +1758,27 @@ export const useGameTestApi = (
                 });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                 return true;
+            },
+            seedPlazaScenario: (loc: string, entries: LeaderboardEntry[], explores = 0) => {
+                if (DB.MAPS[loc]?.type !== 'safe') return false;
+                const er = engineRef.current;
+                er.dispatch({ type: AT.SET_LEADERBOARD, payload: entries });
+                er.dispatch({ type: AT.SET_PLAYER, payload: (p: Player) => ({ ...p, loc, challengeModifiers: [], stats: { ...p.stats, explores } }) });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return true;
+            },
+            seedWalkedFieldScenario: (loc: string, explores: number, pos: number) => {
+                const er = engineRef.current;
+                const base: Player = {
+                    ...er.player, loc, level: 20, companions: undefined, townGuests: [], challengeModifiers: [], fieldMap: null, activeExpedition: null,
+                    status: [], stats: { ...er.player.stats, explores, firstChestRelic: true },
+                };
+                const fresh = createFieldMapState(base, loc);
+                const layout = getFieldNodeLayout(fresh, DB.MAPS[loc]);
+                const visited = layout.nodes.map(({ id }) => id).filter((id) => id !== layout.summit);
+                const openedChests = layout.nodes.flatMap(({ chestId }) => (chestId === undefined ? [] : [chestId]));
+                er.dispatch({ type: AT.SET_PLAYER, payload: { ...base, exp: 0, nextExp: getLevelExpRequirement(20), fieldMap: { ...fresh, pos, visited, openedChests } } });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
             },
             setCompanions: (active: string | null, met: string[]) => engineRef.current.dispatch({ type: AT.SET_PLAYER, payload: { companions: { active, met } } }),
             seedFieldSpurScenario: (loc: string, active: string | null, kind: FieldRoadSpur['kind']) => {

@@ -2,11 +2,14 @@ import { useLayoutEffect, useMemo, useRef, type CSSProperties, type MouseEvent }
 import PixelIcon from '../ui/PixelIcon';
 import CompanionFigure from '../field/CompanionFigure';
 import { SheetFigure } from '../field/RoadHero';
+import VisitorFigure from '../field/VisitorFigure';
+import WalkBubble from '../field/WalkBubble';
 import { MSG } from '../../data/messages';
 import { TOWN_WORLD_TEXT, type TownLook, type TownPerson, type TownSpotId } from '../../data/townMaps';
 import { getRoadTilePoint } from '../../systems/fieldRoadMotion';
 import type { TownPlace, TownRect, TownWorld } from '../../systems/townWalk';
 import type { TownFacilityState, TownFacilityStates, TownCompanionPlace, TownGuestPlace } from '../../utils/townPeople';
+import type { TownVisitorPlace } from '../../utils/townVisitors';
 import { getSpriteSheet } from '../../utils/spriteArt';
 import { paintTown } from '../../utils/townScene';
 import { getTownPosition, getTownTilePosition } from './townPosition';
@@ -22,7 +25,8 @@ const PERSON_ASIDE_PX = 38;
 const PERSON_BACK_PX = 10;
 // 말풍선은 머리 위에서 뜨고, 마을 가운데 쪽으로 넓어진다 — 화면 밖으로 나가지 않는다
 const BUBBLE_RISE_PX = 66;
-const BUBBLE_TAIL_PX = 40;
+// 다른 모험가는 한 발 물러서지 않고 칸 한가운데에 선다
+const VISITOR_BUBBLE_RISE_PX = 54;
 
 /** 마을 한 장 — 바뀌는 것이 없어 한 번만 칠한다. 화면에 나오기 전에 칠한다(나온 뒤에 칠하면 뒤의 어두운 바탕이 번쩍인다) */
 export const TownCanvas = ({ world, style }: { world: TownWorld; style: CSSProperties }) => {
@@ -183,24 +187,23 @@ export const TownCompanionFigure = ({ world, place: { name, tile, facing } }: { 
     </div>
 );
 
+/** 광장의 다른 모험가(SHARED_WORLD_PLAN §4) — 명예의 전당의 플레이어와 떠돌이 */
+export const TownVisitorFigure = ({ world, place: { kind, name, figure, tile }, talking }: { world: TownWorld; place: TownVisitorPlace; talking: boolean }) => (
+    <VisitorFigure kind={kind} name={name} figure={figure} talking={talking} testId="town-visitor" style={getTownTilePosition(world, tile)} />
+);
+
+const opensRightAt = (world: TownWorld, tile: number): boolean => getRoadTilePoint(world.road, tile).x < world.road.width / 2;
+
+/** 다른 모험가의 말풍선 — 문 옆으로 비켜서지 않으므로 선 칸 바로 위다 */
+export const TownVisitorBubble = ({ world, place: { tile, title, line } }: { world: TownWorld; place: TownVisitorPlace }) => {
+    const { left, top } = getTownTilePosition(world, tile);
+    return <WalkBubble testId="town-bubble" left={left} top={`calc(${top} - ${VISITOR_BUBBLE_RISE_PX}px)`} opensRight={opensRightAt(world, tile)} name={title} line={line} />;
+};
+
 /** 문 앞에 섰을 때 그 사람의 한 줄 — 화면 읽기는 늘 있는 알림 줄(`TownWorldView`)이 읽는다 */
 export const TownBubble = ({ world, door, side, name, line }: { world: TownWorld; door: number; side: TownPerson['side']; name: string; line: string }) => {
     const { left, top } = getTownTilePosition(world, door);
-    const opensRight = getRoadTilePoint(world.road, door).x < world.road.width / 2;
     return (
-        <p
-            aria-hidden="true"
-            data-testid="town-bubble"
-            className="pointer-events-none absolute z-[3] m-0 w-max max-w-[200px] ae-stone-tag px-2.5 py-1.5 text-[13px] font-medium leading-5 text-ae-ink"
-            style={{
-                left: getPersonLeft(left, side),
-                top: `calc(${top} - ${BUBBLE_RISE_PX}px)`,
-                transform: `translate(${opensRight ? `-${BUBBLE_TAIL_PX}px` : `calc(-100% + ${BUBBLE_TAIL_PX}px)`}, -100%)`,
-            }}
-        >
-            <span className="block text-[11px] font-bold leading-4 text-ae-gold-text">{name}</span>
-            {line}
-            <span className="absolute -bottom-1 h-2.5 w-2.5 rotate-45" style={{ background: 'rgb(var(--aether-stone-tag-rgb))', [opensRight ? 'left' : 'right']: BUBBLE_TAIL_PX - 5 }} />
-        </p>
+        <WalkBubble testId="town-bubble" left={getPersonLeft(left, side)} top={`calc(${top} - ${BUBBLE_RISE_PX}px)`} opensRight={opensRightAt(world, door)} name={name} line={line} />
     );
 };

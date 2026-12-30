@@ -150,6 +150,11 @@ export const planFieldTapPath = (
     return node === road.nodeTiles.length - 1 && to !== road.nodeTiles[node] ? 1 + PLAZA_EDGE_COST : 1;
 });
 
+/** 선 칸이 그 칸이거나 바로 곁인가(대각선 포함) */
+export const isBesideTile = (width: number, target: number, tile: number): boolean => (
+    Math.abs((target % width) - (tile % width)) <= 1 && Math.abs(Math.floor(target / width) - Math.floor(tile / width)) <= 1
+);
+
 /** 화면의 한 자리에서 가장 가까운 걸을 수 있는 칸 — 자리는 지도 왼쪽 위에서 잰 칸 단위(칸의 가운데는 + 0.5) */
 export const findNearestFieldTile = (road: FieldRoadLayout, point: { readonly x: number; readonly y: number }): number => {
     let best = road.nodeTiles[0];

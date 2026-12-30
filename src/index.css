@@ -4238,6 +4238,17 @@
 .ae-road-hero.is-facing-up .ae-road-hero-sheet,
 .ae-road-hero.is-facing-down .ae-road-hero-sheet { translate: var(--ae-walk-sway, 0px) 0; }
 
+/* 다른 모험가의 이름표(SHARED_WORLD_PLAN §4) — 머리 위에 떠 있고, 긴 이름은 자르지 않고 줄을 넘긴다 */
+.ae-visitor-plate {
+  position: absolute;
+  z-index: 1;
+  bottom: 60px;
+  left: 50%;
+  width: max-content;
+  max-width: 96px;
+  transform: translateX(-50%);
+}
+
 /* 풀숲에 들어가면 정강이까지 풀에 묻힌다 */
 .ae-road-hero[data-in-grass] .ae-road-hero-sheet {
   /* 풀잎처럼 뾰족한 가장자리 — 아래로 좁아지는 이 6px 띠와 그 위의 몸 */

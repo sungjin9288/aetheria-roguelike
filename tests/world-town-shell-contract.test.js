@@ -21,7 +21,7 @@ import { makePlayerFixture, renderStatic, sliceElementByTestId } from './helpers
 const LOC = '시작의 마을';
 const NOW = new Date('2026-12-27T03:00:00Z');
 const noop = () => undefined;
-const ACTIONS = new Proxy({}, { get: () => noop });
+const ACTIONS = new Proxy({ leaderboard: [] }, { get: (own, key) => own[key] ?? noop });
 const GRAVE = [{ loc: LOC, gold: 10, items: [] }];
 const [QUEST] = DB.QUESTS.filter((entry) => entry.goal > 1 && entry.minLv <= 12);
 

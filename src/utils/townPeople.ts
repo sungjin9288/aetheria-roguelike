@@ -1,3 +1,4 @@
+import { isBesideTile } from '../systems/fieldTileWalk';
 import { CONSTANTS } from '../data/constants';
 import { DB } from '../data/db';
 import { TOWN_TALK, type TownFacilityId, type TownSpotId } from '../data/townMaps';
@@ -130,7 +131,9 @@ export const getPlazaCompanions = (player: Player, world: TownWorld): readonly T
         .map((name, index) => ({ name, tile: toTownTile(world.map, ...plaza[index]), facing: plaza[index][0] < middle ? 'right' as const : 'left' as const }));
 };
 
-/** 선 칸이 그 칸이거나 바로 곁인가(대각선 포함) */
-export const isBesideTile = (width: number, target: number, tile: number): boolean => (
-    Math.abs((target % width) - (tile % width)) <= 1 && Math.abs(Math.floor(target / width) - Math.floor(tile / width)) <= 1
-);
+/** 곁에 선 사람 가운데 가장 가까운 하나 — 거리가 같으면 앞의 것이다 */
+export const findBesidePlace = <T extends { readonly tile: number }>(width: number, places: readonly T[], tile: number): T | null => {
+    const gapOf = (at: number): number => Math.abs((at % width) - (tile % width)) + Math.abs(Math.floor(at / width) - Math.floor(tile / width));
+    return places.filter((place) => isBesideTile(width, place.tile, tile))
+        .reduce<T | null>((best, place) => (best === null || gapOf(place.tile) < gapOf(best.tile) ? place : best), null);
+};

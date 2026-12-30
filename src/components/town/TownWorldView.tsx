@@ -13,12 +13,14 @@ import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { getCombatTimeScale, isKeyboardShortcutsEnabled } from '../../utils/playerSettings';
 import { COMPANIONS } from '../../data/companions';
 import { getActiveCompanion } from '../../systems/companion';
-import { getPlazaCompanions, getTownGuestsHere, getTownLine, isBesideTile } from '../../utils/townPeople';
+import { getPlazaCompanions, getTownGuestsHere, getTownLine, findBesidePlace } from '../../utils/townPeople';
+import { isBesideTile } from '../../systems/fieldTileWalk';
+import { getTownVisitors, type PlazaGuestBook } from '../../utils/townVisitors';
 import { getVisibleSky } from '../../utils/visibleSky';
 import { WORLD_SKIRT_TOP_ROWS, getWorldSkirtStyle } from '../../utils/worldRoadScene';
 import type { Player } from '../../types/index.js';
 import type { WorldInsets } from '../world/useWorldInsets';
-import { TownBubble, TownCanvas, TownDoors, TownCompanionFigure, TownGlows, TownGuestFigure, TownPersonFigure } from './TownWorldPieces';
+import { TownBubble, TownCanvas, TownDoors, TownCompanionFigure, TownGlows, TownGuestFigure, TownPersonFigure, TownVisitorBubble, TownVisitorFigure } from './TownWorldPieces';
 import { getTownTilePosition } from './townPosition';
 import RoadPickup from '../field/RoadPickup';
 import { useMomentApproach } from '../field/useMomentApproach';
@@ -56,6 +58,8 @@ interface TownWorldViewProps extends TownVisitHandlers {
     graveLoc?: string | null;
     /** 광장의 길동무 곁에 섰다(떠나면 null) */
     onMeetCompanion?: (name: string | null) => void;
+    /** 명예의 전당에서 읽은 것 — 광장에 다른 플레이어가 선다. 없으면 떠돌이만 선다 */
+    guestBook?: PlazaGuestBook | null;
 }
 
 const NO_INSETS: WorldInsets = { top: 0, bottom: 0 };
@@ -123,7 +127,7 @@ const useTownStreet = ({ world, player, inert = false, insets = NO_INSETS, start
 };
 
 const TownStreet = (props: TownWorldViewProps & { world: TownWorld }) => {
-    const { world, player, facilityStates, inert = false, pickup = null, moment = null, graveLoc = null } = props;
+    const { world, player, facilityStates, inert = false, pickup = null, moment = null, graveLoc = null, guestBook = null } = props;
     const { map, road } = world;
     const active = getActiveCompanion(player);
     const { scrollRef, trackRef, heroRef, companionRef, stickRef, stepMs, places, tile, hero, near, heading, goTo, goal: pressed, bump, onPress, isPointerClick } = useTownStreet(props);
@@ -137,14 +141,19 @@ const TownStreet = (props: TownWorldViewProps & { world: TownWorld }) => {
     const guests = useMemo(() => getTownGuestsHere(player, world), [player, world]);
     // 광장에서 기다리는 길동무 — 곁에 서면 버릇을 보이고, 바깥이 고르는 단추를 세운다
     const waiting = useMemo(() => getPlazaCompanions(player, world), [player, world]);
+    // 명예의 전당의 다른 플레이어와 떠돌이 — 곁에 서면 기록이나 한마디를 보인다
+    const visitors = useMemo(() => getTownVisitors(player, world, guestBook), [player, world, guestBook]);
     const met = inert || speaker || hero.walking ? null : guests.find(({ tile: stand }) => isBesideTile(road.width, stand, hero.tile)) ?? null;
-    const greeted = inert || speaker || met || hero.walking ? null : waiting.find(({ tile: stand }) => isBesideTile(road.width, stand, hero.tile)) ?? null;
+    // 광장에서는 가장 가까운 쪽이 말한다 — 같으면 길동무다
+    const beside = inert || speaker || met || hero.walking ? null : findBesidePlace(road.width, [...waiting, ...visitors], hero.tile);
+    const visitor = beside && 'kind' in beside ? beside : null;
+    const greeted = beside && !('kind' in beside) ? beside : null;
     const greetedName = greeted?.name ?? null;
     const { onMeetCompanion } = props;
     useEffect(() => {
         onMeetCompanion?.(greetedName);
     }, [onMeetCompanion, greetedName]);
-    const said = line ?? met?.def.line ?? (greeted && COMPANIONS[greeted.name].habit);
+    const said = line ?? met?.def.line ?? (greeted && COMPANIONS[greeted.name].habit) ?? (visitor && `${visitor.title} · ${visitor.line}`);
     return (
         <section
             data-testid="town-world"
@@ -173,6 +182,7 @@ const TownStreet = (props: TownWorldViewProps & { world: TownWorld }) => {
                     />
                     {places.map((place) => <TownPersonFigure key={place.spot.id} world={world} place={place} />)}
                     {guests.map((guest) => <TownGuestFigure key={guest.id} world={world} guest={guest} />)}
+                    {visitors.map((place) => <TownVisitorFigure key={place.key} world={world} place={place} talking={place === visitor} />)}
                     {waiting.map((place) => <TownCompanionFigure key={place.name} world={world} place={place} />)}
                     {active && <RoadCompanion key={active} ref={companionRef} road={road} tile={tile} name={active} />}
                     {goal !== null && <span key={goal} aria-hidden="true" data-testid="town-world-goal" className="ae-road-goal" style={getTownTilePosition(world, goal)} />}
@@ -180,6 +190,7 @@ const TownStreet = (props: TownWorldViewProps & { world: TownWorld }) => {
                     {speaker && line && <TownBubble world={world} door={speaker.door} side={speaker.spot.person.side} name={speaker.spot.name} line={line} />}
                     {met && <TownBubble world={world} door={met.tile} side={met.def.side} name={met.def.homeName} line={met.def.line} />}
                     {greeted && <TownBubble world={world} door={greeted.tile} side={greeted.facing} name={greeted.name} line={COMPANIONS[greeted.name].habit} />}
+                    {visitor && <TownVisitorBubble world={world} place={visitor} />}
                 </div>
             </div>
             <p role="status" data-testid="town-world-status" className="sr-only">{said}</p>

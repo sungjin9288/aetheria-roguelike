@@ -28,6 +28,7 @@ const NOT_BEFORE_FIRST_SCREEN = [
     'src/data/characterSprites.json',
     'src/data/monsterFacing.ts',
     'src/data/townMaps.ts',
+    'src/data/wanderers.ts',
     'src/data/abyssRooms.ts',
     'src/data/worldMapLayout.ts',
     'src/utils/itemVisuals.ts',

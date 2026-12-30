@@ -18,6 +18,8 @@ import RoadPickup from './RoadPickup';
 import RoadPillarGlow from './RoadPillarGlow';
 import RoadNode from './RoadNode';
 import RoadSlash from './RoadSlash';
+import VisitorFigure from './VisitorFigure';
+import WalkBubble from './WalkBubble';
 import { useFieldRoadInput } from './useFieldRoadInput';
 import { useFieldRoadMotion } from './useFieldRoadMotion';
 import { useMomentApproach } from './useMomentApproach';
@@ -25,6 +27,9 @@ import { useFieldRoadStick } from './useFieldRoadStick';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { getActiveCompanion, getCompanionRoadWork } from '../../systems/companion';
+import { WANDERERS } from '../../data/wanderers';
+import { getRoadWanderer, getWandererLine } from '../../systems/wanderer';
+import { isBesideTile } from '../../systems/fieldTileWalk';
 import { getLostGuest } from '../../systems/townGuest';
 import { getActiveMeal } from '../../systems/townMeal';
 import { getCaveHeroLightAt, getCaveLights, isCaveTileSeen } from '../../systems/caveTorch';
@@ -103,6 +108,8 @@ interface FieldRoadViewProps {
 const FOCUS_RATIO = 0.62;
 // 스크롤 자리는 기기 화소에 맞춰 반올림된다 — 단추가 화면 끝에 꼭 맞으면 1px 안쪽 어긋남은 잘린 것으로 세지 않는다
 const OFFSCREEN_TOLERANCE_PX = 1;
+// 길가의 사람 머리 위
+const WANDERER_BUBBLE_RISE_PX = 54;
 
 /** 칸 중심의 자리(%) — 아래(입구)가 y = 0이므로 위에서부터 거꾸로 센다. */
 const tilePosition = (road: FieldRoadLayout, index: number): { left: string; top: string } => {
@@ -148,7 +155,11 @@ const FieldRoadView = ({
     const locationName = getVisibleLocationName(player, player.loc) ?? '';
     const chapter = blind ? null : getChapterOf(player.loc);
     const tilemap = useMemo(() => buildFieldRoadTilemap(road), [road]);
-    const solidTiles = useMemo(() => getSolidRoadTiles(road, tilemap), [road, tilemap]);
+    const groundSolid = useMemo(() => getSolidRoadTiles(road, tilemap), [road, tilemap]);
+    // 길가의 떠돌이(SHARED_WORLD_PLAN §4) — 표시만이다. 어두운 굴에는 부르지 않는다
+    const wanderer = useMemo(() => (biome === 'cave' ? null : getRoadWanderer(player, layout, road, groundSolid)), [biome, player, layout, road, groundSolid]);
+    // 사건의 배우 · 벤 적이 그 사람 위에 겹쳐 서지 않는다
+    const solidTiles = useMemo(() => (wanderer ? new Set([...groundSolid, wanderer.tile]) : groundSolid), [groundSolid, wanderer]);
     // 그리는 지도 — 넓은 지도 화면은 위 · 아래로 숲을 이어 그린다. 걷는 칸 · 노드의 자리는 `tilemap` 그대로다
     const scene = useMemo(() => (wide ? extendRoadTilemap(tilemap) : tilemap), [wide, tilemap]);
     const sceneStyle = useMemo(() => (wide ? getWorldSkirtStyle(road.height) : undefined), [wide, road.height]);
@@ -345,6 +356,8 @@ const FieldRoadView = ({
     // 걷는 법은 입구에 서 있는 동안만 알린다 — 걷기 시작했거나 갈림길을 고르는 동안 남아 있으면 주인공을 덮는다
     const actorTile = getEventActorTile(road, standing, solidTiles);
     const showTapHint = Boolean(onNodeTap) && !interrupted && standing === nodeTile && field.visited.length <= 1 && !field.pending && !summitOpen;
+    const greeting = wanderer && !interrupted && !actor && !hero.walking && !summitOpen && isBesideTile(road.width, wanderer.tile, hero.tile)
+        ? getWandererLine(player, wanderer.id, 'road') : null;
     const encounterFlash = field.pending?.kind === 'encounter' || field.pending?.kind === 'mimic';
     // 마당 카드가 열리면 '…의 문 열기' 단추가 같은 말을 한다 — 긴 칩이 꼭대기에 선 주인공의 머리를 가렸다
     const doorBoss = !summitOpen && view.summit.door.state === 'open' ? view.summit.door.bossName : null;
@@ -425,6 +438,9 @@ const FieldRoadView = ({
                     {hero.from !== hero.tile && (
                         <span key={`${hero.from}-${hero.tile}`} aria-hidden="true" className="ae-road-hero-dust" style={{ ...tilePosition(road, hero.from), '--ae-road-step-ms': `${stepMs}ms` } as CSSProperties} />
                     )}
+                    {wanderer && (
+                        <VisitorFigure kind="wanderer" name={WANDERERS[wanderer.id].name} figure={{ cell: WANDERERS[wanderer.id].cell }} talking={greeting !== null} testId="road-wanderer" style={tilePosition(road, wanderer.tile)} />
+                    )}
                     {actor && <RoadEventActor actor={actor} biome={biome} ahead={actorTile === standing + road.width} style={tilePosition(road, actorTile)} />}
                     {grave && <RoadEventActor key={grave.serial} actor="gravestone" biome={biome} prayed ahead={grave.tile === grave.from + road.width} style={tilePosition(road, grave.tile)} />}
                     {slash && slashSpot && <RoadSlash key={slash.key} moment={slash} style={tilePosition(road, slashSpot.tile)} heroStyle={tilePosition(road, slashSpot.from)} side={slashSide ?? 'up'} />}
@@ -450,8 +466,15 @@ const FieldRoadView = ({
                             {moment !== null && moment.level !== null && <span key={moment.serial} aria-hidden="true" data-testid="world-level-burst" className="ae-road-burst" />}
                         </div>
                     )}
+                    {wanderer && greeting && (
+                        <WalkBubble
+                            testId="road-wanderer-bubble" name={WANDERERS[wanderer.id].name} line={greeting} opensRight={wanderer.facing === 'right'}
+                            left={tilePosition(road, wanderer.tile).left} top={`calc(${tilePosition(road, wanderer.tile).top} - ${WANDERER_BUBBLE_RISE_PX}px)`}
+                        />
+                    )}
                 </div>
             </div>
+            <p role="status" data-testid="road-wanderer-status" className="sr-only">{wanderer && greeting && `${WANDERERS[wanderer.id].name} · ${greeting}`}</p>
             {atmosphere.weather !== 'clear' && <div className="ae-road-weather" aria-hidden="true" data-testid="field-road-weather" />}
             <div className="ae-road-vignette" aria-hidden="true" data-testid="field-road-vignette" />
             <div ref={stickRef} aria-hidden="true" data-testid="field-road-stick" data-stick="off" className="ae-road-stick"><span className="ae-road-stick-knob" /></div>

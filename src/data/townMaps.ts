@@ -62,6 +62,8 @@ export interface TownMap {
     readonly spots: readonly TownSpot[];
     /** 길동무들이 기다리는 자리(COMPANION_LOOP_SPEC §4) — 가운데 둘레의 걷는 칸이고 문 앞 · 손님의 자리 · 들고 나는 칸을 비켜 간다 */
     readonly plaza: readonly (readonly [col: number, row: number])[];
+    /** 다른 모험가가 서는 자리(SHARED_WORLD_PLAN §4) — 명예의 전당의 플레이어가 앞에서부터, 떠돌이가 뒤에서부터 선다. 길가의 빈 땅이나 넓은 길이고, 그 사람을 누르면 닿는 칸이 문 앞이 아니며 그 칸에서는 그 사람이 가장 가깝다 */
+    readonly visitors: readonly (readonly [col: number, row: number])[];
 }
 
 /** 어느 안전지대에나 있는 자리 — 글자 · 생김새 · 이름이 같아 새 마을에서도 무엇이 어디인지 바로 읽힌다. 순서는 마을 사람 시트의 칸 순서다 */
@@ -84,8 +86,8 @@ const placeSpots = (rows: readonly string[], sheet: TownPeopleSheet): readonly T
     return { ...kind, person: { sheet, cell: index, side: center * 2 > rows[0].length - 1 ? 'left' : 'right' } };
 });
 
-const makeTown = (loc: string, biome: FieldBiome, people: TownPeopleSheet, rows: readonly string[], plaza: TownMap['plaza'], ground?: TownGround): TownMap => ({
-    loc, biome, ...(ground ? { ground } : {}), rows, entrance: [6, 16], exit: [6, 19], exitName: '남쪽 길', spots: placeSpots(rows, people), plaza,
+const makeTown = (loc: string, biome: FieldBiome, people: TownPeopleSheet, rows: readonly string[], plaza: TownMap['plaza'], visitors: TownMap['visitors'], ground?: TownGround): TownMap => ({
+    loc, biome, ...(ground ? { ground } : {}), rows, entrance: [6, 16], exit: [6, 19], exitName: '남쪽 길', spots: placeSpots(rows, people), plaza, visitors,
 });
 
 /** 걸어 다니는 마을 — 입구에서 어느 자리든 16칸(3초) 안이다. 여기에 없는 안전지대는 지금 화면(`town/TownStage.tsx`) 그대로다 */
@@ -112,7 +114,7 @@ export const TOWN_MAPS: Readonly<Record<string, TownMap>> = Object.freeze(Object
         'opb.f.#.f~~po',
         'poop..#n.~~po',
         'opopo.#.opopo',
-    ], [[7, 13], [8, 14], [5, 11], [7, 11], [5, 13], [7, 14]]),
+    ], [[7, 13], [8, 14], [5, 11], [7, 11], [5, 13], [7, 14]], [[4, 17], [8, 17], [7, 8], [5, 5]]),
     // 고갯길을 따라 띄엄띄엄 선 쉼터 — 길이 굽는다
     makeTown('여행자의 쉼터', 'sky', 'rest', [
         'poppppopppopp',
@@ -135,7 +137,7 @@ export const TOWN_MAPS: Readonly<Record<string, TownMap>> = Object.freeze(Object
         'po..f.#.nf.po',
         'opp...#...ppo',
         'popop.#.popop',
-    ], [[8, 12], [9, 12], [7, 12], [4, 13], [2, 13], [2, 11]]),
+    ], [[8, 12], [9, 12], [7, 12], [4, 13], [2, 13], [2, 11]], [[9, 17], [6, 7], [4, 4], [5, 18]]),
     // 샘을 에워싼 길
     makeTown('사막 오아시스', 'ember', 'oasis', [
         'rpobrrporbrpr',
@@ -158,7 +160,7 @@ export const TOWN_MAPS: Readonly<Record<string, TownMap>> = Object.freeze(Object
         'rb....#.n..br',
         'prb.f.#..brpr',
         'rprbr.#.rbrpr',
-    ], [[5, 13], [7, 13], [2, 8], [10, 8], [4, 5], [6, 5]], 'sand'),
+    ], [[5, 13], [7, 13], [2, 8], [10, 8], [4, 5], [6, 5]], [[10, 5], [4, 9], [8, 9], [5, 18]], 'sand'),
     // 바위로 둘러친 성채의 안뜰
     makeTown('북부 요새', 'frost', 'fortress', [
         'pprpprprpprpp',
@@ -181,7 +183,7 @@ export const TOWN_MAPS: Readonly<Record<string, TownMap>> = Object.freeze(Object
         'prr...#n..rrp',
         'prrrr.#.rrrrp',
         'pprpr.#.rprpp',
-    ], [[5, 14], [7, 14], [4, 13], [8, 13], [4, 10], [8, 10]]),
+    ], [[5, 14], [7, 14], [4, 13], [8, 13], [4, 10], [8, 10]], [[5, 6], [7, 6], [6, 11], [5, 3]]),
     // 하늘에 뜬 둥근 섬
     makeTown('허공의 섬', 'sky', 'isle', [
         '~~~~~~~~~~~~~',
@@ -204,7 +206,7 @@ export const TOWN_MAPS: Readonly<Record<string, TownMap>> = Object.freeze(Object
         '~~~.n.#.f.~~~',
         '~~~~~.#.~~~~~',
         '~~~~~~#~~~~~~',
-    ], [[5, 13], [7, 13], [4, 10], [8, 10], [4, 8], [8, 8]]),
+    ], [[5, 13], [7, 13], [4, 10], [8, 10], [4, 8], [8, 8]], [[8, 17], [5, 5], [7, 5], [5, 9]]),
     // 돌을 깐 큰길과 좌우가 같은 광장
     makeTown('황금 왕국', 'ruin', 'kingdom', [
         'opopopopopopo',
@@ -227,7 +229,7 @@ export const TOWN_MAPS: Readonly<Record<string, TownMap>> = Object.freeze(Object
         'o.p..===..p.o',
         'po.f.n#..f.op',
         'opopo.#.opopo',
-    ], [[5, 14], [7, 14], [4, 13], [8, 13], [3, 10], [9, 10]]),
+    ], [[5, 14], [7, 14], [4, 13], [8, 13], [3, 10], [9, 10]], [[4, 8], [8, 8], [6, 6], [5, 3]]),
 ].map((town) => [town.loc, town])));
 
 /** 마을 사람의 말(고르기는 `utils/townPeople.ts`) — 지금 상태(받은 임무 · 이야기 일지 · 생명)를 옮길 뿐이다. 칭호 · 전설 각인 얻는 법, 새 단서를 쓰지 말 것 */

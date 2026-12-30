@@ -19,6 +19,8 @@ import { getMealMenu, getPackedMeal } from '../../systems/townMeal';
 import { getWorldTownContext, getWorldTownSideAction, getWorldTownView, type WorldTownActionId } from '../../utils/worldTownActions';
 import type { GameActions } from '../../hooks/actionDeps';
 import type { MediumMoment } from '../../utils/momentScale';
+import { getProtocolDayKey } from '../../utils/protocolCycle';
+import type { PlazaGuestBook } from '../../utils/townVisitors';
 import { isTownFacilitySheet } from '../../utils/worldShell';
 import type { FullStats, Player } from '../../types/index.js';
 import type { LogEntry } from '../../types/session.js';
@@ -83,6 +85,11 @@ const WorldTownShell = ({
         () => getWorldTownView({ player, stats, grave, gameState, now: new Date() }),
         [player, stats, grave, gameState],
     );
+    // 광장의 다른 플레이어 — 켤 때 읽어 둔 순위표만 쓴다. 읽지 못했으면 떠돌이만 선다
+    const { leaderboard } = actions;
+    const uid = actions.getUid?.() ?? null;
+    const day = getProtocolDayKey(new Date());
+    const guestBook = useMemo<PlazaGuestBook>(() => ({ entries: leaderboard ?? [], uid, day }), [leaderboard, uid, day]);
     const { safeZoneButtons, moveButton, bagButton } = buildControlButtons({
         actions, setGameState: actions.setGameState, onOpenMirror, onOpenCrystalExchange, onOpenDailyTrial, onOpenArchiveConsole: onOpenArchive, showGraveRecovery: false,
     });
@@ -128,7 +135,7 @@ const WorldTownShell = ({
                 <TownWorldView
                     key={arrivals}
                     player={player} inert={covered} insets={insets} startAt={startAt} facilityStates={view.facilityStates}
-                    onFacility={visitFacility} onLeave={moveButton.onClick} onNearChange={standAt} onMeetCompanion={setBesideCompanion} moment={moment} graveLoc={normalizeGraves(grave)[0]?.loc ?? null}
+                    onFacility={visitFacility} onLeave={moveButton.onClick} onNearChange={standAt} onMeetCompanion={setBesideCompanion} moment={moment} guestBook={guestBook} graveLoc={normalizeGraves(grave)[0]?.loc ?? null}
                 />
             </div>
             {nights > 0 && <div key={nights} aria-hidden="true" data-testid="world-night" className="ae-world-night"><PixelIcon name="moon" scale={2} /></div>}
