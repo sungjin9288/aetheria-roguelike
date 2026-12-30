@@ -386,19 +386,18 @@ export const MSG = {
     DIMENSION_GRAVE_UNKNOWN_NAME: '이름 없는 모험가',
     DIMENSION_GRAVE_UNKNOWN_PLACE: '알 수 없는 곳',
     DIMENSION_GRAVE_TITLE: '다른 차원의 묘비',
-    DIMENSION_GRAVE_DESC: (name: string, level: number, place: string, item: string) =>
-        `차원의 틈 너머로 묘비 하나가 비칩니다. 다른 차원에서 쓰러진 모험가 ${name}(레벨 ${level}) · ${place}. 묘비 곁을 망령이 지키고 있습니다. 놓인 유품: [${item}]`,
-    DIMENSION_GRAVE_CHOICE_INVADE: '침공 — 망령과 싸워 유품을 차지한다',
+    DIMENSION_GRAVE_DESC: (name: string, level: number, place: string) =>
+        `차원의 틈 너머로 묘비 하나가 비칩니다. 다른 차원에서 쓰러진 모험가 ${name}(레벨 ${level}) · ${place}.`,
     DIMENSION_GRAVE_CHOICE_PRAY: '기도 — 잠든 모험가의 명복을 빈다',
     DIMENSION_GRAVE_CHOICE_LEAVE: '지나친다 — 차원의 틈을 닫는다',
-    DIMENSION_GRAVE_INVADE_LOG: (name: string) => `${name}의 망령이 차원의 틈을 넘어 덤벼듭니다!`,
-    DIMENSION_GRAVE_PRAY_LOG: (name: string, heal: number) => `${name}의 망령이 고요히 잠듭니다. 생명 ${heal} 회복.`,
+    DIMENSION_GRAVE_PRAY_LOG: (name: string, got: string, heal: string) => `${name}의 묘비 앞에서 기도했습니다. ${got}${heal}`,
+    DIMENSION_GRAVE_PRAY_GOLD: (gold: number) => `골드 ${gold} 획득.`,
+    DIMENSION_GRAVE_PRAY_ITEMS: (names: string[]) => `${names.map((name) => `[${name}]`).join(' · ')} 획득.`,
+    DIMENSION_GRAVE_PRAY_RELIC: (relic: string) => ` [${relic}]${josa(relic, '은/는')} 이 모험가가 남긴 유품입니다.`,
+    DIMENSION_GRAVE_PRAY_HEAL: (heal: number) => ` 생명 ${heal} 회복.`,
     DIMENSION_GRAVE_LEAVE_LOG: '차원의 틈이 닫히고 묘비가 사라졌습니다.',
-    DIMENSION_GRAVE_SHADE_NAME: (name: string) => `${name}의 망령`,
-    DIMENSION_GRAVE_SIGNATURE_ITEM: (item: string) => `전설 · ${item}`,
-    DIMENSION_GRAVE_VICTORY: (name: string, item: string) => `${name}의 망령이 흩어졌습니다. 다른 차원의 유품 [${item}] 획득.`,
-    DIMENSION_GRAVE_PREVIEW_INVADE: (item: string) => `이 지역 정예급 망령과 전투 · 이기면 [${item}]`,
-    DIMENSION_GRAVE_PREVIEW_PRAY: (percent: number) => `최대 생명의 ${percent}% 회복 · 전투 없음`,
+    DIMENSION_GRAVE_PREVIEW_PRAY: (gold: number, supplies: number, gear: number, fineGear: number, heal: number) =>
+        `골드 ${gold}% · 재료와 소모품 ${supplies}% · 장비 ${gear}% · 고급 장비 ${fineGear}% · 생명 ${heal}% 회복`,
     DIMENSION_GRAVE_PREVIEW_LEAVE: '아무 일도 일어나지 않음',
 
     // --- 떠돌이 행상인 (2026-10 Wave 75) — 사냥 지역에서 드물게 만나는 상인. 물품은 만날 때마다 바뀌고 판매도 된다 ---
@@ -2694,7 +2693,7 @@ export const MSG = {
     WORLD_MAP_MARK_MISSION: '받은 임무',
     WORLD_MAP_MARK_DAILY: '오늘의 원정지',
     WORLD_MAP_MARK_GRAVE: '남겨진 유해',
-    WORLD_PICKUP_ARIA: (victory: boolean, gains: readonly string[]) => `${victory ? '승리' : '상자'} — ${gains.join(' · ')}`,
+    WORLD_PICKUP_ARIA: (kind: 'battle' | 'chest' | 'prayer', gains: readonly string[]) => [{ battle: '승리', chest: '상자', prayer: '기도' }[kind], gains.join(' · ')].filter(Boolean).join(' — '),
     WORLD_PICKUP_REST: (count: number) => `외 ${count}개`,
     WORLD_TOWN_ACTIONS_ARIA: '마을 행동',
     WORLD_TOWN_MAP_ARIA: '시설 바로 가기 · 지도',

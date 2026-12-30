@@ -175,6 +175,8 @@ interface PlayerStats {
     dailyInvadeCount?: number;
     /** 그날 이미 만난 묘비 주인의 uid — 같은 묘비가 하루에 두 번 나오지 않는다(날짜가 바뀌면 비운다). */
     invadedGraveUids?: string[];
+    /** 다른 차원의 묘비 앞에서 기도한 수(이번 여정) — 화면이 직전 · 지금 비교로 기도하는 모습을 띄운다. */
+    gravePrayers?: number;
     /** 마지막 플레이(저장) 시각(ms). 복귀 브리핑 카드가 경과 시간 판정에 사용. */
     lastSeenAt?: number | null;
     /** 혼돈의 심연 일일 첫 다이브 — 오늘 날짜 문자열과 사용 여부. */

@@ -6269,6 +6269,51 @@ details[open] > summary .ab-chevron { transform: rotate(180deg); }
   100% { opacity: 0; transform: translateY(-10px); }
 }
 
+/* 묘비 앞의 기도(다른 차원의 묘비) — 무릎을 꿇는 동안(`PRAYER_MS` 1200ms) 빛이 떠오르고, 일어서며 얻은 것이 머리 위로 오른다 */
+.ae-road-prayer-mote {
+  position: absolute;
+  left: calc(50% - 2px + var(--ae-mote-x));
+  bottom: -4px;
+  width: 4px;
+  height: 4px;
+  background: rgb(var(--aether-gold-hi-rgb));
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ae-road-hero.is-praying .ae-road-hero-sheet { animation: ae-road-kneel calc(1200ms * var(--ae-combat-time, 1)) step-end both; }
+
+  .ae-road-prayer-mote {
+    animation: ae-road-prayer-mote calc(900ms * var(--ae-combat-time, 1)) steps(9, end) calc((160ms + var(--ae-mote) * 70ms) * var(--ae-combat-time, 1)) both;
+  }
+
+  .ae-road-pickup[data-pickup-kind='prayer'] .ae-road-pickup-drop { animation-delay: calc((1000ms + var(--ae-pickup-order, 0) * 60ms) * var(--ae-combat-time, 1)); }
+
+  .ae-road-pickup[data-pickup-kind='prayer'] .ae-road-pickup-line { animation-delay: calc((1150ms + var(--ae-pickup-order, 0) * 90ms) * var(--ae-combat-time, 1)); }
+
+  .ae-road-actor.is-prayed { animation: ae-road-prayed calc(2200ms * var(--ae-combat-time, 1)) steps(22, end) both; }
+}
+
+@keyframes ae-road-kneel {
+  0% { translate: 0 0; clip-path: inset(0); }
+  8% { translate: 0 5px; clip-path: inset(0 0 9px 0); }
+  16%, 84% { translate: 0 10px; clip-path: inset(0 0 14px 0); }
+  92% { translate: 0 5px; clip-path: inset(0 0 9px 0); }
+  100% { translate: 0 0; clip-path: inset(0); }
+}
+
+@keyframes ae-road-prayer-mote {
+  0% { opacity: 0; transform: translateY(0); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-54px); }
+}
+
+@keyframes ae-road-prayed {
+  0% { filter: none; opacity: 1; }
+  30%, 60% { filter: brightness(1.35); opacity: 1; }
+  100% { filter: brightness(1.6); opacity: 0; }
+}
+
 /* 위 표시 */
 .ae-world-top {
   position: absolute;

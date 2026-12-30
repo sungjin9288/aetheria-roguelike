@@ -26,12 +26,14 @@ interface RoadEventActorProps {
     biome: FieldBiome;
     /** 바로 앞길을 막아섰는가 — 주인공의 머리에 가리지 않게 조금 물러선다 */
     ahead?: boolean;
+    /** 그 앞에서 기도하는 동안 — 은은히 밝아졌다가 사라진다 */
+    prayed?: boolean;
     style: CSSProperties;
 }
 
 /** 사건의 배우 — 주인공 옆 칸에 나타난다. 무엇인지는 말풍선이 말하므로 그림은 장식이다. */
-const RoadEventActor = ({ actor, biome, ahead = false, style }: RoadEventActorProps) => (
-    <span aria-hidden="true" data-testid="world-event-actor" data-actor={actor} className={`ae-road-actor ${ahead ? 'is-ahead' : ''}`.trim()} style={style}>
+const RoadEventActor = ({ actor, biome, ahead = false, prayed = false, style }: RoadEventActorProps) => (
+    <span aria-hidden="true" data-testid="world-event-actor" data-actor={actor} className={`ae-road-actor ${ahead ? 'is-ahead' : ''}${prayed ? ' is-prayed' : ''}`.trim()} style={style}>
         {actor === 'campfire' || actor === 'stone'
             ? MARK_LAYERS[actor].map((layer) => <MarkLayer key={layer} layer={layer} biome={biome} />)
             : <EventFigure actor={actor} />}

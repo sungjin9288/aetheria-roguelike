@@ -42,7 +42,7 @@ const EnemyPortrait = ({ enemy, rank }: EnemyPortraitProps) => (
   >
     {rank === 'boss' && <BossMagicCircle />}
     <span className="ae-enemy-ground" aria-hidden="true" />
-    {/* 그림은 종(baseName)으로 찾는다 — 표시 이름은 접두어 · 층 태그 · "…의 망령"(Wave 70) 같은 장식을 얹는다. */}
+    {/* 그림은 종(baseName)으로 찾는다 — 표시 이름은 접두어 · 층 태그 같은 장식을 얹는다. */}
     <MonsterIcon
       name={enemy.baseName || enemy.name || ''}
       discovered

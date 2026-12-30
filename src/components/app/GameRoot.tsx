@@ -9,8 +9,8 @@ import { usePresentationHaptic } from '../../hooks/useHapticFeedback';
 import { getCombatTimeScale, isCombatSpeedFast, isHapticsEnabled } from '../../utils/playerSettings';
 import { getVisibleLocationName } from '../../utils/challengeRules';
 import { getPedestalRelics, getWorldShellKind, usesWorldShell } from '../../utils/worldShell';
-import { isForestSliceActive } from '../../systems/forestSlice';
 import { getPickupText } from '../../utils/worldPickup';
+import { usePrayerBeat } from '../../hooks/usePrayerBeat';
 import { useWorldPickup } from '../../hooks/useWorldPickup';
 import { useMediumMoment } from '../../hooks/useMediumMoment';
 import { getClimbKey } from '../../utils/momentScale';
@@ -368,6 +368,8 @@ const GameRoot = ({
         || archiveCovers;
     // 2026-11 지역 지도 걷기(docs/OVERWORLD_WALK_DESIGN_2026-11.md): 지도 지역의 조우는 걷기에서 나온다 — 처리할 일(조우 · 출구 · 미믹)과
     //   지도 자동 탐험을 이 훅이 넘긴다. 연속 탐험(H1)은 지도 지역에서 쉰다(걷지 않고 탐험하면 지도를 건너뛴다).
+    // 묘비 앞에서 기도하는 동안 자동 걷기는 기다린다
+    const praying = usePrayerBeat(engine.player, engine.presentationEpoch, combatTimeScale);
     const fieldMap = useFieldMap({
         state: {
             gameState: engine.gameState,
@@ -393,7 +395,7 @@ const GameRoot = ({
         walkOut: usesWorldShell(engine.player),
         addLog: engine.addLog,
         blocked: autoExploreBlocked,
-        paused: combatStage.holdResultCards,
+        paused: combatStage.holdResultCards || praying,
         timeScale: combatTimeScale,
         epoch: engine.presentationEpoch,
     });
@@ -450,10 +452,11 @@ const GameRoot = ({
     const worldPickup = useWorldPickup({
         active: wideMap || Boolean(fieldMap.active && engine.combatFeedback?.slash),
         chests: wideMap,
+        prayers: wideMap || fieldMap.active,
         player: engine.player,
         result: engine.postCombatResult,
         held: combatStage.holdResultCards,
-        waiting: beats.slash !== null,
+        waiting: beats.slash !== null || praying,
         epoch: engine.presentationEpoch,
         timeScale: combatTimeScale,
         onTaken: engine.actions.clearPostCombat,
@@ -639,8 +642,8 @@ const GameRoot = ({
             </main>
 
             {/* Floating overlays */}
-            {/* 넓은 지도 화면은 자기 알림 줄이 주운 것을 읽는다 — 틀 안의 지도에서 걸으며 벤 싸움(숲 조각)은 여기가 읽는다. */}
-            {!wideMap && fieldMap.active && isForestSliceActive(engine.player) && (
+            {/* 넓은 지도 화면은 자기 알림 줄이 주운 것을 읽는다 — 틀 안의 지도에서 걸으며 벤 싸움 · 묘비 앞의 기도는 여기가 읽는다. */}
+            {!wideMap && fieldMap.active && (
                 <p role="status" data-testid="slash-pickup-status" className="sr-only">{worldPickup.moment && getPickupText(worldPickup.moment)}</p>
             )}
             {/* 2026-10 (감사 GF-08 · GF-09): 보스 · 우두머리 등장과 유물 획득 순간 — 레벨 상승 띠가 떠 있으면 그 아래. */}

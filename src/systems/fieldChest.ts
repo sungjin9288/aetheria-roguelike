@@ -58,7 +58,8 @@ export const getFieldRegionMaterials = (mapData: GameMap): string[] => {
     return [...names].sort();
 };
 
-const getRegionConsumables = (mapData: GameMap): string[] => {
+/** 그 지역 레벨의 가격대에 드는 소모품 — 이름순 */
+export const getFieldRegionConsumables = (mapData: GameMap): string[] => {
     const cap = Math.max(
         BALANCE.WANDERING_MERCHANT_CONSUMABLE_PRICE_FLOOR,
         mapLevel(mapData) * BALANCE.WANDERING_MERCHANT_CONSUMABLE_PRICE_PER_LEVEL,
@@ -105,7 +106,7 @@ export const getFieldChestReward = (
     const effects = getFieldTraitEffects(trait);
     const baseGold = Math.floor(getFieldRegionEnemyGold(mapData) * BALANCE.FIELD_CHEST_GOLD_MULT);
     const items: string[] = [];
-    const consumable = pick(getRegionConsumables(mapData), rng);
+    const consumable = pick(getFieldRegionConsumables(mapData), rng);
     if (consumable) items.push(consumable);
     const materialRoll = rng();
     const material = pick(getFieldRegionMaterials(mapData), rng);

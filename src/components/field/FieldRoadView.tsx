@@ -186,8 +186,6 @@ const FieldRoadView = ({
 
     // 그쪽으로 길이 없다 — 그쪽으로 살짝 부딪혔다 돌아온다
     const [bump, setBump] = useState<FieldWalkDirection | null>(null);
-    // 막힌 쪽으로 밀면 그쪽을 돌아본다
-    const heroFacing = bump ?? hero.facing;
     useEffect(() => {
         if (!bump) return undefined;
         const timer = window.setTimeout(() => setBump(null), BALANCE.FIELD_ROAD_BUMP_MS);
@@ -335,6 +333,15 @@ const FieldRoadView = ({
     if (slash && slashSpot?.key !== slash.key) setSlashSpot({ key: slash.key, tile: getEventActorTile(road, standing, solidTiles), from: standing });
     const slashSide = slash && slashSpot ? getSlashSide(slashSpot.tile - slashSpot.from) : null;
 
+    // 기도한 자리 — 묘비는 그 칸에 잠깐 더 서 있고, 주인공은 걷기 전까지 묘비를 향해 무릎을 꿇는다
+    const prayer = pickup?.kind === 'prayer' ? pickup.serial : null;
+    const [graveSpot, setGraveSpot] = useState<{ serial: number; tile: number; from: number } | null>(null);
+    if (prayer !== null && graveSpot?.serial !== prayer) setGraveSpot({ serial: prayer, tile: getEventActorTile(road, standing, solidTiles), from: standing });
+    const grave = prayer !== null && !actor ? graveSpot : null;
+    const kneeling = grave !== null && !hero.walking && standing === grave.from;
+    // 막힌 쪽으로 밀면 그쪽을, 기도하면 묘비 쪽을 돌아본다
+    const heroFacing = bump ?? (kneeling ? getSlashSide(grave.tile - grave.from) : hero.facing);
+
     // 걷는 법은 입구에 서 있는 동안만 알린다 — 걷기 시작했거나 갈림길을 고르는 동안 남아 있으면 주인공을 덮는다
     const actorTile = getEventActorTile(road, standing, solidTiles);
     const showTapHint = Boolean(onNodeTap) && !interrupted && standing === nodeTile && field.visited.length <= 1 && !field.pending && !summitOpen;
@@ -419,6 +426,7 @@ const FieldRoadView = ({
                         <span key={`${hero.from}-${hero.tile}`} aria-hidden="true" className="ae-road-hero-dust" style={{ ...tilePosition(road, hero.from), '--ae-road-step-ms': `${stepMs}ms` } as CSSProperties} />
                     )}
                     {actor && <RoadEventActor actor={actor} biome={biome} ahead={actorTile === standing + road.width} style={tilePosition(road, actorTile)} />}
+                    {grave && <RoadEventActor key={grave.serial} actor="gravestone" biome={biome} prayed ahead={grave.tile === grave.from + road.width} style={tilePosition(road, grave.tile)} />}
                     {slash && slashSpot && <RoadSlash key={slash.key} moment={slash} style={tilePosition(road, slashSpot.tile)} heroStyle={tilePosition(road, slashSpot.from)} side={slashSide ?? 'up'} />}
                     {companion && <RoadCompanion key={`${companion}:${layout.loc}:${layout.seed}`} ref={companionRef} road={road} tile={standing} name={companion} />}
                     {heroSrc && (
@@ -432,7 +440,7 @@ const FieldRoadView = ({
                             data-hero-facing={heroFacing}
                             data-hero-bump={bump ?? undefined}
                             aria-hidden="true"
-                            className={`ae-road-hero is-facing-${heroFacing}${hero.walking ? ' is-walking' : ''}${bump ? ` is-bump-${bump}` : slashSide ? ` is-slash-${slashSide}` : ''}`}
+                            className={`ae-road-hero is-facing-${heroFacing}${hero.walking ? ' is-walking' : ''}${kneeling ? ' is-praying' : bump ? ` is-bump-${bump}` : slashSide ? ` is-slash-${slashSide}` : ''}`}
                             style={{ left: heroPos.left, top: heroPos.top, '--ae-road-step-ms': `${stepMs}ms`, '--ae-road-bump-ms': `${BALANCE.FIELD_ROAD_BUMP_MS}ms` } as CSSProperties}
                         >
                             <span className="ae-road-hero-shadow" />

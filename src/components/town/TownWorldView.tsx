@@ -84,7 +84,7 @@ const TownHero = ({ world, hero, bump, src, stepMs, heroRef, pickup, moment }: {
                 aria-hidden="true"
                 data-testid="town-world-hero"
                 data-hero-walking={hero.walking ? 'true' : 'false'}
-                className={`ae-road-hero is-facing-${facing}${hero.walking ? ' is-walking' : ''}${bump ? ` is-bump-${bump}` : ''}`}
+                className={`ae-road-hero is-facing-${facing}${hero.walking ? ' is-walking' : ''}${pickup?.kind === 'prayer' && !hero.walking ? ' is-praying' : bump ? ` is-bump-${bump}` : ''}`}
                 style={{ ...getTownTilePosition(world, hero.tile), ...timing } as CSSProperties}
             >
                 <span className="ae-road-hero-shadow" />

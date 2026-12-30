@@ -9,7 +9,8 @@ import { DB } from '../src/data/db.ts';
 import { MSG } from '../src/data/messages.ts';
 import { isSignatureItem } from '../src/data/signatureItems.ts';
 import { WORLD_PICKUP_MS, useWorldPickup } from '../src/hooks/useWorldPickup.ts';
-import { getBattlePickup, getChestPickup, getPickupText } from '../src/utils/worldPickup.ts';
+import { PRAYER_MS, usePrayerBeat } from '../src/hooks/usePrayerBeat.ts';
+import { getBattlePickup, getChestPickup, getPickupText, getPrayerPickup } from '../src/utils/worldPickup.ts';
 import { mountHook } from './helpers/liveHook.mjs';
 import { makePlayerFixture, renderStatic } from './helpers/render.ts';
 
@@ -110,5 +111,56 @@ test('그림: 얻은 것이 한 줄씩이고 낭독은 한 문장이다 — 그�
     assert.match(html, /aria-hidden="true"[^>]*data-testid="world-pickup"/u);
     const lines = [MSG.POST_COMBAT_EXP(12), MSG.POST_COMBAT_GOLD(30), MATERIAL_A, MATERIAL_B, MSG.WORLD_PICKUP_REST(1)];
     for (const line of lines) assert.ok(html.includes(line), line);
-    assert.equal(getPickupText(pickup), MSG.WORLD_PICKUP_ARIA(true, lines));
+    assert.equal(getPickupText(pickup), MSG.WORLD_PICKUP_ARIA('battle', lines));
+});
+
+test('기도: 기도한 수가 늘었을 때 받은 것만이고, 전설 각인뿐이면 줄 없이 기도하는 모습만 보인다', () => {
+    const before = makePlayer({ stats: { gravePrayers: 1 } });
+    const prayed = { ...before, gold: 460, stats: { gravePrayers: 2 } };
+    const pickup = getPrayerPickup(before, prayed);
+    assert.deepEqual([pickup.kind, pickup.gold, pickup.loot.length], ['prayer', 360, 0]);
+    assert.equal(getPickupText(pickup), MSG.WORLD_PICKUP_ARIA('prayer', [MSG.POST_COMBAT_GOLD(360)]));
+    const signature = { ...before, inv: [{ ...DB.ITEMS.weapons.find((entry) => entry.name === SIGNATURE), id: 's' }], stats: { gravePrayers: 2 } };
+    assert.deepEqual([getPrayerPickup(before, signature).loot.length, getPrayerPickup(before, signature).restCount], [0, 0]);
+    assert.equal(getPrayerPickup(before, { ...before, gold: 460 }), null, '기도하지 않았다');
+    assert.equal(getPrayerPickup(before, { ...prayed, stats: {} }), null, '새 여정');
+    const html = renderStatic(createElement(RoadPickup, { moment: { ...pickup, serial: 1 } }));
+    assert.ok(html.includes('ae-road-prayer-mote') && html.includes('data-pickup-kind="prayer"'));
+});
+
+test('기도: 틀 안의 지도에서도 보이고, 상자는 여전히 넓은 지도만이다', async () => {
+    const player = makePlayer({ stats: {} });
+    const props = { ...HOOK, active: false, chests: false, prayers: true, player, onTaken: () => {} };
+    const hook = await mountHook(useWorldPickup, props);
+    try {
+        await hook.render({ ...props, player: { ...player, gold: 145, fieldMap: { ...FIELD, openedChests: [2] } } });
+        assert.equal(hook.value().moment, null);
+        await hook.render({ ...props, player: { ...player, gold: 505, stats: { gravePrayers: 1 } } });
+        assert.equal(hook.value().moment.kind, 'prayer');
+        await hook.render({ ...props, prayers: false, player: { ...player, gold: 505, stats: { gravePrayers: 1 } } });
+        assert.equal(hook.value().moment, null, '지도가 없는 화면');
+    } finally {
+        await hook.unmount();
+    }
+});
+
+test('기도하는 박자: 기도한 순간부터 정해진 시간만 참이고, 복원 · 새 여정은 기도가 아니다', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const at = (gravePrayers) => makePlayer({ stats: { gravePrayers } });
+    // 도우미는 한 값만 넘긴다 — 인자를 묶어 부른다
+    const useBeat = ({ player, epoch }) => usePrayerBeat(player, epoch, 1);
+    const hook = await mountHook(useBeat, { player: at(1), epoch: 0 });
+    try {
+        assert.equal(hook.value(), false);
+        await hook.render({ player: at(2), epoch: 0 });
+        assert.equal(hook.value(), true);
+        await hook.run(() => t.mock.timers.tick(PRAYER_MS));
+        assert.equal(hook.value(), false);
+        await hook.render({ player: at(5), epoch: 1 });
+        assert.equal(hook.value(), false, '복원');
+        await hook.render({ player: at(undefined), epoch: 1 });
+        assert.equal(hook.value(), false, '새 여정');
+    } finally {
+        await hook.unmount();
+    }
 });

@@ -170,6 +170,8 @@ export const AT = Object.freeze({
     // 2026-12-28 숲 조각(docs/design/overhaul-2026-12/FOREST_SLICE_SPEC.md) — 제단의 축복 고르기 · 걸으며 베기.
     FIELD_CHOOSE_BLESSING: 'FIELD_CHOOSE_BLESSING',
     FIELD_SLASH: 'FIELD_SLASH',
+    // 2026-12-30 다른 차원의 묘비 앞의 기도 — 닫기 · 보상 · 회복을 한 번에(`systems/gravePrayer.ts`)
+    PRAY_DIMENSION_GRAVE: 'PRAY_DIMENSION_GRAVE',
     // 2026-12-29 여관의 한 끼(docs/design/overhaul-2026-12/LIVING_LOOP_SPEC.md §3)
     CHOOSE_TOWN_MEAL: 'CHOOSE_TOWN_MEAL',
     /** 광장에서 함께 걸을 길동무를 고른다(`null`이면 모두 두고 간다) */
@@ -450,6 +452,8 @@ export interface ActionPayloadMap {
     [AT.FIELD_SUMMIT]: { seq: number; choice: FieldSummitChoice; now: number };
     /** 제단의 축복 하나를 고른다 — `null`은 지나치기다. 지금 보인 축복(`getAltarOffer`) 안의 것만 받는다. */
     [AT.FIELD_CHOOSE_BLESSING]: { blessingId: ClimbBlessingId | null; now: number };
+    /** 열려 있는 다른 차원의 묘비 앞에서 기도한다 — 그 이벤트가 아니면 무시한다. `now`는 아이템 id · 기록의 시각. */
+    [AT.PRAY_DIMENSION_GRAVE]: { now: number };
     /** 여관의 한 끼 하나를 고른다 — 여관이 지금 내는 것(`getMealMenu`)만 받는다. */
     [AT.CHOOSE_TOWN_MEAL]: { mealId: TownMealId; now: number };
     [AT.CHOOSE_COMPANION]: { name: string | null; now: number };

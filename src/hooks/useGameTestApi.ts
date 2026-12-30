@@ -1,5 +1,7 @@
 import { useEffect, type RefObject } from 'react';
+import { canEquip } from '../utils/equipmentValidation';
 import { setDimensionGravePool } from '../platform/dimensionGravePool';
+import { getGravePrayerReward, type GravePrayerTier } from '../systems/gravePrayer';
 import { canMeetMerchantIn, shouldMeetMerchant } from '../utils/wanderingMerchant';
 import { EVENT_CHAINS } from '../data/eventChains';
 import type { useGameEngine } from './useGameEngine';
@@ -317,17 +319,20 @@ export interface BagCraftingSeed {
 
 /** Wave 70: seedDimensionGraveScenario() 반환 모양 — 묘비 주인 이름 · 유품 카탈로그 이름과 그 카탈로그 수치. */
 export interface DimensionGraveSeed {
+    uid: string;
     playerName: string;
     itemName: string;
     catalogVal: number;
     forgedVal: number;
 }
 
-/** Wave 70: getDimensionGraveSnapshot() — 가방에 든 그 유품의 수치(카탈로그로 다시 만들었는지)와 오늘 만난 묘비 수. */
+/** Wave 70: getDimensionGraveSnapshot() — 가방에 든 그 유품의 수치(카탈로그로 다시 만들었는지) · 오늘 만난 묘비 수 · 기도한 수. */
 export interface DimensionGraveSnapshot {
     rewardVals: number[];
     metToday: number;
     metUids: string[];
+    prayers: number;
+    gold: number;
 }
 
 /** Wave 75: seedWanderingMerchantScenario() 반환 모양 — 만나는 탐험 수 · 판매용으로 넣은 재료 이름. */
@@ -549,9 +554,9 @@ export interface AetheriaTestApi {
     seedBagCraftingScenario: () => BagCraftingSeed | false;
     /**
      * Wave 70: 다른 차원의 묘비 풀에 묘비 하나(유품 수치는 위조)를 넣고, 지금 던전에서 다음 탐험이 선택 이벤트를 받을 수 있게
-     * 탐험 기록을 맞춘다(원정 시작 뒤 탐험 1회 · 직전 이야기 뒤 일반 탐험). 망령을 한 번에 쓰러뜨리도록 공격력을 올린다.
+     * 탐험 기록을 맞춘다(원정 시작 뒤 탐험 1회 · 직전 이야기 뒤 일반 탐험). 기도의 결과를 견주게 유품을 묘비 하나로 고정한다.
      */
-    seedDimensionGraveScenario: () => DimensionGraveSeed | false;
+    seedDimensionGraveScenario: (tier?: GravePrayerTier) => DimensionGraveSeed | false;
     getDimensionGraveSnapshot: (itemName: string) => DimensionGraveSnapshot;
     seedWanderingMerchantScenario: () => WanderingMerchantSeed | false;
     getWanderingMerchantSnapshot: () => WanderingMerchantSnapshot;
@@ -2649,14 +2654,21 @@ export const useGameTestApi = (
                 const capacityBefore = getInventoryCapacity(seededPlayer);
                 return { recipeName: recipe.name, capacityBefore, capacityAfter: capacityBefore + recipe.slots };
             },
-            seedDimensionGraveScenario: () => {
+            seedDimensionGraveScenario: (tier = 'gold') => {
                 const er = engineRef.current;
-                const item = DB.ITEMS.weapons.find((entry) => (entry.tier || 1) === 2 && typeof entry.val === 'number');
+                // 지금 쓸 수 있는 1등급 무기를 유품으로 둔다 — 장비 묶음이 뽑히면 이 유품이 나온다
+                const item = DB.ITEMS.weapons.find((entry) => (entry.tier || 1) === 1 && typeof entry.val === 'number' && canEquip(entry, er.player, {}).ok);
                 if (!item || typeof item.val !== 'number' || typeof item.name !== 'string') return false;
                 const forgedVal = item.val * 100;
                 const playerName = '차원의 방랑자';
+                const explores = Math.max(Number(er.player.stats?.explores) || 0, Number(er.player.activeExpedition?.explores) || 0) + 1;
+                // 보상은 탐험 수 · 묘비 · 지역의 해시다 — 바라는 묶음이 나오는 묘비를 찾는다(카드가 열리며 탐험 수가 하나 오른다)
+                const praying = { ...er.player, stats: { ...(er.player.stats || {}), explores: explores + 1 } };
+                const uid = Array.from({ length: 5_000 }, (_, i) => `qa-dimension-grave-${i}`)
+                    .find((id) => getGravePrayerReward(praying, { uid: id, playerName, level: 23, place: null, itemName: String(item.name) }).tier === tier);
+                if (!uid) return false;
                 setDimensionGravePool([{
-                    uid: 'qa-dimension-grave',
+                    uid,
                     playerName,
                     level: 23,
                     loc: '잊혀진 폐허',
@@ -2666,10 +2678,8 @@ export const useGameTestApi = (
                 er.dispatch({
                     type: AT.SET_PLAYER,
                     payload: (p: Player) => {
-                        const explores = Math.max(Number(p.stats?.explores) || 0, Number(p.activeExpedition?.explores) || 0) + 1;
                         return {
                             ...p,
-                            atk: Math.max(p.atk || 0, 5_000),
                             // 이야기 체인 단계는 묘비보다 먼저 뜬다 — 이 시드는 묘비 경로만 보므로 체인을 끝난 상태로 둔다.
                             eventChainProgress: Object.fromEntries(EVENT_CHAINS.map((chain) => [chain.id, chain.steps.length])),
                             stats: {
@@ -2683,7 +2693,7 @@ export const useGameTestApi = (
                         };
                     },
                 });
-                return { playerName, itemName: item.name, catalogVal: item.val, forgedVal };
+                return { uid, playerName, itemName: item.name, catalogVal: item.val, forgedVal };
             },
             getDimensionGraveSnapshot: (itemName: string) => {
                 const er = engineRef.current;
@@ -2694,6 +2704,8 @@ export const useGameTestApi = (
                         .filter((entry: Item) => entry?.name === itemName)
                         .map((entry: Item) => Number(entry.val)),
                     metToday: sameDay ? Number(er.player.stats?.dailyInvadeCount) || 0 : 0,
+                    prayers: Number(er.player.stats?.gravePrayers) || 0,
+                    gold: Number(er.player.gold) || 0,
                     metUids: sameDay && Array.isArray(er.player.stats?.invadedGraveUids) ? er.player.stats.invadedGraveUids : [],
                 };
             },

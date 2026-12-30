@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getBattlePickup, getChestPickup, type WorldPickup } from '../utils/worldPickup';
+import { getBattlePickup, getChestPickup, getPrayerPickup, type WorldPickup } from '../utils/worldPickup';
 import type { PostCombatResult } from '../types/combat';
 import type { Player } from '../types/index.js';
 
@@ -16,6 +16,8 @@ interface WorldPickupInput {
     active: boolean;
     /** 상자도 줍는가 — 틀 안의 지도에서 걸으며 벤 싸움만 줍는 동안은 거짓이다(상자는 지금처럼 알림이 맡는다) */
     chests?: boolean;
+    /** 묘비 앞의 기도도 보이는가 — 틀 안의 지도도 보인다(기록 줄이 없는 화면에서 골드를 받은 것이 아무 데도 보이지 않는다). 없으면 `active`를 따른다 */
+    prayers?: boolean;
     player: Player | null | undefined;
     result: PostCombatResult | null | undefined;
     /** 처치 순간의 박자가 남았다 — 끝난 뒤에 줍는다 */
@@ -44,7 +46,7 @@ export interface WorldPickupState {
 }
 
 /** 판단할 것이 없는 승리 · 연 상자를 지도 위에서 줍는 순간 — 판정은 `utils/worldPickup.ts`이고 여기는 직전 값의 기억과 머무는 시간만 갖는다. */
-export const useWorldPickup = ({ active, chests = true, player, result, held, waiting = false, epoch, timeScale, onTaken }: WorldPickupInput): WorldPickupState => {
+export const useWorldPickup = ({ active, chests = true, prayers = active, player, result, held, waiting = false, epoch, timeScale, onTaken }: WorldPickupInput): WorldPickupState => {
     const [tracking, setTracking] = useState<Tracking>(() => ({ player, result: null, epoch, moment: null, serial: 0 }));
     const battle = active && !held ? getBattlePickup(result, player) : null;
     const taken = battle && result ? result : null;
@@ -54,7 +56,7 @@ export const useWorldPickup = ({ active, chests = true, player, result, held, wa
         setTracking({ player, result: taken, epoch, moment: null, serial: tracking.serial });
     } else if (player !== tracking.player || taken !== tracking.result) {
         const fresh = taken && taken !== tracking.result ? battle : null;
-        const pickup = fresh ?? (active && chests && !result ? getChestPickup(tracking.player, player) : null);
+        const pickup = fresh ?? (prayers ? getPrayerPickup(tracking.player, player) : null) ?? (active && chests && !result ? getChestPickup(tracking.player, player) : null);
         const serial = tracking.serial + (pickup ? 1 : 0);
         setTracking({ player, result: taken, epoch, moment: pickup ? { ...pickup, serial } : tracking.moment, serial });
     }
@@ -76,5 +78,6 @@ export const useWorldPickup = ({ active, chests = true, player, result, held, wa
         return () => window.clearTimeout(timer);
     }, [serial, waiting, timeScale]);
 
-    return { moment: active ? tracking.moment : null, takesResult: taken !== null };
+    const shown = tracking.moment?.kind === 'prayer' ? prayers : active;
+    return { moment: shown ? tracking.moment : null, takesResult: taken !== null };
 };

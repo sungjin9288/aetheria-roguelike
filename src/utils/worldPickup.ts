@@ -11,7 +11,7 @@ import { getItemToasts } from './stageToast';
  * 판정은 새로 만들지 않는다: 카드가 필요 없는 승리는 결과 카드와 같은 `isSwiftResult`이고, 상자는 직전 · 지금 플레이어의 차이다. 지급은 이미 끝났다 — 보이기만 한다.
  */
 export interface WorldPickup {
-    readonly kind: 'battle' | 'chest';
+    readonly kind: 'battle' | 'chest' | 'prayer';
     readonly exp: number;
     readonly gold: number;
     /** 숫자의 크기(`getGainSize`) — 경험은 다음 레벨까지의 전체, 골드는 줍기 전에 가진 것에 견준다 */
@@ -51,8 +51,15 @@ export const getChestPickup = (prev: Player | null | undefined, next: Player | n
     return gold > 0 || names.length > 0 ? toPickup('chest', next, 0, gold, names) : null;
 };
 
+/** 방금 다른 차원의 묘비 앞에서 기도해 받은 것 — 기도한 수가 늘었을 때만이다. 전설 각인은 제 화면이 보이므로 줄이 없을 수 있다(기도하는 모습은 그래도 보인다) */
+export const getPrayerPickup = (prev: Player | null | undefined, next: Player | null | undefined): WorldPickup | null => {
+    if (!prev || !next || (Number(next.stats?.gravePrayers) || 0) <= (Number(prev.stats?.gravePrayers) || 0)) return null;
+    const names = getItemToasts(prev, next).flatMap(({ name, count = 1 }) => Array.from({ length: count }, () => name));
+    return toPickup('prayer', next, 0, Math.max(0, (next.gold ?? 0) - (prev.gold ?? 0)), names);
+};
+
 /** 화면 낭독기가 읽는 한 줄 */
-export const getPickupText = ({ kind, exp, gold, loot, restCount }: WorldPickup): string => MSG.WORLD_PICKUP_ARIA(kind === 'battle', [
+export const getPickupText = ({ kind, exp, gold, loot, restCount }: WorldPickup): string => MSG.WORLD_PICKUP_ARIA(kind, [
     exp > 0 ? MSG.POST_COMBAT_EXP(exp) : '',
     gold > 0 ? MSG.POST_COMBAT_GOLD(gold) : '',
     ...loot.map(({ label }) => label),

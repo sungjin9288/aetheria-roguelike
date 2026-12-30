@@ -703,10 +703,13 @@ export const BALANCE = {
         { id: 'blindMap', label: '길 잃은 여행', desc: '현재 위치와 지도 정보가 숨겨집니다.' },
     ],
 
-    // 다른 차원의 묘비(2026-10 Wave 70, 소유자 결정 "이벤트식으로 발생 · 망령과 실제 전투 · 실제 플레이어 묘비만") —
-    //   다른 플레이어의 공개 묘비가 탐험 이벤트로 나타난다. 하루에 만나는 묘비 수가 DAILY_INVADE_LIMIT다.
-    DAILY_INVADE_LIMIT: 5,
-    DIMENSION_GRAVE_EVENT_CHANCE: 0.04,      // 자격이 있는 탐험 1회당(풀이 비면 난수를 쓰지 않는다)
+    // 다른 차원의 묘비(2026-10 Wave 70, 소유자 결정 "이벤트식으로 발생 · 실제 플레이어 묘비만" → 2026-12-30 "싸우지 말고 기도로 ·
+    //   확률 현저히 낮춰") — 다른 플레이어의 공개 묘비가 탐험 이벤트로 나타난다. 하루에 만나는 묘비 수가 DAILY_INVADE_LIMIT다.
+    DAILY_INVADE_LIMIT: 2,
+    DIMENSION_GRAVE_EVENT_CHANCE: 0.005,     // 자격이 있는 탐험 1회당(풀이 비면 난수를 쓰지 않는다)
+    // 기도로 받는 것 하나 — 골드 > 재료 · 소모품 > 일반 장비 > 고급 장비(합 1). 고르기는 `systems/gravePrayer.ts`
+    DIMENSION_GRAVE_PRAYER_CHANCES: { gold: 0.7, supplies: 0.25, gear: 0.04, fineGear: 0.01 },
+    DIMENSION_GRAVE_PRAYER_GOLD_MULT: 10,    // 골드 = 내 레벨 일반 적 한 마리의 기본 골드 × 이 값
     DIMENSION_GRAVE_PRAYER_HEAL_RATIO: 0.1,  // "기도" — 실효 최대 생명의 10% 회복
     DIMENSION_GRAVE_POOL_LIMIT: 20,          // 최근 공개 묘비 몇 개를 불러올지
     DIMENSION_GRAVE_REFRESH_MS: 10 * 60 * 1000,

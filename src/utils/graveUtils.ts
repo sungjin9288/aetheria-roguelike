@@ -20,7 +20,7 @@ export interface GraveEntry {
     timestamp?: number;
     /** 공개 묘비 문서 전용 — 묘비 주인의 세션 uid. */
     uid?: string;
-    /** 공개 묘비 문서 전용 — rules가 필수 키로 요구한다(Wave 70부터 읽는 곳이 없다 — 다른 차원의 묘비는 망령과 실제 전투). */
+    /** 공개 묘비 문서 전용 — rules가 필수 키로 요구한다(Wave 70부터 읽는 곳이 없다 — 다른 차원의 묘비는 기도로 받는다). */
     guardPower?: number;
     /** 공개 묘비 문서 전용 — 표시용 플레이어 이름. */
     playerName?: string;
@@ -179,7 +179,7 @@ export const getGraveRecoveryGroups = (grave: GraveInput, currentLoc: string | u
 };
 
 // 2026-10 Wave 70: 확률 침공(공격력 대 묘비 방어력, 상한 90% — `calcInvasionChance` · `resolveInvasion` · `getInvasionAttackPower`)은
-//   없어졌다. 다른 플레이어의 묘비는 탐험 이벤트 "다른 차원의 묘비"로 만나고 망령과 실제로 싸운다(`utils/dimensionGrave.ts`).
+//   없어졌다. 다른 플레이어의 묘비는 탐험 이벤트 "다른 차원의 묘비"로 만나고 기도한다(`utils/dimensionGrave.ts`).
 //   그래서 공개 묘비의 `guardPower`(저장 공격력)와 침공 공격력(실효)의 비대칭(원장 §66.8)도 함께 사라졌다.
 
 export const resolveGraveRecovery = (player: Player, grave: GraveInput) => {

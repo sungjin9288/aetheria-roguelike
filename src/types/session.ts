@@ -77,7 +77,7 @@ export interface GameEvent {
 /**
  * 다른 차원의 묘비(2026-10 Wave 70) — 다른 플레이어의 공개 묘비 문서를 정리한 값. 묘비 문서는 다른 플레이어가 쓴 데이터라
  * 그대로 믿지 않는다: 이름은 길이를 자르고, 지역은 아는 지역일 때만, 유품은 카탈로그에 있는 이름만 남긴다
- * (`utils/dimensionGrave.ts`). 승리 보상은 이 이름의 카탈로그 아이템이다 — 문서의 아이템 수치는 쓰지 않는다.
+ * (`utils/dimensionGrave.ts`). 기도로 유품을 받으면 이 이름의 카탈로그 아이템이다 — 문서의 아이템 수치는 쓰지 않는다.
  */
 export interface DimensionGraveRef {
     uid: string;
@@ -87,7 +87,8 @@ export interface DimensionGraveRef {
     itemName: string;
 }
 
-export type DimensionGraveEffect = 'invade' | 'pray' | 'leave';
+/** 침공(망령과의 전투)은 2026-12-30에 없앴다 — 그때 열려 있던 저장의 'invade'는 기도로 끝난다. */
+export type DimensionGraveEffect = 'pray' | 'leave';
 
 /** `GameEvent.choiceFeedback` — 거부된 선택지 인덱스와 플레이어에게 보일 문장(MSG). */
 export interface EventChoiceFeedback {
