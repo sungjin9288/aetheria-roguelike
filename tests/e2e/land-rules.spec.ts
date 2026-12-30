@@ -41,20 +41,27 @@ const push = async (page: Page, direction: FieldWalkDirection, to: number) => {
 };
 /** 방향키로 길을 따라 `goal`까지 — 아래 · 옆 갈래의 노드는 단추로 고를 수 없어 걸어서 간다. 가는 길에 싸움이 열리면 멈춘다 */
 const walkByKeys = async (page: Page, road: FieldRoadLayout, goal: number) => {
-    for (let leg = 0; leg < 60; leg += 1) {
+    for (let turn = 0; turn < 60; turn += 1) {
         const from = await readTile(page);
         const path = getFieldTilePath(road, from, goal);
         if (path.length === 0 || await page.getByTestId('field-map').count() === 0) return;
         const direction = getFieldTileDirection(road, from, path[0])!;
         const bend = path.findIndex((tile, index) => index > 0 && getFieldTileDirection(road, path[index - 1], tile) !== direction);
-        const end = bend < 0 ? path[path.length - 1] : path[bend - 1];
+        const leg = [from, ...(bend < 0 ? path : path.slice(0, bend))].map(String);
         await page.keyboard.down(KEYS[direction]);
-        // 한 칸보다 성긴 확인은 굽이를 지나친다 — 그림마다 본다. 전투가 열리면 지도가 없다
-        await page.waitForFunction((want) => {
+        // 굽이에 닿았거나 지나쳤으면 뗀다 — 키를 떼는 사이에 한 칸 더 걸을 수 있다. 전투가 열리면 지도가 없다
+        await page.waitForFunction((tiles) => {
             const map = document.querySelector<HTMLElement>('[data-testid="field-map"]');
-            return !map || map.dataset.fieldTile === want;
-        }, String(end), { polling: 'raf', timeout: 8_000 });
+            return !map || map.dataset.fieldTile === tiles[tiles.length - 1] || !tiles.includes(map.dataset.fieldTile ?? '');
+        }, leg, { polling: 'raf', timeout: 8_000 });
         await page.keyboard.up(KEYS[direction]);
+        // 걷던 한 칸을 마저 걷고 선 자리에서 다음 길을 다시 잰다
+        let at: number | null = null;
+        await expect.poll(async () => {
+            const last = at;
+            at = await page.getByTestId('field-map').count() === 0 ? -1 : await readTile(page);
+            return at === last;
+        }, { intervals: [250] }).toBe(true);
     }
     throw new Error('길을 따라 닿지 못했다');
 };
@@ -118,14 +125,21 @@ for (const size of SIZES) {
             await page.keyboard.up(KEYS[toward]);
             expect(await readTile(page)).not.toBe(gateTile);
             await page.screenshot({ path: test.info().outputPath('land.png') });
+            // 약한 적은 걸으며 베어 알림이 곧바로 떴다 진다 — 걷는 동안부터 적어 둔다
+            const keyToasts = await page.evaluateHandle(() => {
+                const seen = new Set<string>();
+                new MutationObserver(() => document.querySelectorAll('[data-stage-toast="key"]').forEach((toast) => seen.add(toast.textContent ?? '')))
+                    .observe(document.body, { childList: true, subtree: true });
+                return seen;
+            });
             await walkByKeys(page, road, road.nodeTiles[plan.keyNode!]);
             await expect.poll(async () => (await readPlayer(page)).fieldMap.visited.includes(plan.keyNode)).toBe(true);
-            // 열쇠의 조우를 이긴다 — 알림은 싸우는 동안 기다렸다가 지도로 돌아오면 뜬다. 모두 밟은 지도라 `settleToMap`(밟지 않은 다음 노드를 기다린다)은 쓰지 못한다
+            // 싸움이 열렸으면 이긴다 — 알림은 지도로 돌아온 뒤에 뜬다. 모두 밟은 지도라 `settleToMap`(밟지 않은 다음 노드를 기다린다)은 쓰지 못한다
             await expect.poll(async () => {
                 for (const id of ['combat-action-attack', 'post-combat-close']) {
                     if (await page.getByTestId(id).isVisible()) await page.getByTestId(id).click({ timeout: 1_000 }).catch(() => undefined);
                 }
-                return page.locator('[data-stage-toast="key"]').allTextContents();
+                return keyToasts.evaluate((seen) => [...seen]);
             }, { timeout: 20_000, intervals: [150] }).toEqual([expect.stringContaining('녹슨 열쇠')]);
             await expect(spurOf(page, nodeId)).toHaveAttribute('data-spur-open', 'true');
             await walkByKeys(page, road, nodeTile);
