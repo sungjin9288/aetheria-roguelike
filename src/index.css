@@ -1706,7 +1706,8 @@
   .ae-stage-hero[data-hero-hit] .ae-stage-pose { animation: none; }
 }
 
-/* 기술의 화소 효과(`StageSkillEffect`) — 날아가 닿기 · 터지기 · 오르기 · 내리꽂힌 채 사라지기. 거리 · 때는 조각마다 변수로 온다. */
+/* 기술 · 몬스터 공격의 화소 효과(`StageSkillEffect`) — 날아가 닿기 · 터지기 · 오르기 · 내리꽂힌 채 사라지기. 거리 · 때는 조각마다 변수로 오고, 적의 공격은
+   반격 박자(`--ae-fx-start`, 배율이 곱해져 있다)만큼 늦게 시작한다. */
 .ae-stage-fx-layer {
   position: absolute;
   inset: 0;
@@ -1717,12 +1718,21 @@
 .ae-stage-fx {
   position: absolute;
   opacity: 0;
-  animation: ae-stage-fx-pop calc(var(--ae-fx-time) * var(--ae-combat-time, 1)) ease-out calc(var(--ae-fx-delay) * var(--ae-combat-time, 1)) 1;
+  animation: ae-stage-fx-pop calc(var(--ae-fx-time) * var(--ae-combat-time, 1)) ease-out calc(var(--ae-fx-start, 0ms) + var(--ae-fx-delay) * var(--ae-combat-time, 1)) 1;
 }
 
 .ae-stage-fx.is-travel { animation-name: ae-stage-fx-travel; animation-timing-function: cubic-bezier(.4, .1, .8, .7); }
 .ae-stage-fx.is-rise { animation-name: ae-stage-fx-rise; }
 .ae-stage-fx.is-settle { animation-name: ae-stage-fx-settle; animation-timing-function: linear; }
+/* 숨결 — 입(오른쪽)에서부터 뻗어 나와 잠깐 머물다 옅어진다 */
+.ae-stage-fx.is-stream { animation-name: ae-stage-fx-stream; animation-timing-function: linear; }
+
+@keyframes ae-stage-fx-stream {
+  0% { clip-path: inset(0 0 0 100%); opacity: 1; }
+  37% { clip-path: inset(0); opacity: 1; }
+  72% { clip-path: inset(0); opacity: 1; }
+  100% { clip-path: inset(0 45% 0 0); opacity: 0; }
+}
 
 @keyframes ae-stage-fx-travel {
   0% { transform: translate(var(--ae-fx-x), var(--ae-fx-y)); opacity: 1; }

@@ -2,6 +2,7 @@ import {
     STAGE_HIT_STOP, STAGE_KNOCKBACK, STAGE_POSE, STAGE_RANGED_OUT_MS, STAGE_STRIKE_BACK_MS, STAGE_STRIKE_OUT_MS,
 } from '../data/combatStage';
 import type { CombatMarkId } from '../data/combatMarks';
+import { FOE_MELEE_MOTIONS, type FoeMotionId } from '../data/foeMotion';
 import { MELEE_MOTIONS, RANGED_MOTIONS, type SkillMotionId } from '../data/skillMotion';
 import type { HeroPose, MonsterPose } from '../data/spriteSheets';
 import type { CombatFeedback } from '../types/index.js';
@@ -12,6 +13,8 @@ import type { CombatFeedback } from '../types/index.js';
  *
  *   나서기(out) → 맞는 순간 둘 다 멈춤(stop) → 때린 쪽은 돌아오고 맞은 쪽은 밀렸다 돌아온다(back)
  */
+export type StageMotionId = SkillMotionId | FoeMotionId;
+
 export interface StageStrike {
     /** 차례 시작에서 나서기까지(ms) */
     delayMs: number;
@@ -21,8 +24,8 @@ export interface StageStrike {
     backMs: number;
     /** 맞은 쪽이 밀리는 칸 — 빗나갔으면 0(멈춤도 없다) */
     push: number;
-    /** 주인공 기술의 몸짓 분류 — 없으면 베기로 나선다(적은 언제나 없다) */
-    motion?: SkillMotionId;
+    /** 몸짓 분류 — 주인공은 기술(`data/skillMotion`), 적은 종(`data/foeMotion`)이 정한다. 없으면 몸으로 나선다. */
+    motion?: StageMotionId;
 }
 
 export interface StageTurnMotion {
@@ -41,6 +44,8 @@ export interface StageTurnInput {
     /** 적 반격이 시작되는 시각 — `getCounterStagger`의 값(배율이 이미 곱해져 있다) */
     counterDelayMs: number;
     timeScale: number;
+    /** 이 적의 이번 공격 분류(`getFoeAct`) */
+    foeMotion?: FoeMotionId;
 }
 
 const clampRatio = (damage: number, max: number): number => (max > 0 ? Math.min(1, Math.max(0, damage / max)) : 0);
@@ -51,12 +56,14 @@ export const getHitStopMs = (ratio: number, heavy: boolean): number => Math.roun
 );
 
 /** 다가가 닿는 몸짓인가 — 분류가 없으면 예전처럼 다가간다. 때린 회복 기술(언데드에게 신성 피해)은 제자리다. */
-export const isStageApproach = (motion: SkillMotionId | undefined): boolean => !motion || MELEE_MOTIONS.has(motion);
+export const isStageApproach = (motion: StageMotionId | undefined): boolean => (
+    !motion || MELEE_MOTIONS.has(motion as SkillMotionId) || FOE_MELEE_MOTIONS.has(motion)
+);
 
-/** 내 행동이 적에게 닿는 시각(ms, 배율 전) — 피해 숫자 · 번쩍임(`--ae-stage-contact`)과 같은 값을 읽는다. */
-export const getStageContactMs = (motion: SkillMotionId | undefined): number => (isStageApproach(motion) ? STAGE_STRIKE_OUT_MS : STAGE_RANGED_OUT_MS);
+/** 때린 쪽의 행동이 상대에게 닿는 시각(ms, 배율 전) — 피해 숫자 · 번쩍임(`--ae-stage-contact`)과 같은 값을 읽는다. */
+export const getStageContactMs = (motion: StageMotionId | undefined): number => (isStageApproach(motion) ? STAGE_STRIKE_OUT_MS : STAGE_RANGED_OUT_MS);
 
-const buildStrike = (delayMs: number, timeScale: number, hit: { ratio: number; heavy: boolean } | null, motion?: SkillMotionId): StageStrike => ({
+const buildStrike = (delayMs: number, timeScale: number, hit: { ratio: number; heavy: boolean } | null, motion?: StageMotionId): StageStrike => ({
     ...(motion ? { motion } : {}),
     delayMs,
     outMs: getStageContactMs(motion) * timeScale,
@@ -70,7 +77,7 @@ const buildStrike = (delayMs: number, timeScale: number, hit: { ratio: number; h
  * 쓰러진 적은 나서지 않고(반사 피해로 쓰러진 차례), 방어 · 충전 · 충전이 끊긴 차례에 잃은 생명은 지속 피해라 적이 나서지 않는다.
  * 맞은 적이 이미 무대를 떠났으면 아무도 나서지 않는다 — 새로 선 적은 맞은 적이 없다.
  */
-export const getStageTurnMotion = ({ feedback, enemyMaxHp, playerMaxHp, defeated, enemyHeld, counterDelayMs, timeScale }: StageTurnInput): StageTurnMotion => {
+export const getStageTurnMotion = ({ feedback, enemyMaxHp, playerMaxHp, defeated, enemyHeld, counterDelayMs, timeScale, foeMotion }: StageTurnInput): StageTurnMotion => {
     if (feedback.defeatedEnemy && !defeated) return { hero: null, enemy: null };
     const heroHit = feedback.strikeDamage > 0
         ? { ratio: clampRatio(feedback.strikeDamage, enemyMaxHp), heavy: feedback.playerCrit }
@@ -82,7 +89,7 @@ export const getStageTurnMotion = ({ feedback, enemyMaxHp, playerMaxHp, defeated
     const dodged = feedback.enemyActed && !enemyHit && feedback.marks.some((mark) => mark.id === 'evade' && mark.target === 'hero');
     return {
         hero: heroHit ? buildStrike(0, timeScale, heroHit, feedback.act?.motion) : null,
-        enemy: !defeated && (enemyHit || dodged) ? buildStrike(counterDelayMs, timeScale, enemyHit) : null,
+        enemy: !defeated && (enemyHit || dodged) ? buildStrike(counterDelayMs, timeScale, enemyHit, foeMotion) : null,
     };
 };
 
@@ -93,7 +100,7 @@ const isSupportMotion = (motion: SkillMotionId | undefined): boolean => Boolean(
 
 /** 제자리에서 쓰는 몸짓의 자세 — 활은 당긴 채, 강화는 무기를 치켜들고, 방어는 겨눈 채 버티고, 은신은 몸을 낮춘다. 나머지는 손을 뻗는다. */
 const STANCE_POSE: Partial<Record<SkillMotionId, HeroPose>> = { shoot: 'windup', rain: 'windup', power: 'windup', guard: 'ready', veil: 'dash' };
-const stanceOf = (motion: SkillMotionId | undefined): HeroPose => (motion && STANCE_POSE[motion]) || 'cast';
+const stanceOf = (motion: StageMotionId | undefined): HeroPose => (motion && STANCE_POSE[motion as SkillMotionId]) || 'cast';
 
 /**
  * 때리지 않고 무언가를 쓴 차례인가 — 회복했거나, 적에게 약화를 걸었거나, 나를 강화했다.
@@ -118,6 +125,9 @@ export const getStagePoseCues = (turn: StageTurnMotion, { cast, defeated, timeSc
     const cues: StagePoseCue[] = [];
     const contactOf = (strike: StageStrike) => strike.delayMs + strike.outMs;
     const releaseOf = (strike: StageStrike, hold: number) => contactOf(strike) + strike.stopMs + strike.backMs * hold;
+    // 제자리에서 쓰는 공격은 움직이기 시작할 때부터 겨눈다
+    const foeApproaches = isStageApproach(turn.enemy?.motion);
+    const foeAttackAtMs = turn.enemy && !defeated ? turn.enemy.delayMs + (foeApproaches ? turn.enemy.outMs * STAGE_POSE.windup : 0) : Infinity;
     if (turn.hero) {
         const { hero } = turn;
         if (!isStageApproach(hero.motion)) {
@@ -133,7 +143,9 @@ export const getStagePoseCues = (turn: StageTurnMotion, { cast, defeated, timeSc
         }
         cues.push({ atMs: contactOf(hero), actor: 'enemy', pose: 'hurt' });
         cues.push({ atMs: releaseOf(hero, STAGE_POSE.strikeHold), actor: 'hero', pose: 'ready' });
-        if (!defeated) cues.push({ atMs: releaseOf(hero, turn.enemy ? STAGE_POSE.hurtBeforeCounter : STAGE_POSE.hurtHold), actor: 'enemy', pose: 'ready' });
+        // 맞은 자세가 풀리기 전에 반격이 시작되면 곧바로 공격 자세로 넘어간다 — 뒤늦은 대기가 공격 자세를 덮지 않는다
+        const recoverAtMs = releaseOf(hero, turn.enemy ? STAGE_POSE.hurtBeforeCounter : STAGE_POSE.hurtHold);
+        if (!defeated && recoverAtMs < foeAttackAtMs) cues.push({ atMs: recoverAtMs, actor: 'enemy', pose: 'ready' });
     } else if (cast) {
         cues.push({ atMs: 0, actor: 'hero', pose: stanceOf(motion) });
         const castEndMs = STAGE_POSE.castMs * timeScale;
@@ -145,12 +157,12 @@ export const getStagePoseCues = (turn: StageTurnMotion, { cast, defeated, timeSc
     if (defeated && !turn.hero) cues.push({ atMs: 0, actor: 'enemy', pose: 'hurt' });
     if (turn.enemy && !defeated) {
         const { enemy } = turn;
-        cues.push({ atMs: enemy.delayMs + enemy.outMs * STAGE_POSE.windup, actor: 'enemy', pose: 'attack' });
+        cues.push({ atMs: foeAttackAtMs, actor: 'enemy', pose: 'attack' });
         if (enemy.push > 0) {
             cues.push({ atMs: contactOf(enemy), actor: 'hero', pose: 'hurt' });
             cues.push({ atMs: releaseOf(enemy, STAGE_POSE.hurtHold), actor: 'hero', pose: 'ready' });
         }
-        cues.push({ atMs: releaseOf(enemy, STAGE_POSE.strikeHold), actor: 'enemy', pose: 'ready' });
+        cues.push({ atMs: releaseOf(enemy, foeApproaches ? STAGE_POSE.strikeHold : STAGE_POSE.hurtHold), actor: 'enemy', pose: 'ready' });
     }
     return cues.map((cue, order) => ({ cue, order })).sort((a, b) => a.cue.atMs - b.cue.atMs || a.order - b.order).map(({ cue }) => cue);
 };
@@ -173,6 +185,10 @@ const at = (x: number, y = 0): string => (y === 0 ? `translateX(${x.toFixed(2)}p
 const THRUST = { pull: -0.2, pullEnd: 0.5, deep: 1.12 } as const;
 const SMASH = { rise: -0.55, riseAt: 0.55, along: 0.55 } as const;
 const SHOT_KICK = -0.07;
+/** 적의 물기 · 할퀴기 · 들이받기 — 낮게 뛰어들기 · 높이 덮치기 · 길게 물러섰다 밀고 들어가기 */
+const BITE = { crouch: -0.1, crouchAt: 0.4, leapAt: 0.72, along: 0.7, rise: -0.2, deep: 1.1 } as const;
+const CLAW = { leapAt: 0.6, along: 0.6, rise: -0.38 } as const;
+const RAM = { pull: -0.3, pullEnd: 0.55, deep: 1.2 } as const;
 
 /** 때린 쪽 — 살짝 물러섰다 나가고, 맞는 순간 멈췄다가 돌아온다. `reach`는 부호 있는 거리(오른쪽이 +)다. */
 export const getLungeMove = (strike: StageStrike, reach: number): StageMove => {
@@ -203,6 +219,34 @@ export const getLungeMove = (strike: StageStrike, reach: number): StageMove => {
             { offset: contact * SMASH.riseAt, transform: at(reach * SMASH.along, Math.abs(reach) * SMASH.rise), easing: 'cubic-bezier(.6, 0, .9, .5)' },
             { offset: contact, transform: at(reach), easing: 'linear' },
             { offset: stopped, transform: at(reach), easing: 'cubic-bezier(.2, .7, .3, 1)' },
+            { offset: 1, transform: at(0) },
+        ]);
+    }
+    if (strike.motion === 'bite') {
+        return build([
+            { offset: 0, transform: at(0), easing: 'ease-out' },
+            { offset: contact * BITE.crouchAt, transform: at(reach * BITE.crouch), easing: 'cubic-bezier(.4, 0, .8, .8)' },
+            { offset: contact * BITE.leapAt, transform: at(reach * BITE.along, Math.abs(reach) * BITE.rise), easing: 'linear' },
+            { offset: contact, transform: at(reach * BITE.deep), easing: 'linear' },
+            { offset: stopped, transform: at(reach * BITE.deep), easing: 'cubic-bezier(.2, .7, .3, 1)' },
+            { offset: 1, transform: at(0) },
+        ]);
+    }
+    if (strike.motion === 'claw') {
+        return build([
+            { offset: 0, transform: at(0), easing: 'cubic-bezier(.3, .5, .6, 1)' },
+            { offset: contact * CLAW.leapAt, transform: at(reach * CLAW.along, Math.abs(reach) * CLAW.rise), easing: 'cubic-bezier(.5, 0, .9, .6)' },
+            { offset: contact, transform: at(reach), easing: 'linear' },
+            { offset: stopped, transform: at(reach), easing: 'cubic-bezier(.2, .7, .3, 1)' },
+            { offset: 1, transform: at(0) },
+        ]);
+    }
+    if (strike.motion === 'ram') {
+        return build([
+            { offset: 0, transform: at(0), easing: 'ease-out' },
+            { offset: contact * RAM.pullEnd, transform: at(reach * RAM.pull), easing: 'cubic-bezier(.7, 0, 1, .5)' },
+            { offset: contact, transform: at(reach * RAM.deep), easing: 'linear' },
+            { offset: stopped, transform: at(reach * RAM.deep), easing: 'cubic-bezier(.2, .7, .3, 1)' },
             { offset: 1, transform: at(0) },
         ]);
     }

@@ -76,3 +76,22 @@
 
 - 저장소 시험: `tests/e2e/skill-motion.spec.ts`(직업 다섯 + 움직임 줄이기). 시험 API 빌드는 `VITE_ENABLE_TEST_API=1 npm run build`.
 - 장면은 `seedStageMatchupScenario`로 세우고 `seedCombatSkillReadinessScenario`로 기력을 채운 뒤, CDP `Page.startScreencast`로 순간을 찍는다.
+
+## 7. 몬스터의 공격(2026-12-30 오후, 소유자 "진행해 줘")
+
+기술 연출(`b66dfe80`) 뒤에도 몬스터 254종은 모두 몸으로 덤비는 한 동작이었고 날아오는 것이 없었다. 같은 틀로 나눈다.
+
+- **분류표는 `src/data/foeMotion.ts`** — 동작 시트의 공격 자세를 254종 모두 보고 적었다(속성 · 이름으로 짐작하지 않는다). 모든 종이 정확히 한 줄이다.
+  - 다가와서: `bite` 물기 34 · `claw` 할퀴기 45 · `slash` 베기 38 · `thrust` 찌르기 21 · `smash` 내려치기 49 · `ram` 들이받기 14
+  - 제자리에서: `shoot` 쏘기 1 · `bolt` 마법탄 35 · `burst` 발밑에서 터지기 14 · `breath` 숨결 3 · `fall` 하늘에서 내리꽂히기(강타만)
+- **강타가 다른 종**은 `FOE_HEAVY_MOTION` — 용 8종은 숨결, 보스는 모은 공격의 이름대로다(업화 분출 → 터지기, 낙뢰 강하 → 내리꽂히기).
+- 색은 적의 원소(`resistance` — 적 공격의 원소와 같은 값)다. 다가오는 자연 · 대지 · 바람 공격만 분류의 기본색이다(늑대의 이빨이 초록이 되지 않게).
+- **엔진 · 리듀서는 바꾸지 않았다.** 무대가 이미 적의 종과 `feedback.enemyHeavy`를 안다. 몸짓은 `combatStageMotion`(`foeMotion`), 조각은
+  `utils/combatFoeEffects.ts`, 그리기는 `StageFoeEffect`다. 반격 박자(300ms)와 입력은 그대로이고, 제자리 공격이 닿는 때만 150 → 230ms다.
+- 피한 공격은 맞은 자국 없이 날아온 것 · 닫히는 이빨만 보인다. 적이 때리지 않은 차례(방어 · 충전 · 지속 피해뿐)에는 아무것도 없다.
+- 주인공이 없는 낮은 무대에는 그리지 않는다. 무리의 동료는 예전 그대로다.
+- 시험: `tests/foe-motion-contract.test.js` · `tests/e2e/foe-motion.spec.ts`(시험 API `seedStageMatchupScenario`에 원소 · 강타 확률 인자를 더했다).
+- 고친 결함: 제자리에서 공격하는 적은 맞고 돌아오는 자세가 공격 자세를 덮어 대기 자세로 쏘았다. 돌아오는 자세가 공격보다 늦으면 건너뛴다(계약 포함).
+- 검사(2026-12-30): 단위 7,488건 — 첫 실행에서 성장 진단 증빙 1건만 실패(이번에 고친 화면 파일의 해시), 증빙을 다시 쓴 뒤 그 파일 4건 통과 ·
+  리포트 본문 해시 동일. 전투 화면 e2e 18파일 146건 · 타입 · lint · `build:guard` 통과. `evidence:verify`는 나머지 14건 통과.
+  화면은 16종을 움직임 / 움직임 줄이기로 찍어 보았다. **iPhone 실기기는 아직 보지 않았다.**

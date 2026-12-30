@@ -3,6 +3,7 @@ import { useReducedMotion } from 'framer-motion';
 import type { CombatFeedback } from '../types/index.js';
 import { getCounterStagger } from '../utils/combatPresentation';
 import { STAGE_LEAP_LAND } from '../data/combatStage';
+import type { FoeMotionId } from '../data/foeMotion';
 import type { HeroPose, MonsterPose } from '../data/spriteSheets';
 import {
     getLungeMove, getRecoilMove, getStagePoseCues, getStageTurnMotion, isStageCast, type StageMove, type StagePoseCue,
@@ -27,6 +28,14 @@ export interface StageTurnMotionInput {
     cell: number;
     /** 만나는 순간의 길이(ms, 배율이 곱해져 있다) — 만나는 중이 아니면 0 */
     meetingMs: number;
+    /** 이 적의 이번 공격 분류(`getFoeAct`) — 표에 없는 종이면 없다 */
+    foeMotion?: FoeMotionId;
+}
+
+/** 이번 차례에 적이 실제로 덤볐다 — 언제부터(ms, 배율이 곱해져 있다), 맞혔는가(피했으면 거짓) */
+export interface PlayedFoeStrike {
+    startMs: number;
+    hit: boolean;
 }
 
 export interface StageActorRefs {
@@ -35,6 +44,8 @@ export interface StageActorRefs {
     poses: StagePoses;
     /** 지금 효과를 그릴 차례의 열쇠 — 처음 그린 화면 · 복원에 있던 차례는 없다. 움직임 줄이기에서도 준다(CSS가 끝 모습만 보인다). */
     playedKey: string | null;
+    /** 그 차례의 적 공격 — 적이 때리지 않은 차례(방어 · 충전 · 지속 피해뿐)에는 없다 */
+    playedFoe: PlayedFoeStrike | null;
 }
 
 export interface StagePoses {
@@ -56,7 +67,7 @@ export const useStageTurnMotion = (input: StageTurnMotionInput): StageActorRefs 
     const seen = useRef<{ epoch: number; key: string | null }>({ epoch: input.epoch, key: input.feedback?.key ?? null });
     const running = useRef<Animation[]>([]);
     const [posed, setPosed] = useState<{ epoch: number; poses: StagePoses }>({ epoch: input.epoch, poses: READY });
-    const [playedKey, setPlayedKey] = useState<string | null>(null);
+    const [played, setPlayed] = useState<{ key: string | null; foe: PlayedFoeStrike | null }>({ key: null, foe: null });
     const timers = useRef<number[]>([]);
     const latest = useRef(input);
     const clearTimers = useCallback(() => {
@@ -77,15 +88,16 @@ export const useStageTurnMotion = (input: StageTurnMotionInput): StageActorRefs 
 
     const key = input.feedback?.key ?? null;
     useEffect(() => {
-        const { feedback, epoch, timeScale, enemyMaxHp, playerMaxHp, defeated, enemyHeld, reach, cell } = latest.current;
+        const { feedback, epoch, timeScale, enemyMaxHp, playerMaxHp, defeated, enemyHeld, reach, cell, foeMotion } = latest.current;
         const isNew = seen.current.epoch === epoch && seen.current.key !== key;
         seen.current = { epoch, key };
         if (!isNew || !feedback) return;
-        const shown = window.setTimeout(() => setPlayedKey(feedback.key), 0);
+        const { delayMs } = getCounterStagger(feedback, reducedMotion, timeScale);
+        const turn = getStageTurnMotion({ feedback, enemyMaxHp, playerMaxHp, defeated, enemyHeld, counterDelayMs: delayMs, timeScale, foeMotion });
+        const foe = turn.enemy ? { startMs: turn.enemy.delayMs, hit: turn.enemy.push > 0 } : null;
+        const shown = window.setTimeout(() => setPlayed({ key: feedback.key, foe }), 0);
         if (reducedMotion) return () => window.clearTimeout(shown);
         running.current.forEach((animation) => animation.cancel());
-        const { delayMs } = getCounterStagger(feedback, false, timeScale);
-        const turn = getStageTurnMotion({ feedback, enemyMaxHp, playerMaxHp, defeated, enemyHeld, counterDelayMs: delayMs, timeScale });
         running.current = [
             turn.hero && play(hero.current, getLungeMove(turn.hero, reach)),
             turn.hero && play(enemy.current, getRecoilMove(turn.hero, turn.hero.push * cell)),
@@ -105,5 +117,5 @@ export const useStageTurnMotion = (input: StageTurnMotionInput): StageActorRefs 
         ]);
     }, [meetingMs, reducedMotion, schedule]);
 
-    return { hero, enemy, poses: posed.epoch === input.epoch ? posed.poses : READY, playedKey };
+    return { hero, enemy, poses: posed.epoch === input.epoch ? posed.poses : READY, playedKey: played.key, playedFoe: played.foe };
 };

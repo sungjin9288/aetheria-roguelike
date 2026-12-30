@@ -4,12 +4,13 @@ import PixelCanvas from './PixelCanvas';
 import { MonsterSprite, StageActor } from './StageActor';
 import StageFriend from './StageFriend';
 import StagePack from './StagePack';
-import StageSkillEffect from './StageSkillEffect';
+import { StageFoeEffect, StageSkillEffect } from './StageSkillEffect';
 import { boxStyle, spriteStyle } from './stageActorStyle';
 import {
-  STAGE_APPROACH_SCALE, STAGE_FALL_LIE_MAX_ASPECT, STAGE_MEETING_HEAVY_MS, STAGE_MEETING_MS, STAGE_STRIKE_OUT_MS,
+  STAGE_APPROACH_SCALE, STAGE_FALL_LIE_MAX_ASPECT, STAGE_MEETING_HEAVY_MS, STAGE_MEETING_MS,
 } from '../../data/combatStage';
 import type { CombatMark } from '../../data/combatMarks';
+import { getFoeAct } from '../../data/foeMotion';
 import { HERO_POSE, type HeroPose, type MonsterPose } from '../../data/spriteSheets';
 import { useStageBox } from '../../hooks/useStageBox';
 import { useStageMeeting } from '../../hooks/useStageMeeting';
@@ -143,10 +144,12 @@ interface HeroOnStageProps extends OnStageProps {
   spec: StageArtSpec;
   meeting: boolean;
   pose: HeroPose;
+  /** 적의 공격이 닿는 시각(ms, 배율 전) — 내 기술의 종류와 무관하다 */
+  struckMs: number;
   onSheetError: () => void;
 }
 
-const HeroOnStage = ({ hero, actor, spec, cell, floorY, meeting, stepRef, pose, onSheetError }: HeroOnStageProps) => {
+const HeroOnStage = ({ hero, actor, spec, cell, floorY, meeting, stepRef, pose, struckMs, onSheetError }: HeroOnStageProps) => {
   const alert = useMemo(() => paintAlert(), []);
   return (
     <div
@@ -155,8 +158,7 @@ const HeroOnStage = ({ hero, actor, spec, cell, floorY, meeting, stepRef, pose, 
       data-hero-attack={hero.attack ? 'true' : undefined}
       aria-hidden="true"
       className="ae-stage-hero"
-      // 적이 나를 치는 시각은 내 기술의 종류와 무관하다.
-      style={{ ...boxStyle(actor, floorY), '--ae-stage-contact': `${STAGE_STRIKE_OUT_MS}ms` } as CSSProperties}
+      style={{ ...boxStyle(actor, floorY), '--ae-stage-contact': `${struckMs}ms` } as CSSProperties}
     >
       <StageActor actor={actor} cell={cell} rank="hero" stepRef={stepRef}>
         <HeroSprite actor={actor} spec={spec} cell={cell} pose={pose} onSheetError={onSheetError} />
@@ -218,13 +220,16 @@ const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, ti
   // 쓰러뜨린 적의 자리에 곧바로 선 다른 적(마왕 뒤의 진 보스) — 무대가 비지 않아 바깥의 만남이 열리지 않는다.
   const replaced = useStageMeeting({ live: !defeated, species: enemy.baseName, heavy, epoch, turnKey: feedback?.key ?? null, timeScale });
   const meeting = arrived || replaced;
+  const foeAct = getFoeAct(enemy, Boolean(feedback?.enemyHeavy));
   const actors = useStageTurnMotion({
     feedback, epoch, timeScale, enemyMaxHp: Math.max(1, enemy.maxHp ?? 1), playerMaxHp, reach: layout.reach, cell,
     defeated, enemyHeld: Boolean(enemy.guarding || enemy.chargeArmed),
     meetingMs: meeting ? (heavy ? STAGE_MEETING_HEAVY_MS : STAGE_MEETING_MS) * timeScale : 0,
+    foeMotion: foeAct?.motion,
   });
   const contactMs = getStageContactMs(feedback?.act?.motion);
   const act = feedback?.act && actors.playedKey === feedback.key ? feedback.act : null;
+  const foeStrike = foeAct && feedback && actors.playedKey === feedback.key ? actors.playedFoe : null;
   const groundStyle: CSSProperties = { left: ground.left, top: ground.top };
 
   return (
@@ -234,6 +239,7 @@ const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, ti
       data-stage-mode={layout.mode}
       data-stage-biome={biome}
       data-hero-act={act?.motion}
+      data-foe-act={foeStrike ? foeAct?.motion : undefined}
       data-stage-meeting={meeting ? (heavy ? 'heavy' : 'normal') : undefined}
       data-stage-covered={pack && pack.left > 0 ? 'true' : undefined}
       data-stage-fall={foe.width > foe.height * STAGE_FALL_LIE_MAX_ASPECT ? 'sink' : 'lie'}
@@ -251,12 +257,13 @@ const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, ti
         </div>
         <div data-testid="combat-stage-arena" className={`ae-combat-stage-arena ae-stage-layer${hero ? ' has-hero' : ''}`}>
           {hero && lead && heroArt && (
-            <HeroOnStage hero={hero} actor={lead} spec={heroArt} cell={cell} floorY={floorY} meeting={meeting} stepRef={actors.hero} pose={actors.poses.hero} onSheetError={() => setBrokenSheet(heroSrc)} />
+            <HeroOnStage hero={hero} actor={lead} spec={heroArt} cell={cell} floorY={floorY} meeting={meeting} stepRef={actors.hero} pose={actors.poses.hero} struckMs={getStageContactMs(foeAct?.motion)} onSheetError={() => setBrokenSheet(heroSrc)} />
           )}
           <FoeOnStage enemy={enemy} rank={rank} actor={foe} spec={foeArt} cell={cell} floorY={floorY} stepRef={actors.enemy} pose={actors.poses.enemy} />
           {hero?.companion && <StageFriend name={hero.companion} aided={Boolean(enemy.slice?.aided)} layout={layout} />}
           {pack && <StagePack enemy={enemy} pack={pack} layout={layout} spec={foeArt} stageWidth={box.width} />}
           {act && <StageSkillEffect key={feedback?.key} act={act} layout={layout} />}
+          {foeAct && foeStrike && <StageFoeEffect key={`foe-${feedback?.key}`} act={foeAct} strike={foeStrike} layout={layout} />}
         </div>
         <div className="ae-stage-layer is-front">
           {meeting && <MeetingEffects setting={setting} cell={cell} foe={foe} floorY={floorY} />}

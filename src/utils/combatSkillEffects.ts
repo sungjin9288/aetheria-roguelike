@@ -7,9 +7,10 @@ import { bayer } from './fieldRoadSprites';
 
 /**
  * 전투 기술의 화소 효과(2026-12-30) — 무대와 같은 격자에 코드로 찍는다. 순수 함수이고 난수를 쓰지 않는다(같은 기술은 언제나 같은 그림).
+ * 몬스터의 공격(`combatFoeEffects`)도 여기의 붓을 쓴다.
  * 조각마다 어디서 어떻게 움직이는지(`move`)를 함께 정하고, 움직이는 일은 CSS(`.ae-stage-fx`)가 한다.
  */
-export type EffectMove = 'travel' | 'pop' | 'rise' | 'settle';
+export type EffectMove = 'travel' | 'pop' | 'rise' | 'settle' | 'stream';
 
 export interface EffectPiece {
     id: string;
@@ -39,10 +40,10 @@ const TINTS: Readonly<Record<SkillTint, readonly [FieldRoadColor, FieldRoadColor
     blood: [[96, 14, 24], [206, 42, 52], [255, 150, 140]],
 };
 
-type Shade = 0 | 1 | 2;
-type Plot = (x: number, y: number, shade: Shade) => void;
+export type Shade = 0 | 1 | 2;
+export type Plot = (x: number, y: number, shade: Shade) => void;
 
-const draw = (width: number, height: number, tint: SkillTint, paint: (plot: Plot) => void): FieldRoadPixels => {
+export const draw = (width: number, height: number, tint: SkillTint, paint: (plot: Plot) => void): FieldRoadPixels => {
     const data = new Uint8ClampedArray(width * height * 4);
     paint((px, py, shade) => {
         const x = Math.round(px);
@@ -55,7 +56,7 @@ const draw = (width: number, height: number, tint: SkillTint, paint: (plot: Plot
     return { width, height, data };
 };
 
-const disc = (plot: Plot, cx: number, cy: number, r: number): void => {
+export const disc = (plot: Plot, cx: number, cy: number, r: number): void => {
     for (let y = -r; y <= r; y += 1) {
         for (let x = -r; x <= r; x += 1) {
             const d = Math.sqrt(x * x + y * y) / (r + 0.4);
@@ -65,7 +66,7 @@ const disc = (plot: Plot, cx: number, cy: number, r: number): void => {
 };
 
 /** 적을 가르는 빗금 — 가운데가 두껍다 */
-const paintCut = (tint: SkillTint) => draw(34, 34, tint, (plot) => {
+export const paintCut = (tint: SkillTint) => draw(34, 34, tint, (plot) => {
     for (let i = 0; i <= 64; i += 1) {
         const t = i / 64;
         const thick = Math.round(Math.sin(t * Math.PI) * 3);
@@ -76,7 +77,7 @@ const paintCut = (tint: SkillTint) => draw(34, 34, tint, (plot) => {
 });
 
 /** 곧게 뚫고 지나간 자국 — 끝이 뾰족하고 끝에 불꽃이 튄다 */
-const paintStab = (tint: SkillTint) => draw(46, 15, tint, (plot) => {
+export const paintStab = (tint: SkillTint) => draw(46, 15, tint, (plot) => {
     for (let x = 0; x < 40; x += 1) {
         const half = Math.floor((x / 40) * 2.6);
         for (let k = -half; k <= half; k += 1) if (x > 10 || bayer(x, k + 7) < x / 10) plot(x, 7 + k, Math.abs(k) === half && half > 0 ? 1 : 2);
@@ -85,7 +86,7 @@ const paintStab = (tint: SkillTint) => draw(46, 15, tint, (plot) => {
 });
 
 /** 땅이 갈라지고 돌이 튄다 */
-const paintShock = (tint: SkillTint) => draw(64, 34, tint, (plot) => {
+export const paintShock = (tint: SkillTint) => draw(64, 34, tint, (plot) => {
     for (let x = 0; x < 64; x += 1) {
         const d = Math.abs(x - 32) / 32;
         const height = Math.round((1 - d) * 11 + ((x * 7) % 9));
@@ -94,7 +95,7 @@ const paintShock = (tint: SkillTint) => draw(64, 34, tint, (plot) => {
     [[7, 13, 2], [17, 5, 3], [47, 4, 3], [57, 14, 2], [31, 2, 2]].forEach(([x, y, r]) => disc(plot, x, y, r));
 });
 
-const paintArrow = (tint: SkillTint, down = false) => {
+export const paintArrow = (tint: SkillTint, down = false) => {
     const put = (plot: Plot, along: number, across: number, shade: Shade) => (down ? plot(across, along, shade) : plot(along, across, shade));
     return draw(down ? 7 : 26, down ? 26 : 7, tint, (plot) => {
         for (let i = 0; i < 21; i += 1) put(plot, i, 3, i < 5 ? 0 : 1);
@@ -104,7 +105,7 @@ const paintArrow = (tint: SkillTint, down = false) => {
 };
 
 /** 날아가는 덩이와 뒤로 흩어지는 꼬리 */
-const paintOrb = (tint: SkillTint) => draw(32, 17, tint, (plot) => {
+export const paintOrb = (tint: SkillTint) => draw(32, 17, tint, (plot) => {
     for (let x = 0; x < 20; x += 1) {
         const half = Math.round((x / 20) * 6);
         for (let k = -half; k <= half; k += 1) if (bayer(x, k + 8) < x / 24) plot(x, 8 + k, Math.abs(k) > half - 2 ? 0 : 1);
@@ -122,7 +123,7 @@ const paintMeteor = (tint: SkillTint) => draw(26, 50, tint, (plot) => {
 });
 
 /** 하늘에서 땅까지 꺾이는 번개 */
-const paintLightning = (tint: SkillTint) => draw(30, 104, tint, (plot) => {
+export const paintLightning = (tint: SkillTint) => draw(30, 104, tint, (plot) => {
     const turns = [16, 7, 19, 10, 23, 12, 15];
     for (let y = 0; y < 104; y += 1) {
         const leg = Math.min(turns.length - 2, Math.floor(y / 17.4));
@@ -132,7 +133,7 @@ const paintLightning = (tint: SkillTint) => draw(30, 104, tint, (plot) => {
 });
 
 /** 그 자리에서 터지는 빛살 */
-const paintBurst = (tint: SkillTint) => draw(57, 57, tint, (plot) => {
+export const paintBurst = (tint: SkillTint) => draw(57, 57, tint, (plot) => {
     for (let y = -28; y <= 28; y += 1) {
         for (let x = -28; x <= 28; x += 1) {
             const d = Math.sqrt(x * x + y * y);
@@ -144,7 +145,7 @@ const paintBurst = (tint: SkillTint) => draw(57, 57, tint, (plot) => {
 });
 
 /** 땅에 눕거나 몸을 조이는 고리 */
-const paintRing = (tint: SkillTint, width = 52, height = 15) => draw(width, height, tint, (plot) => {
+export const paintRing = (tint: SkillTint, width = 52, height = 15) => draw(width, height, tint, (plot) => {
     const steps = width * 4;
     for (let i = 0; i < steps; i += 1) {
         const a = (i / steps) * Math.PI * 2;
@@ -201,7 +202,7 @@ interface Scene {
 }
 
 const flight = STAGE_RANGED_OUT_MS - STAGE_RANGED_RELEASE_MS;
-const LINGER_MS = 260;
+export const LINGER_MS = 260;
 const SUPPORT_MS = 420;
 type Draft = Omit<EffectPiece, 'dx' | 'dy'> & Partial<Pick<EffectPiece, 'dx' | 'dy'>>;
 const atFoe = (s: Scene, id: string, pixels: FieldRoadPixels, delayMs = STAGE_RANGED_OUT_MS): Draft => (

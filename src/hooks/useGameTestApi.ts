@@ -530,7 +530,7 @@ export interface AetheriaTestApi {
     /** 2026-11 B5: 장 보스 규칙이 있는 보스와 싸우는 전투 — 규칙 칩 · 거부 줄 검증용. 규칙 없는 보스면 false. */
     seedChapterBossRuleScenario: (bossName: string, mapName: string) => boolean;
     /** 2026-12-25 동작 시트: 고른 직업 · 몬스터를 그 지역 무대에 세운다(여러 번 때려 볼 수 있는 생명). 모르는 이름이면 false. */
-    seedStageMatchupScenario: (job: string, monsterName: string, mapName: string, rank?: 'normal' | 'elite' | 'boss', enemyHp?: number) => boolean;
+    seedStageMatchupScenario: (job: string, monsterName: string, mapName: string, rank?: 'normal' | 'elite' | 'boss', enemyHp?: number, foe?: { resistance?: Monster['resistance']; heavyChance?: number }) => boolean;
     seedCombatSkillReadinessScenario: (mp: number) => boolean;
     /**
      * 2026-11 H4: 행동 조합 하나의 유물 두 조각을 든 채 일반 적과 전투를 시작한다 — `enemyHpRatio`는 적의 남은 생명 비율,
@@ -2174,7 +2174,7 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.COMBAT });
                 return true;
             },
-            seedStageMatchupScenario: (job: string, monsterName: string, mapName: string, rank = 'normal', enemyHp = 400) => {
+            seedStageMatchupScenario: (job: string, monsterName: string, mapName: string, rank = 'normal', enemyHp = 400, foe = {}) => {
                 const er = engineRef.current;
                 if (!DB.CLASSES[job] || !DB.MONSTERS[monsterName] || !DB.MAPS[mapName]) return false;
                 const scenarioPlayer = { ...er.player, job, loc: mapName, level: 20 };
@@ -2184,7 +2184,8 @@ export const useGameTestApi = (
                     type: AT.SET_ENEMY,
                     payload: {
                         name: monsterName, baseName: monsterName, level: 20, hp: enemyHp, maxHp: 400, atk: 24, def: 5, exp: 24, gold: 18,
-                        isElite: rank === 'elite', isBoss: rank === 'boss', pattern: { heavyChance: 0.2, guardChance: 0 },
+                        isElite: rank === 'elite', isBoss: rank === 'boss', pattern: { heavyChance: foe.heavyChance ?? 0.2, guardChance: 0 },
+                        ...(foe.resistance ? { resistance: foe.resistance } : {}),
                     },
                 });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.COMBAT });
