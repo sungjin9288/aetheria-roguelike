@@ -22,8 +22,9 @@ import { makePlayerFixture, renderStatic } from './helpers/render.ts';
  * 굴의 어둠과 횃불(2026-12-29, LIVING_LOOP_SPEC §2) — 어둠은 표시만이다. 횃불은 밟은 노드가 켜고, 어둠 속의 것은 그리지도 말하지도 않는다.
  */
 const MINE = '버려진 광산';
+const CAVES = [MINE, '어둠의 동굴'];
 const map = DB.MAPS[MINE];
-const layouts = Array.from({ length: 200 }, (_, i) => generateFieldNodeMap(MINE, deriveSeed(7, 'cave', i), map.level, map.exits ?? [], 'plain'));
+const layouts = CAVES.flatMap((loc) => Array.from({ length: 200 }, (_, i) => generateFieldNodeMap(loc, deriveSeed(7, 'cave', i), DB.MAPS[loc].level, DB.MAPS[loc].exits ?? [], 'plain')));
 
 const withoutRandom = (run) => {
     const original = Math.random;
@@ -31,10 +32,10 @@ const withoutRandom = (run) => {
     try { return run(); } finally { Math.random = original; }
 };
 
-test('[땅] 버려진 광산만 굴이고, 길 잃은 여행에서는 굴이라고 말하지 않는다', () => {
+test('[땅] 버려진 광산과 어둠의 동굴만 굴이고, 길 잃은 여행에서는 굴이라고 말하지 않는다', () => {
     const caves = Object.keys(DB.MAPS).filter((loc) => getFieldBiome(loc, DB.MAPS[loc]) === 'cave');
-    assert.deepEqual(caves, [MINE]);
-    assert.equal(getFieldBiome(MINE, map, true), 'ruin');
+    assert.deepEqual(caves.sort(), [...CAVES].sort());
+    for (const loc of CAVES) assert.equal(getFieldBiome(loc, DB.MAPS[loc], true), 'ruin');
 });
 
 test('[횃불] 층 둘마다 하나씩, 상자가 아닌 노드 곁에 서고 같은 지도면 같은 자리다', () => withoutRandom(() => {

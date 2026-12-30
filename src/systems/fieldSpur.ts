@@ -16,6 +16,7 @@ import {
 import { findSideSpots, isSpotClear } from './fieldSideSpots.js';
 import { generateFieldRoad, isFieldRoadActive } from './fieldRoad.js';
 import { isForestSliceActive } from './sliceRegion.js';
+import { isMealActive } from './townMeal.js';
 
 /**
  * 막힌 샛길(2026-12-29, COMPANION_LOOP_SPEC §3) — 덤불은 자연, 바위는 대지, 거미줄 · 눈벽은 화염, 웅덩이는 냉기 길동무가 연다. 땅마다 두 종류다. 자리는 지도 씨앗의 도메인 난수이고 게임 난수를
@@ -84,15 +85,15 @@ const opened = new WeakMap<FieldRoadLayout, Map<string, FieldRoadLayout>>();
 
 /**
  * 샛길을 그려 넣은 길 — 지금 열린 샛길은 걷는 칸이 된다: 길동무가 여는 것과 땅의 규칙(`systems/fieldLand.ts`)으로 열린 것이다.
- * 같은 길 · 같은 일 · 같은 열림이면 같은 객체다.
+ * `freed`는 길손의 주먹밥이다 — 길동무가 여는 샛길만 모두 열고 땅의 규칙은 그대로 둔다. 같은 길 · 같은 일 · 같은 열림이면 같은 객체다.
  */
 export const withFieldSpurs = (
-    road: FieldRoadLayout, layout: FieldNodeLayout, work: CompanionRoadWork | null, progress: FieldLandProgress = NOTHING_WALKED,
+    road: FieldRoadLayout, layout: FieldNodeLayout, work: CompanionRoadWork | null, progress: FieldLandProgress = NOTHING_WALKED, freed = false,
 ): FieldRoadLayout => {
     const landSpurs = readLandSpurs(road, layout, work, progress);
     const turned = Boolean(progress.sluice);
     // 걷는 칸과 그림을 정하는 것만 키에 넣는다 — 길에서 하는 일이 달라도 여는 것이 같으면 같은 길이다
-    const others = planFieldSpurs(road, layout).map((spur): FieldRoadSpur => ({ ...spur, open: SPUR_WORK[spur.kind] === work }));
+    const others = planFieldSpurs(road, layout).map((spur): FieldRoadSpur => ({ ...spur, open: freed || SPUR_WORK[spur.kind] === work }));
     const key = [turned, ...landSpurs.map(({ open, walkOnly }) => `${open}:${walkOnly}`), ...others.map(({ open }) => open)].join();
     const cache = opened.get(road) ?? new Map<string, FieldRoadLayout>();
     opened.set(road, cache);
@@ -113,13 +114,18 @@ export const withFieldSpurs = (
 
 export const isCacheTaken = (field: Pick<FieldMapState, 'caches'>, nodeId: number): boolean => Boolean(field.caches?.includes(nodeId));
 
+/** 이 샛길을 연 것이 지금 길동무인가 — 아니면 길손의 주먹밥이거나 땅의 규칙이다 */
+export const isSpurOpenedByFriend = (player: Player, { kind, walkOnly }: Pick<FieldRoadSpur, 'kind' | 'walkOnly'>): boolean => (
+    !walkOnly && SPUR_WORK[kind] === getCompanionRoadWork(player)
+);
+
 /** 지금 찾을 수 있는 샛길 — 들어서는 노드를 밟았고, 길동무나 땅의 규칙이 열었고, 아직 찾지 않았다 */
 export const findOpenSpur = (
     player: Player, field: FieldMapState, road: FieldRoadLayout, layout: FieldNodeLayout, nodeId: number,
 ): FieldRoadSpur | null => {
     if (!hasFieldSpurs(player) || isCacheTaken(field, nodeId)) return null;
     const work = getCompanionRoadWork(player);
-    const spurs = withFieldSpurs(road, layout, work, field).spurs ?? [];
+    const spurs = withFieldSpurs(road, layout, work, field, isMealActive(player, 'riceball')).spurs ?? [];
     const index = spurs.findIndex((spur) => spur.nodeId === nodeId && spur.open);
     if (index < 0) return null;
     // 땅의 샛길이 앞에 있다 — 외딴 칸은 짝 돌기둥의 노드에서 들어선다

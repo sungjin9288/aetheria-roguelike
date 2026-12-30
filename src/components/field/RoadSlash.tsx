@@ -28,7 +28,7 @@ const RoadSlash = ({ moment, style, heroStyle, side = 'up' }: RoadSlashProps) =>
         <>
             <span aria-hidden="true" data-testid="field-slash" data-slash-foe={moment.baseName} className="ae-road-slash" style={spot}>
                 <span className="ae-road-slash-foe" style={{ width: figure.width, height: figure.height, marginLeft: -figure.width / 2 }}>
-                    <MonsterSprite enemy={{ name: moment.name, baseName: moment.baseName }} actor={figure} spec={spec} cell={cell} pose="hurt" testId="field-slash-pixels" />
+                    <MonsterSprite enemy={{ name: moment.name, baseName: moment.baseName, tinted: moment.tinted }} actor={figure} spec={spec} cell={cell} pose="hurt" testId="field-slash-pixels" />
                 </span>
                 <span className="ae-road-slash-arc" />
                 <span data-testid="field-slash-damage" className="ae-road-slash-damage font-readable tabular-nums">-{moment.damage}</span>

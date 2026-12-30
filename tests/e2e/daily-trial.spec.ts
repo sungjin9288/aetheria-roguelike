@@ -247,7 +247,14 @@ test('시련 동안 여정의 저장 칸은 바뀌지 않고, 다시 열면 여�
     await page.waitForTimeout(1_200);
     expect(await readSave()).toBe(mainSave);
     // 자동 걷기를 멈추고(조우에서 이미 멈췄을 수 있다) 마지막 걸음이 저장되기를 기다린다.
-    if (await page.getByTestId('field-walk-stop').isVisible().catch(() => false)) await page.getByTestId('field-walk-stop').click();
+    // 걷다가 유물을 발견하면 그 창이 멈춤 단추를 덮는다 — 창부터 닫는다.
+    await expect(async () => {
+        for (const id of ['relic-choice-skip', 'field-walk-stop']) {
+            const button = page.getByTestId(id);
+            if (await button.isVisible()) await button.click({ timeout: 1_000 });
+        }
+        await expect(page.getByTestId('field-walk-stop')).toHaveCount(0, { timeout: 500 });
+    }).toPass({ timeout: 20_000 });
     await page.waitForTimeout(1_200);
     const trialSave = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || 'null'), TRIAL_KEY);
     expect(trialSave?.dayKey).toBe(DAY);

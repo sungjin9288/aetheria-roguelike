@@ -11,6 +11,7 @@ import { generateFieldRoad, isFieldRoadActive } from '../systems/fieldRoad';
 import { getRoadExitAt, openFieldRoad } from '../systems/fieldRoadExits';
 import { getRoadEaseMs } from '../systems/fieldRoadMotion';
 import { getCompanionRoadWork } from '../systems/companion';
+import { isMealActive } from '../systems/townMeal';
 import { hasFieldSpurs, isCacheTaken, withFieldSpurs } from '../systems/fieldSpur';
 import { createTapDriver, type FieldWalkDriver } from '../systems/fieldWalkDrivers';
 import { planFieldSweep, planNodeRouteTo } from '../systems/fieldNodeWalk';
@@ -136,12 +137,14 @@ export function useFieldMap({ state, actions, addLog, blocked, paused, timeScale
     // 막힌 샛길 — 함께 걷는 길동무가 여는 것은 걷는 칸이 된다(COMPANION_LOOP_SPEC §3)
     const spurs = roadActive && Boolean(player) && hasFieldSpurs(player as Player);
     const roadWork = spurs ? getCompanionRoadWork(player) : null;
+    // 길손의 주먹밥 — 길동무가 없어도 막힌 샛길이 열린다(LIVING_LOOP_SPEC §6)
+    const freed = spurs && isMealActive(player, 'riceball');
     const road = useMemo(() => {
         if (!roadActive || !nodeLayout) return null;
         const plain = generateFieldRoad(nodeLayout);
-        const generated = spurs ? withFieldSpurs(plain, nodeLayout, roadWork, regionField ?? undefined) : plain;
+        const generated = spurs ? withFieldSpurs(plain, nodeLayout, roadWork, regionField ?? undefined, freed) : plain;
         return walkOut ? openFieldRoad(generated, nodeLayout) : generated;
-    }, [roadActive, nodeLayout, walkOut, spurs, roadWork, regionField]);
+    }, [roadActive, nodeLayout, walkOut, spurs, roadWork, freed, regionField]);
 
     const stateRef = useRef(state);
     const actionsRef = useRef(actions);

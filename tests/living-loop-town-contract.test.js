@@ -45,7 +45,7 @@ const firstNode = (state) => getFieldNodeLayout(state.player.fieldMap, DB.MAPS[s
 test('[한 끼] 여관은 들을 것만 내고, 안전지대의 대기 상태에서만 받으며, 떠나기 전에는 바꿀 수 있다', () => {
     const home = stateOf();
     assert.deepEqual(getMealMenu(home.player), ['tea', 'skewer']);
-    assert.deepEqual(getMealMenu({ ...home.player, townGuests: ['miner'] }), [...TOWN_MEAL_IDS]);
+    assert.deepEqual(getMealMenu({ ...home.player, townGuests: ['miner'] }), ['tea', 'skewer', 'lantern']);
     assert.deepEqual(getMealMenu({ ...home.player, settings: { forestSlice: false } }), []);
     assert.deepEqual(getMealMenu({ ...home.player, settings: { forestSlice: false }, townGuests: ['miner'] }), ['lantern']);
     const tea = eat(home, 'tea');
@@ -138,7 +138,7 @@ test('[광부] 위쪽 절반 횃불 하나에 언제나 있고, 그 횃불을 �
     if (other !== undefined) assert.equal(step(state, other).player.townGuests, undefined);
     const after = step(state, lost.nodeId);
     assert.deepEqual(after.player.townGuests, ['miner']);
-    assert.equal(after.logs.filter(({ text }) => text === TOWN_LIFE_TEXT.GUEST_FOUND).length, 1);
+    assert.equal(after.logs.filter(({ text }) => text === TOWN_GUESTS.miner.found).length, 1);
     for (const key of ['atk', 'def', 'maxHp', 'maxMp', 'hp', 'gold', 'exp']) assert.equal(after.player[key], state.player[key], key);
     assert.equal(getLostGuest(after.player, layout), null, '다시 나타나지 않는다');
     assert.deepEqual(getStageToasts(state.player, after.player).filter(({ kind }) => kind === 'guest').map(({ name }) => name), [TOWN_GUESTS.miner.name]);
@@ -215,8 +215,8 @@ test('[화면] 여관 문 앞에만 한 끼 단추가 서고, 시트는 규칙�
         player: who, field: who.fieldMap, layout, road: generateFieldRoad(layout), canWalk: true, seasonActive: false, onNodeTap: () => {},
     }));
     const html = draw(state.player);
-    assert.ok(html.indexOf('data-testid="cave-guest"') < html.indexOf('data-testid="cave-dark"') && html.includes('data-testid="cave-guest"'));
-    assert.doesNotMatch(draw({ ...state.player, townGuests: ['miner'] }), /cave-guest/);
+    assert.ok(html.indexOf('data-testid="lost-guest"') < html.indexOf('data-testid="cave-dark"') && html.includes('data-testid="lost-guest"'));
+    assert.doesNotMatch(draw({ ...state.player, townGuests: ['miner'] }), /lost-guest/);
 });
 
 test('[화면] 듣고 있는 한 끼만 지도 위의 칩으로 남는다', async () => {

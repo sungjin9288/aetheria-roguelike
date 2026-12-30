@@ -151,7 +151,7 @@ const WorldTownShell = ({
                     />
                 ) : companionOpen ? (
                     <TownCompanionSheet
-                        met={getMetCompanions(player)} active={getActiveCompanion(player)} onClose={closeCompanion}
+                        player={player} met={getMetCompanions(player)} active={getActiveCompanion(player)} onClose={closeCompanion}
                         onChoose={(name) => { actions.chooseCompanion(name); closeCompanion(); }}
                     />
                 ) : covered ? (

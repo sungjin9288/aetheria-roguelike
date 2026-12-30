@@ -123,6 +123,7 @@ export const buildCombatFeedback = ({
                 isBoss: Boolean(enemyBefore.isBoss),
                 isElite: Boolean(enemyBefore.isElite),
                 ...(enemyBefore.huntChampion ? { huntChampion: enemyBefore.huntChampion } : {}),
+                ...(enemyBefore.tinted ? { tinted: true } : {}),
             }
             : null,
         marks: collectCombatMarks({ turnLogs, playerBefore, playerAfter, enemyBefore, enemyAfter }),

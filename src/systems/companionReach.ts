@@ -10,6 +10,7 @@ import type { LootLog } from './CombatEngine.loot.js';
 import { planCaveTorches } from './caveTorch.js';
 import { getClimbBlessings } from './climbBlessing.js';
 import { getActiveCompanion, getCompanionElement, getMetCompanions, isCompanionSpecies, joinCompanion } from './companion.js';
+import { getCompanionCall } from './companionGrowth.js';
 import { getFieldBiome } from './fieldBiome.js';
 import { getFieldNodeLayout } from './fieldNodeState.js';
 import { isFieldRoadActive } from './fieldRoad.js';
@@ -136,7 +137,7 @@ export const resolveReach = (player: Player, enemy: Monster, random: () => numbe
         return { kind: 'refused', player: tried, logs: [...logs, { type: 'warning', text: COMPANION_TEXT.REFUSED(reach.name), mark: MARK.enemyEvade }] };
     }
     const home = player.companions?.active;
-    if (isCompanionSpecies(home)) logs.push({ type: 'info', text: COMPANION_TEXT.WENT_HOME(home) });
+    if (isCompanionSpecies(home)) logs.push({ type: 'info', text: COMPANION_TEXT.WENT_HOME(getCompanionCall(player, home)) });
     logs.push({ type: 'success', text: COMPANION_TEXT.JOINED(reach.name) });
-    return { kind: 'joined', player: joinCompanion(player, reach.name), logs };
+    return { kind: 'joined', player: joinCompanion(player, reach.name, Boolean(enemy.tinted)), logs };
 };

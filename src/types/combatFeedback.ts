@@ -51,6 +51,8 @@ export interface SliceTurnEvents {
 export interface SlashSignal {
     readonly name: string;
     readonly baseName: string;
+    /** 색이 다른 개체(흔들리는 풀숲) */
+    readonly tinted?: boolean;
     /** 준 피해의 합(넘친 피해 · 감싸기로 막힌 몫 포함). */
     readonly damage: number;
     /** 베는 동안 줄어든 내 생명 — 늘었거나 그대로면 0. */
@@ -65,7 +67,7 @@ export interface SlashSignal {
  * 처치 순간에 바뀌지 않게 그 플래그도 함께 옮긴다.
  */
 export type DefeatedEnemySnapshot = Required<Pick<MonsterBase, 'name' | 'baseName' | 'hp' | 'maxHp'>>
-    & Pick<MonsterBase, 'isBoss' | 'isElite' | 'huntChampion'>;
+    & Pick<MonsterBase, 'isBoss' | 'isElite' | 'huntChampion' | 'tinted'>;
 
 /** 정산 영수증(`combatReceipt.kind`)과 같은 갈래 — 거부된 기술도 차례를 쓴다. */
 export type CombatFeedbackKind = 'continue' | 'victory' | 'defeat' | 'escape' | 'joined' | 'rejected';

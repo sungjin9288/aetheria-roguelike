@@ -19,9 +19,11 @@ import { getLostGuest } from '../../systems/townGuest';
 import { bindMeal, getTownGuests } from '../../systems/townMeal';
 import { LAND_TEXT } from '../../data/landText';
 import { getActiveCompanion } from '../../systems/companion';
+import { countCompanionClimb, getCompanionCall, getCompanionGrowth, getCompanionName } from '../../systems/companionGrowth';
+import { GROWTH_TEXT } from '../../data/companionLife';
 import { generateFieldRoad } from '../../systems/fieldRoad';
-import { canTurnSluice, findOpenSpur, getCacheReward, getCrustSide, isKeyFoundAt } from '../../systems/fieldSpur';
-import { TOWN_LIFE_TEXT } from '../../data/townLife';
+import { canTurnSluice, findOpenSpur, getCacheReward, getCrustSide, isKeyFoundAt, isSpurOpenedByFriend } from '../../systems/fieldSpur';
+import { TOWN_GUESTS } from '../../data/townLife';
 import { createFieldMapState, isFieldMapRegion } from '../../systems/fieldMapWalk';
 import { getMapAccess } from '../../utils/mapAccess';
 import { canPayFieldAutoCost, getFieldAutoRunCost, getFieldAutoRunsUsed } from '../../utils/fieldAuto';
@@ -125,11 +127,22 @@ const findKey = (state: GameState, before: FieldMapState, layout: FieldNodeLayou
     isKeyFoundAt(state.player, before, layout, nodeId) ? withLogs(state, state.player, [{ type: 'event', text: LAND_TEXT.KEY_FOUND }], now) : state
 );
 
-/** 이 걸음이 데려온 사람(LIVING_LOOP_SPEC §3) — 길 잃은 사람 곁의 횃불을 켜면 함께 돌아온다. 없으면 같은 참조다. */
+/** 이 걸음이 데려온 사람(LIVING_LOOP_SPEC §3) — 길 잃은 사람 곁의 노드를 밟으면(굴에서는 횃불을 켜면) 함께 돌아온다. 없으면 같은 참조다. */
 const rescueGuest = (state: GameState, layout: FieldNodeLayout, nodeId: number, now: number): GameState => {
     const guest = getLostGuest(state.player, layout);
     if (guest?.nodeId !== nodeId) return state;
-    return withLogs(state, { ...state.player, townGuests: [...getTownGuests(state.player), guest.id] }, [{ type: 'event', text: TOWN_LIFE_TEXT.GUEST_FOUND }], now);
+    return withLogs(state, { ...state.player, townGuests: [...getTownGuests(state.player), guest.id] }, [{ type: 'event', text: TOWN_GUESTS[guest.id].found }], now);
+};
+
+/** 길동무와 함께 꼭대기에 처음 닿았다(COMPANION_LOOP_SPEC §7.2) — 지도 한 장에 한 번이다. 길동무가 없으면 같은 참조다. */
+const climbTogether = (state: GameState, now: number): GameState => {
+    const player = countCompanionClimb(state.player);
+    if (player === state.player) return state;
+    const lines = getCompanionGrowth(state.player, player).map(({ species, kind }) => ({
+        type: 'event',
+        text: kind === 'named' ? GROWTH_TEXT.NAMED(species, getCompanionName(player, species) ?? '') : GROWTH_TEXT.GROWN(getCompanionCall(player, species)),
+    }));
+    return lines.length > 0 ? withLogs(state, player, lines, now) : { ...state, player };
 };
 
 /**
@@ -144,7 +157,8 @@ const fieldNodeStep = (before: GameState, loc: string, field: FieldMapState, nod
     // 걷기 시작한 지도가 한 끼를 쓴다 · 횃불이 켜진다
     const bound = bindMeal(before.player);
     const walked = findKey(bound === before.player ? before : { ...before, player: bound }, field, layout, nodeId, now);
-    const state = rescueGuest(walked, layout, nodeId, now);
+    const rescued = rescueGuest(walked, layout, nodeId, now);
+    const state = outcome.kind === 'summit' && !field.visited.includes(nodeId) ? climbTogether(rescued, now) : rescued;
     if (outcome.kind === 'altar') {
         return withLogs(state, { ...state.player, fieldMap: next }, [{ type: 'event', text: MSG.SLICE_ALTAR_FOUND }], now);
     }
@@ -282,7 +296,7 @@ const fieldSummit = (state: GameState, action: ActionOf<typeof AT.FIELD_SUMMIT>)
 };
 
 const describeCache = (player: Player, spur: FieldRoadSpur, gold: number, items: readonly string[]): string => {
-    if (!spur.walkOnly) return LAND_TEXT.FRIEND_FOUND(getActiveCompanion(player) ?? '', gold, items);
+    if (isSpurOpenedByFriend(player, spur)) return LAND_TEXT.FRIEND_FOUND(getCompanionCall(player, getActiveCompanion(player) ?? ''), gold, items);
     return spur.kind === 'crust' ? LAND_TEXT.CRUST_FOUND(gold, items) : LAND_TEXT.FOUND(gold, items);
 };
 

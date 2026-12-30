@@ -165,6 +165,8 @@ export interface MonsterBase {
     isElite?: boolean;
     /** 2026-10 Wave 80: 토벌 의뢰 우두머리 인스턴스면 그 지역 이름(`applyHuntChampion`이 붙인다 — 데이터 템플릿에는 없다). */
     huntChampion?: string;
+    /** 흔들리는 풀숲에서 만난 개체(COMPANION_LOOP_SPEC §7.3) — 그림의 색만 다르다 */
+    tinted?: boolean;
     /** 숲 조각의 꼭대기 지킴이(2026-12-28, `systems/fieldGuardian.ts`) — 언제나 물러날 수 있다. 보스 · 정예가 아니다. */
     climbGuardian?: boolean;
     /** 숲 조각의 무리 노드가 세운 우두머리(2026-12-28, `systems/fieldGuardian.ts`) — 나타날 때 동료가 붙는다(`stampSliceEnemy`). */

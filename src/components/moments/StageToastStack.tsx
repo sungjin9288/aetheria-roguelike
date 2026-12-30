@@ -1,5 +1,6 @@
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import type { ReactNode } from 'react';
+import { FACES_TEXT, GROWTH_TEXT } from '../../data/companionLife';
 import { LAND_TOAST } from '../../data/landText';
 import { MSG } from '../../data/messages';
 import ItemIcon from '../icons/ItemIcon';
@@ -24,13 +25,18 @@ const TOAST_TONE: Record<StageToastKind, string> = {
     story: 'is-ether',
     guest: 'is-gold',
     companion: 'is-gold',
+    named: 'is-gold',
+    grown: 'is-gold',
+    faces: 'is-gold',
     key: 'is-gold',
     waterwheel: '',
 };
 
-const getToastLabel = (kind: StageToastKind): string => (
-    kind === 'key' || kind === 'waterwheel' ? LAND_TOAST[kind].label : MSG.STAGE_TOAST_LABELS[kind]
-);
+const getToastLabel = (kind: StageToastKind): string => {
+    if (kind === 'faces') return FACES_TEXT.ALL_MET;
+    if (kind === 'named' || kind === 'grown') return kind === 'named' ? GROWTH_TEXT.NAMED_LABEL : GROWTH_TEXT.GROWN_LABEL;
+    return kind === 'key' || kind === 'waterwheel' ? LAND_TOAST[kind].label : MSG.STAGE_TOAST_LABELS[kind];
+};
 
 const ToastGlyph = ({ toast }: { toast: StageToastMoment }): ReactNode => {
     switch (toast.kind) {
@@ -41,6 +47,9 @@ const ToastGlyph = ({ toast }: { toast: StageToastMoment }): ReactNode => {
         case 'story': return <PixelIcon name="book" />;
         case 'companion': return <PixelIcon name="paw" />;
         case 'guest': return <PixelIcon name="steps" />;
+        case 'named':
+        case 'grown':
+        case 'faces': return <PixelIcon name="paw" />;
         case 'key': return <PixelIcon name="key" />;
         case 'waterwheel': return <PixelIcon name="waterwheel" />;
     }

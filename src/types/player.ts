@@ -848,17 +848,17 @@ export interface Player {
     /** 2026-11 지역 지도: 이번 여정에서 클리어한 지역(2026-12부터 노드 지도의 꼭대기 마당에 처음 닿음) — 자동 탐험 자격. 여정 범위. */
     fieldClearedRegions?: string[];
     /**
-     * 2026-12-29 여관의 한 끼(LIVING_LOOP_SPEC §3): 고른 한 끼와 그것을 쓴 지도의 순번(`fieldMap.seq`) — 순번이 없으면 아직 들고 있다. 읽는 곳은
+     * 2026-12-29 여관의 한 끼(LIVING_LOOP_SPEC §3): 고른 한 끼와 그것을 쓴 지도의 순번(`fieldMap.seq`) — 순번이 없으면 아직 들고 있다. `met`은 대추야자 절임이 부른 행상인이 이미 왔다는 표시다. 읽는 곳은
      * `systems/townMeal.ts` 하나다. 런 범위라 `pickPermanentPlayerState`에 넣지 않는다.
      */
-    meal?: { id: TownMealId; seq?: number } | null;
+    meal?: { id: TownMealId; seq?: number; met?: true } | null;
     /** 2026-12-29 데려온 사람 — 시작의 마을에 자리를 잡는다(`systems/townGuest.ts`). 런 범위라 사망 · 계승에서 비워진다. */
     townGuests?: TownGuestId[];
     /**
-     * 2026-12-29 길동무(COMPANION_LOOP_SPEC) — 이번 여정에 데려온 종과 지금 함께 걷는 종. 읽는 곳은 `systems/companion.ts` 하나다. 런 범위라
+     * 2026-12-29 길동무(COMPANION_LOOP_SPEC) — 이번 여정에 데려온 종과 지금 함께 걷는 종, 종마다 함께 꼭대기에 닿은 지도의 수(`climbs`, §7.2 자람), 색이 다른 종(`tinted`, §7.3) — `systems/companionGrowth.ts`. 읽는 곳은 `systems/companion.ts` 하나다. 런 범위라
      * `pickPermanentPlayerState`에 넣지 않는다(사망 · 계승에서 비워진다).
      */
-    companions?: { active: string | null; met: string[] };
+    companions?: { active: string | null; met: string[]; climbs?: Record<string, number>; tinted?: string[] };
     /**
      * 2026-11 오늘의 시련을 걷는 플레이어의 표시 — 시련 플레이어에만 있고 본편 플레이어에는 없다(`isTrialPlayer`).
      * 런 범위라 `pickPermanentPlayerState`에 넣지 않는다.

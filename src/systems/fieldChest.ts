@@ -12,6 +12,7 @@ import { getJobGearPool, getUsableGearTier } from '../utils/wanderingMerchant';
 import { formatLootStacks } from '../utils/lootSummary';
 import { isTrialPlayer } from '../utils/trialPlayer';
 import { isConsumableItem } from './consumableRules';
+import { getFieldRegionLevel, isFieldMimicRegion } from './fieldMimicRegion';
 import { getFieldTraitEffects } from './fieldTrait';
 import type { FieldMapTrait } from '../types/fieldMap';
 import type { GameMap } from '../types/map';
@@ -35,12 +36,6 @@ export interface FieldChestReward {
     guaranteed?: string[];
 }
 
-const mapLevel = (mapData: GameMap): number => {
-    const raw = Array.isArray(mapData.level) ? mapData.level[0] : mapData.level;
-    const numeric = Number(raw);
-    return Number.isFinite(numeric) && numeric > 0 ? numeric : 1;
-};
-
 const pick = <T>(pool: readonly T[], rng: RandomSource): T | null => (
     pool.length > 0 ? pool[Math.floor(rng() * pool.length)] : null
 );
@@ -62,7 +57,7 @@ export const getFieldRegionMaterials = (mapData: GameMap): string[] => {
 export const getFieldRegionConsumables = (mapData: GameMap): string[] => {
     const cap = Math.max(
         BALANCE.WANDERING_MERCHANT_CONSUMABLE_PRICE_FLOOR,
-        mapLevel(mapData) * BALANCE.WANDERING_MERCHANT_CONSUMABLE_PRICE_PER_LEVEL,
+        getFieldRegionLevel(mapData) * BALANCE.WANDERING_MERCHANT_CONSUMABLE_PRICE_PER_LEVEL,
     );
     return DB.ITEMS.consumables
         .filter((item) => (Number(item.price) || 0) > 0 && (Number(item.price) || 0) <= cap)
@@ -71,17 +66,9 @@ export const getFieldRegionConsumables = (mapData: GameMap): string[] => {
 };
 
 /** 그 지역 일반 적 한 마리의 기본 골드(`spawnEnemy`의 깊이 0 식) */
-export const getFieldRegionEnemyGold = (mapData: GameMap): number => BALANCE.MONSTER_GOLD_BASE + mapLevel(mapData) * 2;
+export const getFieldRegionEnemyGold = (mapData: GameMap): number => BALANCE.MONSTER_GOLD_BASE + getFieldRegionLevel(mapData) * 2;
 
-/**
- * 미믹이 나올 수 있는 지역인가 — 초반 구간(지역 레벨 ≤ `EARLY_ELITE_LEVEL_CAP`)의 상자는 미믹이 아니다(2026-12 소유자 결정
- * "초반 구간은 미믹 없음"). 1회차 Lv5 전 사망의 대부분이 고요한 숲 미믹이었다(원장 §202). 판정은 지역 데이터만 읽고 난수를 쓰지 않는다.
- */
-export const isFieldMimicRegion = (loc: string): boolean => {
-    const mapData: GameMap | undefined = DB.MAPS[loc];
-    if (!mapData) return false;
-    return mapLevel(mapData) > BALANCE.EARLY_ELITE_LEVEL_CAP;
-};
+export { isFieldMimicRegion };
 
 export const isFieldChestMimic = (loc: string, mapSeed: number, chestId: number): boolean => (
     isFieldMimicRegion(loc)
@@ -152,10 +139,10 @@ export const buildFieldMimic = (player: Player, mapData: GameMap, ref: FieldMimi
     const rng = createDomainRandom(ref.seed, ref.loc, ref.chestId, 'mimic-spawn');
     const { mStats } = spawnEnemy(mapData, player, player.relics || [], { addLog: noop }, { storyMonster: MIMIC_NAME, rng });
     if (!mStats) return null;
-    const early = mapLevel(mapData) <= BALANCE.EARLY_ELITE_LEVEL_CAP;
-    const hpMult = getFieldMimicHpMult(mapLevel(mapData));
+    const early = getFieldRegionLevel(mapData) <= BALANCE.EARLY_ELITE_LEVEL_CAP;
+    const hpMult = getFieldMimicHpMult(getFieldRegionLevel(mapData));
     const atkMult = early ? BALANCE.FIELD_MIMIC_EARLY_ATK_MULT : BALANCE.FIELD_MIMIC_ATK_MULT;
-    const level = typeof mStats.level === 'number' ? mStats.level : mapLevel(mapData);
+    const level = typeof mStats.level === 'number' ? mStats.level : getFieldRegionLevel(mapData);
     const pattern = mStats.pattern;
     return {
         ...mStats,
@@ -243,7 +230,7 @@ export const grantFieldChestReward = (
  * 1/4에서 하나(토벌 의뢰 우두머리 보상과 같은 기준). 고르기는 상자 해시 · 직업의 도메인 난수라 전투 난수가 바꾸지 않는다.
  */
 export const pickFieldMimicGear = (player: Player, mapData: GameMap, ref: FieldMimicRef): string | null => {
-    const tier = getUsableGearTier(Math.min(Number(player.level) || 1, mapLevel(mapData) + BALANCE.HUNT_CONTRACT_PREVIEW_LEVELS));
+    const tier = getUsableGearTier(Math.min(Number(player.level) || 1, getFieldRegionLevel(mapData) + BALANCE.HUNT_CONTRACT_PREVIEW_LEVELS));
     const pool = getJobGearPool(player.job, tier)
         .sort((a, b) => (Number(b.val) || 0) - (Number(a.val) || 0) || String(a.name).localeCompare(String(b.name)));
     const top = pool.slice(0, Math.max(1, Math.ceil(pool.length / 4)));

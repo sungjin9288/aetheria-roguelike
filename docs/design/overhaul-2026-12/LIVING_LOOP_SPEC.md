@@ -11,6 +11,7 @@
 | §2 버려진 광산 | 구현함 |
 | §3 시작의 마을 | 구현함 |
 | §4 측정 · 화면 확인 | §4.1의 결과 |
+| §6 나머지 마을 다섯 | 구현함 |
 
 ## 1. 새 전투 기본 켬
 
@@ -21,7 +22,7 @@
 
 ## 2. 버려진 광산 — 굴 · 어둠 · 횃불
 
-**땅.** 바이옴 `cave`를 더한다(지금은 버려진 광산만, 표는 `systems/fieldBiome.ts`). 흙 · 돌 바닥, 나무 대신 돌기둥과 종유석, 풀숲 대신 버섯밭, 하늘 · 날씨 없음. 팔레트와 코드로 칠한 소품이라 새 그림 파일은 없다.
+**땅.** 바이옴 `cave`를 더한다(처음에는 버려진 광산만, 2026-12-31부터 어둠의 동굴도 — 표는 `BALANCE.FIELD_CAVE.REGIONS`). 흙 · 돌 바닥, 나무 대신 돌기둥과 종유석, 풀숲 대신 버섯밭, 하늘 · 날씨 없음. 팔레트와 코드로 칠한 소품이라 새 그림 파일은 없다.
 
 **횃불대.** 층 둘마다 하나, 상자가 아닌 노드 곁에 선다. 자리는 지도 씨앗의 도메인 난수(`'node-map', 'torch'`)다. **켜졌는가는 `fieldMap.visited`에 그 노드가 있는가다** — 새 세이브 칸이 없고, 자동 걷기 · 드라이버는 고칠 것이 없으며, 막히는 지도가 생길 수 없다. 입구는 언제나 밝다.
 
@@ -80,7 +81,37 @@
 | 길 격자 · 걷는 칸 | `systems/fieldRoad.ts` · `systems/fieldTileWalk.ts` |
 | 그림 | 배치 `utils/fieldRoadScene.ts` · 화가 `utils/fieldRoadPaint.ts` · 색 `data/fieldRoadPalette.ts` · 바이옴 소품 `utils/fieldRoadBiomeSprites.ts` · 조각 `utils/fieldRoadLandmarks.ts` · 하늘 `data/fieldRoadAtmosphere.ts` |
 | 길 지도 화면 | `components/field/FieldRoadView.tsx`(층: `RoadCanvas` → 빛 → 노드 → 주인공 → 날씨) · 주인공의 자리 `useFieldRoadMotion` · 노드 보임 `utils/fieldNodeView.ts` |
-| 굴 | 횃불 자리 · 빛 `systems/caveTorch.ts` · 어둠 그림 `utils/caveDarkPaint.ts` · 화면 `components/field/CaveDark.tsx` · `CaveTorches.tsx` · `CaveGuest.tsx` · 수치 `BALANCE.FIELD_CAVE` |
+| 굴 | 횃불 자리 · 빛 `systems/caveTorch.ts` · 어둠 그림 `utils/caveDarkPaint.ts` · 화면 `components/field/CaveDark.tsx` · `CaveTorches.tsx` · `LostGuestFigure.tsx` · 수치 `BALANCE.FIELD_CAVE` |
 | 한 끼 · 데려온 사람 | 표 · 문구 `data/townLife.ts` · 판정 `systems/townMeal.ts` · `systems/townGuest.ts` · 전이 `handlers/townHandlers.ts`(`CHOOSE_TOWN_MEAL`) · 시트 `components/world/TownMealSheet.tsx` |
 | 축복 | `data/climbBlessings.ts` · `systems/climbBlessing.ts` · `systems/blessingTurn.ts` |
 | 마을 | 자리 · 말 `data/townMaps.ts` · 걷기 `systems/townWalk.ts` · 누가 무슨 말 `utils/townPeople.ts` · 화면 `components/world/WorldTownShell.tsx` · `components/town/TownWorldView.tsx` |
+
+## 6. 나머지 마을 다섯 (2026-12-31)
+
+여관의 한 끼(§3)와 데려온 사람을 다섯 마을로 넓혔다. 무엇을 특기로 할지는 구현하며 정한 것이고 소유자가 고른 것은 아니다. 능력치 · 게임 난수는 바꾸지 않고, 한 끼는 여전히 지도 한 장이다.
+
+| 마을 | 특기 | 하는 일 | 데려올 사람 | 길을 잃은 곳 |
+| --- | --- | --- | --- | --- |
+| 여행자의 쉼터 | 길손의 주먹밥 | 길동무 없이도 막힌 샛길이 열린다(땅의 규칙은 그대로) | 짐꾼 | 고대 하수도 |
+| 사막 오아시스 | 대추야자 절임 | 걷는 동안 떠돌이 행상인이 한 번 온다 | 길잡이 | 피라미드 |
+| 북부 요새 | 훈제 육포 | 강타를 막아 내면 적이 다음 행동을 잃는다 | 정찰병 | 얼음 성채 |
+| 허공의 섬 | 구름떡 | 미믹이 든 상자에 표시가 선다 | 견습 사제 | 천공 정원 |
+| 황금 왕국 | 황금 만찬 | 맑은 차와 매운 꼬치가 함께 듣는다 | 필경사 | 금지된 도서관 |
+
+- 특기는 그 마을의 여관에서만 낸다. 그 마을의 사람을 데려오면 이번 여정 동안 모든 여관이 낸다. 데려온 사람은 자기 마을에 선다.
+- 길 잃은 사람은 지도 위쪽 절반의 노드 바로 옆 빈 칸에 선다. 위쪽에 자리가 없으면 아래쪽이다(300장마다 287 ~ 300장에 선다 — 고대 하수도가 가장 적다). 자리는 지도 씨앗의 도메인 난수다.
+- 길 잃은 여행에는 길 잃은 사람도, 그 마을만의 특기도 없다(누구인지 · 무엇을 내는지가 어디인지를 말한다). 오늘의 시련에도 없다.
+- 새 전투를 끈 플레이어에게는 주먹밥 · 육포 · 만찬이 나오지 않는다. 듣는 곳이 없다. 길 지도를 끈 플레이어에게는 샛길이 없어 주먹밥이 나오지 않고, 구름떡은 미믹이 없는 초반 지역에서는 줄지 않는다.
+
+**측정(7레벨 × 18명 × 3등반, 같은 캐릭터의 짝 비교, 싸움마다 잃는 생명 · 괄호는 z).** 기준은 읽는 사람 9.00%, 세게만 치는 사람 19.43%다.
+
+| 한 끼 | 예고를 읽는 사람 | 읽지 않고 세게만 치는 사람 |
+| --- | --- | --- |
+| 매운 꼬치 | −0.27 (−4.2) | 0 |
+| 훈제 육포 | −0.38 (−3.7) | 0 |
+| 맑은 차 | −0.19 (−1.3) | −0.28 (−0.8) |
+| 황금 만찬 | −0.44 (−3.1) | −0.28 (−0.8) |
+
+육포의 첫 규칙은 '강타를 끊으면 동료 하나가 쓰러진다'였다. 읽는 사람 −0.72(z −7.7), 세게만 치는 사람 −1.13(z −5.7)으로 다른 한 끼를 모두 앞섰고 읽지 않아도 이득이라 버렸다. '막아 내면 동료 하나가 쓰러진다'는 그때 남은 동료가 거의 없어 효과가 없었다(−0.01).
+
+계약 `tests/town-specialty-contract.test.js` · 화면 시험 e2e `town-specialty.spec.ts`.

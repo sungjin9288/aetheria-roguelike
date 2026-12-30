@@ -1,5 +1,4 @@
-import { COMPANION_TEXT } from '../data/companions';
-import { isWaryChest } from '../systems/companionScent';
+import { getWaryText, isWaryChest } from '../systems/companionScent';
 import { DB } from '../data/db';
 import { MSG } from '../data/messages';
 import { getActiveClimbRole, getAltarOffer, isUnusedAltar, type ClimbNodeRole } from '../systems/fieldClimb';
@@ -192,7 +191,7 @@ export const getFieldNodeViewModel = (
             roleSpent,
             tappable: options.canWalk && (state === 'next' || state === 'ahead' || above),
             wary,
-            label: wary ? `${label}, ${COMPANION_TEXT.WARY}` : label,
+            label: wary ? `${label}, ${getWaryText(climber)}` : label,
         };
     });
     const visited = new Set(field.visited);

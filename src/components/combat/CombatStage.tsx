@@ -3,6 +3,7 @@ import CombatMarkStack from './CombatMarkStack';
 import PixelCanvas from './PixelCanvas';
 import { MonsterSprite, StageActor } from './StageActor';
 import StageFriend from './StageFriend';
+import type { CompanionLook } from '../../systems/companionGrowth';
 import StagePack from './StagePack';
 import { StageFoeEffect, StageSkillEffect } from './StageSkillEffect';
 import { boxStyle, spriteStyle } from './stageActorStyle';
@@ -45,8 +46,8 @@ export interface CombatStageHero {
   src: string;
   hit: boolean;
   attack?: boolean;
-  /** 함께 걷는 길동무의 종 — 없으면 그리지 않는다 */
-  companion?: string | null;
+  /** 함께 걷는 길동무의 종과 자란 만큼 — 없으면 그리지 않는다 */
+  companion?: { name: string; look: CompanionLook } | null;
 }
 
 interface CombatStageProps {
@@ -260,7 +261,7 @@ const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, ti
             <HeroOnStage hero={hero} actor={lead} spec={heroArt} cell={cell} floorY={floorY} meeting={meeting} stepRef={actors.hero} pose={actors.poses.hero} struckMs={getStageContactMs(foeAct?.motion)} onSheetError={() => setBrokenSheet(heroSrc)} />
           )}
           <FoeOnStage enemy={enemy} rank={rank} actor={foe} spec={foeArt} cell={cell} floorY={floorY} stepRef={actors.enemy} pose={actors.poses.enemy} />
-          {hero?.companion && <StageFriend name={hero.companion} aided={Boolean(enemy.slice?.aided)} layout={layout} />}
+          {hero?.companion && <StageFriend {...hero.companion} aided={Boolean(enemy.slice?.aided)} layout={layout} />}
           {pack && <StagePack enemy={enemy} pack={pack} layout={layout} spec={foeArt} stageWidth={box.width} />}
           {act && <StageSkillEffect key={feedback?.key} act={act} layout={layout} />}
           {foeAct && foeStrike && <StageFoeEffect key={`foe-${feedback?.key}`} act={foeAct} strike={foeStrike} layout={layout} />}

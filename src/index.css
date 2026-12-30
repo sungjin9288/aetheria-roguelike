@@ -7726,6 +7726,10 @@ button.ab-tile:hover { filter: brightness(1.1); }
   pointer-events: none;
 }
 
+/* 한 끼는 여덟까지 모인다 — 제목 · 닫기는 그대로 서고 카드만 넘어간다 */
+.ae-altar-sheet.is-meal { overflow: hidden; }
+.ae-altar-sheet.is-meal > .ae-altar-cards { min-height: 0; flex-shrink: 1; overflow-y: auto; margin: -4px; padding: 4px; }
+.ae-altar-sheet.is-meal .ae-choice-card { flex-shrink: 0; }
 /* 여관의 한 끼 — 돌기둥의 시트와 같은 자리이고 테두리만 등불빛이다 */
 .ae-altar-sheet.is-meal > .ae-world-speech { box-shadow: 0 0 0 2px rgb(var(--aether-gold-rgb) / 0.5); }
 
@@ -7790,6 +7794,21 @@ button.ab-tile:hover { filter: brightness(1.1); }
   pointer-events: none;
 }
 
+/* 흔들리는 풀숲(§7.3) — 풀 두 겹이 잠깐씩 크게 흔들린다. 움직임 줄이기에서는 옆으로 누운 채 선다 */
+.ae-road-rustle {
+  position: absolute;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  pointer-events: none;
+}
+.ae-road-rustle > .ae-road-mark { transform: skewX(-9deg); }
+
+/* 색이 다른 개체 — 그림의 색만 바꾼다 */
+.is-tint-violet { filter: sepia(0.6) hue-rotate(225deg) saturate(1.8); }
+.is-tint-gold { filter: sepia(0.7) saturate(2.2) hue-rotate(-8deg); }
+
 /* 우리 쪽에 선 몬스터는 오른쪽을 본다 */
 .ae-stage-friend { position: absolute; }
 .ae-stage-friend-flip { display: block; width: 100%; height: 100%; transform: scaleX(-1); }
@@ -7800,8 +7819,16 @@ button.ab-tile:hover { filter: brightness(1.1); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .ae-road-rustle > .ae-road-mark { animation: ae-road-rustle 1.6s linear infinite; }
+  .ae-road-rustle > .ae-road-mark.is-grassLow { animation-delay: 0.08s; }
   .ae-road-companion.is-waiting .ae-companion-body { animation: ae-companion-breathe 1.7s step-end infinite; }
   .ae-stage-friend.is-aiding .ae-stage-pose { animation: ae-stage-friend-aid calc(420ms * var(--ae-combat-time, 1)) ease-in-out 1; }
+}
+
+@keyframes ae-road-rustle {
+  0%, 46%, 100% { transform: skewX(0); }
+  6%, 22%, 38% { transform: skewX(-13deg); }
+  14%, 30% { transform: skewX(13deg); }
 }
 
 @keyframes ae-companion-breathe {

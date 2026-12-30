@@ -77,6 +77,28 @@ export const roadTileToCell = (road: Pick<FieldRoadLayout, 'width' | 'height'>, 
     return (road.height - 1 - y) * road.width + x;
 };
 
+// 치우지 않는 그림 — 지도의 표지다
+const FIXED_PROP_KINDS: readonly FieldRoadPropKind[] = ['gate', 'pillar', 'landmark'];
+
+/** 물도 표지도 아닌 칸인가 — 나무 · 바위는 `clearStandingTile`이 치운다 */
+export const canClearTile = (road: Pick<FieldRoadLayout, 'width' | 'height'>, tilemap: Pick<FieldRoadTilemap, 'ground' | 'props'>, tile: number): boolean => {
+    const cell = roadTileToCell(road, tile);
+    return tilemap.ground[cell] !== 'water' && !tilemap.props.some(({ kind, col, row }) => FIXED_PROP_KINDS.includes(kind) && [cell, cell + road.width].includes(row * road.width + col));
+};
+
+/** 사람이 선 칸을 비운 그림 — 그 칸의 소품과, 바로 아래 칸에서 그 칸까지 자란 나무를 뺀다. 샛길이 열리며 연못이 옮겨 와 겹치면 그 칸만 땅이다. 표시만이다 */
+export const clearStandingTile = (road: Pick<FieldRoadLayout, 'width' | 'height'>, tilemap: FieldRoadTilemap, tile: number): FieldRoadTilemap => {
+    const cell = roadTileToCell(road, tile);
+    return {
+        ...tilemap,
+        ground: tilemap.ground[cell] === 'water' ? tilemap.ground.map((kind, at) => (at === cell ? 'grass' : kind)) : tilemap.ground,
+        props: tilemap.props.filter(({ kind, col, row }) => {
+            const at = row * road.width + col;
+            return at !== cell && !(at === cell + road.width && TALL_PROP_KINDS.includes(kind));
+        }),
+    };
+};
+
 /** 이미 무엇이 있어 사람이 설 수 없는 칸(격자 번호) — 물과 꽃이 아닌 모든 소품이다. 표시만 읽는다(걷는 칸은 `getWalkableFieldTiles`). */
 export const getSolidRoadTiles = (road: Pick<FieldRoadLayout, 'width' | 'height' | 'torches' | 'spurs'>, tilemap: Pick<FieldRoadTilemap, 'ground' | 'props'>): ReadonlySet<number> => {
     const taken = new Set(tilemap.props.filter(({ kind }) => kind !== 'flowers').map(({ col, row }) => row * road.width + col));

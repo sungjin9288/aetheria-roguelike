@@ -12,12 +12,14 @@ import { TOWN_GUESTS } from '../data/townLife.js';
 import { DB } from '../data/db.js';
 import { LAND_TOAST } from '../data/landText.js';
 import { getMetCompanions } from '../systems/companion.js';
+import { getCompanionCall, getCompanionGrowth } from '../systems/companionGrowth.js';
 import { getFieldNodeLayout } from '../systems/fieldNodeState.js';
 import { isKeyFoundAt } from '../systems/fieldSpur.js';
+import { getNewlyMetRegions } from '../systems/regionFaces.js';
 import { getTownGuests } from '../systems/townMeal.js';
 import type { Item, Player } from '../types/index.js';
 
-export type StageToastKind = 'item' | 'quest' | 'title' | 'achievement' | 'story' | 'guest' | 'companion' | 'key' | 'waterwheel';
+export type StageToastKind = 'item' | 'quest' | 'title' | 'achievement' | 'story' | 'guest' | 'companion' | 'named' | 'grown' | 'faces' | 'key' | 'waterwheel';
 
 export interface StageToast {
     kind: StageToastKind;
@@ -125,6 +127,16 @@ const getCompanionToasts = (prev: Player, next: Player): StageToast[] => {
     return getMetCompanions(next).filter((name) => !before.includes(name)).map((name) => ({ kind: 'companion' as const, key: `companion:${name}`, name }));
 };
 
+/** 길동무의 자람(COMPANION_LOOP_SPEC §7.2) — 이름을 얻었거나 더 자란 순간 */
+const getGrowthToasts = (prev: Player, next: Player): StageToast[] => (
+    getCompanionGrowth(prev, next).map(({ species, kind }) => ({ kind, key: `${kind}:${species}`, name: getCompanionCall(next, species) }))
+);
+
+/** 지역의 얼굴들(COMPANION_LOOP_SPEC §7.1) — 그 지역의 마지막 얼굴을 만난 순간 */
+const getFacesToasts = (prev: Player, next: Player): StageToast[] => (
+    getNewlyMetRegions(prev, next).map((loc) => ({ kind: 'faces' as const, key: `faces:${loc}`, name: loc }))
+);
+
 /** 땅의 규칙(LAND_RULES_SPEC §2) — 같은 지도에서 열쇠의 노드를 처음 지났거나 물레가 돌았다 */
 const getLandToasts = (prev: Player, next: Player): StageToast[] => {
     const [before, after] = [prev.fieldMap, next.fieldMap];
@@ -139,7 +151,7 @@ const getLandToasts = (prev: Player, next: Player): StageToast[] => {
 
 /**
  * 직전 → 지금 플레이어에서 새로 생긴 표식들. 같은 플레이어(참조)면 빈 목록이다.
- *   순서는 땅의 규칙 → 데려온 사람 → 이야기 → 임무 → 칭호 → 업적 → 아이템(한 순간의 무게 순)이고 `STAGE_TOAST_MAX`까지 남긴다.
+ *   순서는 땅의 규칙 → 데려온 사람 · 길동무와 그 자람 → 지역의 얼굴들 → 이야기 → 임무 → 칭호 → 업적 → 아이템(한 순간의 무게 순)이고 `STAGE_TOAST_MAX`까지 남긴다.
  */
 export const getStageToasts = (
     prev: Player | null | undefined,
@@ -151,6 +163,8 @@ export const getStageToasts = (
         ...getLandToasts(prev, next),
         ...getGuestToasts(prev, next),
         ...getCompanionToasts(prev, next),
+        ...getGrowthToasts(prev, next),
+        ...getFacesToasts(prev, next),
         ...getStoryToasts(prev, next),
         ...getQuestToasts(prev, next),
         ...getTitleToasts(prev, next),

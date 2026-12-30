@@ -22,6 +22,7 @@ import type { RunSummary } from '../reducers/actionTypes';
 import { BALANCE, CONSTANTS } from '../data/constants';
 import { generateFieldRoad } from '../systems/fieldRoad';
 import { planFieldLand, type FieldLandPlan } from '../systems/fieldLand';
+import { planRustle, type RustleSpot } from '../systems/rustlingGrass';
 import { planFieldSpurs } from '../systems/fieldSpur';
 import type { FieldRoadSpur } from '../types/fieldRoad';
 import type { LeaderboardEntry } from '../types/session';
@@ -49,6 +50,7 @@ import { BAG_RECIPES } from '../data/bagRecipes';
 import { MIRROR_NODES } from '../data/mirror';
 import { getInventoryCapacity } from '../utils/inventoryCapacity';
 import { RELICS, RELIC_SYNERGIES } from '../data/relics';
+import { TOWN_GUESTS, type TownGuestId } from '../data/townLife';
 import { isSignatureItem } from '../data/signatureItems';
 import { getPrestigeUnlocks } from '../systems/prestigeUnlocks';
 import { GS } from '../reducers/gameStates';
@@ -466,13 +468,17 @@ export interface AetheriaTestApi {
     seedTownRecoveryScenario: () => void;
     /** 2026-12-25: 안전지대 `loc`에서 탐험 `explores`번 한 대기 상태 — 마을 하늘(`utils/visibleSky`)이 그 둘로 정해진다. */
     seedTownSkyScenario: (loc: string, explores: number) => boolean;
-    /** 2026-12-29: 버려진 광산에서 길 잃은 광부 바로 아래 노드에 선 상태 — 다음 걸음이 그 횃불을 켠다. 그 노드 번호를 돌려준다. */
-    seedLostMinerScenario: () => number | null;
+    /** 2026-12-29: 길 잃은 사람 바로 아래 노드에 선 상태 — 다음 걸음에 함께 돌아온다(굴이면 그 횃불도 켜진다). 그 노드 번호를 돌려준다. */
+    seedLostGuestScenario: (id: TownGuestId) => number | null;
+    /** 그 마을에 서서 한 끼를 고를 수 있는 상태 — `guests`는 이미 데려온 사람 */
+    seedTownSpecialtyScenario: (loc: string, guests: TownGuestId[]) => void;
     /** 2026-12-29: 시작의 마을 대기 상태 — 데려온 광부가 있는가 · 새 전투를 켰는가(여관이 내는 것이 달라진다). */
     seedLivingTownScenario: (miner: boolean, forestSlice: boolean) => void;
     /** 길동무를 데려온 여정 — `loc`의 새 지도(또는 마을)에 선다. `active`가 null이면 모두 광장에 둔다 */
     seedCompanionScenario: (loc: string, active: string | null, met: string[], level?: number, explores?: number) => boolean;
-    setCompanions: (active: string | null, met: string[]) => void;
+    setCompanions: (active: string | null, met: string[], grown?: { climbs?: Record<string, number>; tinted?: string[] }) => void;
+    /** 2026-12-31: 흔들리는 풀숲이 있는 지도에서 그 조우 바로 아래 노드에 선다 — 흔들리는 칸과 그 노드를 돌려준다 */
+    seedRustleScenario: (loc: string) => RustleSpot | null;
     /** 2026-12-30: 명예의 전당을 읽은 안전지대 — 비우면 접속하지 않은 광장(떠돌이만)이다 */
     seedPlazaScenario: (loc: string, entries: LeaderboardEntry[], explores?: number) => boolean;
     /** 2026-12-30: 꼭대기만 남기고 모두 밟은 지도의 노드 `pos`에 선다 — 걸어 다녀도 싸움이 열리지 않는다 */
@@ -1718,17 +1724,23 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                 return true;
             },
-            seedLostMinerScenario: () => {
+            seedTownSpecialtyScenario: (loc, guests) => {
                 const er = engineRef.current;
-                const [loc] = BALANCE.FIELD_CAVE.REGIONS;
+                er.dispatch({ type: AT.SET_PLAYER, payload: (p: Player) => ({ ...p, loc, level: 40, meal: null, townGuests: guests, challengeModifiers: [], fieldMap: null, settings: { ...(p.settings || {}), forestSlice: true } }) });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+            },
+            seedLostGuestScenario: (id) => {
+                const er = engineRef.current;
+                const loc = TOWN_GUESTS[id].lostIn;
                 const mapData = DB.MAPS[loc];
-                const base: Player = { ...er.player, loc, level: 12, townGuests: [], challengeModifiers: [], fieldMap: null };
+                const level = id === 'miner' ? 12 : 40;
+                const base: Player = { ...er.player, loc, level, townGuests: [], challengeModifiers: [], fieldMap: null };
                 const fresh = createFieldMapState(base, loc);
                 const layout = getFieldNodeLayout(fresh, mapData);
                 const guest = getLostGuest(base, layout);
                 const fieldMap = guest && buildFieldQaBelowNode(fresh, layout, layout.nodes[guest.nodeId]);
                 if (!guest || !fieldMap) return null;
-                er.dispatch({ type: AT.SET_PLAYER, payload: { ...base, exp: 0, nextExp: getLevelExpRequirement(12), atk: 60, status: [], activeExpedition: null, fieldMap } });
+                er.dispatch({ type: AT.SET_PLAYER, payload: { ...base, exp: 0, nextExp: getLevelExpRequirement(level), atk: id === 'miner' ? 60 : 900, status: [], activeExpedition: null, fieldMap } });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                 return guest.nodeId;
             },
@@ -1738,7 +1750,7 @@ export const useGameTestApi = (
                     type: AT.SET_PLAYER,
                     payload: (p: Player) => ({
                         ...p, loc: CONSTANTS.START_LOCATION, level: 8, job: DB.CLASSES[CONSTANTS.DEFAULT_JOB].next?.[0] ?? CONSTANTS.DEFAULT_JOB, meal: null, townGuests: miner ? ['miner'] : [],
-                        firstVisitRewardMaps: [...BALANCE.FIELD_CAVE.REGIONS], settings: { ...(p.settings || {}), forestSlice },
+                        firstVisitRewardMaps: [BALANCE.FIELD_CAVE.REGIONS[0]], settings: { ...(p.settings || {}), forestSlice },
                     }),
                 });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
@@ -1780,7 +1792,27 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_PLAYER, payload: { ...base, exp: 0, nextExp: getLevelExpRequirement(20), fieldMap: { ...fresh, pos, visited, openedChests } } });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
             },
-            setCompanions: (active: string | null, met: string[]) => engineRef.current.dispatch({ type: AT.SET_PLAYER, payload: { companions: { active, met } } }),
+            setCompanions: (active: string | null, met: string[], grown = {}) => engineRef.current.dispatch({ type: AT.SET_PLAYER, payload: { companions: { active, met, ...grown } } }),
+            seedRustleScenario: (loc: string) => {
+                const er = engineRef.current;
+                const base: Player = {
+                    ...er.player, loc, level: 20, companions: { active: null, met: [] }, townGuests: [], challengeModifiers: [], fieldMap: null, activeExpedition: null,
+                    status: [], settings: { ...(er.player.settings || {}), forestSlice: true }, stats: { ...er.player.stats, firstChestRelic: true },
+                };
+                for (let explores = 0; explores < 400; explores += 1) {
+                    const fresh = createFieldMapState({ ...base, stats: { ...base.stats, explores } }, loc);
+                    const layout = getFieldNodeLayout(fresh, DB.MAPS[loc]);
+                    const spot = planRustle(layout, generateFieldRoad(layout));
+                    const fieldMap = spot ? buildFieldQaBelowNode(fresh, layout, layout.nodes[spot.nodeId]) : null;
+                    if (!spot || !fieldMap) continue;
+                    er.dispatch({ type: AT.SET_ENEMY, payload: null });
+                    er.dispatch({ type: AT.SET_POST_COMBAT_RESULT, payload: null });
+                    er.dispatch({ type: AT.SET_PLAYER, payload: { ...base, stats: { ...base.stats, explores }, fieldMap } });
+                    er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                    return spot;
+                }
+                return null;
+            },
             seedFieldSpurScenario: (loc: string, active: string | null, kind: FieldRoadSpur['kind']) => {
                 const er = engineRef.current;
                 const mapData = DB.MAPS[loc];

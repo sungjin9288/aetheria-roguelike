@@ -6,8 +6,10 @@ import { getClimbBlessingName, hasClimbBlessing } from './climbBlessing.js';
 import {
     advanceSliceIntent, fellCompanion, getPackCompanions, holdPackLeader, isSliceCounterDeclared, isSliceHeavyBroken, isSliceMechanicTurn, withCounterProvoked,
 } from './forestSlice.js';
-import { markEnemyTurn, markSliceAction, settleRout } from './blessingTurn.js';
-import { aidByCompanion } from './companion.js';
+import { markEnemyTurn, markSliceAction, settleRout, withLostTurn } from './blessingTurn.js';
+import { aidByCompanion } from './companionAid.js';
+import { hasMealInFight } from './townMeal.js';
+import { TOWN_MEALS } from '../data/townLife.js';
 import { gainStagger, hasBranchRule, rewardFelled } from './branchRules.js';
 import { armRhythmByGuard, countPlainBeat, getBehaviorComboLabel, getBreakStunTurns, getChargeBreakMult } from './relicBehaviorCombos.js';
 import { endGuardStreak, getGuardMpGain, getGuardStreak, getTurnBlock, isGuardRaised, raiseGuard } from './sliceGuard.js';
@@ -82,6 +84,13 @@ const fellByBlessing = (enemy: Monster, id: 'refill' | 'riposte' | 'brace', logs
         logs.push({ type: 'event', text: MSG.SLICE_BLESSING_FELLS(getClimbBlessingName(id), enemy.mechanics?.summon?.name ?? '', getPackCompanions(felled)) });
     }
     return felled;
+};
+
+/** 한 끼 '훈제 육포' — 예고된 강타를 막아 내면 그 적이 다음 행동을 잃는다. '끊으면'이던 첫 규칙은 예고를 읽지 않고 세게 치는 사람에게도 같은 이득이었다(LIVING_LOOP_SPEC §6). 그 한 끼가 없으면 같은 참조다. */
+const tireByJerky = (player: Player, enemy: Monster, guardedHeavy: boolean, logs: LootLog[]): Monster => {
+    if (!guardedHeavy || !hasMealInFight(player, enemy, 'jerky')) return enemy;
+    logs.push({ type: 'event', text: MSG.SLICE_BLESSING_LOSES_TURN(TOWN_MEALS.jerky.name, enemy.name) });
+    return withLostTurn(enemy);
 };
 
 /** 축복 '몸을 낮춘 채' — 소모품 · 위력 없는 기술 뒤에 막기 자세를 세우고 동료 하나를 쓰러뜨린다. 이어서 막은 수도 센다. 기력은 되찾지 않는다. */
@@ -188,11 +197,11 @@ const applyRiposte = (player: Player, enemy: Monster, prevented: number, logs: L
 /**
  * 적 차례 뒤 — 막은 피해를 돌려주고(돌기둥의 몸), 살아 있으면 예고를 쓰고 다음 예고를 정한다. 보스 기믹 차례였으면 예고는 남는다.
  * `acting`은 이번 행동을 이미 센 적이다. 다음 예고의 추첨은 그 전투 행동의 난수(`random`) 한 번이다. `idled`는 적이 행동을 잃은 차례였는가,
- * `struckHard`는 막지 않은 강타 · 되받아치기를 맞았는가다(계승이 여는 축복이 읽는다).
+ * `struckHard`는 막지 않은 강타 · 되받아치기를 맞았는가(계승이 여는 축복이 읽는다), `guardedHeavy`는 강타를 막아 냈는가다(훈제 육포).
  */
 export const finishSliceEnemyTurn = (
-    { player, acting, enemy, prevented, effectiveMaxHp, random, idled = false, struckHard = false }: {
-        player: Player; acting: Monster; enemy: Monster; prevented: number; effectiveMaxHp: number; random: () => number; idled?: boolean; struckHard?: boolean;
+    { player, acting, enemy, prevented, effectiveMaxHp, random, idled = false, struckHard = false, guardedHeavy = false }: {
+        player: Player; acting: Monster; enemy: Monster; prevented: number; effectiveMaxHp: number; random: () => number; idled?: boolean; struckHard?: boolean; guardedHeavy?: boolean;
     },
 ): { player: Player; enemy: Monster; logs: LootLog[] } => {
     const logs: LootLog[] = [];
@@ -200,6 +209,6 @@ export const finishSliceEnemyTurn = (
     const rewarded = rewardFelled(player, acting, getPackCompanions(enemy) - getPackCompanions(struck), effectiveMaxHp, logs);
     if ((struck.hp ?? 0) <= 0) return { player: rewarded, enemy: struck, logs };
     const advanced = isSliceMechanicTurn(acting) ? dropTurnMarks(openFight(struck)) : advanceSliceIntent(struck, random());
-    const alone = settleRout(player, getPackCompanions(acting), advanced, logs);
+    const alone = tireByJerky(player, settleRout(player, getPackCompanions(acting), advanced, logs), guardedHeavy, logs);
     return { player: rewarded, enemy: markEnemyTurn(player, alone, { idled, struckHard }), logs };
 };

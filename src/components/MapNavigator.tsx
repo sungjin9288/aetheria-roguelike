@@ -11,6 +11,8 @@ import { getExitBadges } from '../utils/mapBadges';
 import { getDailyExpeditionBonusPct, getDailyExpeditionRegion } from '../utils/dailyExpedition';
 import { BALANCE } from '../data/constants';
 import { getMapProgressState } from '../utils/mapProgress';
+import { areAllFacesMet } from '../systems/regionFaces';
+import RegionFaces from './map/RegionFaces';
 import { getMapRouteGate, type MapRouteGate } from '../utils/mapRouteGate';
 import { getMapDiscoveredSignatureDrops } from '../utils/mapSignatureHints';
 import { getDefaultMapSelection, getMapRequiredLevel, getNextMapTowardTarget } from '../utils/mapTopology';
@@ -341,6 +343,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
         mission: focusedQuestEntries.some(({ targetMaps }) => targetMaps.includes(entry.name)),
         grave: entry.graves.length > 0,
         daily: entry.name === dailyExpeditionRegion,
+        faces: areAllFacesMet(player, entry.name),
     })) : null;
 
     const moveToSelectedMap = () => {
@@ -506,6 +509,8 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                             {MSG.MAP_DAILY_EXPEDITION_NOTE(getDailyExpeditionBonusPct(), BALANCE.DAILY_EXPEDITION_BAND_LEVELS)}
                         </p>
                     )}
+
+                    {worldPlaces && <RegionFaces player={player} loc={selectedEntry.name} />}
 
                     {!blindMap && selectedEntry.signatureDrops.length > 0 && (
                         <details className="mt-2 ae-rule-t pt-1">

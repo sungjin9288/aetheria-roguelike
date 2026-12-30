@@ -256,6 +256,9 @@ export const placeStageFigure = (spec: StageArtSpec | null, limit: StageSizeLimi
     return placeActor(artSpec, fitScale(artSpec.body, limit), cell);
 };
 
+/** 자란 길동무의 크기 — 바라는 크기를 그만큼 키운다 */
+export const growSize = (limit: StageSizeLimit, scale: number): StageSizeLimit => ({ height: limit.height * scale, width: limit.width * scale });
+
 /** 무리의 동료 한 명이 설 자리 — `floorY`는 그 동료의 발이 닿는 줄이고, 클수록 앞이다. */
 export interface StageCompanionBox extends StageActorBox {
     floorY: number;
@@ -280,11 +283,11 @@ export const getStageCompanions = (layout: CombatStageLayout, spec: StageArtSpec
 };
 
 /** 주인공 뒤에 선 길동무의 자리 — 주인공 · 적의 자리는 바꾸지 않는다. 주인공이 없는 가장 낮은 무대에는 없다. */
-export const getStageFriend = (layout: CombatStageLayout, spec: StageArtSpec | null): StageCompanionBox | null => {
+export const getStageFriend = (layout: CombatStageLayout, spec: StageArtSpec | null, scale = 1): StageCompanionBox | null => {
     const { mode, cell, hero } = layout;
     if (!hero) return null;
     const artSpec = spec ?? FALLBACK_MONSTER;
-    const body = placeActor(artSpec, fitScale(artSpec.body, STAGE_COMPANION_SIZE[mode]), cell);
+    const body = placeActor(artSpec, fitScale(artSpec.body, growSize(STAGE_COMPANION_SIZE[mode], scale)), cell);
     const snap = (value: number) => Math.round(value / cell) * cell;
     const wanted = hero.centerX - hero.width / 2 - body.width * 0.2;
     return {

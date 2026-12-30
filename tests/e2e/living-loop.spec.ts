@@ -47,14 +47,14 @@ for (const size of SIZES) {
         });
 
         test('길 잃은 광부 곁의 노드를 밟으면 그 횃불이 켜지고 함께 돌아온다', async ({ page }) => {
-            const nodeId = await api(page, 'seedLostMinerScenario') as number;
-            await expect(page.getByTestId('cave-guest')).toBeAttached();
+            const nodeId = await api(page, 'seedLostGuestScenario', 'miner') as number;
+            await expect(page.getByTestId('lost-guest')).toBeAttached();
             const torch = page.locator(`[data-testid="cave-torch"][data-torch-node="${nodeId}"]`);
             await expect(torch).toHaveAttribute('data-torch-lit', 'false');
             await page.locator(`[data-node-id="${nodeId}"]`).focus();
             await page.keyboard.press('Enter');
             await expect.poll(() => page.evaluate(() => JSON.parse(window.render_game_to_text?.() || '{}').player.townGuests), { timeout: 10_000 }).toEqual(['miner']);
-            await expect(page.getByTestId('cave-guest')).toHaveCount(0);
+            await expect(page.getByTestId('lost-guest')).toHaveCount(0);
         });
 
         test('여관에서 한 끼를 고르고, 데려온 광부가 마을에 서 있다', async ({ page }) => {

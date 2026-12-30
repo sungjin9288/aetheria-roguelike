@@ -169,7 +169,6 @@ export const COMPANIONS: Readonly<Record<string, CompanionDef>> = Object.freeze(
     '분노한 마구스': { when: { intent: 'heavy', heroMpAtMost: 0.7 }, chance: 0.5, habit: '분노를 모으다가도 기운 빠진 상대를 보면 머쓱해한다.' },
     '차원 분열체': { when: { pack: 'led', foeUnhurt: true }, chance: 0.4, habit: '온전한 몸으로 제 조각들과 함께 있으면 하나쯤 떼어 준다.' },
     '공간 파괴자': { when: { friend: '대지' }, chance: 0.4, habit: '대지의 길동무 앞에서는 발밑을 함부로 부수지 않는다.' },
-    '에테르 거인': { when: { weather: 'motes', guarded: 1 }, chance: 0.5, habit: '떠도는 빛 알갱이 속에서 제 손을 막아 낸 작은 것을 들여다본다.' },
     '책의 정령': { when: { foeUnhurt: true, chest: 'unopened' }, chance: 0.4, habit: '종이 한 장 찢기지 않고 상자 하나 열리지 않은 고요 속에서만 책장을 펼친다.' },
     // 에테르 관문 · 차원의 틈새
     '에테르 파편체': { when: { weather: 'motes', climb: 'high' }, chance: 0.5, habit: '빛 알갱이가 떠도는 높은 곳에서 제 조각을 찾아 헤맨다.' },
@@ -272,7 +271,6 @@ export const COMPANIONS: Readonly<Record<string, CompanionDef>> = Object.freeze(
     // 공허의 회랑
     '공허의 파편': { when: { foeUnhurt: true, weather: 'mist' }, chance: 0.5, habit: '안개 속에서 아직 깨지지 않은 조각은 손을 피하지 않는다.' },
     '허무 집행관': { when: { staggerHeld: true, friend: '어둠' }, chance: 0.55, habit: '어둠의 길동무와 함께 제 판결을 받아 낸 이의 죄를 지운다.' },
-    '차원 포식자': { when: { foeActed: 3, chest: 'opened' }, chance: 0.5, habit: '세 번 물어뜯은 뒤에는 열린 상자에 더 마음이 간다.' },
     '공허 마법사': { when: { intent: 'heavy', guarded: 2 }, chance: 0.5, habit: '두 번 잇달아 막힌 뒤 더 큰 주문을 모으면 목소리가 갈라진다.' },
     '심연의 눈': { when: { foeUnhurt: true, heroMpAtMost: 0.7 }, chance: 0.45, habit: '온전한 눈으로 기운 빠진 이를 오래 들여다본다.' },
     '차원의 포식자': { when: { foeActed: 4, climb: 'high' }, chance: 0.5, habit: '높은 곳에서 네 번을 물고도 삼키지 못한 먹이는 지키려 든다.' },

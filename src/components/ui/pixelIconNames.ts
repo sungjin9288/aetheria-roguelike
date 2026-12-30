@@ -23,7 +23,7 @@ export const TOWN_ERRAND_PIXEL: Readonly<Record<WorldTownErrandId, PixelIconName
 };
 
 /** 여관의 한 끼 */
-export const MEAL_PIXEL: Readonly<Record<TownMealId, PixelIconName>> = { tea: 'cup', skewer: 'skewer', lantern: 'bowl' };
+export const MEAL_PIXEL: Readonly<Record<TownMealId, PixelIconName>> = { tea: 'cup', skewer: 'skewer', lantern: 'bowl', riceball: 'riceball', dates: 'dates', jerky: 'jerky', cloudcake: 'cloudcake', feast: 'feast' };
 
 /** 마을 시설 — 열쇠는 조작판의 시설 단추(`control/controlButtons.ts`)와 같다 */
 const TOWN_FACILITY_PIXEL: Readonly<Record<string, PixelIconName>> = {

@@ -1,5 +1,6 @@
 import { COMPANION_TEXT } from '../../data/companions';
 import { getActiveCompanion, getMetCompanions, isCompanionPlaza } from '../../systems/companion';
+import { getCompanionCall } from '../../systems/companionGrowth';
 import { TOWN_LIFE_TEXT, TOWN_MEALS } from '../../data/townLife';
 import { DB } from '../../data/db';
 import { getMealMenu, getPackedMeal } from '../../systems/townMeal';
@@ -30,10 +31,10 @@ const chooseCompanion = (state: GameState, action: ActionOf<typeof AT.CHOOSE_COM
     const met = getMetCompanions(player);
     const active = getActiveCompanion(player);
     if (name === active || (name !== null && !met.includes(name))) return state;
-    const text = name === null ? COMPANION_TEXT.LEFT(active ?? '') : COMPANION_TEXT.CHOSEN(name);
+    const text = name === null ? COMPANION_TEXT.LEFT(getCompanionCall(player, active ?? '')) : COMPANION_TEXT.CHOSEN(getCompanionCall(player, name));
     return {
         ...state,
-        player: { ...player, companions: { active: name, met } },
+        player: { ...player, companions: { ...player.companions, active: name, met } },
         logs: appendRewardLogs(state.logs, [{ type: 'system', text }], { now: action.payload.now, seed: state.logs.length }),
         syncStatus: 'syncing',
     };

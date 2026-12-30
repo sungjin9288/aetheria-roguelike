@@ -13,6 +13,7 @@ import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
 import { getCombatTimeScale, isKeyboardShortcutsEnabled } from '../../utils/playerSettings';
 import { COMPANIONS } from '../../data/companions';
 import { getActiveCompanion } from '../../systems/companion';
+import { getCompanionLook } from '../../systems/companionGrowth';
 import { getPlazaCompanions, getTownGuestsHere, getTownLine, findBesidePlace } from '../../utils/townPeople';
 import { isBesideTile } from '../../systems/fieldTileWalk';
 import { getTownVisitors, type PlazaGuestBook } from '../../utils/townVisitors';
@@ -184,7 +185,7 @@ const TownStreet = (props: TownWorldViewProps & { world: TownWorld }) => {
                     {guests.map((guest) => <TownGuestFigure key={guest.id} world={world} guest={guest} />)}
                     {visitors.map((place) => <TownVisitorFigure key={place.key} world={world} place={place} talking={place === visitor} />)}
                     {waiting.map((place) => <TownCompanionFigure key={place.name} world={world} place={place} />)}
-                    {active && <RoadCompanion key={active} ref={companionRef} road={road} tile={tile} name={active} />}
+                    {active && <RoadCompanion key={active} ref={companionRef} road={road} tile={tile} name={active} look={getCompanionLook(player, active)} />}
                     {goal !== null && <span key={goal} aria-hidden="true" data-testid="town-world-goal" className="ae-road-goal" style={getTownTilePosition(world, goal)} />}
                     <TownHero world={world} hero={hero} bump={bump} src={getAvatarSpriteCandidates(appearance)[0]} stepMs={stepMs} heroRef={heroRef} pickup={pickup} moment={moment} />
                     {speaker && line && <TownBubble world={world} door={speaker.door} side={speaker.spot.person.side} name={speaker.spot.name} line={line} />}

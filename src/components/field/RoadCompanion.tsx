@@ -1,6 +1,7 @@
 import { useImperativeHandle, useLayoutEffect, useMemo, useRef, type Ref } from 'react';
 import CompanionFigure from './CompanionFigure';
 import { followCompanionTrail, startCompanionTrail, type CompanionTrail } from '../../systems/companionTrail';
+import type { CompanionLook } from '../../systems/companionGrowth';
 import type { RoadPoint } from '../../systems/fieldRoadMotion';
 import type { FieldRoadLayout } from '../../types/fieldRoad';
 
@@ -15,13 +16,15 @@ interface RoadCompanionProps {
     /** 처음 설 때 주인공이 선 칸 */
     tile: number;
     name: string;
+    /** 자란 만큼의 크기와 색(COMPANION_LOOP_SPEC §7.2 · §7.3) */
+    look: CompanionLook;
 }
 
 // 한 칸에 한 번 이만큼(px) 솟는다
 const HOP_PX = 3;
 
 /** 따라 걷는 길동무(COMPANION_LOOP_SPEC §3) — 주인공이 지나온 자취를 한 칸 뒤에서 밟는다. 장식이다: 누르기를 받지 않고 화면 낭독기는 읽지 않는다. */
-const RoadCompanion = ({ ref, road, tile, name }: RoadCompanionProps) => {
+const RoadCompanion = ({ ref, road, tile, name, look }: RoadCompanionProps) => {
     const nodeRef = useRef<HTMLDivElement>(null);
     const start = useMemo(() => startCompanionTrail(road, tile), [road]); // eslint-disable-line react-hooks/exhaustive-deps -- 새 지도에서만 다시 선다
     const trailRef = useRef<CompanionTrail>(start);
@@ -55,8 +58,8 @@ const RoadCompanion = ({ ref, road, tile, name }: RoadCompanionProps) => {
     }), []);
 
     return (
-        <div ref={nodeRef} aria-hidden="true" data-testid="road-companion" data-companion={name} className="ae-road-companion">
-            <CompanionFigure name={name} />
+        <div ref={nodeRef} aria-hidden="true" data-testid="road-companion" data-companion={name} data-companion-scale={look.scale} className="ae-road-companion">
+            <CompanionFigure name={name} look={look} />
         </div>
     );
 };

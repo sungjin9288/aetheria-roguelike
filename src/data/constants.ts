@@ -850,7 +850,7 @@ export const BALANCE = {
     FIELD_ROAD_CAMERA_EASE_MS: 90,         // 노드에 올라 다음 갈 곳을 비추러 화면이 옮겨 가는 느긋함(시간 상수) — 걷는 동안의 화면은 주인공에 붙어 있다
     // 굴의 어둠과 횃불(2026-12-29, docs/design/overhaul-2026-12/LIVING_LOOP_SPEC.md §2, `systems/caveTorch.ts`) — 표시만이다. 거리는 칸 단위
     FIELD_CAVE: Object.freeze({
-        REGIONS: Object.freeze(['버려진 광산'] as readonly string[]), // 바닥이 굴인 지역
+        REGIONS: Object.freeze(['버려진 광산', '어둠의 동굴'] as readonly string[]), // 바닥이 굴인 지역
         TORCH_FLOORS: 2,       // 이만큼의 층마다 횃불대 하나
         HERO_SIGHT: 1.9,       // 주인공 둘레에서 다 보이는 거리
         LANTERN_SIGHT: 3.1,    // 한 끼 '등불씨 볶음'을 든 주인공 둘레

@@ -5,6 +5,7 @@ import { TOWN_TALK, type TownFacilityId, type TownSpotId } from '../data/townMap
 import { TOWN_GUESTS, type TownGuestDef, type TownGuestId } from '../data/townLife';
 import { COMPANION_TEXT } from '../data/companions';
 import { getActiveCompanion, getMetCompanions, isCompanionPlaza } from '../systems/companion';
+import { getCompanionCall, getCompanionLook, type CompanionLook } from '../systems/companionGrowth';
 import { getTownGuests } from '../systems/townMeal';
 import { toTownTile, type TownWorld } from '../systems/townWalk';
 import { isBlindMap } from './challengeRules';
@@ -42,7 +43,7 @@ const getRestLine = (player: Player): string => {
     if (ratio >= 1) {
         // 할 일이 없을 때의 한마디 — 광장에 남은 길동무 이야기다
         const waiting = isCompanionPlaza(player) ? getMetCompanions(player).find((name) => name !== getActiveCompanion(player)) : undefined;
-        return waiting ? COMPANION_TEXT.INN(waiting) : TOWN_TALK.REST_READY;
+        return waiting ? COMPANION_TEXT.INN(getCompanionCall(player, waiting)) : TOWN_TALK.REST_READY;
     }
     return ratio <= TIRED_HP_RATIO ? TOWN_TALK.REST_TIRED : TOWN_TALK.REST_ROOM;
 };
@@ -117,6 +118,7 @@ export const getTownGuestsHere = (player: Pick<Player, 'townGuests'>, world: Tow
 /** 광장에 선 길동무 하나 */
 export interface TownCompanionPlace {
     readonly name: string;
+    readonly look: CompanionLook;
     readonly tile: number;
     readonly facing: 'left' | 'right';
 }
@@ -128,7 +130,7 @@ export const getPlazaCompanions = (player: Player, world: TownWorld): readonly T
     const { plaza, rows } = world.map;
     const middle = (rows[0].length - 1) / 2;
     return getMetCompanions(player).filter((name) => name !== active).reverse().slice(0, plaza.length)
-        .map((name, index) => ({ name, tile: toTownTile(world.map, ...plaza[index]), facing: plaza[index][0] < middle ? 'right' as const : 'left' as const }));
+        .map((name, index) => ({ name, look: getCompanionLook(player, name), tile: toTownTile(world.map, ...plaza[index]), facing: plaza[index][0] < middle ? 'right' as const : 'left' as const }));
 };
 
 /** 곁에 선 사람 가운데 가장 가까운 하나 — 거리가 같으면 앞의 것이다 */

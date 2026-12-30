@@ -15,7 +15,8 @@ import { GS } from '../src/reducers/gameStates.ts';
 import { INITIAL_STATE, gameReducer } from '../src/reducers/gameReducer.ts';
 import { planCaveTorches } from '../src/systems/caveTorch.ts';
 import { resolveCombatActionTurn } from '../src/systems/combatActionTurn.ts';
-import { aidByCompanion, canCompanionAid, getActiveCompanion, getCompanionElement, getCompanionLedger, getMetCompanions, joinCompanion } from '../src/systems/companion.ts';
+import { aidByCompanion, canCompanionAid } from '../src/systems/companionAid.ts';
+import { getActiveCompanion, getCompanionElement, getCompanionLedger, getMetCompanions, joinCompanion } from '../src/systems/companion.ts';
 import { getCompanionReach } from '../src/systems/companionReach.ts';
 import { getFieldBiome } from '../src/systems/fieldBiome.ts';
 import { getFieldRoadAtmosphere } from '../src/systems/fieldRoadAtmosphere.ts';
@@ -29,6 +30,7 @@ import { getEffectiveMaxHp, getEffectiveMaxMpFull } from '../src/systems/vitals.
 import { pickPermanentPlayerState } from '../src/utils/permanentProgress.ts';
 import { getStageToasts } from '../src/utils/stageToast.ts';
 import { getPlazaCompanions } from '../src/utils/townPeople.ts';
+import { isEncounterBoss } from '../src/utils/bossPresence.ts';
 import { getVisibleSky } from '../src/utils/visibleSky.ts';
 import { renderStatic } from './helpers/render.ts';
 
@@ -46,7 +48,7 @@ const REGIONS = RULES.REGIONS;
 /** 종마다 사는 사냥 지역 — 보스로 정산되는 몬스터와 미믹은 뺀다 */
 const HOMES = new Map();
 for (const loc of REGIONS) for (const name of DB.MAPS[loc].monsters) {
-    if (!(DB.MAPS[loc].bossMonsters ?? []).includes(name) && !name.includes('미믹')) HOMES.set(name, [...(HOMES.get(name) ?? []), loc]);
+    if (!isEncounterBoss(name, DB.MAPS[loc]) && !name.includes('미믹')) HOMES.set(name, [...(HOMES.get(name) ?? []), loc]);
 }
 const levelOf = (loc) => Number([DB.MAPS[loc].level].flat()[0]);
 const biomeOf = (loc) => getFieldBiome(loc, DB.MAPS[loc]);

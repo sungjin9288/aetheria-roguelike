@@ -122,6 +122,14 @@ const PAINTERS: Readonly<Record<WorldLandmark, (s: Sprite) => void>> = {
         fillRect(s, 9, 17, 6, 6, 'water'); fillRect(s, 11, 18, 2, 5, 'waterLight');
     },
     tower: (s) => { wall(s, 8, 8, 8, BASE - 7); fillRect(s, 7, 8, 10, 2, 'stoneLight'); spire(s, 12, 7, 6, 7, 'leafLight', 'leafDark'); [12, 16].forEach((y) => fillRect(s, 11, y, 2, 2, 'waterLight')); fillRect(s, 10, 19, 3, 4, 'void'); },
+    // 사람이 판 갱도(cave)와 달리 버팀목이 없는 입 — 위아래로 종유석이 났다
+    cavern: (s) => {
+        shadeClumps(s, [[12, 13, 11, 10, -0.05], [5, 17, 5, 5], [19, 17, 5, 5]], ROCK, ROCK_STYLE);
+        disc(s, 12, 17, 8, 6, () => 'void');
+        fillRect(s, 5, 18, 14, 5, 'void');
+        [[7, 4], [10, 6], [14, 3], [17, 5]].forEach(([x, long]) => { for (let row = 0; row < long!; row += 1) fillRect(s, x! - (row < 2 ? 1 : 0), 11 + row, row < 2 ? 2 : 1, 1, row < 2 ? 'rockMid' : 'rockGlint'); });
+        [[8, 3], [15, 4]].forEach(([x, high]) => { for (let row = 0; row < high!; row += 1) fillRect(s, x! - (row < 2 ? 1 : 0), BASE - row, row < 2 ? 3 : 1, 1, 'rockMid'); });
+    },
     cave: (s) => { shadeClumps(s, [[12, 16, 11, 9, -0.05], [7, 14, 6, 6], [16, 12, 7, 6]], ROCK, ROCK_STYLE); disc(s, 12, 20, 5, 6, () => 'void'); fillRect(s, 6, 13, 2, 10, 'wood'); fillRect(s, 17, 13, 2, 10, 'woodDark'); fillRect(s, 5, 12, 15, 2, 'woodLight'); },
     maze: (s) => {
         wall(s, 2, 6, 20, BASE - 5, 'rockDark', 'stone', 'rockDeep');

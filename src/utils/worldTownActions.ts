@@ -13,6 +13,7 @@ import type { TownFacilityStates } from './townPeople';
 import { isDailyTrialUnlocked } from '../systems/dailyTrial';
 import { COMPANION_TEXT } from '../data/companions';
 import { getActiveCompanion, getMetCompanions, isCompanionPlaza } from '../systems/companion';
+import { getCompanionCall } from '../systems/companionGrowth';
 import { getMealMenu, getPackedMeal } from '../systems/townMeal';
 import { TOWN_LIFE_TEXT, TOWN_MEALS } from '../data/townLife';
 
@@ -84,11 +85,12 @@ const getMealErrand = (player: Player): WorldTownAction<WorldTownErrandId> | nul
 };
 
 /** 광장의 길동무 — 이번 여정에 데려온 종이 있을 때, 그들이 기다리는 마을에서만 */
-const getCompanionErrand = (player: Player): WorldTownAction<WorldTownErrandId> | null => (
-    isCompanionPlaza(player) && getMetCompanions(player).length > 0
-        ? { ...errand('companion', 'town-companion', COMPANION_TEXT.TITLE), sublabel: getActiveCompanion(player) }
-        : null
-);
+const getCompanionErrand = (player: Player): WorldTownAction<WorldTownErrandId> | null => {
+    const active = getActiveCompanion(player);
+    return isCompanionPlaza(player) && getMetCompanions(player).length > 0
+        ? { ...errand('companion', 'town-companion', COMPANION_TEXT.TITLE), sublabel: active && getCompanionCall(player, active) }
+        : null;
+};
 
 export const getWorldTownView = ({ player, stats, grave, gameState, now }: WorldTownInput): WorldTownView => {
     const mapData = player.loc ? DB.MAPS[player.loc] : null;

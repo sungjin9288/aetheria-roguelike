@@ -85,7 +85,7 @@ const finishSliceTurn = (result: EnemyAttackResult, acting: Monster, stats: Full
     if (!acting.slice || result.isDead || result.isEnemyDead) return result;
     const prevented = result.guardPrevented ?? 0;
     const struckHard = Boolean((result.isCrit && !result.guardedHeavy) || result.countered);
-    const settled = finishSliceEnemyTurn({ player: result.updatedPlayer, acting, enemy: result.updatedEnemy, prevented, effectiveMaxHp: stats.maxHp, random, idled: result.idled, struckHard });
+    const settled = finishSliceEnemyTurn({ player: result.updatedPlayer, acting, enemy: result.updatedEnemy, prevented, effectiveMaxHp: stats.maxHp, random, idled: result.idled, struckHard, guardedHeavy: result.guardedHeavy });
     const blocked = prevented > 0 ? [{ type: 'success', text: MSG.SLICE_GUARD_BLOCKED(result.damage + prevented, result.damage) }] : [];
     return {
         ...result,

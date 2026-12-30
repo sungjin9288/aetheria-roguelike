@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Chip from '../ui/Chip';
 import CaveDark, { type CaveDarkHandle } from './CaveDark';
-import CaveGuest from './CaveGuest';
+import LostGuestFigure from './LostGuestFigure';
 import CaveTorches from './CaveTorches';
 import ClimbBlessingChip from './ClimbBlessingChip';
 import ClimbSummary from './ClimbSummary';
@@ -16,7 +16,7 @@ import RoadExits from './RoadExits';
 import RoadHero from './RoadHero';
 import RoadPickup from './RoadPickup';
 import RoadPillarGlow from './RoadPillarGlow';
-import RoadNode from './RoadNode';
+import RoadNode, { MarkLayer } from './RoadNode';
 import RoadSlash from './RoadSlash';
 import VisitorFigure from './VisitorFigure';
 import WalkBubble from './WalkBubble';
@@ -27,11 +27,14 @@ import { useFieldRoadStick } from './useFieldRoadStick';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { getActiveCompanion, getCompanionRoadWork } from '../../systems/companion';
+import { getCompanionLook } from '../../systems/companionGrowth';
 import { WANDERERS } from '../../data/wanderers';
 import { getRoadWanderer, getWandererLine } from '../../systems/wanderer';
 import { isBesideTile } from '../../systems/fieldTileWalk';
 import { getLostGuest } from '../../systems/townGuest';
 import { getActiveMeal } from '../../systems/townMeal';
+import { hasRustle, planRustle } from '../../systems/rustlingGrass';
+import { RUSTLE_TEXT } from '../../data/companionLife';
 import { getCaveHeroLightAt, getCaveLights, isCaveTileSeen } from '../../systems/caveTorch';
 import { FIELD_BIOME_ART, getFieldBiome } from '../../systems/fieldBiome';
 import { isGroundToned } from '../../utils/combatStageSetting';
@@ -47,7 +50,7 @@ import { getVisibleLocationName, isBlindMap } from '../../utils/challengeRules';
 import { getChapterOf } from '../../utils/chapters';
 import { getFieldNodeViewModel, shadeFieldNode } from '../../utils/fieldNodeView';
 import type { FieldRoadChestMark } from '../../utils/fieldRoadPaint';
-import { buildFieldRoadTilemap, getSolidRoadTiles, roadTileToCell } from '../../utils/fieldRoadScene';
+import { buildFieldRoadTilemap, clearStandingTile, getSolidRoadTiles, roadTileToCell } from '../../utils/fieldRoadScene';
 import { WORLD_SKIRT_TOP_ROWS, extendRoadTilemap, getWorldRoadMaxTop, getWorldSkirtStyle } from '../../utils/worldRoadScene';
 import { getCombatTimeScale, isKeyboardShortcutsEnabled } from '../../utils/playerSettings';
 import type { MediumMoment } from '../../utils/momentScale';
@@ -154,8 +157,17 @@ const FieldRoadView = ({
     const heroSrc = useMemo(() => getAvatarSpriteCandidates(deriveCharacterAppearance(player))[0], [player]);
     const locationName = getVisibleLocationName(player, player.loc) ?? '';
     const chapter = blind ? null : getChapterOf(player.loc);
-    const tilemap = useMemo(() => buildFieldRoadTilemap(road), [road]);
-    const groundSolid = useMemo(() => getSolidRoadTiles(road, tilemap), [road, tilemap]);
+    const lostGuest = useMemo(() => getLostGuest(player, layout), [player, layout]);
+    // 땅 그림은 칸 번호에만 걸어 둔다 — 플레이어가 바뀔 때마다 지도를 다시 칠하지 않는다
+    const lostTile = lostGuest?.tile ?? null;
+    const tilemap = useMemo(() => {
+        const drawn = buildFieldRoadTilemap(road);
+        return lostTile !== null && biome !== 'cave' ? clearStandingTile(road, drawn, lostTile) : drawn;
+    }, [road, lostTile, biome]);
+    const groundSolid = useMemo(() => {
+        const solid = getSolidRoadTiles(road, tilemap);
+        return lostTile !== null ? new Set([...solid, lostTile]) : solid;
+    }, [road, tilemap, lostTile]);
     // 길가의 떠돌이(SHARED_WORLD_PLAN §4) — 표시만이다. 어두운 굴에는 부르지 않는다
     const wanderer = useMemo(() => (biome === 'cave' ? null : getRoadWanderer(player, layout, road, groundSolid)), [biome, player, layout, road, groundSolid]);
     // 사건의 배우 · 벤 적이 그 사람 위에 겹쳐 서지 않는다
@@ -173,8 +185,10 @@ const FieldRoadView = ({
     const companionRef = useRef<RoadCompanionHandle>(null);
     // 등불씨 볶음과 화염 길동무는 같은 밝기다 — 겹쳐도 더 넓어지지 않는다
     const caveSight = getActiveMeal(player) === 'lantern' || getCompanionRoadWork(player) === 'glow' ? BALANCE.FIELD_CAVE.LANTERN_SIGHT : BALANCE.FIELD_CAVE.HERO_SIGHT;
-    const lostGuest = useMemo(() => (cave ? getLostGuest(player, layout) : null), [cave, player, layout]);
     const caveLights = useMemo(() => getCaveLights(road, field.visited), [road, field.visited]);
+    // 흔들리는 풀숲(COMPANION_LOOP_SPEC §7.3) — 그 조우를 만나기 전까지만이다
+    const spot = useMemo(() => (hasRustle(player, layout.loc) ? planRustle(layout, road) : null), [player, layout, road]);
+    const rustle = spot && !field.visited.includes(spot.nodeId) ? spot : null;
     const nodes = useMemo(() => {
         if (!cave) return view.nodes;
         const lights = [...caveLights, getCaveHeroLightAt(road, standing, caveSight)];
@@ -408,14 +422,20 @@ const FieldRoadView = ({
                     <RoadCanvas tilemap={scene} biome={biome} walkedKeys={walkedKeys} chests={chests} toned={toned} style={sceneStyle} />
                     {atmosphere.time !== 'day' && <div className="ae-road-light" aria-hidden="true" data-testid="field-road-light" style={sceneStyle} />}
                     <RoadPillarGlow tilemap={tilemap} width={road.width} height={road.height} doorOpen={walkOut && view.summit.door.state === 'open'} />
-                    {lostGuest && <CaveGuest guest={lostGuest} nodeTile={road.nodeTiles[lostGuest.nodeId]} torches={road.torches ?? []} positionOf={(at) => tilePosition(road, at)} />}
+                    {lostGuest && <LostGuestFigure guest={lostGuest} torchNodeTile={cave ? road.nodeTiles[lostGuest.nodeId] : null} positionOf={(at) => tilePosition(road, at)} />}
                     {cave && <CaveTorches layer="stand" torches={road.torches ?? []} visited={field.visited} biome={biome} toned={toned} positionOf={(at) => tilePosition(road, at)} />}
                     {road.land && <RoadLand land={road.land} width={road.width} biome={biome} toned={toned} positionOf={(at) => tilePosition(road, at)} />}
                     {road.spurs && <RoadSpurs spurs={road.spurs} visited={field.visited} caches={field.caches ?? []} biome={biome} toned={toned} positionOf={(at) => tilePosition(road, at)} />}
+                    {rustle && (
+                        <span aria-hidden="true" data-testid="road-rustle" data-rustle-tile={rustle.tile} className="ae-road-rustle" style={tilePosition(road, rustle.tile)}>
+                            <MarkLayer layer="grassBack" biome={biome} toned={toned} />
+                            <MarkLayer layer="grassLow" biome={biome} toned={toned} />
+                        </span>
+                    )}
                     {nodes.map((node) => (
                         <RoadNode
                             key={node.id}
-                            node={node}
+                            node={rustle?.nodeId === node.id && !(cave && node.kind === 'fog') ? { ...node, label: `${node.label}, ${RUSTLE_TEXT.ARIA}` } : node}
                             position={tilePosition(road, road.nodeTiles[node.id])}
                             biome={biome}
                             toned={toned}
@@ -444,7 +464,7 @@ const FieldRoadView = ({
                     {actor && <RoadEventActor actor={actor} biome={biome} ahead={actorTile === standing + road.width} style={tilePosition(road, actorTile)} />}
                     {grave && <RoadEventActor key={grave.serial} actor="gravestone" biome={biome} prayed ahead={grave.tile === grave.from + road.width} style={tilePosition(road, grave.tile)} />}
                     {slash && slashSpot && <RoadSlash key={slash.key} moment={slash} style={tilePosition(road, slashSpot.tile)} heroStyle={tilePosition(road, slashSpot.from)} side={slashSide ?? 'up'} />}
-                    {companion && <RoadCompanion key={`${companion}:${layout.loc}:${layout.seed}`} ref={companionRef} road={road} tile={standing} name={companion} />}
+                    {companion && <RoadCompanion key={`${companion}:${layout.loc}:${layout.seed}`} ref={companionRef} road={road} tile={standing} name={companion} look={getCompanionLook(player, companion)} />}
                     {heroSrc && (
                         <div
                             ref={heroRef}

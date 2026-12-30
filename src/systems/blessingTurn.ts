@@ -4,7 +4,7 @@ import type { LootLog } from './CombatEngine.loot.js';
 import { getClimbBlessingName, hasClimbBlessing } from './climbBlessing.js';
 import { fellCompanion, getPackCompanions, isSliceAttackDeclared } from './forestSlice.js';
 import { armStagger } from './sliceGuard.js';
-import { aidByCompanion } from './companion.js';
+import { aidByCompanion } from './companionAid.js';
 import { hasMealInFight } from './townMeal.js';
 import { TOWN_MEALS } from '../data/townLife.js';
 
@@ -27,7 +27,7 @@ const addWay = (used: readonly SliceActionKind[] = [], kind: SliceActionKind | n
 const mark = (enemy: Monster, patch: Partial<SliceState>): Monster => (enemy.slice ? { ...enemy, slice: { ...enemy.slice, ...patch } } : enemy);
 
 /** 다음 행동을 잃은 적 — 기절과 같은 칸을 쓴다(예고된 강타도 끊긴다). */
-const withLostTurn = (enemy: Monster): Monster => ({ ...enemy, stunnedTurns: Math.max(enemy.stunnedTurns ?? 0, 1) });
+export const withLostTurn = (enemy: Monster): Monster => ({ ...enemy, stunnedTurns: Math.max(enemy.stunnedTurns ?? 0, 1) });
 
 /** 한 끼 '매운 꼬치' — 이 싸움에서 처음 막으면 동료 하나가 쓰러진다. 그 한 끼가 없으면 같은 참조다. */
 const biteOnGuard = (player: Player, before: Monster, after: Monster, kind: SliceActionKind, logs: LootLog[]): Monster => {

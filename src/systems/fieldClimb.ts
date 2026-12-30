@@ -8,7 +8,7 @@ import type { GameMap } from '../types/map.js';
 import type { Monster, Player } from '../types/index.js';
 import { getClimbBlessings, getUnlockedClimbBlessings, isClimbBlessingId } from './climbBlessing.js';
 import { getCompanionRoadWork } from './companion.js';
-import { getActiveMeal } from './townMeal.js';
+import { isMealActive } from './townMeal.js';
 import { getFieldNodeLayout, resolveFieldNodeStep, type FieldNodeStepOptions, type FieldNodeStepOutcome } from './fieldNodeState.js';
 import { isForestSliceActive, prepareSliceEnemy } from './forestSlice.js';
 
@@ -113,7 +113,7 @@ export const withoutClimbRoleOmens = (
 
 /** 제단이 한 번에 보이는 축복의 수 — 한 끼 '맑은 차'나 빛의 길동무가 하나 더 보인다(함께여도 하나다) */
 export const getAltarOfferCount = (player: ClimbPlayer | null | undefined): number => (
-    RULES.ALTAR_OFFER_COUNT + (getActiveMeal(player) === 'tea' || getCompanionRoadWork(player) === 'altar' ? RULES.EXTRA_OFFERS : 0)
+    RULES.ALTAR_OFFER_COUNT + (isMealActive(player, 'tea') || getCompanionRoadWork(player) === 'altar' ? RULES.EXTRA_OFFERS : 0)
 );
 
 /**

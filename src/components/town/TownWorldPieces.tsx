@@ -181,9 +181,9 @@ export const TownGuestFigure = ({ world, guest: { id, def, tile } }: { world: To
 };
 
 /** 광장에서 기다리는 길동무(COMPANION_LOOP_SPEC §4) */
-export const TownCompanionFigure = ({ world, place: { name, tile, facing } }: { world: TownWorld; place: TownCompanionPlace }) => (
-    <div aria-hidden="true" data-testid="town-companion-figure" data-companion={name} data-companion-facing={facing} className="ae-road-companion is-waiting" style={getTownTilePosition(world, tile)}>
-        <CompanionFigure name={name} />
+export const TownCompanionFigure = ({ world, place: { name, look, tile, facing } }: { world: TownWorld; place: TownCompanionPlace }) => (
+    <div aria-hidden="true" data-testid="town-companion-figure" data-companion={name} data-companion-scale={look.scale} data-companion-facing={facing} className="ae-road-companion is-waiting" style={getTownTilePosition(world, tile)}>
+        <CompanionFigure name={name} look={look} />
     </div>
 );
 

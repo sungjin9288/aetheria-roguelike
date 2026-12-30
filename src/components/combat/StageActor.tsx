@@ -6,6 +6,7 @@ import { MONSTER_POSE, type MonsterPose } from '../../data/spriteSheets';
 import { useStageMonsterPixels } from '../../hooks/useStageMonsterPixels';
 import type { StageActorBox, StageArtSpec } from '../../utils/combatStageLayout';
 import { paintActorShadow } from '../../utils/combatStageEffects';
+import { getTintClass } from '../../systems/rustlingGrass';
 import type { EnemyRank } from '../../utils/enemyRank';
 import type { Monster } from '../../types/index.js';
 
@@ -43,7 +44,7 @@ export const StageActor = ({ actor, cell, rank, stepRef, children }: ActorProps)
 };
 
 interface MonsterSpriteProps {
-  enemy: Pick<Monster, 'name' | 'baseName' | 'isBoss'>;
+  enemy: Pick<Monster, 'name' | 'baseName' | 'isBoss' | 'tinted'>;
   actor: StageActorBox;
   spec: StageArtSpec | null;
   cell: number;
@@ -66,7 +67,7 @@ export const MonsterSprite = ({ enemy, actor, spec, cell, pose, testId = 'combat
           size={Math.round(Math.max(actor.width, actor.height))}
         />
       </span>
-      {!failed && <PixelCanvas pixels={pixels} cell={cell} testId={testId} className="ae-stage-sprite" style={{ ...spriteStyle(actor, cell, Boolean(spec?.flip)), ...gridStyle }} />}
+      {!failed && <PixelCanvas pixels={pixels} cell={cell} testId={testId} className={`ae-stage-sprite${enemy.tinted ? ` ${getTintClass(enemy.baseName || enemy.name || '')}` : ''}`} style={{ ...spriteStyle(actor, cell, Boolean(spec?.flip)), ...gridStyle }} />}
     </>
   );
 };

@@ -6,5 +6,6 @@ export const buildCloudPlayerSnapshot = (player: Player, lastSeenAt: number) => 
     // The save write replaces the whole document (CH-01), so omitted keys never survive server-side.
     deferredEventChainSteps: player.deferredEventChainSteps ?? null,
     adventureRelicBonuses: player.adventureRelicBonuses ?? null,
+    companions: player.companions ?? null,
     stats: { ...player.stats, lastSeenAt },
 });

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { FACES_TEXT } from '../../data/companionLife';
 import { MSG } from '../../data/messages';
 import { WORLD_MAP_HEIGHT_PX, getWorldMapPoint } from '../../utils/worldMapView';
 import PixelIcon from '../ui/PixelIcon';
@@ -16,6 +17,8 @@ export interface WorldMapPlace {
     mission: boolean;
     grave: boolean;
     daily: boolean;
+    /** 그 지역에 사는 종을 모두 만났다(COMPANION_LOOP_SPEC §7.1) */
+    faces: boolean;
 }
 
 interface WorldMapProps {
@@ -32,6 +35,7 @@ const getMarks = (place: WorldMapPlace): readonly { icon: PixelIconName; label: 
     ...(place.mission ? [{ icon: 'scroll' as const, label: MSG.WORLD_MAP_MARK_MISSION }] : []),
     ...(place.daily ? [{ icon: 'star' as const, label: MSG.WORLD_MAP_MARK_DAILY }] : []),
     ...(place.grave ? [{ icon: 'skull' as const, label: MSG.WORLD_MAP_MARK_GRAVE }] : []),
+    ...(place.faces ? [{ icon: 'paw' as const, label: FACES_TEXT.ALL_MET }] : []),
 ];
 
 const getStatus = (place: WorldMapPlace): string | null => {

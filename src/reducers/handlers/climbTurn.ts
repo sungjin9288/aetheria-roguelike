@@ -60,7 +60,7 @@ const withSlashSignal = (state: GameState, enemy: NonNullable<GameState['enemy']
     ...state,
     combatFeedback: state.combatFeedback && {
         ...state.combatFeedback,
-        slash: { name: enemy.name ?? '', baseName: enemy.baseName ?? enemy.name ?? '', damage, lost, actions, pack: Boolean(enemy.slice?.pack) },
+        slash: { name: enemy.name ?? '', baseName: enemy.baseName ?? enemy.name ?? '', damage, lost, actions, pack: Boolean(enemy.slice?.pack), ...(enemy.tinted ? { tinted: true } : {}) },
     },
     postCombatResult: state.postCombatResult && { ...state.postCombatResult, swift: true },
 });
