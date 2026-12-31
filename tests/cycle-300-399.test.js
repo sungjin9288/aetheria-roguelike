@@ -1180,8 +1180,8 @@ import { fileURLToPath } from 'node:url';
       const overlaySrc = await readSrc('src/components/codex/CodexDiscoveryOverlay.tsx');
       const cardSrc = await readSrc('src/components/codex/EquipmentCodexCard.tsx');
       const weaponSrc = await readSrc('src/components/codex/WeaponCodex.tsx');
-      assert.ok(!/^import \{ Lock \} from 'lucide-react'/m.test(monsterSrc),
-          'MonsterCodex Lock import 제거됨');
+      assert.ok(/<PixelIcon name="/.test(monsterSrc) && !/name="lock(Small)?"/.test(monsterSrc),
+          'MonsterCodex 자물쇠 그림 없음');
       assert.ok(!/^import \{ MSG \} from/m.test(overlaySrc),
           'CodexDiscoveryOverlay MSG import 제거됨');
       assert.ok(!/^import \{ BALANCE \} from/m.test(cardSrc),
@@ -1315,20 +1315,17 @@ import { fileURLToPath } from 'node:url';
       assert.ok(/Relic/.test(importMatch[1]), 'Relic 보존');
   });
 
-  test('cycle 323: SkillTreePreview.tsx RefreshCw import 제거', async () => {
+  test('cycle 323: 기술 탭은 새로고침 그림을 되살리지 않는다', async () => {
       const source = await readSrc('src/components/SkillTreePreview.tsx');
-      const importMatch = source.match(/^import \{ ([^}]+) \} from 'lucide-react';/m);
-      assert.ok(importMatch, 'lucide-react import 발견');
-      assert.ok(!/\bRefreshCw\b/.test(importMatch[1]),
-          'RefreshCw import 제거됨');
+      const icons = [...source.matchAll(/<PixelIcon name="(\w+)"/g)].map((match) => match[1]);
+      assert.ok(icons.length > 0, '픽셀 아이콘 발견');
+      assert.ok(!source.includes('RefreshCw'), '새로고침 그림 없음');
   });
 
-  test('cycle 323: Codex.tsx Shield icon import 제거', async () => {
+  test('cycle 323: 도감은 방패 그림을 되살리지 않는다', async () => {
       const source = await readSrc('src/components/Codex.tsx');
-      const importMatch = source.match(/^import \{ ([^}]+) \} from 'lucide-react';/m);
-      assert.ok(importMatch, 'lucide-react import 발견');
-      assert.ok(!/\bShield\b/.test(importMatch[1]),
-          'Shield icon import 제거됨');
+      assert.ok(/<PixelIcon name=/.test(source), '픽셀 아이콘 발견');
+      assert.ok(!/(icon: |name=)['"]shield['"]/.test(source), '방패 그림 없음');
   });
 
   test('cycle 322 회귀 가드: React default 정리 보존', async () => {

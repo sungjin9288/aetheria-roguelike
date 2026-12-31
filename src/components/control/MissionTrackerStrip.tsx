@@ -1,4 +1,4 @@
-import { Gift, MapPin, Undo2 } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import type { QuestTracker } from '../../utils/adventureGuide';
 import { MAX_EXPEDITION_FOCUS_QUESTS } from '../../utils/expeditionMissionFocus';
 import QuestMark from '../QuestMark';
@@ -26,7 +26,7 @@ const MissionTrackerStrip = ({ tracker, compact = false }: MissionTrackerStripPr
         aria-label="현재 임무"
         className="aether-mission-strip ae-mission-card flex items-center gap-2.5 px-2.5 py-2 font-readable"
       >
-        <Gift size={18} aria-hidden="true" className="shrink-0 text-ae-gold" />
+        <PixelIcon name="gift" className="shrink-0 text-ae-gold" />
         <span className="min-w-0 flex-1 aether-type-body font-bold text-ae-ink"><QuestMark mark={tracker.mark} />{tracker.title}</span>
         <span className="shrink-0 aether-type-meta font-semibold text-ae-gold-text">{tracker.nextStep}</span>
       </section>
@@ -77,12 +77,12 @@ const MissionTrackerStrip = ({ tracker, compact = false }: MissionTrackerStripPr
       >
         {/* 2026-11 마을 · 지도 무대: 칸 이름(장소 · 귀환)은 아이콘이다 — 소유자 2026-11-18 "글자의 나열을 최소로". 낭독기는 이름을 읽는다. */}
         <div className="inline-flex min-w-0 items-center gap-1 font-semibold">
-          <MapPin size={13} aria-hidden="true" className="shrink-0 text-ae-ink-3" />
+          <PixelIcon name="pinSmall" className="shrink-0 text-ae-ink-3" />
           <span className="sr-only">장소</span>
           {tracker.routeLabel || '현재 지역'}
         </div>
         <div className="inline-flex min-w-0 items-center gap-1 font-semibold">
-          <Undo2 size={13} aria-hidden="true" className="shrink-0 text-ae-ink-3" />
+          <PixelIcon name="house" className="shrink-0 text-ae-ink-3" />
           <span className="sr-only">귀환</span>
           {tracker.returnLabel || '계속 진행'}
         </div>

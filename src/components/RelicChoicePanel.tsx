@@ -1,5 +1,5 @@
 import { useState, type Dispatch } from 'react';
-import { Link2, Sparkles } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { AT } from '../reducers/actionTypes';
 import type { GameAction } from '../reducers/gameReducer';
 import { RARITY_CLASSES } from '../data/constants';
@@ -64,23 +64,23 @@ export const RelicOfferCard = ({
     const rarity = relic.rarity ?? 'common';
     const emphasis = confirming ? 'confirming' : replaceTarget ? 'target' : recommended ? 'recommended' : null;
     const synergyLine = isLegendaryComplete ? (
-        <ChoiceCardLine icon={<Sparkles size={13} />} className="text-ae-rarity-legendary">
+        <ChoiceCardLine icon={<PixelIcon name="sparkle" />} className="text-ae-rarity-legendary">
             {MSG.RELIC_SYNERGY_COMPLETE_LINE(synergy.legendaryHint!)}
         </ChoiceCardLine>
     ) : completesPair ? (
-        <ChoiceCardLine data-testid={`relic-choice-${index}-pair`} icon={<Link2 size={13} />} className="text-ae-good">
+        <ChoiceCardLine data-testid={`relic-choice-${index}-pair`} icon={<PixelIcon name="link" />} className="text-ae-good">
             {MSG.RELIC_SYNERGY_COMPLETE_LINE(completesPair)}
         </ChoiceCardLine>
     ) : hasNearLegendary ? (
-        <ChoiceCardLine icon={<Link2 size={13} />} className="text-ae-gold-text">
+        <ChoiceCardLine icon={<PixelIcon name="link" />} className="text-ae-gold-text">
             {MSG.RELIC_NEAR_LEGENDARY_LINE(synergy.nearLegendary!)}
         </ChoiceCardLine>
     ) : startsCombo ? (
-        <ChoiceCardLine data-testid={`relic-choice-${index}-start`} icon={<Link2 size={13} />} className="text-ae-ether-hi">
+        <ChoiceCardLine data-testid={`relic-choice-${index}-start`} icon={<PixelIcon name="link" />} className="text-ae-ether-hi">
             {MSG.RELIC_COMBO_START_LINE(startsCombo)}
         </ChoiceCardLine>
     ) : hasSynergy ? (
-        <ChoiceCardLine icon={<Link2 size={13} className="text-ae-ether" />}>
+        <ChoiceCardLine icon={<PixelIcon name="link" className="text-ae-ether" />}>
             {MSG.RELIC_EFFECT_PAIR_LINE(synergy.synergies.map(getRelicDisplayName).join(' · '))}
         </ChoiceCardLine>
     ) : null;
@@ -101,7 +101,7 @@ export const RelicOfferCard = ({
             head={(
                 <>
                     {recommended && (
-                        <Chip tone="ether" icon={<Sparkles size={12} strokeWidth={2.2} />}>
+                        <Chip tone="ether" icon={<PixelIcon name="star" />}>
                             {MSG.RELIC_CHOICE_RECOMMENDED}
                         </Chip>
                     )}

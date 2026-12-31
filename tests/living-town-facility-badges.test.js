@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
-import { Moon, ShoppingBag } from 'lucide-react';
 
 import ControlPanel from '../src/components/ControlPanel.tsx';
 import TownStage from '../src/components/town/TownStage.tsx';
@@ -51,8 +50,8 @@ test('자리 규칙: 시설의 입구는 언제나 한 곳이다 — 보이는 �
 test('배지는 시설 단추 그대로다 — testid · 이름 · 비활성 · 추천 표시', () => {
     let clicked = 0;
     const buttons = [
-        { key: 'rest', testId: 'control-rest', icon: Moon, label: MSG.TOWN_FACILITY_LABELS.rest, onClick: () => { clicked += 1; } },
-        { key: 'market', testId: 'control-market', icon: ShoppingBag, label: '상점(긴 이름)', mobileLabel: MSG.TOWN_FACILITY_LABELS.market, onClick: () => {}, disabled: true },
+        { key: 'rest', testId: 'control-rest', icon: 'moon', label: MSG.TOWN_FACILITY_LABELS.rest, onClick: () => { clicked += 1; } },
+        { key: 'market', testId: 'control-market', icon: 'flask', label: '상점(긴 이름)', mobileLabel: MSG.TOWN_FACILITY_LABELS.market, onClick: () => {}, disabled: true },
     ];
     const html = renderStatic(createElement(TownFacilityBadges, { buttons, recommendedKey: 'rest' }));
 

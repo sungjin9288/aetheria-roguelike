@@ -108,22 +108,11 @@ test('픽셀 아이콘은 칸의 정수배로만 그리고, 장식이며, 색은
     }
 });
 
-test('전투 조작판 · 적 상태는 선 아이콘을 쓰지 않는다 — 한 화면의 그림은 한 재료다', () => {
-    const files = ['src/components/tabs/CombatPanel.tsx', ...fs.readdirSync(path.join(ROOT, 'src/components/combat')).map((name) => `src/components/combat/${name}`)];
-    assert.ok(files.length > 8, '비공허');
-    for (const file of files) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), 'utf8'), /lucide-react/u, file);
-});
-
-test('지도 위의 늘 보이는 표시와 제단 · 순간 알림도 선 아이콘을 쓰지 않는다', () => {
-    const world = fs.readdirSync(path.join(ROOT, 'src/components/world')).filter((name) => name.endsWith('.tsx') && !['HeroStage.tsx', 'HeroTabs.tsx'].includes(name));
-    const files = [
-        ...world.map((name) => `src/components/world/${name}`),
-        ...['TownWorldPieces', 'TownStoryCard', 'TownFacilityBadges'].map((name) => `src/components/town/${name}.tsx`),
-        ...['AltarSheet', 'FieldAltarOverlay', 'ClimbBlessingChip', 'RoadExits', 'RoadPickup', 'FieldAutoButton'].map((name) => `src/components/field/${name}.tsx`),
-        ...['FocusPanelHeader', 'OverlayCloseButton', 'MomentBanners', 'LevelUpBanner', 'AscensionBlessings', 'moments/StageToastStack', 'moments/MomentCloseButton'].map((name) => `src/components/${name}.tsx`),
-    ];
-    assert.ok(files.length > 25, '비공허');
-    for (const file of files) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, file), 'utf8'), /lucide-react/u, file);
+test('src 어디에도 선 아이콘이 없다 — 한 화면의 그림은 한 재료다', () => {
+    const files = fs.readdirSync(path.join(ROOT, 'src'), { recursive: true }).map(String).filter((name) => /\.tsx?$/u.test(name));
+    const drawing = files.filter((name) => /<PixelIcon\b/u.test(fs.readFileSync(path.join(ROOT, 'src', name), 'utf8')));
+    assert.ok(files.length > 300 && drawing.length > 80, `비공허: 파일 ${files.length} · 픽셀 아이콘을 그리는 파일 ${drawing.length}`);
+    for (const name of files) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'src', name), 'utf8'), /lucide-react/u, name);
 });
 
 test('축복마다 그림이 다르다 — 어느 화면에서나 같은 표를 읽는다', () => {

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { motion as Motion, useReducedMotion } from 'framer-motion';
-import { Skull } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { CONSTANTS } from '../../data/constants';
 import { MSG } from '../../data/messages';
 import type { RunSummary } from '../../reducers/actionTypes';
@@ -62,7 +62,7 @@ export const DeathBeat = ({ killerName, location, heroJob, killerSpecies, weathe
                     className="ae-moment-stage-beat w-full max-w-[24rem]"
                 />
             </Suspense>
-            <Skull size={40} className="text-ae-threat" aria-hidden="true" />
+            <PixelIcon name="skull" scale={2} className="text-ae-threat" />
             <span className="break-keep font-display text-[22px] font-extrabold leading-snug text-ae-ink">
                 {killerName ? MSG.DEATH_BEAT_KILLED_BY(killerName) : MSG.DEATH_BEAT_TITLE}
             </span>

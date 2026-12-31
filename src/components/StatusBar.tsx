@@ -1,4 +1,4 @@
-import { Gem, MapPin } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import PixelCharacterAvatar from './PixelCharacterAvatar';
 import GainFloat from './GainFloat';
 import EnemyStatus from './combat/EnemyStatus';
@@ -219,12 +219,12 @@ const StatusBar = ({
                     onClick={onCrystalClick}
                     className="ae-status-crystal pointer-events-auto -my-[15.5px] flex min-h-11 min-w-11 items-center justify-end gap-1 text-[11px] font-bold leading-none tabular-nums text-ae-ether-hi"
                   >
-                    <Gem size={13} aria-hidden="true" />
+                    <PixelIcon name="gem" />
                     <span aria-hidden="true">{player.premiumCurrency}</span>
                   </button>
                 ) : (
                   <span data-testid="status-crystal-passive" className="inline-flex items-center gap-1 text-[11px] font-bold leading-none tabular-nums text-ae-ether-hi">
-                    <Gem size={13} aria-hidden="true" />
+                    <PixelIcon name="gem" />
                     {player.premiumCurrency}
                   </span>
                 ))}
@@ -235,7 +235,7 @@ const StatusBar = ({
               칩이 셋(보스 접근 · 연속 처치 · 상태이상)이면 좁은 폭에서 칩이 다음 줄로 넘어간다 — 칩 여백은 좁게 둔다(글자는 11px 그대로).
               위치 표시 핀은 줄 바깥 장식이다(줄의 맨 앞은 언제나 위치 글자). */}
           <div className={`mt-1 flex min-w-0 items-start gap-1 ${isColumn ? 'justify-center' : ''}`}>
-            <MapPin size={12} aria-hidden="true" className="mt-[2px] shrink-0" style={{ color: 'var(--region-accent)' }} />
+            <PixelIcon name="pinSmall" className="mt-[2px] shrink-0" style={{ color: 'var(--region-accent)' }} />
             <div data-testid="status-context-line" className={`flex min-h-[18px] min-w-0 flex-wrap items-center gap-x-1 gap-y-1 ${isColumn ? 'justify-center' : ''}`}>
                 <span data-testid="status-location" className="min-w-0 font-readable text-[11px] font-semibold leading-tight" style={{ color: 'var(--region-accent)' }}>
                   {getVisibleLocationName(player, player.loc)}

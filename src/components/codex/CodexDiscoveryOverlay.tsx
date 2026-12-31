@@ -1,7 +1,7 @@
 // cycle 321: unused MSG import 제거 — CodexDiscoveryOverlay 어디에서도 MSG 참조 0건.
 import { useEffect } from 'react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 
 /**
  * 도감 신규 항목 발견 알림 1건 — 소비 지점(name/category 렌더)만 좁힌다.
@@ -62,10 +62,10 @@ const CodexDiscoveryOverlay = ({ entry, onDismiss }: CodexDiscoveryOverlayProps)
                         ))}
 
                         <Motion.div
-                            animate={{ rotate: [0, 10, -10, 0] }}
+                            animate={{ y: [0, -4, 0] }}
                             transition={{ duration: 0.6, delay: 0.15 }}
                         >
-                            <Sparkles size={28} className="text-ae-ether" />
+                            <PixelIcon name="sparkle" scale={2} className="text-ae-ether" />
                         </Motion.div>
 
                         <div className="aether-type-label font-semibold text-ae-ether-hi">

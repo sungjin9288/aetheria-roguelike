@@ -1,5 +1,5 @@
 import { motion as Motion } from 'framer-motion';
-import { Gift, MapPin, Heart, ScrollText, ListChecks, Sparkles, Footprints } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { MSG } from '../data/messages';
 import type { Briefing } from '../utils/returnBriefing';
 import { usePlatformBackHandler } from '../platform/platformBackRegistry';
@@ -74,7 +74,7 @@ const ReturnBriefingCard = ({ briefing, onClose, onOpenGoals }: ReturnBriefingCa
                     <div className="mt-4 grid grid-cols-2 gap-2">
                         <div className={TILE_CLASS}>
                             <div className={TILE_LABEL_CLASS}>
-                                <MapPin size={12} className="text-ae-ether" aria-hidden="true" />
+                                <PixelIcon name="pinSmall" className="text-ae-ether" />
                                 {MSG.RETURN_BRIEFING_LOCATION_LABEL}
                             </div>
                             <div className={TILE_VALUE_CLASS}>
@@ -84,7 +84,7 @@ const ReturnBriefingCard = ({ briefing, onClose, onOpenGoals }: ReturnBriefingCa
 
                         <div className={TILE_CLASS}>
                             <div className={TILE_LABEL_CLASS}>
-                                <Heart size={12} className="text-ae-life" aria-hidden="true" />
+                                <PixelIcon name="heart" className="text-ae-life" />
                                 {MSG.RETURN_BRIEFING_STATUS_LABEL}
                             </div>
                             <div className={`${TILE_VALUE_CLASS} tabular-nums`}>
@@ -94,7 +94,7 @@ const ReturnBriefingCard = ({ briefing, onClose, onOpenGoals }: ReturnBriefingCa
 
                         <div className={TILE_CLASS}>
                             <div className={TILE_LABEL_CLASS}>
-                                <ListChecks size={12} className="text-ae-gold" aria-hidden="true" />
+                                <PixelIcon name="notes" className="text-ae-gold" />
                                 {MSG.RETURN_BRIEFING_DAILY_LABEL}
                             </div>
                             <div className={`${TILE_VALUE_CLASS} tabular-nums`}>
@@ -104,7 +104,7 @@ const ReturnBriefingCard = ({ briefing, onClose, onOpenGoals }: ReturnBriefingCa
 
                         <div className={TILE_CLASS}>
                             <div className={TILE_LABEL_CLASS}>
-                                <ScrollText size={12} className="text-ae-exp" aria-hidden="true" />
+                                <PixelIcon name="scroll" className="text-ae-exp" />
                                 {MSG.RETURN_BRIEFING_CHAINS_LABEL}
                             </div>
                             <div className={`${TILE_VALUE_CLASS} tabular-nums`}>
@@ -116,7 +116,7 @@ const ReturnBriefingCard = ({ briefing, onClose, onOpenGoals }: ReturnBriefingCa
                     {resumeLines.length > 0 && (
                         <div className={`${TILE_CLASS} mt-2`} data-testid="return-briefing-resume">
                             <div className={TILE_LABEL_CLASS}>
-                                <Footprints size={12} className="text-ae-ether" aria-hidden="true" />
+                                <PixelIcon name="steps" className="text-ae-ether" />
                                 {MSG.RETURN_BRIEFING_RESUME_LABEL}
                             </div>
                             <ul className="mt-1.5 space-y-1">
@@ -136,7 +136,7 @@ const ReturnBriefingCard = ({ briefing, onClose, onOpenGoals }: ReturnBriefingCa
                     {hasClaimableRewards && (
                         <div className="ae-moment-signal mt-2 flex items-center justify-between gap-3 px-2.5 py-2 font-readable text-[13px]" data-signal-tone="amber">
                             <span className="flex items-center gap-2 text-ae-ink-2">
-                                <Gift size={14} className="text-ae-gold" aria-hidden="true" />
+                                <PixelIcon name="gift" className="text-ae-gold" />
                                 {MSG.RETURN_BRIEFING_REWARDS_LABEL}
                             </span>
                             <span className="font-bold tabular-nums text-ae-gold-text">
@@ -149,7 +149,7 @@ const ReturnBriefingCard = ({ briefing, onClose, onOpenGoals }: ReturnBriefingCa
                         variant="primary"
                         data-testid="return-briefing-primary"
                         onClick={handlePrimaryAction}
-                        icon={<Sparkles size={17} />}
+                        icon={<PixelIcon name={hasClaimableRewards ? 'gift' : 'steps'} />}
                         label={hasClaimableRewards ? MSG.RETURN_BRIEFING_OPEN_REWARDS : MSG.RETURN_BRIEFING_CONTINUE}
                         className="mt-4 w-full"
                     />

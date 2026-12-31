@@ -1,7 +1,5 @@
-import {
-    Backpack, BookOpen, ChevronsUp, CircleHelp, Coins, Droplet, Gem, Gift, Heart, HeartPulse, ShieldAlert, Skull, Sparkles, Swords, TrendingUp,
-    type LucideIcon,
-} from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
+import type { PixelIconName } from '../ui/pixelIconMaps';
 import Chip, { type ChipTone } from '../ui/Chip';
 import ChoiceCard, { ChoiceCardLine } from '../ui/ChoiceCard';
 import { MSG } from '../../data/messages';
@@ -14,16 +12,16 @@ import type { GameEvent } from '../../types/session.js';
 import type { Player } from '../../types/index.js';
 
 /** 결과의 색은 토큰 하나씩 — 보상 금 · 회복 초록 · 위험 장밋빛 · 이야기 보라 · 미상 잉크. 카드 아이콘 · 계열 빛 · 결과 칩이 같이 읽는다. */
-const TONE_STYLE: Readonly<Record<EventChoiceTone, { icon: LucideIcon; className: string; toneRgb: string; chip: ChipTone }>> = {
-    reward: { icon: Gift, className: 'text-ae-gold-text', toneRgb: 'var(--aether-gold-rgb)', chip: 'gold' },
-    recovery: { icon: HeartPulse, className: 'text-ae-good', toneRgb: 'var(--aether-good-rgb)', chip: 'good' },
-    danger: { icon: ShieldAlert, className: 'text-ae-threat', toneRgb: 'var(--aether-threat-rgb)', chip: 'threat' },
-    story: { icon: BookOpen, className: 'text-ae-exp', toneRgb: 'var(--aether-exp-rgb)', chip: 'ether' },
-    unknown: { icon: CircleHelp, className: 'text-ae-ink-2', toneRgb: 'var(--aether-ink-3-rgb)', chip: 'neutral' },
+const TONE_STYLE: Readonly<Record<EventChoiceTone, { icon: PixelIconName; className: string; toneRgb: string; chip: ChipTone }>> = {
+    reward: { icon: 'gift', className: 'text-ae-gold-text', toneRgb: 'var(--aether-gold-rgb)', chip: 'gold' },
+    recovery: { icon: 'heart', className: 'text-ae-good', toneRgb: 'var(--aether-good-rgb)', chip: 'good' },
+    danger: { icon: 'warning', className: 'text-ae-threat', toneRgb: 'var(--aether-threat-rgb)', chip: 'threat' },
+    story: { icon: 'book', className: 'text-ae-exp', toneRgb: 'var(--aether-exp-rgb)', chip: 'ether' },
+    unknown: { icon: 'question', className: 'text-ae-ink-2', toneRgb: 'var(--aether-ink-3-rgb)', chip: 'neutral' },
 };
 
-const STAKE_ICON: Readonly<Record<EventStake, LucideIcon>> = {
-    combat: Swords, hp: Heart, mp: Droplet, gold: Coins, exp: Sparkles, item: Backpack, relic: Gem, buff: ChevronsUp, stat: TrendingUp, status: Skull,
+const STAKE_ICON: Readonly<Record<EventStake, PixelIconName>> = {
+    combat: 'sword', hp: 'heart', mp: 'bolt', gold: 'coin', exp: 'star', item: 'bag', relic: 'crystal', buff: 'rise', stat: 'chart', status: 'hinder',
 };
 
 interface EventChoiceCardProps {
@@ -43,7 +41,7 @@ interface EventChoiceCardProps {
  */
 const EventChoiceCard = ({ index, title, preview, stakes, refused, onChoose }: EventChoiceCardProps) => {
     const style = TONE_STYLE[preview.tone];
-    const PreviewIcon = style.icon;
+    const previewIcon = style.icon;
     const pieces = refused ? null : getEventPreviewPieces(preview);
     const previewTestId = `event-choice-preview-${index}`;
     // 결과 글이 이미 말한 자원은 칩으로 되풀이하지 않는다.
@@ -57,7 +55,7 @@ const EventChoiceCard = ({ index, title, preview, stakes, refused, onChoose }: E
                 onChoose();
             }}
             toneRgb={style.toneRgb}
-            icon={<span className="ae-choice-card-well"><PreviewIcon size={20} strokeWidth={2} /></span>}
+            icon={<span className="ae-choice-card-well"><PixelIcon name={previewIcon} /></span>}
             title={title}
             lines={(
                 <>
@@ -77,8 +75,8 @@ const EventChoiceCard = ({ index, title, preview, stakes, refused, onChoose }: E
                             {stakeChips.length > 0 && (
                                 <span data-testid={`event-choice-stakes-${index}`} className="ae-choice-chip-group">
                                     {stakeChips.map((stake) => {
-                                        const StakeIcon = STAKE_ICON[stake];
-                                        return <Chip key={stake} icon={<StakeIcon size={12} />}>{MSG.EVENT_STAKE_LABELS[stake]}</Chip>;
+                                        const stakeIcon = STAKE_ICON[stake];
+                                        return <Chip key={stake} icon={<PixelIcon name={stakeIcon} />}>{MSG.EVENT_STAKE_LABELS[stake]}</Chip>;
                                     })}
                                 </span>
                             )}

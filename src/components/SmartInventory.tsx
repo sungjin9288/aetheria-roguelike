@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo } from 'react';
 import { motion as Motion } from 'framer-motion';
-import { Star, Package, AlertCircle, ListTree } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { getEquipmentDecision, getEquipmentDisclosure, pickBestEquippable } from '../utils/equipmentUtils';
 import { getEnhancePreview, type EnhanceItemSlot } from '../utils/enhancementUtils';
 import { getEnhanceBranchStages } from '../utils/enhanceBranchView';
@@ -155,7 +155,7 @@ const SmartInventory = ({ player, actions, quickSlots, onAssignQuickSlot, filter
                     aria-expanded={showDetails}
                     onClick={() => setDetailOverride(!showDetails)}
                     className="min-h-11 shrink-0 px-3 text-[12px]"
-                    icon={<ListTree size={14} />}
+                    icon={<PixelIcon name="notes" />}
                     label={showDetails ? '간단히 보기' : '상세 보기'}
                 />
             </div>
@@ -184,7 +184,7 @@ const SmartInventory = ({ player, actions, quickSlots, onAssignQuickSlot, filter
                         onClick={handleSmartEquip}
                         className="ml-auto min-h-11 px-3 text-[13px]"
                         title={MSG.UI_AUTO_EQUIP_BEST}
-                        icon={<Star size={14} className="text-ae-gold" />}
+                        icon={<PixelIcon name="star" className="text-ae-gold" />}
                         label="추천 장착"
                     />
                 )}
@@ -200,14 +200,14 @@ const SmartInventory = ({ player, actions, quickSlots, onAssignQuickSlot, filter
                     className="ae-well flex items-center justify-between gap-2 px-3 py-2"
                 >
                     <div className="flex items-center gap-2 text-[13px] font-readable text-ae-gold-text">
-                        <AlertCircle size={15} aria-hidden="true" className="shrink-0" />
+                        <PixelIcon name="warning" className="shrink-0" />
                         <span>{MSG.BAG_AUTOSELL_NOTICE((player.inv || []).length, inventoryCapacity, sellableMatCount)}</span>
                     </div>
                     <ActionButton
                         variant="glass"
                         onClick={() => actions?.autoSell?.()}
                         className="min-h-11 shrink-0 px-3 text-[13px]"
-                        icon={<Package size={14} />}
+                        icon={<PixelIcon name="bag" />}
                         label="일괄 정리"
                     />
                 </Motion.div>

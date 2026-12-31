@@ -1,14 +1,6 @@
 import { useMemo, useState } from 'react';
-import {
-    Backpack,
-    Check,
-    Gem,
-    HeartPulse,
-    ShieldCheck,
-    Sparkles,
-    Star,
-    type LucideIcon,
-} from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
+import type { PixelIconName } from './ui/pixelIconMaps';
 import type { Player } from '../types/index.js';
 import OverlayCloseButton from './OverlayCloseButton';
 import ActionButton from './ui/ActionButton';
@@ -31,10 +23,10 @@ interface PremiumShopProps {
     onPurchaseTitle?: (id: string, name: string, cost: number) => void;
 }
 
-const OFFER_ICONS: Record<string, LucideIcon> = {
-    inv_expand: Backpack,
-    synth_protect: ShieldCheck,
-    revive: HeartPulse,
+const OFFER_ICONS: Record<string, PixelIconName> = {
+    inv_expand: 'bag',
+    synth_protect: 'shield',
+    revive: 'heart',
 };
 
 const CATEGORY_LABELS: Record<CrystalExchangeCategory, string> = {
@@ -95,19 +87,19 @@ const PremiumShop = ({
                 : `크리스탈 ${selectedOffer.shortage}개 부족`;
 
     const offerContent = (offer: CrystalExchangeOffer) => {
-        const Icon = OFFER_ICONS[offer.id] || Star;
+        const icon = OFFER_ICONS[offer.id] || 'star';
         const selected = selectedOffer?.id === offer.id;
 
         return (
             <>
                 <span className={`ae-town-tile h-10 w-10 ${selected ? 'is-ether' : offer.owned ? 'is-good' : ''}`.trim()} aria-hidden="true">
-                    {offer.owned ? <Check size={17} /> : <Icon size={17} />}
+                    {offer.owned ? <PixelIcon name="check" /> : <PixelIcon name={icon} />}
                 </span>
                 <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-3">
                         <strong className="text-[14px] font-display font-bold text-ae-ink">{offer.name}</strong>
                         <span className="flex shrink-0 items-center gap-1 text-[13px] font-semibold tabular-nums text-ae-ether-hi">
-                            <Gem size={13} aria-hidden="true" /> {offer.cost}
+                            <PixelIcon name="gem" /> {offer.cost}
                         </span>
                     </span>
                     <span className="mt-1 block font-readable text-[12px] leading-5 text-ae-ink-2">
@@ -133,7 +125,7 @@ const PremiumShop = ({
                     </div>
                     <div className="flex items-center gap-2">
                         <div data-testid="crystal-exchange-balance" className="ae-well flex min-h-[44px] items-center gap-2 px-3 text-ae-ether-hi">
-                            <Gem size={15} aria-hidden="true" />
+                            <PixelIcon name="gem" />
                             <span className="text-[15px] font-bold tabular-nums">{crystals}</span>
                             <span className="font-readable text-[11px] text-ae-ink-2">크리스탈</span>
                         </div>
@@ -223,7 +215,7 @@ const PremiumShop = ({
 
                     <section data-testid="crystal-source-list" className="mt-5 pt-4 ae-rule-t">
                         <div className="flex items-center gap-2">
-                            <Sparkles size={15} className="text-ae-ether" aria-hidden="true" />
+                            <PixelIcon name="gem" className="text-ae-ether" />
                             <h3 className="text-[15px] font-display font-bold text-ae-ink">크리스탈을 얻는 길</h3>
                         </div>
                         <div className="ae-town-group mt-3 px-3">
@@ -247,7 +239,7 @@ const PremiumShop = ({
                             data-testid="crystal-exchange-confirm"
                             disabled={!selectedOffer?.canExchange}
                             onClick={confirmExchange}
-                            icon={selectedOffer?.canExchange ? <Gem size={16} /> : undefined}
+                            icon={selectedOffer?.canExchange ? <PixelIcon name="gem" /> : undefined}
                             label={confirmLabel}
                             className="w-full font-display"
                         />

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Lock } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { MSG } from '../data/messages';
 import type { getEquipmentComparison } from '../utils/equipmentUtils';
 import Chip from './ui/Chip';
@@ -20,15 +20,12 @@ interface EquipmentCompareLineProps {
 }
 
 /** 능력치 하나의 증감 — 화살표와 색은 장식이고 부호가 붙은 수치가 뜻을 말한다. */
-const StatDelta = ({ value, text }: { value: number; text: string }) => {
-    const Arrow = value > 0 ? ArrowUp : ArrowDown;
-    return (
-        <span className={`inline-flex items-center gap-0.5 font-bold ${value > 0 ? 'text-ae-good' : 'text-ae-threat'}`}>
-            <Arrow size={12} aria-hidden="true" />
-            <span className="tabular-nums">{text}</span>
-        </span>
-    );
-};
+const StatDelta = ({ value, text }: { value: number; text: string }) => (
+    <span className={`inline-flex items-center gap-0.5 font-bold ${value > 0 ? 'text-ae-good' : 'text-ae-threat'}`}>
+        <PixelIcon name="downSmall" className={value > 0 ? 'rotate-180' : ''} />
+        <span className="tabular-nums">{text}</span>
+    </span>
+);
 
 /**
  * 가방 · 상점 · 제작소가 함께 쓰는 장비 비교 한 줄(2026-12 묶음 B).
@@ -37,7 +34,7 @@ const StatDelta = ({ value, text }: { value: number; text: string }) => {
 const EquipmentCompareLine = ({ comparison, job = '', testId, setTestId, detailed = false, releasesOffhand = false, hideReason = false }: EquipmentCompareLineProps) => (
     <div data-testid={testId} className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-readable text-[12px]">
         {comparison.recommendation && (comparison.equipable || !hideReason) && (
-            <Chip tone={comparison.equipable ? 'good' : 'threat'} icon={comparison.equipable ? undefined : <Lock size={11} />}>
+            <Chip tone={comparison.equipable ? 'good' : 'threat'} icon={comparison.equipable ? undefined : <PixelIcon name="lockSmall" />}>
                 {comparison.recommendation}
             </Chip>
         )}

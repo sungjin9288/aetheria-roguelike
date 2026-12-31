@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, Compass, Crown, Target } from 'lucide-react';
+import type { PixelIconName } from '../ui/pixelIconMaps';
 import { DB } from '../../data/db';
 import { getBossBrief, MONSTERS, type BossBrief } from '../../data/monsters';
 import { MSG } from '../../data/messages';
@@ -194,18 +194,17 @@ const MonsterCodex = ({ player, initialSelectedMonster = null }: MonsterCodexPro
         def: totalBonus.def + monster.bonuses.def,
     }), { hp: 0, atk: 0, def: 0 });
 
-    const renderGroup = (label: string, monsters: MonsterCodexEntry[], icon: typeof Compass) => {
+    const renderGroup = (label: string, monsters: MonsterCodexEntry[], icon: PixelIconName) => {
         if (monsters.length === 0) return null;
-        const Icon = icon;
         return (
             <details data-testid={`codex-monster-group-${label}`} className="group">
                 <summary className="ab-summary min-h-14">
                     <span className="ab-icon-well" aria-hidden="true">
-                        <Icon size={16} />
+                        <PixelIcon name={icon} />
                     </span>
                     <span className="aether-type-body flex-1 font-semibold text-ae-ink">{label}</span>
                     <span className="aether-type-meta tabular-nums text-ae-ink-3">{MSG.CODEX_MONSTER_GROUP_COUNT(monsters.length)}</span>
-                    <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
+                    <PixelIcon name="chevronSmall" className="ab-chevron" />
                 </summary>
                 <div className="ab-rows pb-2">
                     {monsters.map((monster) => {
@@ -252,7 +251,7 @@ const MonsterCodex = ({ player, initialSelectedMonster = null }: MonsterCodexPro
             {researchGoals.length > 0 ? (
                 <section data-testid="codex-monster-research-goals" className="ae-card ab-card-pad">
                     <div className="flex items-center gap-2">
-                        <Target size={16} className="text-ae-threat" aria-hidden="true" />
+                        <PixelIcon name="target" className="text-ae-threat" />
                         <h4 className="ab-section-title">{MSG.CODEX_MONSTER_NEXT_TITLE}</h4>
                     </div>
                     <div className="ab-rows mt-2">
@@ -276,8 +275,8 @@ const MonsterCodex = ({ player, initialSelectedMonster = null }: MonsterCodexPro
 
             {encountered.length > 0 && (
                 <div className="ae-card ab-rows px-3.5">
-                    {renderGroup(MSG.CODEX_MONSTER_GROUP_REGULAR, regularMonsters, Compass)}
-                    {renderGroup(MSG.CODEX_MONSTER_GROUP_BOSS, bosses, Crown)}
+                    {renderGroup(MSG.CODEX_MONSTER_GROUP_REGULAR, regularMonsters, 'paw')}
+                    {renderGroup(MSG.CODEX_MONSTER_GROUP_BOSS, bosses, 'skull')}
                 </div>
             )}
 

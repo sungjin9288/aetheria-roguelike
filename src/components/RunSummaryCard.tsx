@@ -1,22 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { motion as Motion } from 'framer-motion';
-import {
-    CheckCircle,
-    Coins,
-    Compass,
-    Flame,
-    Footprints,
-    Gem,
-    Landmark,
-    MapPin,
-    RotateCcw,
-    Share2,
-    ShieldCheck,
-    Skull,
-    Sparkles,
-    Trophy,
-    Zap,
-} from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { getTitleLabel } from '../utils/gameUtils';
 import { getRunSummaryAnalysis, getRunSummaryReflectionStrip } from '../utils/outcomeAnalysis';
 import { buildRunShareText } from '../utils/runShareText.js';
@@ -88,16 +72,16 @@ const RunSummaryHead = ({ s, leaderboardRank }: { s: RunSummary; leaderboardRank
                     {s.job} <span className="tabular-nums text-ae-gold-text">{MSG.LEVEL_LABEL(level)}</span>
                 </h1>
                 {s.prestigeRank > 0 && (
-                    <Chip tone="ether" icon={<Zap size={11} />}>{MSG.PRESTIGE_RANK_LABEL(s.prestigeRank)}</Chip>
+                    <Chip tone="ether" icon={<PixelIcon name="crown" />}>{MSG.PRESTIGE_RANK_LABEL(s.prestigeRank)}</Chip>
                 )}
             </div>
             <div className="mt-1.5 flex items-center gap-1.5 font-readable text-[12px] text-ae-ink-2">
-                <MapPin size={12} className="shrink-0 text-ae-ink-3" aria-hidden="true" />
+                <PixelIcon name="pinSmall" className="shrink-0 text-ae-ink-3" />
                 <span data-testid="run-summary-ended-at" className="min-w-0 break-keep">{MSG.RUN_SUMMARY_ENDED_AT(s.loc)}</span>
             </div>
             {bestLevelLine && (
                 <div data-testid="run-summary-best-level" className="mt-1 flex items-center gap-1.5 font-readable text-[12px] text-ae-ink-2">
-                    <Trophy size={12} className="shrink-0 text-ae-gold" aria-hidden="true" />
+                    <PixelIcon name="trophy" className="shrink-0 text-ae-gold" />
                     <span className="min-w-0 break-keep">{bestLevelLine}</span>
                 </div>
             )}
@@ -117,13 +101,13 @@ interface RunStatChip {
 /** 이번 여정의 수치 한 묶음 — 0인 칸은 그리지 않는다. */
 const RunSummaryStats = ({ s }: { s: RunSummary }) => {
     const chips: RunStatChip[] = [
-        { id: 'kills', show: s.kills > 0, icon: <Skull size={12} />, tone: 'neutral', text: `${MSG.RUN_SUMMARY_STAT_KILLS} ${s.kills.toLocaleString('ko-KR')}` },
-        { id: 'bosses', show: s.bossKills > 0, icon: <Trophy size={12} />, tone: 'neutral', text: `${MSG.RUN_SUMMARY_STAT_BOSSES} ${s.bossKills}` },
-        { id: 'relics', show: s.relicsFound > 0, icon: <Gem size={12} />, tone: 'ether', text: `${MSG.RUN_SUMMARY_STAT_RELICS} ${s.relicsFound}` },
-        { id: 'gold', show: s.totalGold > 0, icon: <Coins size={12} />, tone: 'gold', text: `${MSG.RUN_SUMMARY_STAT_GOLD} ${s.totalGold.toLocaleString('ko-KR')}` },
-        { id: 'streak', show: s.maxKillStreak > 0, icon: <Flame size={12} />, tone: 'gold', text: MSG.RUN_SUMMARY_STREAK(s.maxKillStreak) },
-        { id: 'discovery', show: s.discoveries > 0, icon: <Compass size={12} />, tone: 'good', text: MSG.RUN_SUMMARY_DISCOVERIES(s.discoveries) },
-        { id: 'escape', show: s.escapes > 0, icon: <Footprints size={12} />, tone: 'neutral', text: MSG.RUN_SUMMARY_ESCAPES(s.escapes) },
+        { id: 'kills', show: s.kills > 0, icon: <PixelIcon name="sword" />, tone: 'neutral', text: `${MSG.RUN_SUMMARY_STAT_KILLS} ${s.kills.toLocaleString('ko-KR')}` },
+        { id: 'bosses', show: s.bossKills > 0, icon: <PixelIcon name="skull" />, tone: 'neutral', text: `${MSG.RUN_SUMMARY_STAT_BOSSES} ${s.bossKills}` },
+        { id: 'relics', show: s.relicsFound > 0, icon: <PixelIcon name="crystal" />, tone: 'ether', text: `${MSG.RUN_SUMMARY_STAT_RELICS} ${s.relicsFound}` },
+        { id: 'gold', show: s.totalGold > 0, icon: <PixelIcon name="coin" />, tone: 'gold', text: `${MSG.RUN_SUMMARY_STAT_GOLD} ${s.totalGold.toLocaleString('ko-KR')}` },
+        { id: 'streak', show: s.maxKillStreak > 0, icon: <PixelIcon name="flame" />, tone: 'gold', text: MSG.RUN_SUMMARY_STREAK(s.maxKillStreak) },
+        { id: 'discovery', show: s.discoveries > 0, icon: <PixelIcon name="map" />, tone: 'good', text: MSG.RUN_SUMMARY_DISCOVERIES(s.discoveries) },
+        { id: 'escape', show: s.escapes > 0, icon: <PixelIcon name="escape" />, tone: 'neutral', text: MSG.RUN_SUMMARY_ESCAPES(s.escapes) },
     ];
     const shown = chips.filter((chip) => chip.show);
     if (shown.length === 0) return null;
@@ -141,7 +125,7 @@ const DeathLorePanel = ({ lore }: { lore: NonNullable<RunSummary['deathLore']> }
     <section data-testid="run-summary-death-lore" data-lore-new={lore.isNew ? 'true' : 'false'} className="ae-well mt-3 px-3 py-2.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="inline-flex items-center gap-1.5 font-readable text-[11px] font-bold text-ae-ether">
-                <Landmark size={13} aria-hidden="true" />{MSG.DEATH_LORE_HEADING}
+                <PixelIcon name="pillar" />{MSG.DEATH_LORE_HEADING}
             </span>
             <span
                 data-testid="run-summary-death-lore-count"
@@ -166,7 +150,7 @@ interface EssencePanelProps {
 const EssencePanel = ({ gained, held, onOpenMirror }: EssencePanelProps) => (
     <section data-testid="run-summary-essence" className="ae-well mt-3 px-3 py-2.5 font-readable">
         <div className="flex items-start gap-2">
-            <Sparkles size={14} className="mt-0.5 shrink-0 text-ae-exp" aria-hidden="true" />
+            <PixelIcon name="crystal" className="mt-0.5 shrink-0 text-ae-exp" />
             <div className="min-w-0">
                 {gained !== null && (
                     <p data-testid="run-summary-essence-gained" className="text-[13px] font-semibold tabular-nums text-ae-ink">{MSG.RUN_SUMMARY_ESSENCE_GAINED(gained)}</p>
@@ -178,7 +162,7 @@ const EssencePanel = ({ gained, held, onOpenMirror }: EssencePanelProps) => (
         </div>
         {onOpenMirror && (
             <button type="button" data-testid="run-summary-open-mirror" onClick={onOpenMirror} className="ae-btn ae-btn-glass mt-2 min-h-11 w-full">
-                <span className="ae-btn-icon text-ae-exp" aria-hidden="true"><Sparkles size={15} /></span>
+                <span className="ae-btn-icon text-ae-exp" aria-hidden="true"><PixelIcon name="crystal" /></span>
                 {MSG.MIRROR_CTA_LABEL}
             </button>
         )}
@@ -242,7 +226,7 @@ const RunSummaryCard = ({ runSummary: s, storyBeat, onRestart, essence = null, o
                     {s.signaturesAcquired > 0 && (
                         <section data-testid="run-summary-signatures" className="ae-moment-legendary mt-3 px-2.5 py-2">
                             <div className="flex items-center gap-1.5 font-readable text-[11px] font-bold text-ae-rarity-legendary">
-                                <Sparkles size={12} aria-hidden="true" />{MSG.RUN_SUMMARY_SIGNATURES(s.signaturesAcquired)}
+                                <PixelIcon name="sparkle" />{MSG.RUN_SUMMARY_SIGNATURES(s.signaturesAcquired)}
                             </div>
                             <div className="mt-1 break-keep font-readable text-[12px] font-semibold text-ae-ink">
                                 {(s.signatureNames || []).join(' · ')}
@@ -272,7 +256,7 @@ const RunSummaryCard = ({ runSummary: s, storyBeat, onRestart, essence = null, o
                     {showEssence && <EssencePanel gained={essenceGained} held={heldEssence} onOpenMirror={onOpenMirror} />}
 
                     <section data-testid="run-summary-persistent-growth" className="mt-3 flex items-start gap-2.5 px-1 font-readable text-[11px] leading-relaxed text-ae-ink-2">
-                        <ShieldCheck size={14} className="mt-0.5 shrink-0 text-ae-ether" aria-hidden="true" />
+                        <PixelIcon name="shield" className="mt-0.5 shrink-0 text-ae-ether" />
                         <span className="min-w-0">
                             <span data-testid="run-summary-kept" className="block">{MSG.JOURNEY_KEPT_LINE(getJourneySurfaceText('death', 'kept'))}</span>
                             <span data-testid="run-summary-reset" className="mt-1 block text-ae-ink-3">{MSG.JOURNEY_RESET_LINE(getJourneySurfaceText('death', 'reset'))}</span>
@@ -304,13 +288,13 @@ const RunSummaryCard = ({ runSummary: s, storyBeat, onRestart, essence = null, o
                         title={copied ? MSG.RUN_SUMMARY_SHARE_COPIED : MSG.RUN_SUMMARY_SHARE_ARIA}
                         className={`ae-btn ae-btn-ghost h-12 w-12 px-0 ${copied ? 'text-ae-good' : ''}`}
                     >
-                        {copied ? <CheckCircle size={18} aria-hidden="true" /> : <Share2 size={18} aria-hidden="true" />}
+                        {copied ? <PixelIcon name="check" /> : <PixelIcon name="share" />}
                     </button>
                     <ActionButton
                         variant="primary"
                         data-testid="run-summary-restart"
                         onClick={onRestart}
-                        icon={<RotateCcw size={17} />}
+                        icon={<PixelIcon name="again" />}
                         label={MSG.RUN_SUMMARY_RESTART}
                         className="w-full"
                     />

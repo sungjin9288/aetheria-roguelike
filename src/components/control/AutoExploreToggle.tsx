@@ -1,4 +1,4 @@
-import { Pause, Repeat } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import ActionButton from '../ui/ActionButton';
 import { MSG } from '../../data/messages';
 import type { AutoExploreControl } from '../../hooks/useAutoExplore';
@@ -22,14 +22,14 @@ const AutoExploreToggle = ({ control }: AutoExploreToggleProps) => {
                 className="ae-well flex items-center justify-between gap-2 rounded-ae-md px-3 py-1.5"
             >
                 <span className="flex min-w-0 items-center gap-1.5 aether-type-meta font-semibold text-ae-ink">
-                    <Repeat size={14} aria-hidden="true" className="shrink-0 text-ae-ether-hi" />
+                    <PixelIcon name="steps" className="shrink-0 text-ae-ether-hi" />
                     <span className="min-w-0 tabular-nums">{MSG.AUTO_EXPLORE_RUNNING(control.steps)}</span>
                 </span>
                 <ActionButton
                     data-testid="auto-explore-stop"
                     variant="ghost"
                     className="shrink-0"
-                    icon={<Pause size={16} />}
+                    icon={<PixelIcon name="pause" />}
                     label={MSG.AUTO_EXPLORE_STOP_BUTTON}
                     onClick={control.stop}
                 />
@@ -41,7 +41,7 @@ const AutoExploreToggle = ({ control }: AutoExploreToggleProps) => {
             data-testid="auto-explore-start"
             variant="glass"
             className="w-full"
-            icon={<Repeat size={16} />}
+            icon={<PixelIcon name="steps" />}
             aria-label={MSG.AUTO_EXPLORE_START_ARIA}
             title={MSG.AUTO_EXPLORE_START_ARIA}
             label={MSG.AUTO_EXPLORE_START}

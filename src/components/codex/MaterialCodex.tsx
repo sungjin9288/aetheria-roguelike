@@ -1,4 +1,4 @@
-import { Leaf } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { DB } from '../../data/db';
 import { BALANCE, CONSTANTS } from '../../data/constants';
 import { MSG } from '../../data/messages';
@@ -60,7 +60,7 @@ const MaterialCodex = ({ codex = {} }: MaterialCodexProps) => {
             )}
 
             <div data-testid="codex-material-undiscovered" className="ab-tile is-undiscovered flex min-h-14 items-center gap-3 px-3.5 py-3">
-                <Leaf size={16} className="shrink-0 text-ae-ink-3" aria-hidden="true" />
+                <PixelIcon name="leaf" className="shrink-0 text-ae-ink-3" />
                 <div>
                     <div className="aether-type-body text-ae-ink-2">{MSG.CODEX_MATERIAL_UNDISCOVERED(materials.length - discoveredMaterials.length)}</div>
                     <div className="aether-type-meta mt-0.5 text-ae-ink-3">{MSG.CODEX_MATERIAL_UNDISCOVERED_HINT}</div>

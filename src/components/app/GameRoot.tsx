@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { CalendarClock, Megaphone, Sparkles } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { GS } from '../../reducers/gameStates';
 import { useLegendaryDropDetector } from '../../hooks/useLegendaryDropDetector';
 import { useCombatFeedbackBeats } from '../../hooks/useCombatFeedbackBeats';
@@ -519,7 +519,7 @@ const GameRoot = ({
                     data-testid="live-config-announcement"
                     className="ae-well flex items-start gap-2 rounded-ae-md px-3 py-2 text-[12px] leading-snug text-ae-ink"
                 >
-                    <Megaphone size={14} aria-hidden="true" className="mt-[2px] shrink-0 text-ae-ether-hi" />
+                    <PixelIcon name="speech" className="mt-[2px] shrink-0 text-ae-ether-hi" />
                     <span className="sr-only">{MSG.SHELL_ANNOUNCEMENT_LABEL}</span>
                     <span className="min-w-0">{engine.liveConfig.announcement}</span>
                 </div>
@@ -529,13 +529,13 @@ const GameRoot = ({
             {seasonEvent?.active && (
                 <div data-testid="season-event-banner" className="ae-well flex flex-wrap items-center justify-between gap-2 rounded-ae-md px-3 py-1.5">
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                        <Sparkles size={14} aria-hidden="true" className="shrink-0 text-ae-gold" />
+                        <PixelIcon name="star" className="shrink-0 text-ae-gold" />
                         <span className="min-w-0 text-[12px] font-semibold text-ae-gold-text">
                             {MSG.SHELL_SEASON_EVENT_ACTIVE(seasonEvent.name || MSG.SHELL_SEASON_EVENT_FALLBACK_NAME)}
                         </span>
                         {seasonEventDaysLeft != null && (
                             <span className="ae-chip">
-                                <CalendarClock size={12} aria-hidden="true" className="ae-chip-icon" />
+                                <PixelIcon name="clock" className="ae-chip-icon" />
                                 {MSG.SHELL_SEASON_EVENT_DAYS_LEFT(seasonEventDaysLeft)}
                             </span>
                         )}

@@ -1,21 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import {
-    BarChart3,
-    BookOpen,
-    ChevronLeft,
-    ChevronRight,
-    Eye,
-    Map,
-    Package,
-    RotateCcw,
-    Scroll,
-    Settings,
-    Shield,
-    Skull,
-    Star,
-    Trophy,
-    X,
-} from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
+import type { PixelIconName } from './ui/pixelIconMaps';
 import { isTrialPlayer } from '../utils/trialPlayer';
 import { DB } from '../data/db';
 import { MSG } from '../data/messages';
@@ -75,19 +60,19 @@ interface DashboardProps {
     inventoryFilterRequest?: InventoryFilterRequest | null;
 }
 
-const TAB_ITEMS = [
-    { id: 'equipment', icon: Shield, label: '장비' },
-    { id: 'inventory', icon: Package, label: '가방' },
-    { id: 'quest', icon: Scroll, label: '임무' },
-    { id: 'achievements', icon: Trophy, label: '업적' },
-    { id: 'skills', icon: BookOpen, label: '기술' },
-    { id: 'map', icon: Map, label: '지도' },
-    { id: 'stats', icon: BarChart3, label: '상태' },
-    { id: 'codex', icon: Eye, label: '도감' },
-    { id: 'pass', icon: Star, label: '시즌' },
-    { id: 'graves', icon: Skull, label: '묘비' },
+const TAB_ITEMS: ReadonlyArray<{ id: string; icon: PixelIconName; label: string }> = [
+    { id: 'equipment', icon: 'shield', label: '장비' },
+    { id: 'inventory', icon: 'bag', label: '가방' },
+    { id: 'quest', icon: 'scroll', label: '임무' },
+    { id: 'achievements', icon: 'trophy', label: '업적' },
+    { id: 'skills', icon: 'book', label: '기술' },
+    { id: 'map', icon: 'map', label: '지도' },
+    { id: 'stats', icon: 'chart', label: '상태' },
+    { id: 'codex', icon: 'eye', label: '도감' },
+    { id: 'pass', icon: 'star', label: '시즌' },
+    { id: 'graves', icon: 'grave', label: '묘비' },
     // 2026-10 감사 UX-14: 번개(Zap)는 전투 '기술' 단추의 아이콘이다 — 설정 탭은 톱니바퀴다.
-    { id: 'system', icon: Settings, label: '설정' },
+    { id: 'system', icon: 'gear', label: '설정' },
 ];
 
 // 2026-10 통합 감사(UX-08): 11개 탭 레일은 390px에서 넷만 보이고 넘친다는 표시가 없었다.
@@ -361,7 +346,7 @@ const Dashboard = ({
                             className="ae-btn ae-btn-ghost min-h-[44px] shrink-0 px-3 text-[13px] font-readable"
                             title={MSG.MENU_RESET_TITLE}
                         >
-                            <RotateCcw size={15} aria-hidden="true" />
+                            <PixelIcon name="again" />
                             <span>다시 시작</span>
                         </button>
                     </div>
@@ -395,7 +380,7 @@ const Dashboard = ({
                                     }}
                                     className="ae-btn ae-btn-danger min-h-[44px] px-2 text-[13px] font-readable"
                                 >
-                                    <RotateCcw size={15} aria-hidden="true" />
+                                    <PixelIcon name="again" />
                                     <span>현재 여정 다시 시작</span>
                                 </button>
                                 <button
@@ -404,7 +389,7 @@ const Dashboard = ({
                                     onClick={cancelMenuReset}
                                     className="ae-btn ae-btn-ghost min-h-[44px] px-2 text-[13px] font-readable"
                                 >
-                                    <X size={15} aria-hidden="true" />
+                                    <PixelIcon name="close" />
                                     <span>취소</span>
                                 </button>
                             </div>
@@ -519,7 +504,7 @@ const Dashboard = ({
                                 onClick={pageArchiveRail}
                                 className="ae-archive-tab is-tile flex h-11 w-11 shrink-0 items-center justify-center rounded-ae-sm"
                             >
-                                {railScroll.atEnd ? <ChevronLeft size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+                                {railScroll.atEnd ? <PixelIcon name="back" /> : <PixelIcon name="back" className="-scale-x-100" />}
                             </button>
                         )}
                         {closeButton}

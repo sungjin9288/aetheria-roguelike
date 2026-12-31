@@ -1,4 +1,4 @@
-import { Send } from 'lucide-react';
+import PixelIcon from '../../ui/PixelIcon';
 import { MSG } from '../../../data/messages';
 import ActionButton from '../../ui/ActionButton';
 
@@ -32,7 +32,7 @@ const SystemFeedbackForm = ({ value, status, onChange, onSubmit }: SystemFeedbac
         />
         <ActionButton
             variant="glass"
-            icon={<Send size={16} />}
+            icon={<PixelIcon name="speech" />}
             label={MSG.SYSTEM_FEEDBACK_SEND}
             onClick={onSubmit}
             className="w-full"

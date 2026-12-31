@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
-// cycle 417: Sword / Shield import 제거 — SLOT_CONFIG.icon 출력 dead 정리 cascade.
-import { Sparkles, Target, ChevronDown, ChevronUp, ListTree } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { CONSTANTS } from '../data/constants';
 import { MSG } from '../data/messages';
 import { countInventoryItemByName, getEnhancePreview, type EnhanceItemSlot } from '../utils/enhancementUtils';
@@ -146,7 +145,7 @@ const EquipmentPanel = ({ player, stats, actions, figure = true }: EquipmentPane
                     aria-expanded={showDetails}
                     onClick={() => setDetailOverride(!showDetails)}
                     className="min-h-11 shrink-0 px-3 text-[12px]"
-                    icon={<ListTree size={14} />}
+                    icon={<PixelIcon name="notes" />}
                     label={showDetails ? '간단히 보기' : '상세 보기'}
                 />
             </div>
@@ -215,7 +214,7 @@ const EquipmentPanel = ({ player, stats, actions, figure = true }: EquipmentPane
                                     </span>
                                 )}
                             </span>
-                            {s.slot && <Sparkles size={13} aria-label="세트 매치" className="shrink-0 text-ae-gold" />}
+                            {s.slot && <span className="relative shrink-0"><PixelIcon name="sparkle" className="text-ae-gold" /><span className="sr-only">세트 매치</span></span>}
                         </div>
                     ))}
                 </div>
@@ -275,7 +274,7 @@ const EquipmentPanel = ({ player, stats, actions, figure = true }: EquipmentPane
                         </div>
                         <span className="shrink-0 inline-flex items-center gap-1 text-[12px] font-readable text-ae-ink-3">
                             <span className="tabular-nums">{setCatalog.weapon.length + setCatalog.armor.length + setCatalog.offhand.length}</span>개
-                            {showSetCatalog ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+                            {showSetCatalog ? <PixelIcon name="chevronSmall" className="rotate-180" /> : <PixelIcon name="chevronSmall" />}
                         </span>
                     </button>
                     {showSetCatalog && (
@@ -341,7 +340,7 @@ const EquipmentPanel = ({ player, stats, actions, figure = true }: EquipmentPane
                 >
                     <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-1.5">
-                            <Sparkles size={14} aria-hidden="true" className="shrink-0" style={{ color: sigSetTone.text }} />
+                            <PixelIcon name="sparkle" className="shrink-0" style={{ color: sigSetTone.text }} />
                             <span
                                 className="font-display text-[13px] font-bold"
                                 style={{ color: sigSetTone.text }}
@@ -371,7 +370,7 @@ const EquipmentPanel = ({ player, stats, actions, figure = true }: EquipmentPane
                 >
                     <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                            <Target size={13} aria-hidden="true" className="shrink-0" style={{ color: progressTone.text }} />
+                            <PixelIcon name="target" className="shrink-0" style={{ color: progressTone.text }} />
                             <span className="font-display text-[13px] font-bold" style={{ color: progressTone.text }}>
                                 {setProgress.name}
                             </span>
@@ -460,7 +459,7 @@ const EquipmentPanel = ({ player, stats, actions, figure = true }: EquipmentPane
                                                         data-testid={`equipment-signature-chip-${slot.key}`}
                                                         className="ae-chip ae-chip-gold"
                                                     >
-                                                        <Sparkles size={11} aria-hidden="true" />
+                                                        <PixelIcon name="sparkle" />
                                                         전설 각인
                                                     </span>
                                                 )}

@@ -82,18 +82,18 @@ test('[렌더] 사망 화면은 다음 판을 한 이름("다음 여정")으로 
     assert.ok(!MSG.RUN_SUMMARY_REFLECTION_ARIA.includes('시도'));
 });
 
-test('[렌더] 기록 탭 아이콘은 탭마다 다르고, 설정 탭은 전투 기술 단추의 번개(Zap)를 쓰지 않는다', () => {
+test('[렌더] 기록 탭 아이콘은 탭마다 다르고, 설정 탭은 전투 기술 단추의 번개를 쓰지 않는다', () => {
     const html = renderStatic(createElement(Dashboard, {
         player: makePlayerFixture(), uid: 'u', grave: null, sideTab: 'system',
         setSideTab: () => {}, actions: {}, stats: null, quickSlots: [], runtime: null, onReturnToLog: () => {},
     }));
     const icons = {};
-    for (const match of html.matchAll(/data-testid="archive-tab-([a-z]+)"[\s\S]*?class="lucide lucide-([a-z0-9-]+)/gu)) {
+    for (const match of html.matchAll(/data-testid="archive-tab-([a-z]+)"[\s\S]*?data-pixel-icon="([a-zA-Z]+)"/gu)) {
         icons[match[1]] = match[2];
     }
     assert.equal(Object.keys(icons).length, 11, JSON.stringify(icons));
-    assert.equal(icons.system, 'settings');
-    assert.ok(!Object.values(icons).includes('zap'), JSON.stringify(icons));
+    assert.equal(icons.system, 'gear');
+    assert.ok(!Object.values(icons).includes('bolt'), JSON.stringify(icons));
     assert.equal(new Set(Object.values(icons)).size, Object.keys(icons).length, JSON.stringify(icons));
 });
 

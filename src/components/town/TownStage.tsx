@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import AmbientMotes from '../ui/AmbientMotes';
 import SceneWeather from '../ui/SceneWeather';
 import Chip from '../ui/Chip';
@@ -115,7 +115,7 @@ const TownStage = ({ player, logs = [], dismissedStoryId = null, onDismissStory 
 
             {firstJourney && (
                 <p data-testid="town-stage-story" className="ae-town-stage-story">
-                    <BookOpen size={14} aria-hidden="true" className="shrink-0" />
+                    <PixelIcon name="book" className="shrink-0" />
                     <span className="min-w-0 break-words">{MSG.FIRST_JOURNEY_TITLE}</span>
                 </p>
             )}

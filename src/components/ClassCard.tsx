@@ -1,5 +1,5 @@
 import { motion as Motion } from 'framer-motion';
-import { Check, LockKeyhole } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { DB } from '../data/db';
 import { MSG } from '../data/messages';
 import { getClassIdentity } from '../utils/classPresentation';
@@ -63,7 +63,7 @@ const ClassCard = ({ jobName, onSelect, disabled, selected }: ClassCardProps) =>
                 <span className={`ae-job-option-status aether-type-label flex shrink-0 items-center gap-1 font-readable font-semibold ${
                     disabled ? 'aether-lock-note' : 'text-ae-good'
                 }`}>
-                    {disabled ? <LockKeyhole size={11} aria-hidden="true" /> : <Check size={12} aria-hidden="true" />}
+                    {disabled ? <PixelIcon name="lockSmall" /> : <PixelIcon name="check" />}
                     {disabled ? MSG.JOB_CHANGE_LEVEL_SHORT(requirement) : MSG.JOB_CHANGE_READY_SHORT}
                 </span>
             </div>

@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import { ChevronDown, Lock, Sparkles } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { DB } from '../../data/db';
 import { SIGNATURE_ITEM_REGISTRY } from '../../data/signatureItems.js';
 import { computeSignatureSetBonus, getSignatureSetDefinitions, getSignatureSetEquippedCounts } from '../../utils/signatureSetBonus.js';
@@ -206,7 +206,7 @@ const LegendaryCodex = ({ player }: LegendaryCodexProps) => {
                 className={`flex min-h-14 items-center justify-between gap-2 px-3.5 py-2 ${pityActive ? 'ab-mission' : 'ae-well'}`}
             >
                 <div className="flex min-w-0 items-center gap-1.5">
-                    <Sparkles size={14} className={`shrink-0 ${pityActive ? 'text-ae-gold-text' : 'text-ae-ink-3'}`} aria-hidden="true" />
+                    <PixelIcon name="sparkle" className={`shrink-0 ${pityActive ? 'text-ae-gold-text' : 'text-ae-ink-3'}`} />
                     <span className="aether-type-body shrink-0 font-semibold text-ae-ink">
                         {MSG.CODEX_LEGEND_PITY_TITLE}
                     </span>
@@ -222,10 +222,10 @@ const LegendaryCodex = ({ player }: LegendaryCodexProps) => {
                 {setSummary.length > 0 && (
                     <details data-testid="legendary-codex-sets" className="group">
                         <summary className="ab-summary min-h-14">
-                            <span className="ab-icon-well is-gold" aria-hidden="true"><Sparkles size={16} /></span>
+                            <span className="ab-icon-well is-gold" aria-hidden="true"><PixelIcon name="sparkle" /></span>
                             <span className="aether-type-body flex-1 font-semibold text-ae-ink">{MSG.CODEX_LEGEND_SETS_TITLE}</span>
                             <span className="aether-type-meta tabular-nums text-ae-ink-3">{MSG.CODEX_PANEL_COUNT(setSummary.length)}</span>
-                            <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
+                            <PixelIcon name="chevronSmall" className="ab-chevron" />
                         </summary>
                         <div className="grid grid-cols-1 gap-1.5 pb-3">
                             {setSummary.map(({ key, def, total, discovered, equipped, activeBonus }) => {
@@ -258,10 +258,10 @@ const LegendaryCodex = ({ player }: LegendaryCodexProps) => {
 
                 <details data-testid="legendary-codex-collection" className="group">
                     <summary className="ab-summary min-h-14">
-                        <span className="ab-icon-well is-gold" aria-hidden="true"><Sparkles size={16} /></span>
+                        <span className="ab-icon-well is-gold" aria-hidden="true"><PixelIcon name="sparkle" /></span>
                         <span className="aether-type-body flex-1 font-semibold text-ae-ink">{MSG.CODEX_LEGEND_COLLECTION_TITLE}</span>
                         <span className="aether-type-meta tabular-nums text-ae-ink-3">{discoveredCount}/{entries.length}</span>
-                        <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
+                        <PixelIcon name="chevronSmall" className="ab-chevron" />
                     </summary>
                     <div className="grid grid-cols-2 gap-1.5 pb-3">
                     {entries.map(({ item, meta }) => {
@@ -272,7 +272,7 @@ const LegendaryCodex = ({ player }: LegendaryCodexProps) => {
                         if (!found) {
                             return (
                                 <div key={item.name} role="img" aria-label={MSG.CODEX_LEGEND_UNDISCOVERED} className="ab-tile is-undiscovered flex min-h-16 items-center gap-1.5 p-2.5">
-                                    <Lock size={12} className="shrink-0" aria-hidden="true" />
+                                    <PixelIcon name="lockSmall" className="shrink-0" />
                                     <div className="aether-type-meta font-semibold">{MSG.CODEX_LEGEND_UNDISCOVERED}</div>
                                 </div>
                             );

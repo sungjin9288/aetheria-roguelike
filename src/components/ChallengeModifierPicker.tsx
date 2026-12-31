@@ -1,4 +1,4 @@
-import { ChevronDown, LockKeyhole, ScrollText } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { BALANCE } from '../data/constants';
 import { MSG } from '../data/messages';
 import { getChallengeRewardPercent } from '../utils/challengeRules';
@@ -61,7 +61,7 @@ const ChallengeModifierPicker = ({ testIdPrefix, selected, slots, onToggle, rule
                                     onClick={() => onSelectRule?.(card.id)}
                                     toneRgb={card.optional ? 'var(--aether-gold-rgb)' : 'var(--aether-ether-rgb)'}
                                     emphasis={isPicked ? 'selected' : null}
-                                    icon={<span className="ae-choice-card-well"><ScrollText size={15} strokeWidth={2} /></span>}
+                                    icon={<span className="ae-choice-card-well"><PixelIcon name="scroll" /></span>}
                                     head={card.optional ? <Chip tone="gold">{MSG.ASCENSION_RULE_CARD_OPTIONAL}</Chip> : null}
                                     title={card.name}
                                     effect={card.twist}
@@ -94,7 +94,7 @@ const ChallengeModifierPicker = ({ testIdPrefix, selected, slots, onToggle, rule
                     {lockedLabels.length > 0 && (
                         <div data-testid={`${testIdPrefix}-ascension-rule-locked`} className="mt-2 flex flex-wrap gap-1.5">
                             {lockedLabels.map((label) => (
-                                <Chip key={label} tone="gold" icon={<LockKeyhole size={11} />}>{label}</Chip>
+                                <Chip key={label} tone="gold" icon={<PixelIcon name="lockSmall" />}>{label}</Chip>
                             ))}
                         </div>
                     )}
@@ -137,7 +137,7 @@ const ChallengeModifierPicker = ({ testIdPrefix, selected, slots, onToggle, rule
                     </span>
                     <span className="aether-type-meta flex items-center gap-2 text-ae-ink-2">
                         <span aria-live="polite" className="tabular-nums">{picked.length}/{slots}</span>
-                        <ChevronDown size={16} className="ae-choice-settings-caret" aria-hidden="true" />
+                        <PixelIcon name="chevronSmall" className="ae-choice-settings-caret" />
                     </span>
                 </summary>
                 <div className="pb-2.5 pt-1">
@@ -172,7 +172,7 @@ const ChallengeModifierPicker = ({ testIdPrefix, selected, slots, onToggle, rule
                                         {modifier.label}
                                     </span>
                                     {isLocked && (
-                                        <Chip tone="gold" icon={<LockKeyhole size={11} />} className="mt-1">{MSG.ASCENSION_RULE_LOCKED}</Chip>
+                                        <Chip tone="gold" icon={<PixelIcon name="lockSmall" />} className="mt-1">{MSG.ASCENSION_RULE_LOCKED}</Chip>
                                     )}
                                     <span className="aether-type-meta mt-1 block font-readable leading-snug text-ae-ink-2">
                                         {modifier.desc}

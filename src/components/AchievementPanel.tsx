@@ -1,26 +1,6 @@
 import { useMemo, useState } from 'react';
-import {
-    Anvil,
-    ChevronDown,
-    CircleCheck,
-    Coins,
-    Compass,
-    Crown,
-    Flame,
-    Footprints,
-    Gift,
-    Hammer,
-    Link2,
-    LockKeyhole,
-    RefreshCcw,
-    Shield,
-    Skull,
-    Sparkles,
-    Star,
-    Swords,
-    Target,
-    Trophy,
-} from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
+import type { PixelIconName } from './ui/pixelIconMaps';
 import { DB } from '../data/db';
 import type { Player } from '../types/index.js';
 import {
@@ -46,36 +26,36 @@ interface AchievementPanelProps {
 
 /** 분야마다 아이콘 · 글자 색 · 게이지 색(토큰만). */
 const CATEGORY_PRESENTATION = {
-    battle: { icon: Swords, iconTone: 'text-ae-life', gauge: { kind: 'life', className: '' } },
-    adventure: { icon: Compass, iconTone: 'text-ae-good', gauge: { kind: 'ether', className: 'ab-gauge-good' } },
-    growth: { icon: Star, iconTone: 'text-ae-gold-text', gauge: { kind: 'ether', className: 'ab-gauge-gold' } },
-    collection: { icon: Anvil, iconTone: 'text-ae-exp', gauge: { kind: 'exp', className: '' } },
-    survival: { icon: Shield, iconTone: 'text-ae-will', gauge: { kind: 'will', className: '' } },
-} as const satisfies Record<AchievementCategoryId, { icon: typeof Trophy; iconTone: string; gauge: { kind: GaugeKind; className: string } }>;
+    battle: { icon: 'sword', iconTone: 'text-ae-life', gauge: { kind: 'life', className: '' } },
+    adventure: { icon: 'compass', iconTone: 'text-ae-good', gauge: { kind: 'ether', className: 'ab-gauge-good' } },
+    growth: { icon: 'star', iconTone: 'text-ae-gold-text', gauge: { kind: 'ether', className: 'ab-gauge-gold' } },
+    collection: { icon: 'chest', iconTone: 'text-ae-exp', gauge: { kind: 'exp', className: '' } },
+    survival: { icon: 'shield', iconTone: 'text-ae-will', gauge: { kind: 'will', className: '' } },
+} as const satisfies Record<AchievementCategoryId, { icon: PixelIconName; iconTone: string; gauge: { kind: GaugeKind; className: string } }>;
 
 type CategoryTheme = (typeof CATEGORY_PRESENTATION)[AchievementCategoryId];
 
-const TARGET_ICONS: Record<string, typeof Trophy> = {
-    kills: Swords,
-    bossKills: Trophy,
-    total_gold: Coins,
-    level: Star,
-    deaths: Skull,
-    explores: Compass,
-    crafts: Hammer,
-    rests: Shield,
-    bountiesCompleted: Target,
-    abyssRecord: Crown,
-    relicCount: Sparkles,
-    synths: Anvil,
-    discoveries: Compass,
-    prestige: RefreshCcw,
-    demonKingSlain: Trophy,
-    signaturesDiscovered: Sparkles,
-    signatureSetsCompleted: Crown,
-    escapes: Footprints,
-    maxKillStreak: Flame,
-    discoveryChains: Link2,
+const TARGET_ICONS: Record<string, PixelIconName> = {
+    kills: 'sword',
+    bossKills: 'skull',
+    total_gold: 'coin',
+    level: 'star',
+    deaths: 'grave',
+    explores: 'compass',
+    crafts: 'hammer',
+    rests: 'moon',
+    bountiesCompleted: 'target',
+    abyssRecord: 'stairs',
+    relicCount: 'crystal',
+    synths: 'flask',
+    discoveries: 'map',
+    prestige: 'crown',
+    demonKingSlain: 'trophy',
+    signaturesDiscovered: 'sparkle',
+    signatureSetsCompleted: 'medal',
+    escapes: 'escape',
+    maxKillStreak: 'flame',
+    discoveryChains: 'link',
 };
 
 const AchievementProgressBar = ({ achievement, theme }: { achievement: AchievementProgress; theme: CategoryTheme }) => {
@@ -140,7 +120,7 @@ const AchievementPanel = ({ player, actions }: AchievementPanelProps) => {
         <div data-testid="achievement-panel" className="ab-stack font-readable">
             <header data-testid="achievement-summary" className="ae-card ab-card-pad">
                 <div className="flex items-start gap-3">
-                    <span className="ab-icon-well is-gold" aria-hidden="true"><Trophy size={18} /></span>
+                    <span className="ab-icon-well is-gold" aria-hidden="true"><PixelIcon name="trophy" /></span>
                     <div className="min-w-0 flex-1">
                         <h2 className="ab-section-title">{MSG.ACHIEVEMENT_PANEL_TITLE}</h2>
                         <p className="aether-type-body mt-0.5 text-ae-ink-2">
@@ -160,7 +140,7 @@ const AchievementPanel = ({ player, actions }: AchievementPanelProps) => {
             {claimable.length > 0 && (
                 <section data-testid="achievement-claimable" className="ab-mission ab-card-pad">
                     <div className="flex items-center gap-2">
-                        <Gift size={16} className="text-ae-gold-text" aria-hidden="true" />
+                        <PixelIcon name="gift" className="text-ae-gold-text" />
                         <h3 className="aether-type-strong text-ae-ink">{MSG.ACHIEVEMENT_PANEL_CLAIMABLE_TITLE}</h3>
                         <span className="ab-count is-gold">{MSG.ACHIEVEMENT_PANEL_COUNT(claimable.length)}</span>
                     </div>
@@ -174,7 +154,7 @@ const AchievementPanel = ({ player, actions }: AchievementPanelProps) => {
                                 <ActionButton
                                     variant="glass"
                                     data-testid={`achievement-claim-${achievement.id}`}
-                                    icon={<Gift size={16} />}
+                                    icon={<PixelIcon name="gift" />}
                                     label={MSG.ACHIEVEMENT_PANEL_CLAIM}
                                     onClick={() => claim(achievement)}
                                     className="shrink-0"
@@ -194,7 +174,7 @@ const AchievementPanel = ({ player, actions }: AchievementPanelProps) => {
                     {recommendedGoals.map((achievement) => {
                         const journey = journeys.find((entry) => entry.target === achievement.target);
                         const theme = CATEGORY_PRESENTATION[journey?.category || 'growth'];
-                        const Icon = TARGET_ICONS[achievement.target] || Trophy;
+                        const icon = TARGET_ICONS[achievement.target] || 'trophy';
 
                         return (
                             <div
@@ -202,7 +182,7 @@ const AchievementPanel = ({ player, actions }: AchievementPanelProps) => {
                                 data-testid={`achievement-next-goal-${achievement.id}`}
                                 className="flex items-start gap-3 py-2.5"
                             >
-                                <span className={`ab-icon-well mt-0.5 ${theme.iconTone}`} aria-hidden="true"><Icon size={17} /></span>
+                                <span className={`ab-icon-well mt-0.5 ${theme.iconTone}`} aria-hidden="true"><PixelIcon name={icon} /></span>
                                 <div className="min-w-0 flex-1">
                                     <div className="aether-type-body font-bold text-ae-ink">{achievement.title}</div>
                                     <div className="aether-type-meta mt-0.5 text-ae-ink-2">{achievement.desc}</div>
@@ -225,7 +205,7 @@ const AchievementPanel = ({ player, actions }: AchievementPanelProps) => {
                     {ACHIEVEMENT_CATEGORIES.map((entry) => {
                         const active = category === entry.id;
                         const theme = CATEGORY_PRESENTATION[entry.id];
-                        const Icon = theme.icon;
+                        const icon = theme.icon;
 
                         return (
                             <button
@@ -237,7 +217,7 @@ const AchievementPanel = ({ player, actions }: AchievementPanelProps) => {
                                 onClick={() => setCategory(entry.id)}
                                 className="ab-rail-tab min-w-0 px-1"
                             >
-                                <Icon size={16} aria-hidden="true" className={active ? theme.iconTone : ''} />
+                                <PixelIcon name={icon} className={active ? theme.iconTone : ''} />
                                 {entry.label}
                             </button>
                         );
@@ -248,12 +228,12 @@ const AchievementPanel = ({ player, actions }: AchievementPanelProps) => {
                     {activeJourneys.map((journey) => {
                         const achievement = journey.nextMilestone;
                         const theme = CATEGORY_PRESENTATION[journey.category];
-                        const Icon = TARGET_ICONS[journey.target] || Trophy;
+                        const icon = TARGET_ICONS[journey.target] || 'trophy';
 
                         return (
                             <details key={journey.target} data-testid={`achievement-journey-${journey.target}`}>
                                 <summary className="ab-summary min-h-[4.5rem] py-3">
-                                    <span className={`ab-icon-well ${theme.iconTone}`} aria-hidden="true"><Icon size={17} /></span>
+                                    <span className={`ab-icon-well ${theme.iconTone}`} aria-hidden="true"><PixelIcon name={icon} /></span>
                                     <div className="min-w-0 flex-1">
                                         <div className="flex flex-wrap items-baseline justify-between gap-x-2">
                                             <div className="aether-type-body font-bold text-ae-ink">{journey.label}</div>
@@ -266,7 +246,7 @@ const AchievementPanel = ({ player, actions }: AchievementPanelProps) => {
                                         </div>
                                         {!journey.completed && <AchievementProgressBar achievement={achievement} theme={theme} />}
                                     </div>
-                                    <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
+                                    <PixelIcon name="chevronSmall" className="ab-chevron" />
                                 </summary>
 
                                 <ol className="ab-rows mb-2 ml-12 ae-rule-t">
@@ -278,11 +258,11 @@ const AchievementPanel = ({ player, actions }: AchievementPanelProps) => {
                                         >
                                             <div className="flex items-start gap-2.5">
                                                 {milestone.claimed ? (
-                                                    <CircleCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-ae-good" />
+                                                    <PixelIcon name="check" className="mt-0.5 shrink-0 text-ae-good" />
                                                 ) : milestone.unlocked ? (
-                                                    <Gift size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-ae-gold-text" />
+                                                    <PixelIcon name="gift" className="mt-0.5 shrink-0 text-ae-gold-text" />
                                                 ) : (
-                                                    <LockKeyhole size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-ae-ink-3" />
+                                                    <PixelIcon name="lock" className="mt-0.5 shrink-0 text-ae-ink-3" />
                                                 )}
                                                 <div className="min-w-0 flex-1">
                                                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -299,7 +279,7 @@ const AchievementPanel = ({ player, actions }: AchievementPanelProps) => {
                                                 <ActionButton
                                                     variant="glass"
                                                     data-testid={`achievement-claim-detail-${milestone.id}`}
-                                                    icon={<Gift size={16} />}
+                                                    icon={<PixelIcon name="gift" />}
                                                     label={MSG.ACHIEVEMENT_PANEL_CLAIM_DETAIL}
                                                     onClick={() => claim(milestone)}
                                                     className="mt-2 w-full"

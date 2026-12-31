@@ -1,25 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import {
-    ChevronDown,
-    Copy,
-    Crown,
-    Download,
-    Eye,
-    FastForward,
-    HeartPulse,
-    Keyboard,
-    ListTree,
-    Maximize2,
-    MessageSquare,
-    Save,
-    Shield,
-    Swords,
-    Trophy,
-    TreePine,
-    Vibrate,
-    Wrench,
-} from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { motion as Motion } from 'framer-motion';
 import type { FullStats, Item, Player, Relic } from '../../types/index.js';
 import type { LiveConfig } from '../../types/session.js';
@@ -479,7 +460,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
 
                 <div data-testid="readability-settings" className="mt-4">
                     <div className="flex items-start gap-3">
-                        <span className="ab-icon-well is-ether" aria-hidden="true"><Eye size={16} /></span>
+                        <span className="ab-icon-well is-ether" aria-hidden="true"><PixelIcon name="eye" /></span>
                         <div className="min-w-0 flex-1">
                             <div className="font-readable aether-type-strong text-ae-ink">화면 선명도</div>
                             <p className="mt-0.5 font-readable aether-type-meta leading-snug text-ae-ink-3">{MSG.SYSTEM_READABILITY_DESC}</p>
@@ -509,7 +490,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
 
                 <div data-testid="equipment-detail-settings" className="mt-4 ae-rule-t pt-4">
                     <div className="flex items-start gap-3">
-                        <span className="ab-icon-well is-gold" aria-hidden="true"><ListTree size={16} /></span>
+                        <span className="ab-icon-well is-gold" aria-hidden="true"><PixelIcon name="notes" /></span>
                         <div className="min-w-0 flex-1">
                             <div className="font-readable aether-type-strong text-ae-ink">장비 설명</div>
                             <p className="mt-0.5 font-readable aether-type-meta leading-snug text-ae-ink-3">{MSG.SYSTEM_EQUIPMENT_DETAIL_DESC}</p>
@@ -539,7 +520,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
 
                 <div data-testid="combat-speed-settings" className="mt-4 ae-rule-t pt-4">
                     <div className="flex items-start gap-3">
-                        <span className="ab-icon-well is-ether" aria-hidden="true"><FastForward size={16} /></span>
+                        <span className="ab-icon-well is-ether" aria-hidden="true"><PixelIcon name="clock" /></span>
                         <div className="min-w-0 flex-1">
                             <div className="font-readable aether-type-strong text-ae-ink">{MSG.SYSTEM_COMBAT_SPEED_TITLE}</div>
                             <p className="mt-0.5 font-readable aether-type-meta leading-snug text-ae-ink-3">{MSG.SYSTEM_COMBAT_SPEED_DESC}</p>
@@ -564,7 +545,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                 {/* 2026-11 H1: 연속 탐험의 생명 멈춤 문턱(소유자 결정 Q3 (b) 30 · 50 · 70%, 기본 50%). */}
                 <div data-testid="auto-explore-settings" className="mt-4 ae-rule-t pt-4">
                     <div className="flex items-start gap-3">
-                        <span className="ab-icon-well is-ether" aria-hidden="true"><HeartPulse size={16} /></span>
+                        <span className="ab-icon-well is-ether" aria-hidden="true"><PixelIcon name="heart" /></span>
                         <div className="min-w-0 flex-1">
                             <div className="font-readable aether-type-strong text-ae-ink">{MSG.SYSTEM_AUTO_EXPLORE_TITLE}</div>
                             <p className="mt-0.5 font-readable aether-type-meta leading-snug text-ae-ink-3">{MSG.SYSTEM_AUTO_EXPLORE_DESC}</p>
@@ -588,7 +569,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
 
                 <SettingToggleRow
                     testId="haptics-settings"
-                    icon={<Vibrate size={16} />}
+                    icon={<PixelIcon name="phone" />}
                     iconTone="is-exp"
                     title={MSG.SYSTEM_HAPTICS_TITLE}
                     desc={MSG.SYSTEM_HAPTICS_DESC}
@@ -597,7 +578,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                 />
                 <SettingToggleRow
                     testId="keyboard-shortcut-settings"
-                    icon={<Keyboard size={16} />}
+                    icon={<PixelIcon name="keyboard" />}
                     iconTone="is-ether"
                     title={MSG.SYSTEM_SHORTCUTS_TITLE}
                     desc={MSG.SYSTEM_SHORTCUTS_DESC}
@@ -606,7 +587,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                 />
                 <SettingToggleRow
                     testId="field-road-settings"
-                    icon={<TreePine size={16} />}
+                    icon={<PixelIcon name="steps" />}
                     iconTone="is-good"
                     title={MSG.SYSTEM_FIELD_ROAD_TITLE}
                     desc={MSG.SYSTEM_FIELD_ROAD_DESC}
@@ -615,7 +596,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                 />
                 <SettingToggleRow
                     testId="world-shell-settings"
-                    icon={<Maximize2 size={16} />}
+                    icon={<PixelIcon name="map" />}
                     iconTone="is-good"
                     title={MSG.SYSTEM_WORLD_SHELL_TITLE}
                     desc={MSG.SYSTEM_WORLD_SHELL_DESC}
@@ -624,7 +605,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                 />
                 <SettingToggleRow
                     testId="forest-slice-settings"
-                    icon={<Swords size={16} />}
+                    icon={<PixelIcon name="sword" />}
                     iconTone="is-ether"
                     title={MSG.SYSTEM_FOREST_SLICE_TITLE}
                     desc={MSG.SYSTEM_FOREST_SLICE_DESC}
@@ -634,7 +615,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                 {forestSliceEnabled && (
                     <SettingToggleRow
                         testId="timed-guard-settings"
-                        icon={<Shield size={16} />}
+                        icon={<PixelIcon name="shield" />}
                         iconTone="is-ether"
                         title={TIMED_GUARD_TEXT.SETTING_TITLE}
                         desc={TIMED_GUARD_TEXT.SETTING_DESC}
@@ -654,7 +635,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                 <section data-testid="system-title-section" className="ae-card ab-card-pad">
                     <SectionHead title="칭호" />
                     <div className="ae-well mt-3 flex items-start gap-3 p-3">
-                        <span className="ab-icon-well is-gold" aria-hidden="true"><Crown size={16} /></span>
+                        <span className="ab-icon-well is-gold" aria-hidden="true"><PixelIcon name="medal" /></span>
                         <div className="min-w-0 flex-1">
                             <div className={`font-readable aether-type-strong ${player.activeTitle ? getTitleColor(player.activeTitle) : 'text-ae-ink'}`}>
                                 {activeTitleLabel}
@@ -668,7 +649,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                             <span className="min-w-0 flex-1 font-readable aether-type-body font-bold text-ae-gold-text">
                                 {MSG.SYSTEM_TITLE_PICKER(titles.length)}
                             </span>
-                            <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
+                            <PixelIcon name="chevronSmall" className="ab-chevron" />
                         </summary>
                         <div className="ae-rule-t pt-1">
                             <SystemTitleList ids={titleGroups.regular} activeTitle={player.activeTitle} onSelect={handleSetActiveTitle} />
@@ -681,7 +662,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                                         <span data-testid="system-elite-titles-total" className="min-w-0 flex-1 font-readable aether-type-meta text-ae-ink-3">
                                             {MSG.ELITE_TITLE_GROUP_TOTAL(formatPermanentStatBonus(eliteTitleTotal))}
                                         </span>
-                                        <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
+                                        <PixelIcon name="chevronSmall" className="ab-chevron" />
                                     </summary>
                                     <div className="pb-1 pl-2">
                                         <SystemTitleList ids={titleGroups.elite} activeTitle={player.activeTitle} onSelect={handleSetActiveTitle} />
@@ -696,25 +677,25 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
             <section data-testid="system-secondary-tools" className="ae-card is-quiet ab-card-pad">
                 <SectionHead title={MSG.SYSTEM_SECONDARY_TITLE} desc={MSG.SYSTEM_SECONDARY_DESC} />
                 <div className="ab-rows mt-2">
-                    <SettingsDisclosure testId="system-online-records" icon={Trophy} tone="gold" title="명예의 전당" summary={MSG.SYSTEM_LEADERBOARD_DESC}>
+                    <SettingsDisclosure testId="system-online-records" icon={'trophy'} tone="gold" title="명예의 전당" summary={MSG.SYSTEM_LEADERBOARD_DESC}>
                         <SystemLeaderboard entries={leaderboard} playerName={player.name} uid={actions?.getUid?.()} />
                     </SettingsDisclosure>
 
-                    <SettingsDisclosure testId="system-feedback" icon={MessageSquare} tone="ether" title="의견 보내기" summary={MSG.SYSTEM_FEEDBACK_DESC}>
+                    <SettingsDisclosure testId="system-feedback" icon={'speech'} tone="ether" title="의견 보내기" summary={MSG.SYSTEM_FEEDBACK_DESC}>
                         <SystemFeedbackForm value={feedbackText} status={feedbackStatus} onChange={setFeedbackText} onSubmit={submitFeedback} />
                     </SettingsDisclosure>
 
-                    <SettingsDisclosure testId="system-support-tools" icon={Wrench} title="저장과 기기 점검" summary={MSG.SYSTEM_SUPPORT_DESC}>
+                    <SettingsDisclosure testId="system-support-tools" icon={'gear'} title="저장과 기기 점검" summary={MSG.SYSTEM_SUPPORT_DESC}>
                         <ActionButton
                             data-testid="system-export-play-record"
-                            icon={<Download size={16} />}
+                            icon={<PixelIcon name="save" />}
                             label="플레이 기록 저장"
                             onClick={exportPlayRecord}
                             className="w-full"
                         />
                         <div className="mt-2 grid grid-cols-2 gap-2">
-                            <ActionButton variant="ghost" data-testid="system-copy-diagnostics" icon={<Copy size={15} />} label={MSG.SYSTEM_QA_COPY} onClick={copyQaReadout} />
-                            <ActionButton variant="ghost" data-testid="system-export-diagnostics" icon={<Save size={15} />} label={MSG.SYSTEM_QA_EXPORT} onClick={exportQaSnapshot} />
+                            <ActionButton variant="ghost" data-testid="system-copy-diagnostics" icon={<PixelIcon name="notes" />} label={MSG.SYSTEM_QA_COPY} onClick={copyQaReadout} />
+                            <ActionButton variant="ghost" data-testid="system-export-diagnostics" icon={<PixelIcon name="save" />} label={MSG.SYSTEM_QA_EXPORT} onClick={exportQaSnapshot} />
                         </div>
                         <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 ae-rule-t ae-rule-b py-3 font-readable aether-type-meta">
                             {qaRows.map(([label, value]) => (
@@ -729,7 +710,7 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                     </SettingsDisclosure>
 
                     {actions?.isAdmin() && (
-                        <SettingsDisclosure testId="system-admin-tools" icon={Shield} tone="threat" title={MSG.SYSTEM_ADMIN_TITLE} summary={MSG.SYSTEM_ADMIN_DESC}>
+                        <SettingsDisclosure testId="system-admin-tools" icon={'shield'} tone="threat" title={MSG.SYSTEM_ADMIN_TITLE} summary={MSG.SYSTEM_ADMIN_DESC}>
                             <SystemAdminTools onSetMultiplier={handleSetMultiplier} onBroadcast={handleBroadcast} />
                         </SettingsDisclosure>
                     )}

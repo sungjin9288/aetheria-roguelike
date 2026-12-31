@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { motion as Motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { MSG } from '../../data/messages';
 import { RARITY_CLASSES } from '../../data/constants';
 import { isSignatureItem } from '../../data/signatureItems.js';
@@ -47,7 +47,7 @@ const ItemNameLine = ({ item, count, equipped, resonance }: { item: Item; count:
             {(item.enhance || 0) > 0 && <span className="text-[13px] font-bold tabular-nums text-ae-gold-text">+{item.enhance}</span>}
             {count > 1 && <span className="text-[13px] tabular-nums text-ae-ink-3">x{count}</span>}
             {isSignature && (
-                <Chip tone="gold" icon={<Sparkles size={11} />} data-testid={`inventory-signature-chip-${item.id || item.name}`}>전설 각인</Chip>
+                <Chip tone="gold" icon={<PixelIcon name="sparkle" />} data-testid={`inventory-signature-chip-${item.id || item.name}`}>전설 각인</Chip>
             )}
             {equipped && <SignalChip tone="equipped">장착 중</SignalChip>}
             {resonance?.label && <SignalChip tone={resonance.score >= 6 ? 'recommended' : 'resonance'}>{resonance.label}</SignalChip>}

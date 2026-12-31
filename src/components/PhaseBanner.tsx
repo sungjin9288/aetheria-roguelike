@@ -1,5 +1,5 @@
 import { motion as Motion, AnimatePresence } from 'framer-motion';
-import { Skull, Zap } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { MSG } from '../data/messages.js';
 
 /**
@@ -13,7 +13,7 @@ interface PhaseBannerProps {
 
 const PhaseBanner = ({ phase }: PhaseBannerProps) => {
     const isFinal = (phase?.n || 0) >= 3;
-    const Icon = isFinal ? Skull : Zap;
+    const icon = isFinal ? 'skull' : 'bolt';
     return (
         <div role="status" className="pointer-events-none absolute">
         <AnimatePresence>
@@ -31,7 +31,7 @@ const PhaseBanner = ({ phase }: PhaseBannerProps) => {
                 >
                     <div className="ae-phase-banner rounded-ae-lg px-7 py-3.5 text-center">
                         <div className="ae-phase-banner-label aether-type-label inline-flex items-center justify-center gap-1 font-readable font-bold">
-                            <Icon size={13} strokeWidth={2.4} aria-hidden="true" />
+                            <PixelIcon name={icon} />
                             {isFinal ? MSG.PHASE_BANNER_FINAL : MSG.PHASE_BANNER_ENTER(phase.n)}
                         </div>
                         <div className="mt-1 font-display text-[1.55rem] font-black leading-none text-ae-ink">

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { LucideIcon } from 'lucide-react';
 import PixelIcon from '../ui/PixelIcon';
 import type { PixelIconName } from '../ui/pixelIconMaps';
 import { MSG } from '../../data/messages';
@@ -7,7 +6,7 @@ import { HERO_GROUPS, getHeroGroup, type HeroGroupId } from '../../utils/heroScr
 
 export interface HeroTabItem {
     readonly id: string;
-    readonly icon: LucideIcon;
+    readonly icon: PixelIconName;
     readonly label: string;
 }
 

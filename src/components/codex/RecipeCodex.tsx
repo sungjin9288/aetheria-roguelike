@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ChevronDown, Hammer } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import type { CodexEntry, ItemRecipeDef, Player } from '../../types/index.js';
@@ -40,11 +40,11 @@ const RecipeCodex = ({ codex = {}, player }: RecipeCodexProps) => {
             <details className="group">
                 <summary className="ab-summary min-h-14">
                     <span className="ab-icon-well is-gold" aria-hidden="true">
-                        <Hammer size={16} />
+                        <PixelIcon name="hammer" />
                     </span>
                     <span className="aether-type-body flex-1 font-semibold text-ae-ink">{label}</span>
                     <span className="aether-type-meta tabular-nums text-ae-ink-3">{MSG.CODEX_PANEL_COUNT(entries.length)}</span>
-                    <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
+                    <PixelIcon name="chevronSmall" className="ab-chevron" />
                 </summary>
                 <div className="ab-rows pb-2">
                     {entries.map(({ recipe, canCraft, hasGold, inputs }) => {
@@ -57,7 +57,7 @@ const RecipeCodex = ({ codex = {}, player }: RecipeCodexProps) => {
                                     onClick={() => setSelected(active ? null : (recipe.id ?? null))}
                                     className="ab-link-row flex min-h-14 w-full items-center gap-2 px-2 text-left"
                                 >
-                                    <Check size={16} className={`shrink-0 ${canCraft ? 'text-ae-good' : 'text-ae-ink-3'}`} aria-hidden="true" />
+                                    <PixelIcon name="check" className={`shrink-0 ${canCraft ? 'text-ae-good' : 'text-ae-ink-3'}`} />
                                     <span className="aether-type-body min-w-0 flex-1 font-semibold text-ae-ink">{recipe.name}</span>
                                     <span className={`aether-type-meta shrink-0 ${canCraft ? 'text-ae-good' : 'text-ae-ink-3'}`}>
                                         {canCraft ? MSG.CODEX_RECIPE_STATUS_READY : MSG.CODEX_RECIPE_STATUS_PREP}

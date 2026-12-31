@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Binoculars, Compass, Map as MapIcon } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import ActionButton from '../ui/ActionButton';
 import { MSG } from '../../data/messages';
 import { getScoutCostText, type getScoutAvailability } from '../../utils/scoutEvents';
@@ -48,8 +48,8 @@ const FieldDock = ({
   auxiliary,
   walking = false,
 }: FieldDockProps) => {
-  const MoveIcon = move.icon;
-  const BagIcon = bag.icon;
+  const moveIcon = move.icon;
+  const bagIcon = bag.icon;
   const glassClass = (key: string) => `ae-dock-btn${recommendedKey === key ? ' is-recommended' : ''}`;
   const scoutReason = scoutAvailability.available ? null : scoutAvailability.reason;
 
@@ -62,7 +62,7 @@ const FieldDock = ({
           size="lg"
           data-testid={explore.testId}
           title={explore.label}
-          icon={<Compass size={20} />}
+          icon={<PixelIcon name="compass" />}
           // 이름은 행동(탐험)이다 — 보조 줄의 지역 이름은 보이는 설명일 뿐 단추 이름에 섞지 않는다(e2e explore: 이름 '탐험').
           aria-label={explore.label}
           label={explore.label}
@@ -75,7 +75,7 @@ const FieldDock = ({
         <ActionButton
           data-testid={move.testId}
           title={move.label}
-          icon={<MoveIcon size={18} />}
+          icon={<PixelIcon name={moveIcon} />}
           label={<span>{move.label}</span>}
           disabled={move.disabled}
           onClick={move.onClick}
@@ -86,7 +86,7 @@ const FieldDock = ({
           // 소유자 결정 2026-10-26 D12: 지도 단추는 늘 보이고, 쓸 수 없을 때는 꺼진 채 이유를 이름 · 툴팁으로 말한다.
           title={onOpenMap ? MSG.FIELD_ACTION_MAP : MSG.FIELD_ACTION_MAP_UNAVAILABLE}
           aria-label={onOpenMap ? MSG.FIELD_ACTION_MAP : MSG.FIELD_ACTION_MAP_UNAVAILABLE}
-          icon={<MapIcon size={18} />}
+          icon={<PixelIcon name="map" />}
           label={<span>{MSG.FIELD_ACTION_MAP}</span>}
           disabled={!onOpenMap}
           onClick={onOpenMap}
@@ -96,7 +96,7 @@ const FieldDock = ({
           data-testid="control-scout"
           disabled={!scoutAvailability.available || !onScout}
           title={scoutAvailability.reason || MSG.SCOUT_ACTION_HINT}
-          icon={<Binoculars size={18} />}
+          icon={<PixelIcon name="scout" />}
           label={MSG.SCOUT_ACTION_LABEL}
           sublabel={(
             <span data-testid="control-scout-cost" className="tabular-nums">
@@ -109,7 +109,7 @@ const FieldDock = ({
         <ActionButton
           data-testid={bag.testId}
           title={bag.label}
-          icon={<BagIcon size={18} />}
+          icon={<PixelIcon name={bagIcon} />}
           label={<span>{bag.label}</span>}
           disabled={bag.disabled}
           onClick={bag.onClick}

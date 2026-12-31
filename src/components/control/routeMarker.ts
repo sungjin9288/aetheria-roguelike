@@ -1,5 +1,4 @@
-import { LockKeyhole, Route, ScrollText, ShieldAlert } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import type { PixelIconName } from '../ui/pixelIconMaps';
 import { MSG } from '../../data/messages';
 
 /** 갈림길 하나 — 이동 판(`control/RouteBoard`)과 지도 탭(`RouteTopology`)이 같은 항목을 그린다. */
@@ -14,16 +13,16 @@ export interface RouteEntry {
 }
 
 export interface RouteMarker {
-  Icon: LucideIcon;
+  icon: PixelIconName;
   label: string;
 }
 
 /** 길의 표식 — 막힌 길 > 임무로 가는 길 > 보스가 나오는 길 > 추천. 하나만 단다. */
 export const getRouteMarker = (route: RouteEntry): RouteMarker | null => {
-  if (route.isLocked) return { Icon: LockKeyhole, label: MSG.ROUTE_MARKER.locked };
-  if (route.isMissionRoute) return { Icon: ScrollText, label: MSG.ROUTE_MARKER.mission };
-  if (route.isBoss) return { Icon: ShieldAlert, label: MSG.ROUTE_MARKER.boss };
-  if (route.isRecommended) return { Icon: Route, label: MSG.ROUTE_MARKER.recommended };
+  if (route.isLocked) return { icon: 'lock', label: MSG.ROUTE_MARKER.locked };
+  if (route.isMissionRoute) return { icon: 'scroll', label: MSG.ROUTE_MARKER.mission };
+  if (route.isBoss) return { icon: 'skull', label: MSG.ROUTE_MARKER.boss };
+  if (route.isRecommended) return { icon: 'signpost', label: MSG.ROUTE_MARKER.recommended };
   return null;
 };
 

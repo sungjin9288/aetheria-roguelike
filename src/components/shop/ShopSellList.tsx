@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { PackageMinus, ShieldCheck } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { MSG } from '../../data/messages';
 import { RARITY_CLASSES } from '../../data/constants';
 import type { GameActions } from '../../hooks/actionDeps';
@@ -46,7 +46,7 @@ const BulkSellCard = ({ summary, confirming, onPress }: BulkSellCardProps) => (
                 data-testid="shop-bulk-sell-action"
                 variant={confirming ? 'danger' : 'glass'}
                 onClick={onPress}
-                icon={confirming ? undefined : <PackageMinus size={15} />}
+                icon={confirming ? undefined : <PixelIcon name="coin" />}
                 label={confirming ? MSG.EQUIP_BULK_SELL_CONFIRM : MSG.EQUIP_BULK_SELL_ACTION}
                 className="min-h-[44px] shrink-0 px-3.5 text-[13px]"
             />
@@ -102,7 +102,7 @@ const SellRow = ({ item, player, confirming, onPress }: { item: Item; player: Pl
                     data-testid={locked ? 'shop-sell-locked' : undefined}
                     disabled={locked}
                     onClick={onPress}
-                    icon={locked ? <ShieldCheck size={15} /> : undefined}
+                    icon={locked ? <PixelIcon name="shield" /> : undefined}
                     label={locked ? MSG.SIGNATURE_SELL_PROTECTED_BADGE : confirming ? '정말 판매' : MSG.SHOP_MODE_SELL}
                     className="min-h-[44px] min-w-11 px-3 text-[13px]"
                 />

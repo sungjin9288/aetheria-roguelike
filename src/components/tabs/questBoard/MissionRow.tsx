@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import PixelIcon from '../../ui/PixelIcon';
 import { MSG } from '../../../data/messages';
 import type { Player } from '../../../types/index.js';
 import { isSelfDescribingHuntQuest } from '../../../utils/questOperations.js';
@@ -50,11 +50,7 @@ const MissionSummary = ({ mission, player, expanded }: { mission: BoardMission; 
           <LifetimeCounterChip quest={quest} />
         </span>
         {expanded !== undefined && (
-          <ChevronDown
-            size={14}
-            aria-hidden="true"
-            className={`shrink-0 text-ae-ink-3 transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`}
-          />
+          <PixelIcon name="chevronSmall" className={`shrink-0 text-ae-ink-3 transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`} />
         )}
       </span>
       {!isSelfDescribingHuntQuest(quest) && (

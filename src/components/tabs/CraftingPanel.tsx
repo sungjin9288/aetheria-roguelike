@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { motion as Motion } from 'framer-motion';
-import { Hammer, ShieldCheck } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { DB } from '../../data/db';
 import { BALANCE, RARITY_CLASSES } from '../../data/constants';
 import { MSG } from '../../data/messages';
@@ -208,7 +208,7 @@ const CraftingPanel = ({ player, actions, setGameState, onOpenArchiveConsole }: 
                   onClick={() => setUseProtect((current) => !current)}
                   className="ae-town-pick aether-disabled-action aether-type-body flex min-h-[44px] items-center gap-2 px-3 py-2 font-readable text-ae-ink disabled:cursor-not-allowed"
                 >
-                  <ShieldCheck size={15} aria-hidden="true" className={useProtect ? 'text-ae-ether-hi' : 'text-ae-ink-2'} />
+                  <PixelIcon name="shield" className={useProtect ? 'text-ae-ether-hi' : 'text-ae-ink-2'} />
                   <span className="min-w-0 text-left">합성 보호 · {protectionCost}</span>
                   <span className={`ml-auto shrink-0 font-bold ${useProtect ? 'text-ae-ether-hi' : 'text-ae-ink-2'}`}>{useProtect ? '사용' : '미사용'}</span>
                 </button>
@@ -232,7 +232,7 @@ const CraftingPanel = ({ player, actions, setGameState, onOpenArchiveConsole }: 
             data-testid="crafting-synthesize-action"
             onClick={handleSynthesize}
             disabled={!canSynthesize}
-            icon={<Hammer size={16} />}
+            icon={<PixelIcon name="hammer" />}
             label={canSynthesize ? '합성 시작' : '합성 준비 필요'}
             className="aether-disabled-action mt-4 w-full font-display"
           />

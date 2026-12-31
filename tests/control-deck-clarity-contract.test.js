@@ -60,12 +60,12 @@ test('이동 판: 길마다 지역 그림이 있고, 막힌 길은 자물쇠 표
             if (12 < required) {
                 assert.match(card, /disabled=""/, `${loc} → ${exit}: 막힌 길은 눌리지 않는다`);
                 assert.equal(text, `${exit} 레벨 ${required}`, `${loc} → ${exit}: 이름 · 필요한 레벨뿐이다`);
-                assert.equal(count(card, 'lucide-lock-keyhole'), 1, `${loc} → ${exit}: 자물쇠 하나`);
+                assert.equal(count(card, 'data-pixel-icon="lockSmall"'), 1, `${loc} → ${exit}: 자물쇠 하나`);
                 assert.match(card, new RegExp(`aria-label="${exit}, ${MSG.ROUTE_MARKER.locked}, 레벨 ${required}"`), '보조 기술에는 잠김을 말한다');
                 locked += 1;
             } else {
                 assert.doesNotMatch(card, /disabled=""/);
-                assert.equal(count(card, 'lucide-lock-keyhole'), 0);
+                assert.equal(count(card, 'data-pixel-icon="lockSmall"'), 0);
                 open += 1;
             }
         }
@@ -188,7 +188,7 @@ test('원정 중 다 한 임무는 선물 그림과 한 줄이다 — 받을 수
     const card = elementOf(html, 'control-mission-tracker', '</section>');
     const text = textOf(card);
     assert.match(card, /data-tracker-kind="claimable"/);
-    assert.equal(count(card, 'lucide-gift'), 1);
+    assert.equal(count(card, 'data-pixel-icon="gift"'), 1);
     assert.equal(count(text, '보상'), 1, text);
     assert.ok(text.includes('마을에서 보상 받기') && text.includes('슬라임 소탕'), text);
     assert.doesNotMatch(card, /<button/);
@@ -213,7 +213,7 @@ test('마을 조작판: 목표 한 줄 · 금빛 주 행동 하나 · 게시판�
         if (kind === 'claim_quest') {
             assert.equal(count(textOf(card), '보상'), 1, textOf(card));
             assert.ok(textOf(card).includes('슬라임 소탕'), '무엇의 보상인지 말한다');
-            assert.equal(count(card, 'lucide-gift'), 1, '보상은 선물 그림이다');
+            assert.equal(count(card, 'data-pixel-icon="gift"'), 1, '보상은 선물 그림이다');
         }
     }
     const tired = town({ quests: [{ id: 1, progress: 0 }], equip: { weapon: null, armor: null, offhand: null } });

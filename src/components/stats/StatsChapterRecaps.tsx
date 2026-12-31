@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ChevronDown, Flag } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import type { Player } from '../../types/index.js';
 import { getChapterRecaps } from '../../utils/chapterRecap.js';
 import { getJourneyChapterRecapView } from '../../utils/chapterRecapView.js';
@@ -20,10 +20,10 @@ const StatsChapterRecaps = ({ player }: StatsChapterRecapsProps) => {
     return (
         <details data-testid="stats-chapter-recaps" className="group">
             <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 py-2 font-readable [&::-webkit-details-marker]:hidden">
-                <Flag size={14} aria-hidden="true" className="text-ae-gold" />
+                <PixelIcon name="flag" className="text-ae-gold" />
                 <span className="flex-1 text-[13px] font-bold text-ae-ink">{MSG.STATS_CHAPTER_RECAPS_HEADING}</span>
                 <span className="text-[12px] tabular-nums text-ae-ink-3">{MSG.STATS_CHAPTER_RECAPS_COUNT(cards.length)}</span>
-                <ChevronDown size={16} aria-hidden="true" className="text-ae-ink-3 transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] group-open:rotate-180 motion-reduce:transition-none" />
+                <PixelIcon name="chevronSmall" className="text-ae-ink-3 transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] group-open:rotate-180 motion-reduce:transition-none" />
             </summary>
             <div className="space-y-2 pb-3">
                 {cards.map((card) => (

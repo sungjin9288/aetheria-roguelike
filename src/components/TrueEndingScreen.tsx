@@ -5,7 +5,7 @@ import {
     useState,
 } from 'react';
 import { motion as Motion, useReducedMotion } from 'framer-motion';
-import { Crown, RotateCcw, Star } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { usePlatformBackHandler } from '../platform/platformBackRegistry';
 import { useOverlayDialog } from '../hooks/useOverlayDialog';
 import {
@@ -172,7 +172,7 @@ const TrueEndingScreen = ({ player, actions }: TrueEndingScreenProps) => {
                         transition={{ duration: prefersReducedMotion ? 0 : 1.5 }}
                         className="ae-ornate mb-7 flex w-full min-w-0 max-w-sm flex-col items-center gap-2.5 px-6 py-6"
                     >
-                        <Star size={28} aria-hidden="true" className="text-ae-gold" />
+                        <PixelIcon name="star" scale={2} className="text-ae-gold" />
                         <h1 className="aether-type-display font-readable font-bold text-ae-gold-hi">{MSG.TRUE_ENDING_TITLE}</h1>
                         <p className="aether-type-meta break-words font-readable text-ae-ink-2">
                             {player?.name || '영웅'} — {MSG.LEVEL_LABEL(player?.level || 1)} {player?.job || '모험가'}
@@ -274,7 +274,7 @@ const TrueEndingScreen = ({ player, actions }: TrueEndingScreenProps) => {
                                     onClick={confirmNewGamePlus}
                                     disabled={confirmationAccepted || hasPendingQuestRewards}
                                     aria-describedby={hasPendingQuestRewards ? 'true-ending-pending-quests-title' : undefined}
-                                    icon={<Crown size={15} />}
+                                    icon={<PixelIcon name="crown" />}
                                     label={confirmationAccepted ? MSG.ASCENSION_CONFIRMING : MSG.ASCENSION_CONFIRM}
                                     className="ae-choice-pair w-full px-4 font-readable"
                                 />
@@ -283,7 +283,7 @@ const TrueEndingScreen = ({ player, actions }: TrueEndingScreenProps) => {
                                     data-testid="true-ending-continue"
                                     onClick={() => actions?.cancelAscension?.()}
                                     disabled={confirmationAccepted}
-                                    icon={<RotateCcw size={15} />}
+                                    icon={<PixelIcon name="again" />}
                                     label={MSG.ASCENSION_CONTINUE}
                                     className="ae-choice-pair w-full px-4 font-readable"
                                 />

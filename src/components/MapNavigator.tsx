@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Check, Compass, LockKeyhole, Route, Sparkles } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { DB } from '../data/db';
 import { getRegionSceneArt } from '../utils/sceneArt';
 import { MSG } from '../data/messages';
@@ -219,10 +219,10 @@ const WorldRouteList = ({
                                                 <span className="aether-type-body min-w-0 flex-1 font-readable font-semibold text-ae-ink">{entry.name}</span>
                                                 <span className="aether-type-meta shrink-0 font-readable text-ae-ink-3">{formatMapLevel(entry, playerLevel)}</span>
                                                 {entry.state === 'completed'
-                                                    ? <Check size={12} className="shrink-0 text-ae-good" aria-label="탐험 완료" />
+                                                    ? <span className="relative inline-flex w-4 shrink-0 justify-center"><PixelIcon name="check" className="shrink-0 text-ae-good" /><span className="sr-only">탐험 완료</span></span>
                                                     : entry.state === 'exploring'
-                                                        ? <Compass size={12} className="shrink-0 text-ae-ether-hi" aria-label="탐험 중" />
-                                                        : <LockKeyhole size={12} className="shrink-0 text-ae-ink-3" aria-label="미탐험" />}
+                                                        ? <span className="relative inline-flex w-4 shrink-0 justify-center"><PixelIcon name="compass" className="shrink-0 text-ae-ether-hi" /><span className="sr-only">탐험 중</span></span>
+                                                        : <span className="relative inline-flex w-4 shrink-0 justify-center"><PixelIcon name="lockSmall" className="shrink-0 text-ae-ink-3" /><span className="sr-only">미탐험</span></span>}
                                             </span>
                                             {/* 2026-09 G10: 배지를 선택 카드에서만 보여주던 것을 모든 행으로.
                                                 "갈 이유"를 목록에서 바로 비교할 수 있어야 한다.
@@ -369,7 +369,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
             label={(
                 <>
                     <span>{moveButtonLabel}</span>
-                    {canMove && <ArrowRight size={15} aria-hidden="true" />}
+                    {canMove && <PixelIcon name="signpost" />}
                 </>
             )}
         />
@@ -515,7 +515,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                     {!blindMap && selectedEntry.signatureDrops.length > 0 && (
                         <details className="mt-2 ae-rule-t pt-1">
                             <summary className="aether-type-body flex min-h-[44px] cursor-pointer items-center justify-between gap-2 font-readable text-ae-gold-hi">
-                                <span className="flex items-center gap-1.5"><Sparkles size={12} aria-hidden="true" />전설 각인</span>
+                                <span className="flex items-center gap-1.5"><PixelIcon name="sparkle" />전설 각인</span>
                                 <span className="tabular-nums">{selectedEntry.signatureDrops.length}</span>
                             </summary>
                             <div className="flex flex-wrap gap-1.5 pb-1 pt-2">
@@ -531,7 +531,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                     {!blindMap && selectedEntry.lore && (
                         <details className="mt-1 ae-rule-t pt-1">
                             <summary className="aether-type-body flex min-h-[44px] cursor-pointer items-center gap-1.5 font-readable text-ae-ink-2">
-                                <Route size={12} aria-hidden="true" />지역 이야기
+                                <PixelIcon name="book" />지역 이야기
                             </summary>
                             <p className="aether-type-body pb-1 font-readable text-ae-ink-2">{selectedEntry.lore}</p>
                         </details>

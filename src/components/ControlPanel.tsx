@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { Sparkles } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { DB } from '../data/db';
 import { getAdventureGuidance, getExpeditionPreparation, getMoveRecommendations, getQuestTracker } from '../utils/adventureGuide';
 import { canBossAppearInMap } from '../utils/bossPresence';
@@ -156,7 +156,7 @@ const ControlPanel = ({
     const {
       key,
       testId,
-      icon: Icon,
+      icon,
       label,
       mobileLabel = label,
       onClick,
@@ -171,7 +171,7 @@ const ControlPanel = ({
         title={mobileLabel}
         disabled={disabled}
         onClick={onClick}
-        icon={<Icon size={18} />}
+        icon={<PixelIcon name={icon} />}
         label={hideLabel ? <span className="sr-only">{mobileLabel}</span> : mobileLabel}
         className={`ae-dock-btn ${recommendedClass} ${extraClass}`.trim()}
       />
@@ -367,7 +367,7 @@ const ControlPanel = ({
         <ActionButton
           data-testid="control-reopen-ascension"
           onClick={() => actions?.reopenAscension?.()}
-          icon={<Sparkles size={16} />}
+          icon={<PixelIcon name="crown" />}
           label={MSG.ASCENSION_REOPEN_LABEL}
           className="ae-reopen-ascension w-full"
         />
@@ -393,7 +393,7 @@ const ControlPanel = ({
           quickCount={townQuickButtons.length}
           facilityButtons={townFacilityButtons.map((button) => renderActionButton(button, '', {}))}
           facilityCount={townFacilityPlacement === 'drawer' ? townFacilityButtons.length : 0}
-          facilityIcons={townFacilityButtons.map(({ key, icon: Icon }) => <Icon key={key} size={14} />)}
+          facilityIcons={townFacilityButtons.map(({ key, icon }) => <PixelIcon key={key} name={icon} />)}
         />
       ) : (
         <FieldDock

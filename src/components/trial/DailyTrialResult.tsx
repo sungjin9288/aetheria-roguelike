@@ -1,4 +1,4 @@
-import { Flag, LogOut, Skull, Trophy } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { BALANCE } from '../../data/constants';
 import { MSG } from '../../data/messages';
 import { useOverlayDialog } from '../../hooks/useOverlayDialog';
@@ -12,7 +12,7 @@ interface DailyTrialResultProps {
     onReturn: () => void;
 }
 
-const OUTCOME_ICON = { cleared: Trophy, dead: Skull, left: LogOut } as const;
+const OUTCOME_ICON = { cleared: 'trophy', dead: 'skull', left: 'escape' } as const;
 /** 완주는 보스가, 사망은 주인공이 눕는다. 그만둔 판은 둘 다 서 있다. */
 const OUTCOME_FALLEN = { cleared: 'foe', dead: 'hero', left: null } as const;
 const OUTCOME_TONE = { cleared: 'text-ae-gold-text', dead: 'text-ae-threat', left: 'text-ae-ink-2' } as const;
@@ -23,7 +23,7 @@ const DailyTrialResult = ({ slot, onReturn }: DailyTrialResultProps) => {
     const { result, dayKey, main } = slot;
     if (!result) return null;
     const plan = getDailyTrialPlan(dayKey);
-    const Icon = OUTCOME_ICON[result.outcome];
+    const icon = OUTCOME_ICON[result.outcome];
     const newBest = isNewDailyTrialBest(readDailyTrialLedger(main.player.stats), dayKey, result);
 
     return (
@@ -44,7 +44,7 @@ const DailyTrialResult = ({ slot, onReturn }: DailyTrialResultProps) => {
                 />
                 <p className="ae-eyebrow font-readable">{MSG.DAILY_TRIAL_TITLE} · {MSG.DAILY_TRIAL_DAY(dayKey)}</p>
                 <div className="mt-2 flex items-center gap-2.5">
-                    <Icon size={24} aria-hidden="true" className={`shrink-0 ${OUTCOME_TONE[result.outcome]}`} />
+                    <PixelIcon name={icon} scale={2} className={`shrink-0 ${OUTCOME_TONE[result.outcome]}`} />
                     <h2 data-testid="daily-trial-result-title" className="min-w-0 font-display text-[20px] font-extrabold text-ae-ink">
                         {MSG.DAILY_TRIAL_RESULT_TITLE[result.outcome]}
                     </h2>
@@ -65,7 +65,7 @@ const DailyTrialResult = ({ slot, onReturn }: DailyTrialResultProps) => {
                 </dl>
                 {newBest && (
                     <p data-testid="daily-trial-result-best" className="mt-3 flex items-center gap-2 font-readable text-[13px] font-semibold text-ae-gold-text">
-                        <Flag size={15} aria-hidden="true" className="shrink-0" />
+                        <PixelIcon name="flag" className="shrink-0" />
                         {MSG.DAILY_TRIAL_RESULT_NEW_BEST}
                     </p>
                 )}

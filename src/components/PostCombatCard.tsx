@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Backpack, ChevronsUp, Crown, Package, Sparkles, Sword, X } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { getPostCombatRecommendation, getPostCombatVitalsLow, isSwiftPostCombat } from '../utils/outcomeAnalysis';
 import { isSignatureItem } from '../data/signatureItems.js';
 import { MSG } from '../data/messages';
@@ -273,7 +273,7 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
                             <header className="flex items-start justify-between gap-3">
                                 <div className="min-w-0">
                                     <span className="inline-flex items-center gap-1.5 font-readable text-[11px] font-bold text-ae-ether-hi">
-                                        <Sword size={13} aria-hidden="true" />
+                                        <PixelIcon name="sword" />
                                         {MSG.POST_COMBAT_SWIFT_EYEBROW}
                                     </span>
                                     <h2 className="mt-0.5 break-keep font-display text-[16px] font-extrabold leading-snug text-ae-ink">
@@ -299,7 +299,7 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
 
                             {lootSummary && (
                                 <div data-testid="post-combat-loot" className="flex items-start gap-2 px-1 font-readable text-[13px] text-ae-ink-2">
-                                    <Package size={14} className="mt-0.5 shrink-0 text-ae-gold" aria-hidden="true" />
+                                    <PixelIcon name="bag" className="mt-0.5 shrink-0 text-ae-gold" />
                                     <span className="min-w-0 break-keep">{lootSummary}</span>
                                 </div>
                             )}
@@ -310,7 +310,7 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
                                 data-primary-kind={swiftKind}
                                 disabled={!inputReady}
                                 onClick={handleContinueExplore}
-                                icon={swiftKind === 'explore' ? <ArrowRight size={17} /> : <X size={17} />}
+                                icon={swiftKind === 'explore' ? <PixelIcon name="compass" /> : <PixelIcon name="close" />}
                                 label={swiftKind === 'explore' ? MSG.POST_COMBAT_CONTINUE : MSG.POST_COMBAT_CLOSE_LABEL}
                                 className="w-full"
                             />
@@ -323,8 +323,8 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
 
     const primaryKind = recommendation.target === 'inventory' ? 'inventory' : canExplore ? 'explore' : 'close';
     const primaryIcon = primaryKind === 'inventory'
-        ? <Backpack size={17} />
-        : primaryKind === 'explore' ? <ArrowRight size={17} /> : <X size={17} />;
+        ? <PixelIcon name="bag" />
+        : primaryKind === 'explore' ? <PixelIcon name="compass" /> : <PixelIcon name="close" />;
     const showContinue = recommendation.target === 'inventory' && canExplore;
 
     return (
@@ -350,12 +350,12 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
                                     <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-readable text-[11px] font-bold">
                                         {isBossKill && (
                                             <span data-testid="post-combat-boss-label" className="inline-flex items-center gap-1.5 text-ae-gold-text">
-                                                <Crown size={13} aria-hidden="true" />
+                                                <PixelIcon name="skull" />
                                                 {MSG.POST_COMBAT_BOSS_LABEL}
                                             </span>
                                         )}
                                         {hasLevelUp && (
-                                            <Chip tone="gold" icon={<ChevronsUp size={12} />}>{MSG.POST_COMBAT_LEVEL_UP}</Chip>
+                                            <Chip tone="gold" icon={<PixelIcon name="rise" />}>{MSG.POST_COMBAT_LEVEL_UP}</Chip>
                                         )}
                                         {hasLevelUp && result.classChangeReady && (
                                             <Chip tone="ether" data-testid="post-combat-class-change-ready">{MSG.POST_COMBAT_CLASS_CHANGE_READY}</Chip>
@@ -397,7 +397,7 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
                                         style={lootRevealStyle(0)}
                                     >
                                         <div className="flex items-center gap-1.5 font-readable text-[11px] font-bold text-ae-rarity-legendary">
-                                            <Sparkles size={12} aria-hidden="true" />
+                                            <PixelIcon name="sparkle" />
                                             {MSG.SIGNATURE_DROP_LABEL}
                                         </div>
                                         <div className="mt-1 break-keep font-display text-[15px] font-extrabold leading-tight text-ae-ink">
@@ -411,7 +411,7 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
 
                                 {lootChipCount > 0 && (
                                     <div className="flex items-start gap-2 px-1">
-                                        <Package size={14} className="mt-[7px] shrink-0 text-ae-gold" aria-hidden="true" />
+                                        <PixelIcon name="bag" className="mt-[7px] shrink-0 text-ae-gold" />
                                         <ul data-testid="post-combat-loot-chips" className="flex min-w-0 flex-wrap gap-1.5" aria-label={MSG.POST_COMBAT_LOOT_ARIA}>
                                             {lootChipView.chips.map((chip, index) => (
                                                 <li
@@ -479,7 +479,7 @@ const PostCombatCard = ({ result, onClose, onOpenInventory, onExplore = null, ti
                                     data-testid="post-combat-continue"
                                     disabled={!inputReady}
                                     onClick={handleContinueExplore}
-                                    icon={<ArrowRight size={16} />}
+                                    icon={<PixelIcon name="compass" />}
                                     label={MSG.POST_COMBAT_CONTINUE}
                                     className="w-full"
                                 />

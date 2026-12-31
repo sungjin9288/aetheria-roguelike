@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Gift, Lock, MapPin, ShieldAlert, Target } from 'lucide-react';
+import PixelIcon from '../../ui/PixelIcon';
 import { MSG } from '../../../data/messages';
 import type { Quest } from '../../../types/index.js';
 import { isLifetimeCounterQuest } from '../../../utils/cumulativeQuestProgress';
@@ -40,7 +40,7 @@ export const MissionArt = ({ quest, size = 'lg', dim = false }: { quest: Quest; 
   <span className={`flex shrink-0 ${dim ? 'opacity-60 grayscale' : ''}`.trim()}>
     {getQuestVisual(quest) ? <QuestTargetThumb quest={quest} size={size} /> : (
       <span aria-hidden="true" className={`ae-quest-thumb is-${size} text-ae-gold-text`}>
-        <Target size={size === 'lg' ? 26 : 20} />
+        <PixelIcon name="target" scale={2} />
       </span>
     )}
   </span>
@@ -52,22 +52,22 @@ const FACT_CHIP_CLASS = 'max-w-full whitespace-normal text-left';
 export const MissionChips = ({ route, risk, lock, reward }: MissionFacts) => (
   <span data-testid="quest-mission-chips" className="mt-1 flex flex-wrap gap-1">
     {route && (
-      <Chip icon={<MapPin size={12} />} className={FACT_CHIP_CLASS}>
+      <Chip icon={<PixelIcon name="pinSmall" />} className={FACT_CHIP_CLASS}>
         <span><span className="sr-only">{MSG.QUEST_BOARD_DESTINATION} </span>{route}</span>
       </Chip>
     )}
     {risk && (
-      <Chip tone={getRiskChipTone(risk.tone)} icon={<ShieldAlert size={12} />} className={FACT_CHIP_CLASS}>
+      <Chip tone={getRiskChipTone(risk.tone)} icon={<PixelIcon name={risk.tone === 'danger' || risk.tone === 'warning' ? 'warning' : 'shield'} />} className={FACT_CHIP_CLASS}>
         <span><span className="sr-only">{MSG.QUEST_BOARD_RISK} </span>{risk.label}</span>
       </Chip>
     )}
     {lock && (
-      <Chip icon={<Lock size={12} />} data-testid="quest-lock-reason" className={FACT_CHIP_CLASS}>
+      <Chip icon={<PixelIcon name="lockSmall" />} data-testid="quest-lock-reason" className={FACT_CHIP_CLASS}>
         <span><span className="sr-only">{MSG.QUEST_BOARD_LOCKED} </span>{lock}</span>
       </Chip>
     )}
     {reward && (
-      <Chip tone="gold" icon={<Gift size={12} />} className={FACT_CHIP_CLASS}>
+      <Chip tone="gold" icon={<PixelIcon name="gift" />} className={FACT_CHIP_CLASS}>
         <span><span className="sr-only">{MSG.QUEST_BOARD_REWARD} </span>{reward}</span>
       </Chip>
     )}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import Chip from '../ui/Chip';
 import CaveDark, { type CaveDarkHandle } from './CaveDark';
 import LostGuestFigure from './LostGuestFigure';
@@ -507,7 +507,7 @@ const FieldRoadView = ({
                     className={`ae-road-more is-${side}`}
                     onClick={() => revealSide(side)}
                 >
-                    {side === 'left' ? <ChevronLeft size={20} aria-hidden="true" /> : <ChevronRight size={20} aria-hidden="true" />}
+                    {side === 'left' ? <PixelIcon name="back" /> : <PixelIcon name="back" className="-scale-x-100" />}
                 </button>
             ))}
             {/* 넓은 지도 화면에서는 상자 · 문을 위 표시(WorldHudChips)가 보인다 */}

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
-import { Lock } from 'lucide-react';
+import PixelIcon from '../../ui/PixelIcon';
 import { MSG } from '../../../data/messages';
 import { DashboardFallback } from '../MobileGameLayout';
 import HeroStage from '../../world/HeroStage';
@@ -62,7 +62,7 @@ const DesktopHeroPanel = ({
                 <div className="ae-hero-screen">
                     {engine.player && <HeroStage player={engine.player} stats={fullStats} onOpenEquipment={() => engine.actions.openArchive('equipment')} />}
                     <p data-testid="desktop-archive-locked" className="flex flex-col items-center gap-2 px-6 py-10 text-center font-readable text-[13px] leading-relaxed text-ae-ink-2">
-                        <Lock size={18} aria-hidden="true" className="text-ae-ink-3" />
+                        <PixelIcon name="lock" className="text-ae-ink-3" />
                         {MSG.SHELL_DESKTOP_ARCHIVE_LOCKED_BODY}
                     </p>
                 </div>

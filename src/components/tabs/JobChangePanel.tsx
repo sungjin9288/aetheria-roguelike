@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion as Motion } from 'framer-motion';
-import { ArrowRight, Check, LockKeyhole, Sparkles } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { DB } from '../../data/db';
 import type { Player } from '../../types/index.js';
 import { MSG } from '../../data/messages';
@@ -169,7 +169,7 @@ const JobChangePanel = ({ player, actions, setGameState, onOpenArchiveConsole }:
                       </p>
                     </div>
                     <div className={`ae-job-option-status aether-type-label flex shrink-0 items-center gap-1 font-readable font-semibold ${selectedIsLocked ? 'aether-lock-note' : 'text-ae-good'}`}>
-                      {selectedIsLocked ? <LockKeyhole size={12} aria-hidden="true" /> : <Check size={13} aria-hidden="true" />}
+                      {selectedIsLocked ? <PixelIcon name="lockSmall" /> : <PixelIcon name="check" />}
                       {selectedIsLocked ? `레벨 ${requirement}` : '준비 완료'}
                     </div>
                   </div>
@@ -209,7 +209,7 @@ const JobChangePanel = ({ player, actions, setGameState, onOpenArchiveConsole }:
 
                   <div className="ae-divider mt-3" aria-hidden="true" />
                   <div className="aether-type-meta mt-3 flex items-start gap-2 font-readable leading-relaxed text-ae-ink-2">
-                    <Sparkles size={13} aria-hidden="true" className="mt-0.5 shrink-0 text-ae-gold-text" />
+                    <PixelIcon name="star" className="mt-0.5 shrink-0 text-ae-gold-text" />
                     <span>전직하면 생명과 기력이 모두 회복되고, 기술 구성이 {selectedName}에 맞게 바뀝니다.</span>
                   </div>
 
@@ -218,7 +218,7 @@ const JobChangePanel = ({ player, actions, setGameState, onOpenArchiveConsole }:
                     data-testid="job-change-confirm"
                     onClick={() => !selectedIsLocked && actions?.jobChange(selectedName)}
                     disabled={selectedIsLocked}
-                    icon={selectedIsLocked ? <LockKeyhole size={15} /> : <ArrowRight size={15} />}
+                    icon={selectedIsLocked ? <PixelIcon name="lock" /> : <PixelIcon name="star" />}
                     label={selectedIsLocked ? <>레벨 {requirement}에 전직 가능</> : MSG.JOB_CHANGE_CONFIRM(selectedName)}
                     className="mt-3 min-h-[48px] w-full font-readable"
                   />
@@ -228,7 +228,7 @@ const JobChangePanel = ({ player, actions, setGameState, onOpenArchiveConsole }:
           </div>
         ) : (
           <div data-testid="job-change-complete" className="py-10 text-center font-readable">
-            <Sparkles size={24} aria-hidden="true" className="mx-auto text-ae-gold-text" />
+            <PixelIcon name="star" scale={2} className="mx-auto text-ae-gold-text" />
             <div className="aether-type-title mt-3 font-semibold text-ae-ink">최종 전직에 도달했습니다.</div>
             <div className="aether-type-body mt-1 text-ae-ink-2">이제 기술 성장과 장비 궁합으로 자신만의 전투를 완성하세요.</div>
           </div>

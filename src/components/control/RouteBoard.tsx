@@ -1,4 +1,4 @@
-import { ChevronLeft, CircleHelp, LockKeyhole, Undo2 } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import ActionButton from '../ui/ActionButton';
 import type { MoveRecommendation } from '../../utils/adventureGuide';
 import { getRegionSceneArt } from '../../utils/sceneArt';
@@ -43,17 +43,17 @@ const RouteBoard = ({ routes, recommendation, blindMap, onSelect, onCancel }: Ro
             >
               {scene
                 ? <img src={scene.src} alt="" draggable={false} decoding="async" className="ae-route-choice-art" />
-                : <CircleHelp size={26} aria-hidden="true" className="ae-route-choice-unknown" />}
+                : <PixelIcon name="question" scale={2} className="ae-route-choice-unknown" />}
               {marker && !route.isLocked && (
                 <span className="ae-route-choice-marker aether-type-label">
-                  <marker.Icon size={12} aria-hidden="true" />
+                  <PixelIcon name={marker.icon} />
                   {marker.label}
                 </span>
               )}
               <span className="ae-route-choice-text">
                 <strong className="ae-route-choice-name aether-type-body">{displayName}</strong>
                 <span className="ae-route-choice-meta aether-type-meta">
-                  {route.isLocked && <LockKeyhole size={12} aria-hidden="true" className="shrink-0" />}
+                  {route.isLocked && <PixelIcon name="lockSmall" className="shrink-0" />}
                   {meta}
                 </span>
               </span>
@@ -66,7 +66,7 @@ const RouteBoard = ({ routes, recommendation, blindMap, onSelect, onCancel }: Ro
           variant="ghost"
           data-testid="control-move-cancel"
           onClick={onCancel}
-          icon={<ChevronLeft size={16} />}
+          icon={<PixelIcon name="back" />}
           label={MSG.UI_BACK}
           className="shrink-0"
         />
@@ -78,7 +78,7 @@ const RouteBoard = ({ routes, recommendation, blindMap, onSelect, onCancel }: Ro
             <p>
               {guide.reason}
               <span className="ml-2 inline-flex items-center gap-1 whitespace-nowrap text-ae-ink-3">
-                <Undo2 size={12} aria-hidden="true" className="shrink-0" />
+                <PixelIcon name="house" className="shrink-0" />
                 <span className="sr-only">{MSG.ROUTE_RETURN_LABEL}</span>
                 {guide.routePlan.returnLabel}
               </span>

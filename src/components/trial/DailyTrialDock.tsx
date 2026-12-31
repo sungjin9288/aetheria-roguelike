@@ -1,4 +1,4 @@
-import { Pause, Route } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { MSG } from '../../data/messages';
 import type { FieldMapControl } from '../../hooks/useFieldMap';
 import type { ControlButton } from '../control/types';
@@ -11,7 +11,7 @@ interface DailyTrialDockProps {
 
 /** 시련 지도의 조작판 — 자동 걷기 · 가방뿐이다(이동 · 지도 · 정찰 · 하루 자동 탐험은 본편의 몫이다). */
 const DailyTrialDock = ({ control, bag }: DailyTrialDockProps) => {
-    const BagIcon = bag.icon;
+    const bagIcon = bag.icon;
     const walking = Boolean(control?.autoWalk.running);
     return (
         <div className="ae-field-dock-wrap">
@@ -19,7 +19,7 @@ const DailyTrialDock = ({ control, bag }: DailyTrialDockProps) => {
                 <ActionButton
                     variant={walking ? 'ghost' : 'glass'}
                     data-testid={walking ? 'field-walk-stop' : 'field-walk-start'}
-                    icon={walking ? <Pause size={18} /> : <Route size={18} />}
+                    icon={walking ? <PixelIcon name="pause" /> : <PixelIcon name="steps" />}
                     label={walking ? MSG.FIELD_WALK_STOP : MSG.FIELD_WALK_START}
                     disabled={!walking && !control?.autoWalk.canStart}
                     onClick={walking ? control?.stopAutoWalk : control?.startAutoWalk}
@@ -27,7 +27,7 @@ const DailyTrialDock = ({ control, bag }: DailyTrialDockProps) => {
                 />
                 <ActionButton
                     data-testid={bag.testId}
-                    icon={<BagIcon size={18} />}
+                    icon={<PixelIcon name={bagIcon} />}
                     label={bag.label}
                     disabled={bag.disabled}
                     onClick={bag.onClick}

@@ -1,4 +1,4 @@
-import { MapPin } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { MSG } from '../data/messages';
 import { getLocationVisual } from '../utils/locationVisuals';
 import { getRouteMarker, getRouteMeta, type RouteEntry } from './control/routeMarker';
@@ -49,7 +49,7 @@ const RouteTopology = ({
                             className="aether-route-region-art"
                         />
                     ) : (
-                        <MapPin size={15} aria-hidden="true" />
+                        <PixelIcon name="pinSmall" />
                     )}
                     <span className="min-w-0 break-words">{blindMap ? '현재 위치' : currentName}</span>
                 </div>
@@ -96,7 +96,7 @@ const RouteTopology = ({
                                             </strong>
                                             {marker && (
                                                 <span className="aether-type-label inline-flex shrink-0 items-center gap-1 font-readable font-semibold text-ae-ink-2">
-                                                    <marker.Icon size={12} aria-hidden="true" />
+                                                    <PixelIcon name={marker.icon} />
                                                     {marker.label}
                                                 </span>
                                             )}

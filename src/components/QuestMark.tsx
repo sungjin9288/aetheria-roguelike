@@ -1,11 +1,12 @@
-import { BookOpen, ChevronsDown, Skull, type LucideIcon } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
+import type { PixelIconName } from './ui/pixelIconMaps';
 import { MSG } from '../data/messages';
 import type { QuestMarkKind } from '../types/index.js';
 
-const MARKS: Readonly<Record<QuestMarkKind, { Icon: LucideIcon; tone: string }>> = {
-    story: { Icon: BookOpen, tone: 'text-ae-ether-hi' },
-    boss: { Icon: Skull, tone: 'text-ae-threat' },
-    abyss: { Icon: ChevronsDown, tone: 'text-ae-ink-2' },
+const MARKS: Readonly<Record<QuestMarkKind, { icon: PixelIconName; tone: string }>> = {
+    story: { icon: 'book', tone: 'text-ae-ether-hi' },
+    boss: { icon: 'skull', tone: 'text-ae-threat' },
+    abyss: { icon: 'stairs', tone: 'text-ae-ink-2' },
 };
 
 /**
@@ -14,10 +15,10 @@ const MARKS: Readonly<Record<QuestMarkKind, { Icon: LucideIcon; tone: string }>>
  */
 const QuestMark = ({ mark }: { mark: QuestMarkKind | null }) => {
     if (!mark) return null;
-    const { Icon, tone } = MARKS[mark];
+    const { icon, tone } = MARKS[mark];
     return (
         <>
-            <Icon size="1.05em" aria-hidden="true" data-testid="quest-mark" data-quest-mark={mark} className={`mr-1 inline-block align-[-0.15em] ${tone}`} />
+            <span aria-hidden="true" data-testid="quest-mark" data-quest-mark={mark} className={`mr-1 inline-block align-[-0.15em] ${tone}`}><PixelIcon name={icon} /></span>
             <span className="sr-only">{MSG.QUEST_MARK_LABELS[mark]} </span>
         </>
     );

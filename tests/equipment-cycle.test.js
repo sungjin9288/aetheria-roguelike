@@ -472,15 +472,13 @@ import { readFile } from 'node:fs/promises';
       }
   });
 
-  test('cycle 417: Sword / Shield imports 제거 + Sparkles 보존', async () => {
+  test('cycle 417: 장비 칸은 검 · 방패 그림을 쓰지 않고 반짝임은 남는다', async () => {
       const source = await readSrc('src/components/EquipmentPanel.tsx');
-      // 첫 import 라인만 검사 (lucide-react)
-      const importMatch = source.match(/import \{[^}]+\} from 'lucide-react';/);
-      assert.ok(importMatch, 'lucide-react import 발견');
-      const importBlock = importMatch[0];
-      assert.ok(!/\bSword\b/.test(importBlock), 'Sword import 0건');
-      assert.ok(!/\bShield\b/.test(importBlock), 'Shield import 0건');
-      assert.ok(/\bSparkles\b/.test(importBlock), 'Sparkles import 보존');
+      const icons = [...source.matchAll(/<PixelIcon name="(\w+)"/g)].map((match) => match[1]);
+      assert.ok(icons.length > 0, '픽셀 아이콘 발견');
+      assert.ok(!icons.includes('sword'), 'sword 0건');
+      assert.ok(!icons.includes('shield'), 'shield 0건');
+      assert.ok(icons.includes('sparkle'), 'sparkle 보존');
   });
 
   test('cycle 416 회귀 가드: ACTION_BUTTONS tag/detail 0건', async () => {

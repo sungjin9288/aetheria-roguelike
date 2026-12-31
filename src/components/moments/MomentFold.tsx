@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChevronDown } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 
 interface MomentFoldProps {
     testId: string;
@@ -15,7 +15,7 @@ const MomentFold = ({ testId, label, storyId, className = '', children }: Moment
     <details data-testid={testId} data-story-id={storyId} className={`ae-moment-fold ae-rule-t pt-1 ${className}`.trim()}>
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-readable text-[12px] font-semibold text-ae-ether-hi">
             <span className="min-w-0">{label}</span>
-            <ChevronDown size={15} className="ae-moment-fold-arrow shrink-0" aria-hidden="true" />
+            <PixelIcon name="chevronSmall" className="ae-moment-fold-arrow shrink-0" />
         </summary>
         <div className="pb-1 font-readable text-[12px] leading-relaxed text-ae-ink-2">{children}</div>
     </details>

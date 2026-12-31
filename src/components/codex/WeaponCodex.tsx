@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, CircleCheck, Lock } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { getItemStatText } from '../../utils/equipmentUtils';
@@ -119,7 +119,7 @@ const WeaponCodex = ({ codex = {}, totalCounts = {}, discoveredCounts = {}, prog
                                         className="ab-gauge-thin mt-1.5"
                                     />
                                 </span>
-                                <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
+                                <PixelIcon name="chevronSmall" className="ab-chevron" />
                             </summary>
 
                             <div className="grid grid-cols-2 gap-1.5 pb-3">
@@ -129,7 +129,7 @@ const WeaponCodex = ({ codex = {}, totalCounts = {}, discoveredCounts = {}, prog
                                     if (!found) {
                                         return (
                                             <div key={item.name} className="ab-tile is-undiscovered flex min-h-[60px] items-center gap-2 p-2.5 aether-type-meta">
-                                                <Lock size={14} className="shrink-0" aria-hidden="true" />
+                                                <PixelIcon name="lock" className="shrink-0" />
                                                 {MSG.CODEX_EQUIP_UNDISCOVERED}
                                             </div>
                                         );
@@ -163,7 +163,7 @@ const WeaponCodex = ({ codex = {}, totalCounts = {}, discoveredCounts = {}, prog
 
             {milestones.length > 0 && milestones.every((milestone) => milestone.claimed) && (
                 <div className="aether-type-body flex min-h-11 items-center gap-2 text-ae-good">
-                    <CircleCheck size={16} aria-hidden="true" /> {MSG.CODEX_EQUIP_ALL_CLAIMED}
+                    <PixelIcon name="check" /> {MSG.CODEX_EQUIP_ALL_CLAIMED}
                 </div>
             )}
         </div>

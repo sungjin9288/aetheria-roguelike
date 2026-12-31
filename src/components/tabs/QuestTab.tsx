@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Check, Scroll } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { formatRewardParts, getActiveQuestEntries } from '../../utils/gameUtils';
 import { getGoldIncome } from '../../utils/challengeRules';
 import { getTraitProfile, getTraitQuestResonance } from '../../utils/runProfileUtils';
@@ -170,7 +170,7 @@ const QuestCard = ({ entry, player, onClaim }: QuestCardProps) => {
             {entry.isComplete && (
                 <ActionButton
                     variant="glass"
-                    icon={<Check size={16} />}
+                    icon={<PixelIcon name="check" />}
                     label={MSG.QUEST_TAB_CLAIM}
                     onClick={() => onClaim(entry.id)}
                     className="mt-3 w-full"
@@ -227,7 +227,7 @@ const QuestTab = ({ player, actions, isInSafeZone }: QuestTabProps) => {
                     <ActionButton
                         variant="glass"
                         data-testid="quest-tab-open-board"
-                        icon={<Scroll size={16} />}
+                        icon={<PixelIcon name="scroll" />}
                         label={MSG.QUEST_TAB_OPEN_BOARD}
                         onClick={() => actions?.setGameState?.(GS.QUEST_BOARD)}
                         className="mt-3 w-full"
@@ -246,7 +246,7 @@ const QuestTab = ({ player, actions, isInSafeZone }: QuestTabProps) => {
                 </section>
             ) : (
                 <section className="ae-card is-quiet flex flex-col items-center gap-2 px-4 py-8 text-center font-readable">
-                    <Scroll size={24} className="text-ae-ink-3" aria-hidden="true" />
+                    <PixelIcon name="scroll" scale={2} className="text-ae-ink-3" />
                     <p className="aether-type-body font-bold text-ae-ink-2">{MSG.QUEST_TAB_EMPTY}</p>
                     <p className="aether-type-meta text-ae-ink-3">{isInSafeZone ? MSG.QUEST_EMPTY_TOWN_HINT : MSG.QUEST_EMPTY_FIELD_HINT}</p>
                 </section>
@@ -269,7 +269,7 @@ const QuestTab = ({ player, actions, isInSafeZone }: QuestTabProps) => {
                                 <div key={mission.id} className="py-2.5">
                                     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                                         <span className={`flex items-center gap-1.5 aether-type-body ${mission.done ? 'text-ae-good' : 'text-ae-ink'}`}>
-                                            {mission.done && <Check size={14} aria-hidden="true" />}
+                                            {mission.done && <PixelIcon name="check" />}
                                             {typeLabel} <span className="tabular-nums">{mission.progress}/{mission.goal}</span>
                                         </span>
                                         <span className={`aether-type-meta ${mission.done ? 'font-bold text-ae-good' : 'text-ae-gold-text'}`}>
@@ -304,13 +304,13 @@ const QuestTab = ({ player, actions, isInSafeZone }: QuestTabProps) => {
                                     {mission.done && !mission.claimed ? (
                                         <ActionButton
                                             variant="glass"
-                                            icon={<Check size={16} />}
+                                            icon={<PixelIcon name="check" />}
                                             label={MSG.QUEST_TAB_CLAIM}
                                             onClick={() => actions?.claimWeeklyMission?.(mission.id)}
                                             className="shrink-0"
                                         />
                                     ) : mission.claimed ? (
-                                        <Chip tone="good" icon={<Check size={12} />}>{MSG.QUEST_TAB_CLAIMED}</Chip>
+                                        <Chip tone="good" icon={<PixelIcon name="check" />}>{MSG.QUEST_TAB_CLAIMED}</Chip>
                                     ) : (
                                         <span className="tabular-nums aether-type-meta text-ae-gold-text">
                                             {MSG.QUEST_TAB_WEEKLY_REWARD(getGoldIncome(player, mission.reward.gold), mission.reward.premiumCurrency)}
@@ -370,7 +370,7 @@ const QuestTab = ({ player, actions, isInSafeZone }: QuestTabProps) => {
                                     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                                         <span className={`aether-type-body ${done ? 'text-ae-good' : 'text-ae-ink'}`}>{chain.label}</span>
                                         {done ? (
-                                            <Chip tone="good" icon={<Check size={12} />}>{MSG.QUEST_TAB_DISCOVERY_DONE}</Chip>
+                                            <Chip tone="good" icon={<PixelIcon name="check" />}>{MSG.QUEST_TAB_DISCOVERY_DONE}</Chip>
                                         ) : (
                                             <span className="tabular-nums aether-type-meta text-ae-ink-3">{MSG.QUEST_TAB_DISCOVERY_VISITS(visitedCount, chain.locations.length)}</span>
                                         )}

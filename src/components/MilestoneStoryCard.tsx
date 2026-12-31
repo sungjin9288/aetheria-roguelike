@@ -1,5 +1,5 @@
 import { motion as Motion } from 'framer-motion';
-import { BookOpen, CheckCircle2 } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import type { MilestoneStoryBeat } from '../utils/milestoneStory.js';
 import { usePlatformBackHandler } from '../platform/platformBackRegistry';
 import { useOverlayDialog } from '../hooks/useOverlayDialog';
@@ -60,7 +60,7 @@ const MilestoneStoryCard = ({ story, location, onClose }: MilestoneStoryCardProp
             {/* 감사 VD-09: 이야기의 한 장 — 화면의 장식 패널 하나 */}
             <div className="ae-ornate mx-4 mt-1 px-5 pb-5 pt-5">
                 <div className="ae-moment-medallion flex h-11 w-11 items-center justify-center rounded-ae-sm" aria-hidden="true">
-                    <BookOpen size={20} />
+                    <PixelIcon name="book" />
                 </div>
                 <h2 className="mt-3 break-keep font-display text-[22px] font-extrabold leading-tight text-ae-ink">{story.title}</h2>
                 <p className="mt-3 break-keep font-readable text-[13px] leading-relaxed text-ae-ink-2">{story.body}</p>
@@ -73,7 +73,7 @@ const MilestoneStoryCard = ({ story, location, onClose }: MilestoneStoryCardProp
                     variant="primary"
                     data-testid="milestone-story-close"
                     onClick={onClose}
-                    icon={<CheckCircle2 size={17} />}
+                    icon={<PixelIcon name="check" />}
                     label={MSG.MILESTONE_STORY_CONTINUE}
                     className="w-full"
                 />

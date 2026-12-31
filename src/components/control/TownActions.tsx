@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChevronDown, Flag, Landmark } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import ActionButton from '../ui/ActionButton';
 import { MSG } from '../../data/messages';
 import { getPreferredScrollBehavior } from '../../utils/scrollBehavior';
@@ -61,7 +61,7 @@ const TownActions = ({
           aria-label={`${MSG.LAST_EXPEDITION_TITLE(lastExpedition.destination)} — ${MSG.LAST_EXPEDITION_SUMMARY_LINE(
             lastExpedition.battles, lastExpedition.explores, lastExpedition.expGained,
           )}`}
-          icon={<Flag size={16} />}
+          icon={<PixelIcon name="flag" />}
           label={<span>{MSG.LAST_EXPEDITION_LABEL}</span>}
           onClick={onOpenDebrief}
           className="ae-dock-btn"
@@ -75,12 +75,12 @@ const TownActions = ({
         className="ae-town-facilities group"
       >
         <summary className="flex min-h-[48px] cursor-pointer list-none items-center gap-2 px-3 py-2 text-left font-readable [&::-webkit-details-marker]:hidden">
-          <Landmark size={16} aria-hidden="true" className="shrink-0 text-ae-gold" />
+          <PixelIcon name="pillar" className="shrink-0 text-ae-gold" />
           <span className="shrink-0 aether-type-title font-semibold text-ae-ink">{MSG.TOWN_FACILITIES_TITLE}</span>
           <span aria-hidden="true" className="ae-town-facility-icons flex min-w-0 flex-1 items-center justify-end gap-2 text-ae-ink-2">
             {facilityIcons}
           </span>
-          <ChevronDown size={16} aria-hidden="true" className="ae-town-facilities-chevron shrink-0 text-ae-ink-3" />
+          <PixelIcon name="chevronSmall" className="ae-town-facilities-chevron shrink-0 text-ae-ink-3" />
         </summary>
         <div data-testid="control-town-facility-actions" className="ae-town-facility-grid grid grid-cols-3 gap-2 p-2 pt-0">
           {facilityButtons}

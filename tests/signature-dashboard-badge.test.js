@@ -5,7 +5,6 @@ import { createElement } from 'react';
 import ArchiveTabButton from '../src/components/ArchiveTabButton.tsx';
 import Dashboard from '../src/components/Dashboard.tsx';
 import { getSignatureDiscoveryProgress } from '../src/utils/signatureDiscovery.js';
-import { Star } from 'lucide-react';
 import { renderStatic, makePlayerFixture } from './helpers/render.ts';
 
 /**
@@ -23,14 +22,14 @@ import { renderStatic, makePlayerFixture } from './helpers/render.ts';
 
 test('ArchiveTabButton은 badge=null이면 뱃지를 렌더링하지 않는다', () => {
     const html = renderStatic(createElement(ArchiveTabButton, {
-        icon: Star, label: '도감', active: false, onClick: () => {}, testId: 'archive-tab-codex',
+        icon: 'star', label: '도감', active: false, onClick: () => {}, testId: 'archive-tab-codex',
     }));
     assert.ok(!html.includes('archive-tab-codex-badge'), 'badge=null(default)이면 뱃지 노드 없음');
 });
 
 test('ArchiveTabButton은 badge가 주어지면 절대 위치 뱃지로 렌더링한다', () => {
     const html = renderStatic(createElement(ArchiveTabButton, {
-        icon: Star, label: '도감', active: false, onClick: () => {},
+        icon: 'star', label: '도감', active: false, onClick: () => {},
         testId: 'archive-tab-codex', badge: '3/12', badgeTitle: '전설 각인 3/12 수집 (25%)',
     }));
 

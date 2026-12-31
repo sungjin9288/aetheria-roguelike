@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import ItemIcon from './icons/ItemIcon.jsx';
 import { getSignatureMetadata } from '../data/signatureItems.js';
 import { MSG } from '../data/messages';
@@ -117,7 +117,7 @@ const LegendaryDropOverlay = ({ item, onDismiss, timeScale = 1 }: LegendaryDropO
                         className="ae-ornate ae-moment-ornate-legendary relative flex w-full max-w-[20rem] flex-col items-center gap-2.5 px-6 pb-6 pt-5 text-center lg:max-w-[24rem]"
                     >
                         <div className="flex items-center gap-1.5 font-readable text-[12px] font-bold text-ae-rarity-legendary">
-                            <Sparkles size={14} aria-hidden="true" />
+                            <PixelIcon name="sparkle" />
                             {MSG.SIGNATURE_DROP_LABEL}
                         </div>
 

@@ -25,8 +25,14 @@ export const TOWN_ERRAND_PIXEL: Readonly<Record<WorldTownErrandId, PixelIconName
 /** 여관의 한 끼 */
 export const MEAL_PIXEL: Readonly<Record<TownMealId, PixelIconName>> = { tea: 'cup', skewer: 'skewer', lantern: 'bowl', riceball: 'riceball', dates: 'dates', jerky: 'jerky', cloudcake: 'cloudcake', feast: 'feast' };
 
-/** 마을 시설 — 열쇠는 조작판의 시설 단추(`control/controlButtons.ts`)와 같다 */
+/** 마을 시설 — 조작판의 시설 단추(`control/controlButtons.ts`)도 이 표를 읽는다 */
 const TOWN_FACILITY_PIXEL: Readonly<Record<string, PixelIconName>> = {
-    rest: 'moon', quests: 'scroll', market: 'flask', class: 'star', craft: 'hammer', mirror: 'crystal', crystal: 'coin', trial: 'hourglass', grave: 'grave',
+    rest: 'moon', quests: 'scroll', market: 'flask', class: 'star', craft: 'hammer', mirror: 'crystal', crystal: 'gem', trial: 'hourglass', grave: 'grave',
 };
 export const getTownFacilityPixel = (key: string): PixelIconName => TOWN_FACILITY_PIXEL[key] ?? 'pillar';
+
+/** 마을에서 다음에 할 일 — 원정 준비의 주 단추와 원정 정리의 주 단추가 같은 표를 읽는다 */
+const TOWN_NEXT_PIXEL: Readonly<Record<string, PixelIconName>> = {
+    claim_quest: 'gift', explore: 'steps', open_class: 'star', open_inventory: 'bag', open_equipment: 'shield', open_shop: 'flask', open_crafting: 'hammer', open_move: 'signpost', open_quest_board: 'scroll', rest: 'moon',
+};
+export const getTownNextPixel = (kind: string): PixelIconName => TOWN_NEXT_PIXEL[kind] ?? 'signpost';

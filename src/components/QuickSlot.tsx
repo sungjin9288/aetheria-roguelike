@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
 import { motion as Motion } from 'framer-motion';
-import { X, Zap } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { GS } from '../reducers/gameStates';
 import type { GameMode } from '../reducers/gameStates';
 import { getConsumableDescription } from '../utils/consumablePresentation';
@@ -98,7 +98,7 @@ export const QuickSlotToggle = ({ item, currentSlots, open, onToggle, ref }: Qui
             onClick={onToggle}
             className={`ae-quick-slot flex h-11 w-11 flex-col items-center justify-center gap-0.5 rounded-ae-sm font-readable text-[11px] font-bold leading-none ${slot > 0 || open ? 'is-ready text-ae-ether-hi' : 'is-empty text-ae-ink-2'}`}
         >
-            {slot > 0 ? <span className="text-[13px] tabular-nums">{slot}</span> : <Zap size={13} aria-hidden="true" />}
+            {slot > 0 ? <span className="text-[13px] tabular-nums">{slot}</span> : <PixelIcon name="bolt" />}
             {MSG.QUICK_SLOT_LABEL}
         </button>
     );
@@ -149,7 +149,7 @@ export const QuickSlotAssigner = ({ item, slotCount = 3, onAssign, currentSlots 
                     className="inline-flex h-11 w-11 items-center justify-center rounded-ae-sm text-ae-ink-3 hover:text-ae-ink"
                     title={MSG.QUICK_SLOT_UNASSIGN}
                 >
-                    <X size={14} aria-hidden="true" />
+                    <PixelIcon name="close" />
                 </button>
             )}
         </div>

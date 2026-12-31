@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { CloudFog, DoorClosed, DoorOpen, Flag, Footprints, Gem, Landmark, LogOut, Mountain, PawPrint, RotateCcw, Swords } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
+import type { PixelIconName } from '../ui/pixelIconMaps';
 import ActionButton from '../ui/ActionButton';
 import ClimbBlessingChip from './ClimbBlessingChip';
 import ClimbSummary from './ClimbSummary';
@@ -61,18 +62,18 @@ const FOCUS_RATIO_SUMMIT = 0.62;
 // 걸으며 벤 적은 지금 노드의 주인공 그림 위쪽에 선다
 const SLASH_RISE_PX = 40;
 
-const KIND_ICON: Record<FieldNodeVisibleKind, typeof Flag | null> = {
-    entrance: Flag,
-    encounter: Footprints,
-    chest: Gem,
+const KIND_ICON: Record<FieldNodeVisibleKind, PixelIconName | null> = {
+    entrance: 'flag',
+    encounter: 'steps',
+    chest: 'chest',
     path: null,
     wild: null,
-    summit: Mountain,
-    fog: CloudFog,
+    summit: 'mountain',
+    fog: 'fog',
 };
 
 /** 숲 조각의 자리 — 제단은 돌기둥, 무리는 여럿의 발자국이다 */
-const ROLE_ICON: Readonly<Record<NonNullable<FieldNodeViewNode['role']>, typeof Flag>> = { altar: Landmark, pack: PawPrint };
+const ROLE_ICON: Readonly<Record<NonNullable<FieldNodeViewNode['role']>, PixelIconName>> = { altar: 'pillar', pack: 'paw' };
 
 const nodeTop = (row: number, maxRow: number) => TRACK_PAD_TOP_PX + (maxRow - row) * ROW_GAP_PX;
 
@@ -82,7 +83,7 @@ const prefersReducedMotion = (): boolean => (
 );
 
 const NodeButton = ({ node, top, target, onTap }: { node: FieldNodeViewNode; top: number; target: boolean; onTap?: (id: number) => void }) => {
-    const Icon = node.role ? ROLE_ICON[node.role] : node.omen ? OMEN_ICON[node.omen] : KIND_ICON[node.kind];
+    const icon = node.role ? ROLE_ICON[node.role] : node.omen ? OMEN_ICON[node.omen] : KIND_ICON[node.kind];
     const clickable = Boolean(onTap) && node.tappable;
     return (
         <button
@@ -102,7 +103,7 @@ const NodeButton = ({ node, top, target, onTap }: { node: FieldNodeViewNode; top
             className={`ae-node is-${node.kind} is-${node.state}${node.omen ? ` is-omen-${node.omen}` : ''}${node.role ? ` is-role-${node.role}` : ''}${target ? ' is-target' : ''}`}
             style={{ left: `${COLUMN_X_PCT[node.col]}%`, top }}
         >
-            {Icon ? <Icon size={20} aria-hidden="true" /> : <span aria-hidden="true" className="ae-node-dot" />}
+            {icon ? <PixelIcon name={icon} /> : <span aria-hidden="true" className="ae-node-dot" />}
         </button>
     );
 };
@@ -116,7 +117,7 @@ export const SummitCard = ({ summit, onChoose }: { summit: FieldSummitView; onCh
             {summit.door.state === 'open' && (
                 <ActionButton
                     data-testid="field-summit-door"
-                    icon={<DoorOpen size={18} />}
+                    icon={<PixelIcon name="door" />}
                     label={MSG.FIELD_SUMMIT_DOOR_OPEN(summit.door.bossName)}
                     disabled={!onChoose}
                     onClick={() => onChoose?.({ kind: 'door' })}
@@ -125,7 +126,7 @@ export const SummitCard = ({ summit, onChoose }: { summit: FieldSummitView; onCh
             {summit.door.state === 'closed' && (
                 <ActionButton
                     data-testid="field-summit-door"
-                    icon={<DoorClosed size={18} />}
+                    icon={<PixelIcon name="door" />}
                     label={MSG.FIELD_SUMMIT_DOOR_CLOSED(summit.door.bossName, summit.door.gaugePct)}
                     disabled
                 />
@@ -133,7 +134,7 @@ export const SummitCard = ({ summit, onChoose }: { summit: FieldSummitView; onCh
             {summit.guardian && (
                 <ActionButton
                     data-testid="field-summit-guardian"
-                    icon={<Swords size={18} />}
+                    icon={<PixelIcon name="sword" />}
                     label={MSG.SLICE_GUARDIAN_CHOICE}
                     sublabel={MSG.SLICE_GUARDIAN_CHOICE_HINT(summit.guardian)}
                     disabled={!onChoose}
@@ -145,7 +146,7 @@ export const SummitCard = ({ summit, onChoose }: { summit: FieldSummitView; onCh
                     key={exit.to}
                     data-testid="field-summit-exit"
                     data-exit-to={exit.to}
-                    icon={<LogOut size={18} />}
+                    icon={<PixelIcon name="signpost" />}
                     label={MSG.FIELD_SUMMIT_EXIT(exit.name)}
                     sublabel={exit.blockedText ?? undefined}
                     disabled={!onChoose || exit.blockedText !== null}
@@ -155,7 +156,7 @@ export const SummitCard = ({ summit, onChoose }: { summit: FieldSummitView; onCh
             {summit.reclimb && (
                 <ActionButton
                     data-testid="field-summit-reclimb"
-                    icon={<RotateCcw size={18} />}
+                    icon={<PixelIcon name="again" />}
                     label={MSG.FIELD_SUMMIT_RECLIMB}
                     sublabel={MSG.FIELD_SUMMIT_RECLIMB_HINT}
                     disabled={!onChoose}

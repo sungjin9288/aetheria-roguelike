@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { PIXEL_ICONS, type PixelIconName } from './pixelIconMaps';
 
 /**
@@ -10,6 +11,8 @@ export interface PixelIconProps {
     /** 한 칸의 화면 크기(px) — 큰 단추 2, 칩 · 칸 1 */
     scale?: 1 | 2;
     className?: string;
+    /** 지역 · 세트처럼 표에서 오는 색(`color`)만 */
+    style?: Pick<CSSProperties, 'color'>;
     'data-testid'?: string;
 }
 
@@ -53,7 +56,7 @@ const buildIcon = (rows: readonly string[]): IconPaths => {
 
 const ICONS = Object.fromEntries(Object.entries(PIXEL_ICONS).map(([name, rows]) => [name, buildIcon(rows)])) as Record<PixelIconName, IconPaths>;
 
-const PixelIcon = ({ name, scale = 1, className, 'data-testid': testId }: PixelIconProps) => {
+const PixelIcon = ({ name, scale = 1, className, style, 'data-testid': testId }: PixelIconProps) => {
     const { width, height, paths } = ICONS[name];
     return (
         <svg
@@ -63,6 +66,7 @@ const PixelIcon = ({ name, scale = 1, className, 'data-testid': testId }: PixelI
             shapeRendering="crispEdges"
             aria-hidden="true"
             focusable="false"
+            style={style}
             data-testid={testId}
             data-pixel-icon={name}
             className={className ? `ae-pixel-icon ${className}` : 'ae-pixel-icon'}

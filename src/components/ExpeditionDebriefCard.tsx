@@ -1,18 +1,7 @@
 import type { ReactNode } from 'react';
 import { motion as Motion } from 'framer-motion';
-import {
-    ArrowRight,
-    Backpack,
-    BookOpen,
-    CheckCircle2,
-    Coins,
-    Compass,
-    HeartPulse,
-    ListChecks,
-    MapPin,
-    Sparkles,
-    Swords,
-} from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
+import { getTownNextPixel } from './ui/pixelIconNames';
 import type { ClassJourneyRecord, ExpeditionSummary } from '../types/player.js';
 import type { ExpeditionReturnAction } from '../utils/expeditionReturnFlow.js';
 import type { DailyMissionSummary } from '../utils/protocolCycle.js';
@@ -66,10 +55,10 @@ const summarizeItems = (items: string[]) => {
 /** 원정의 수치 한 묶음 — 0인 칸은 그리지 않는다(골드는 준 것도 말한다). */
 const DebriefStats = ({ summary }: { summary: ExpeditionSummary }) => {
     const chips: Array<{ label: string; show: boolean; value: string; icon: ReactNode; tone: ChipTone }> = [
-        { label: MSG.EXPEDITION_DEBRIEF_BATTLES, show: summary.battles > 0, value: MSG.EXPEDITION_DEBRIEF_TIMES(summary.battles), icon: <Swords size={12} />, tone: 'neutral' },
-        { label: MSG.EXPEDITION_DEBRIEF_EXPLORES, show: summary.explores > 0, value: MSG.EXPEDITION_DEBRIEF_TIMES(summary.explores), icon: <Compass size={12} />, tone: 'neutral' },
-        { label: MSG.EXPEDITION_RETURN_EXP, show: summary.expGained > 0, value: `+${summary.expGained.toLocaleString('ko-KR')}`, icon: <Sparkles size={12} />, tone: 'ether' },
-        { label: MSG.EXPEDITION_DEBRIEF_GOLD, show: summary.goldDelta !== 0, value: signedNumber(summary.goldDelta), icon: <Coins size={12} />, tone: 'gold' },
+        { label: MSG.EXPEDITION_DEBRIEF_BATTLES, show: summary.battles > 0, value: MSG.EXPEDITION_DEBRIEF_TIMES(summary.battles), icon: <PixelIcon name="sword" />, tone: 'neutral' },
+        { label: MSG.EXPEDITION_DEBRIEF_EXPLORES, show: summary.explores > 0, value: MSG.EXPEDITION_DEBRIEF_TIMES(summary.explores), icon: <PixelIcon name="compass" />, tone: 'neutral' },
+        { label: MSG.EXPEDITION_RETURN_EXP, show: summary.expGained > 0, value: `+${summary.expGained.toLocaleString('ko-KR')}`, icon: <PixelIcon name="star" />, tone: 'ether' },
+        { label: MSG.EXPEDITION_DEBRIEF_GOLD, show: summary.goldDelta !== 0, value: signedNumber(summary.goldDelta), icon: <PixelIcon name="coin" />, tone: 'gold' },
     ];
     const shown = chips.filter((chip) => chip.show);
     if (shown.length === 0) return null;
@@ -90,7 +79,7 @@ const LowestHpGauge = ({ summary }: { summary: ExpeditionSummary }) => {
         <div data-testid="expedition-debrief-lowest-hp" className="mt-3 px-1">
             <div className="flex flex-wrap items-center justify-between gap-x-3 font-readable text-[12px]">
                 <span className="inline-flex items-center gap-1.5 text-ae-ink-2">
-                    <HeartPulse size={13} className="text-ae-life" aria-hidden="true" />
+                    <PixelIcon name="heart" className="text-ae-life" />
                     {MSG.EXPEDITION_DEBRIEF_LOWEST_HP}
                 </span>
                 <span className="font-bold tabular-nums text-ae-ink">{valueText}</span>
@@ -125,19 +114,19 @@ const DebriefLines = ({ summary, daily }: { summary: ExpeditionSummary; daily?: 
     return (
         <div className="mt-3 space-y-1.5 px-1 empty:hidden">
             {(items || used) && (
-                <DebriefLine testId="expedition-debrief-items" icon={<Backpack size={14} className="text-ae-gold" />} label={items ? MSG.EXPEDITION_DEBRIEF_NEW_ITEMS : ''}>
+                <DebriefLine testId="expedition-debrief-items" icon={<PixelIcon name="bag" className="text-ae-gold" />} label={items ? MSG.EXPEDITION_DEBRIEF_NEW_ITEMS : ''}>
                     {[items, used].filter(Boolean).join(' · ')}
                 </DebriefLine>
             )}
             {summary.completedQuests.length > 0 && (
-                <DebriefLine testId="expedition-debrief-quests" icon={<CheckCircle2 size={14} className="text-ae-ether" />} label={MSG.EXPEDITION_DEBRIEF_QUESTS}>
+                <DebriefLine testId="expedition-debrief-quests" icon={<PixelIcon name="check" className="text-ae-ether" />} label={MSG.EXPEDITION_DEBRIEF_QUESTS}>
                     {summary.completedQuests.slice(0, 2).join(' · ')}
                 </DebriefLine>
             )}
             {daily && (
                 <DebriefLine
                     testId="expedition-debrief-daily"
-                    icon={<ListChecks size={14} className={daily.done >= daily.total ? 'text-ae-good' : 'text-ae-gold'} />}
+                    icon={<PixelIcon name="notes" className={daily.done >= daily.total ? 'text-ae-good' : 'text-ae-gold'} />}
                     label={MSG.QUEST_TAB_DAILY_TITLE}
                 >
                     {MSG.DAILY_MISSION_PROGRESS(daily.done, daily.total)}
@@ -188,7 +177,7 @@ const ExpeditionDebriefCard = ({
                             <h2 className="font-display text-[20px] font-extrabold leading-tight text-ae-ink">{MSG.EXPEDITION_DEBRIEF_TITLE}</h2>
                             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-readable text-[13px] text-ae-ink-2">
                                 <span className="inline-flex min-w-0 items-start gap-1.5">
-                                    <MapPin size={13} className="mt-0.5 shrink-0 text-ae-ether" aria-hidden="true" />
+                                    <PixelIcon name="pinSmall" className="mt-0.5 shrink-0 text-ae-ether" />
                                     <span className="min-w-0 break-keep">{summary.destination} · {formatDuration(summary.durationMs)}</span>
                                 </span>
                                 <span className="font-bold tabular-nums text-ae-gold-text">{MSG.EXPEDITION_RETURN_LEVEL(summary.startLevel, summary.endLevel)}</span>
@@ -214,7 +203,7 @@ const ExpeditionDebriefCard = ({
                     {storyBeat && (
                         <section data-testid="expedition-debrief-story" data-story-id={storyBeat.id} className="ae-well mt-3 px-3.5 py-3">
                             <div className="flex items-center gap-2 text-ae-gold-text">
-                                <BookOpen size={14} aria-hidden="true" />
+                                <PixelIcon name="book" />
                                 <span className="font-readable text-[11px] font-bold">{storyBeat.eyebrow}</span>
                             </div>
                             <h3 className="mt-1 font-display text-[15px] font-extrabold text-ae-ink">{storyBeat.title}</h3>
@@ -256,7 +245,7 @@ const ExpeditionDebriefCard = ({
                         data-testid="expedition-debrief-primary-action"
                         data-return-action={recommendation.kind}
                         onClick={onPrimaryAction}
-                        icon={<ArrowRight size={17} />}
+                        icon={<PixelIcon name={getTownNextPixel(recommendation.kind)} />}
                         label={recommendation.label}
                         className="w-full"
                     />

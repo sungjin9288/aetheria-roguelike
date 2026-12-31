@@ -1,4 +1,4 @@
-import { Gift, House, Target } from 'lucide-react';
+import PixelIcon from '../../ui/PixelIcon';
 import { MSG } from '../../../data/messages';
 import type { GameActions } from '../../../hooks/actionDeps';
 import type { Player } from '../../../types/index.js';
@@ -63,7 +63,7 @@ const MissionActions = ({ entry, focused, focusLimitReached, onConfirmAbandon, a
       title={focused ? '이번 원정에서 제외' : '이번 원정에 추가'}
       disabled={!focused && focusLimitReached}
       onClick={() => actions?.toggleExpeditionFocusQuest(entry.id)}
-      icon={<Target size={15} />}
+      icon={<PixelIcon name="target" />}
       label={focused ? '원정 제외' : '원정 추가'}
       className="aether-disabled-action min-h-[44px] px-3 text-[13px]"
     />
@@ -71,7 +71,7 @@ const MissionActions = ({ entry, focused, focusLimitReached, onConfirmAbandon, a
       <ActionButton
         data-testid="quest-board-claim-reward"
         onClick={() => actions?.completeQuest(entry.id)}
-        icon={<Gift size={15} className="text-ae-good" />}
+        icon={<PixelIcon name="gift" className="text-ae-good" />}
         label="보상 받기"
         className="min-h-[44px] px-3 text-[13px]"
       />
@@ -104,7 +104,7 @@ const ActiveMissionRow = ({ entry, player, focused, focusLimitReached, confirmin
       </div>
       {!isComplete && (
         <div data-testid="quest-return-rule" className="aether-type-body mt-2 flex items-start gap-1.5 font-readable text-ae-ink-2">
-          <House size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-ae-ink-3" />
+          <PixelIcon name="house" className="mt-0.5 shrink-0 text-ae-ink-3" />
           <span><span className="sr-only">{MSG.QUEST_BOARD_RETURN} </span>{brief.extraction}</span>
         </div>
       )}

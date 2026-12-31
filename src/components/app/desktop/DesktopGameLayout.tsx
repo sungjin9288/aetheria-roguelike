@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
-import { Lock } from 'lucide-react';
+import PixelIcon from '../../ui/PixelIcon';
 import { GS } from '../../../reducers/gameStates';
 import { MSG } from '../../../data/messages';
 import TerminalView from '../../TerminalView';
@@ -54,7 +54,7 @@ interface DesktopGameLayoutProps {
 
 const DesktopArchiveLocked = () => (
     <div data-testid="desktop-archive-locked" className="ae-card is-quiet flex flex-col items-center justify-center gap-2 rounded-ae-lg px-5 py-10 text-center">
-        <Lock size={18} aria-hidden="true" className="text-ae-ink-3" />
+        <PixelIcon name="lock" className="text-ae-ink-3" />
         <h2 className="font-display text-[15px] font-bold text-ae-ink">{MSG.SHELL_DESKTOP_ARCHIVE_LOCKED_TITLE}</h2>
         <p className="max-w-[16rem] text-[12px] leading-relaxed text-ae-ink-2">{MSG.SHELL_DESKTOP_ARCHIVE_LOCKED_BODY}</p>
     </div>

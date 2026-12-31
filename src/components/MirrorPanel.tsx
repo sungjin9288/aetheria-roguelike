@@ -1,14 +1,6 @@
 import { useState } from 'react';
-import {
-    Check,
-    Compass,
-    Infinity as InfinityIcon,
-    RefreshCw,
-    Route,
-    ShieldCheck,
-    Sparkles,
-    type LucideIcon,
-} from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
+import type { PixelIconName } from './ui/pixelIconMaps';
 import { getMirrorNode } from '../data/mirror';
 import { MSG } from '../data/messages';
 import OverlayCloseButton from './OverlayCloseButton';
@@ -29,15 +21,15 @@ interface MirrorPanelProps {
     onPurchase?: (nodeId: string) => void;
 }
 
-const PATH_ICONS: Record<MirrorPathId, LucideIcon> = {
-    departure: Route,
-    exploration: Compass,
-    survival: ShieldCheck,
-    legacy: RefreshCw,
-    endless: InfinityIcon,
+const PATH_ICONS: Record<MirrorPathId, PixelIconName> = {
+    departure: 'signpost',
+    exploration: 'compass',
+    survival: 'shield',
+    legacy: 'crown',
+    endless: 'stairs',
 };
 
-const EssenceMark = () => <Sparkles size={14} aria-hidden="true" />;
+const EssenceMark = () => <PixelIcon name="crystal" />;
 
 const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
     usePlatformBackHandler(Boolean(onClose), () => onClose?.(), 200);
@@ -110,7 +102,7 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
 
                     <nav className="ae-town-seg is-stacked mt-4" aria-label="성장 경로">
                         {MIRROR_PATHS.map((path) => {
-                            const Icon = PATH_ICONS[path.id];
+                            const icon = PATH_ICONS[path.id];
                             const active = path.id === pathId;
                             return (
                                 <button
@@ -121,7 +113,7 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
                                     onClick={() => changePath(path.id)}
                                     className="ae-town-seg-btn font-readable"
                                 >
-                                    <Icon size={16} aria-hidden="true" />
+                                    <PixelIcon name={icon} />
                                     {path.label}
                                 </button>
                             );
@@ -152,7 +144,7 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
                                     >
                                         <div className="flex items-start gap-3">
                                             <span className={`ae-town-tile mt-0.5 h-9 w-9 ${nodePreview.maxed ? 'is-good' : selected ? 'is-ether' : ''}`.trim()} aria-hidden="true">
-                                                {nodePreview.maxed ? <Check size={16} /> : <Sparkles size={16} />}
+                                                {nodePreview.maxed ? <PixelIcon name="check" /> : <PixelIcon name="crystal" />}
                                             </span>
                                             <span className="min-w-0 flex-1">
                                                 <span className="flex items-center justify-between gap-3">

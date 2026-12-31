@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { motion as Motion } from 'framer-motion';
-import { Dices } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import AetherMark from './AetherMark';
 import ActionButton from './ui/ActionButton';
 import AmbientMotes from './ui/AmbientMotes';
@@ -153,7 +153,7 @@ const IntroScreen = ({ onStart, prestigeRank, deaths, meta }: IntroScreenProps) 
                                 className="h-12 w-12 shrink-0 px-0"
                                 aria-label={MSG.SHELL_INTRO_REROLL}
                                 title={MSG.SHELL_INTRO_REROLL}
-                                label={<Dices size={19} aria-hidden="true" />}
+                                label={<PixelIcon name="dice" />}
                             />
                         </div>
                         <div data-testid="intro-mobile-name" className="sr-only">{selectedName}</div>

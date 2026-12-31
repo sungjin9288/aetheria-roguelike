@@ -148,12 +148,12 @@ import { readFile, readdir } from 'node:fs/promises';
 
   test('TARGET_ICONS: maxKillStreak entry 등록됨', async () => {
       const source = await readSrc('src/components/AchievementPanel.tsx');
-      assert.match(source, /maxKillStreak\s*:\s*Flame/);
+      assert.match(source, /maxKillStreak\s*:\s*'flame'/);
   });
 
   test('TARGET_ICONS: discoveryChains entry 등록됨', async () => {
       const source = await readSrc('src/components/AchievementPanel.tsx');
-      assert.match(source, /discoveryChains\s*:\s*Link2/);
+      assert.match(source, /discoveryChains\s*:\s*'link'/);
   });
 
   test('maxKillStreak가 전투 분야에 포함됨', async () => {
@@ -166,10 +166,10 @@ import { readFile, readdir } from 'node:fs/promises';
       assert.match(source, /id: 'adventure'[^]*targets: \[[^\]]*'discoveryChains'/);
   });
 
-  test('lucide imports: Flame / Link2 추가됨', async () => {
-      const source = await readSrc('src/components/AchievementPanel.tsx');
-      assert.match(source, /Flame,/);
-      assert.match(source, /Link2,/);
+  test('연속 처치 · 발견 여정 업적의 그림이 픽셀 아이콘 지도에 있다', async () => {
+      const source = await readSrc('src/components/ui/pixelIconMaps.ts');
+      assert.match(source, /^ {4}flame: \[/m);
+      assert.match(source, /^ {4}link: \[/m);
   });
 
   test('기존 cycle 79 테마 14종 회귀 보존', async () => {

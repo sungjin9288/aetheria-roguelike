@@ -1,20 +1,10 @@
-import { Backpack, BookOpen, Gift, GraduationCap, ListChecks, Map as MapIcon, MapPin, Moon, Route, ScrollText, Target } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
+import { getTownNextPixel } from '../ui/pixelIconNames';
 import ActionButton from '../ui/ActionButton';
 import Chip from '../ui/Chip';
 import { MSG } from '../../data/messages';
 import type { getExpeditionPreparation } from '../../utils/adventureGuide';
 import type { getTownActionPresentation } from '../../utils/townActionPresentation';
-
-const townPrimaryIcons: Record<string, LucideIcon> = {
-  claim_quest: Gift,
-  explore: MapIcon,
-  open_class: GraduationCap,
-  open_inventory: Backpack,
-  open_move: Route,
-  open_quest_board: ScrollText,
-  rest: Moon,
-};
 
 // 주 단추가 이미 말하는 준비 상태 — '…으로 출발'은 출발할 수 있다는 말이고, '임무 보상 받기'는 보상이 기다린다는 말이다.
 const SAID_BY_PRIMARY: ReadonlySet<string> = new Set(['출발 가능', '보상 대기']);
@@ -42,7 +32,6 @@ const ExpeditionPrepStrip = ({
   dailyLine,
   dailyComplete,
 }: ExpeditionPrepStripProps) => {
-  const PrimaryIcon = townPrimaryIcons[primary.kind] || Route;
   const claiming = primary.kind === 'claim_quest';
   // 보상을 받을 때의 목표는 '무엇의 보상인가'다 — '마을에서 보상 받기'는 주 단추와 같은 말이다.
   const goal = (claiming && preparation.tracker?.title) || preparation.goalLabel;
@@ -63,7 +52,7 @@ const ExpeditionPrepStrip = ({
           data-testid="control-town-daily"
           className="flex min-w-0 items-center gap-1 aether-type-meta text-ae-ink-2"
         >
-          <ListChecks size={13} aria-hidden="true" className={`shrink-0 ${dailyComplete ? 'text-ae-good' : 'text-ae-gold'}`} />
+          <PixelIcon name="notes" className={`shrink-0 ${dailyComplete ? 'text-ae-good' : 'text-ae-gold'}`} />
           <span className="tabular-nums">{dailyLine}</span>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -75,7 +64,7 @@ const ExpeditionPrepStrip = ({
               onClick={onOpenArchive}
               className="ae-btn ae-btn-ghost ae-prep-archive min-h-[44px]"
             >
-              <span className="ae-btn-icon" aria-hidden="true"><BookOpen size={14} /></span>
+              <span className="ae-btn-icon" aria-hidden="true"><PixelIcon name="book" /></span>
               모험 기록
             </button>
           )}
@@ -84,13 +73,13 @@ const ExpeditionPrepStrip = ({
 
       <div data-testid="control-town-goal" className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
         <p className="flex min-w-0 items-center gap-1.5 aether-type-body font-semibold text-ae-ink">
-          <Target size={15} aria-hidden="true" className="shrink-0 text-ae-gold" />
+          <PixelIcon name="target" className="shrink-0 text-ae-gold" />
           <span className="sr-only">{MSG.TOWN_GOAL_LABEL}</span>
           <span className="min-w-0">{goal}</span>
         </p>
         {!destinationSaid && (
           <p className="flex shrink-0 items-center gap-1 aether-type-meta text-ae-ink-2">
-            <MapPin size={13} aria-hidden="true" className="shrink-0" />
+            <PixelIcon name="pinSmall" className="shrink-0" />
             <span className="sr-only">{MSG.TOWN_DESTINATION_LABEL}</span>
             {preparation.destination}
           </p>
@@ -103,7 +92,7 @@ const ExpeditionPrepStrip = ({
           data-testid={primary.testId}
           disabled={primary.disabled}
           onClick={onPrimaryAction}
-          icon={<PrimaryIcon size={16} />}
+          icon={<PixelIcon name={getTownNextPixel(primary.kind)} />}
           label={primary.label}
           className="w-full"
         />

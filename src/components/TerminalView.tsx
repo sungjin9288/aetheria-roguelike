@@ -1,7 +1,6 @@
 import { useRef, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { BookOpen, ChevronUp, Filter, History, X } from 'lucide-react';
 import PixelIcon from './ui/PixelIcon';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import QuickSlot from './QuickSlot';
@@ -138,7 +137,7 @@ const LogSheet = ({ onClose, children }: LogSheetProps) => {
                         onClick={onClose}
                         className="ae-btn ae-btn-ghost inline-flex min-h-11 min-w-11 items-center justify-center gap-1"
                     >
-                        <X size={16} aria-hidden="true" />
+                        <PixelIcon name="close" />
                         <span>{MSG.UI_CLOSE}</span>
                     </button>
                 </div>
@@ -378,8 +377,8 @@ const TerminalView = ({
                         >
                             {isCombat
                                 ? (logExpanded
-                                    ? <span className="inline-flex items-center gap-1"><ChevronUp size={14} aria-hidden="true" /> 요약</span>
-                                    : <span className="inline-flex items-center gap-1"><Filter size={14} aria-hidden="true" /> 전체 <span className="tabular-nums">{hiddenCount > 0 ? `+${hiddenCount}` : ''}</span></span>)
+                                    ? <span className="inline-flex items-center gap-1"><PixelIcon name="chevronSmall" className="rotate-180" /> 요약</span>
+                                    : <span className="inline-flex items-center gap-1"><PixelIcon name="notes" /> 전체 <span className="tabular-nums">{hiddenCount > 0 ? `+${hiddenCount}` : ''}</span></span>)
                                 : (logExpanded ? '접기' : <span>전체 <span className="tabular-nums">+{hiddenCount}</span></span>)}
                         </button>
                     )}
@@ -388,7 +387,7 @@ const TerminalView = ({
 
             {showNarrativePulse && (
                 <div className="ae-well mb-2 flex shrink-0 items-start gap-2.5 px-3 py-2.5">
-                    <BookOpen size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-ae-ether" />
+                    <PixelIcon name="book" className="mt-0.5 shrink-0 text-ae-ether" />
                     <div className="min-w-0">
                         <div className="ae-eyebrow mb-0.5">이야기 흐름</div>
                         <p className="font-readable text-[13px] leading-relaxed text-ae-ink-2">{latestStory?.text}</p>
@@ -400,7 +399,7 @@ const TerminalView = ({
             <div className="shrink-0 pb-1">
                 {logs.length === 0 && (
                     <div className="flex flex-col items-center py-4 text-center font-readable text-[13px] text-ae-ink-2">
-                        <History size={24} aria-hidden="true" className="mx-auto mb-3 text-ae-ether" />
+                        <PixelIcon name="clock" scale={2} className="mx-auto mb-3 text-ae-ether" />
                         모험 기록을 준비하고 있습니다.
                     </div>
                 )}

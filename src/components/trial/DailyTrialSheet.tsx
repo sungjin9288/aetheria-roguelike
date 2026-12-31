@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Hourglass } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { BALANCE } from '../../data/constants';
 import { MSG } from '../../data/messages';
 import { useOverlayDialog } from '../../hooks/useOverlayDialog';
@@ -127,7 +127,7 @@ const DailyTrialSheet = ({ player, controls, onClose }: DailyTrialSheetProps) =>
                         variant="primary"
                         size="lg"
                         data-testid="daily-trial-start"
-                        icon={<Hourglass size={18} />}
+                        icon={<PixelIcon name="hourglass" />}
                         label={paused ? MSG.DAILY_TRIAL_RESUME : MSG.DAILY_TRIAL_START}
                         onClick={() => {
                             onClose();

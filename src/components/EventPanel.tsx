@@ -1,7 +1,7 @@
 import { stripPictographs } from '../utils/logText';
 import { useState } from 'react';
 import { motion as Motion } from 'framer-motion';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import EventChoices from './event/EventChoices';
 import Chip from './ui/Chip';
 import SceneWeather from './ui/SceneWeather';
@@ -58,7 +58,7 @@ const EventSituation = ({ situation, excerpt, folded, onToggle }: EventSituation
                     onClick={onToggle}
                     className="inline-flex min-h-11 items-center gap-1 font-readable text-[12px] font-semibold text-ae-ether-hi"
                 >
-                    {folded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
+                    {folded ? <PixelIcon name="chevronSmall" /> : <PixelIcon name="chevronSmall" className="rotate-180" />}
                     {folded ? MSG.STORY_SCENE_REREAD : MSG.STORY_SCENE_FOLD}
                 </button>
                 <span data-testid="event-scene-seen" className="font-readable text-[11px] text-ae-ink-3">{MSG.STORY_SCENE_SEEN}</span>

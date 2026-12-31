@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion as Motion } from 'framer-motion';
-import { ScrollText, Swords } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { MSG } from '../../data/messages';
 import type { GameActions } from '../../hooks/actionDeps';
 import type { GameMode } from '../../reducers/gameStates';
@@ -120,7 +120,7 @@ const ActiveSection = ({ entries, player, actions }: ActiveSectionProps) => {
 // Wave 32: 하루 1회 제한 없음 — 진행 중인 현상수배가 없으면 언제든 발급한다.
 const BountySection = ({ active, onRequest }: { active: boolean; onRequest: () => void }) => (
   <section data-testid="quest-board-bounty" className="ae-town-mission flex items-center gap-2.5 p-2">
-    <span aria-hidden="true" className="ae-quest-thumb is-md text-ae-gold-text"><Swords size={20} /></span>
+    <span aria-hidden="true" className="ae-quest-thumb is-md text-ae-gold-text"><PixelIcon name="sword" scale={2} /></span>
     <div className="min-w-0 flex-1">
       <h3 className="font-display text-[14px] font-bold text-ae-ink">현상수배</h3>
       <div className="aether-type-meta mt-0.5 font-readable text-ae-ink-2">
@@ -175,7 +175,7 @@ const QuestBoardPanel = ({ player, actions, setGameState, onOpenArchiveConsole }
         onOpenArchive={onOpenArchiveConsole}
         archiveLabel="가방"
         archiveTestId="quest-board-open-archive"
-        rightSlot={<ScrollText size={18} aria-hidden="true" className="text-ae-gold-text" />}
+        rightSlot={<PixelIcon name="scroll" className="text-ae-gold-text" />}
       />
       <div className="flex-1 space-y-4 overflow-y-auto pr-1 custom-scrollbar">
         {featuredMissions.length > 0 && <FeaturedSection {...listProps} claimableCount={claimableCount} missions={featuredMissions} onAccept={acceptFeaturedMission} />}

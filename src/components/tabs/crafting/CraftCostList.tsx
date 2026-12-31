@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Coins } from 'lucide-react';
+import PixelIcon from '../../ui/PixelIcon';
 import { MSG } from '../../../data/messages';
 import { findItemByName } from '../../../utils/gameUtils';
 import ItemIcon from '../../icons/ItemIcon';
@@ -47,7 +47,7 @@ const CraftCostList = ({ inputs, gold, hasGold, renderInputNote }: CraftCostList
             </CostCell>
         ))}
         {gold > 0 && (
-            <CostCell enough={hasGold} icon={<Coins size={15} aria-hidden="true" className="ml-1 text-ae-gold-text" />}>
+            <CostCell enough={hasGold} icon={<PixelIcon name="coin" className="ml-1 text-ae-gold-text" />}>
                 {MSG.CRAFT_COST_GOLD}
                 <span className={getAmountClass(hasGold)}>{gold.toLocaleString('ko-KR')}</span>
             </CostCell>
