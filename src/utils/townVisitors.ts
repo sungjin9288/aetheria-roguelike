@@ -5,7 +5,7 @@ import { getTownWanderers, getWandererLine } from '../systems/wanderer';
 import type { LeaderboardEntry } from '../types/session';
 import type { Player } from '../types/index.js';
 import { getAvatarSpriteCandidates } from './avatarSpriteCandidates';
-import { getPlazaRankerLine, pickPlazaRankers } from './plazaRankers';
+import { getPlazaRankerLine, pickPlazaRankers, type PlazaRanker } from './plazaRankers';
 import { isTrialPlayer } from './trialPlayer';
 
 /** 광장의 다른 모험가(2026-12-30, SHARED_WORLD_PLAN §4) — 실제 플레이어와 떠돌이를 마을의 자리에 세운다. 표시만이다. */
@@ -27,6 +27,8 @@ export interface TownVisitorPlace {
     readonly title: string;
     readonly line: string;
     readonly tile: number;
+    /** 비무를 청할 수 있는 실제 플레이어의 기록 — 떠돌이에게는 없다 */
+    readonly ranker?: PlazaRanker;
     /** 플레이어는 그 직업의 걷기 시트, 떠돌이는 배우 시트의 칸 */
     readonly figure: { readonly src: string } | { readonly cell: number };
 }
@@ -46,7 +48,7 @@ export const getTownVisitors = (player: Player, world: TownWorld, book: PlazaGue
     const wanderers = getTownWanderers(player, map.loc, Math.min(WANDERER_MAX, Math.max(WANDERER_MIN, VISITOR_FLOOR - rankers.length)));
     return [
         ...rankers.map((ranker, index): TownVisitorPlace => ({
-            key: `ranker:${ranker.uid}`, kind: 'ranker', name: ranker.name, title: `${ranker.name} · ${ranker.job}`, line: getPlazaRankerLine(ranker),
+            key: `ranker:${ranker.uid}`, kind: 'ranker', ranker, name: ranker.name, title: `${ranker.name} · ${ranker.job}`, line: getPlazaRankerLine(ranker),
             tile: toTownTile(map, ...spots[index]), figure: { src: getAvatarSpriteCandidates({ job: ranker.job })[0] },
         })),
         ...wanderers.map((id, index): TownVisitorPlace => ({

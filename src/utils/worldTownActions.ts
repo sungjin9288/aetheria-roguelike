@@ -10,6 +10,7 @@ import { getDailyMissionSummary } from './protocolCycle';
 import { getClaimableQuestEntries } from './questProgress';
 import { getTownActionPresentation } from './townActionPresentation';
 import type { TownFacilityStates } from './townPeople';
+import { DUEL_TEXT } from '../data/duelText';
 import { isDailyTrialUnlocked } from '../systems/dailyTrial';
 import { COMPANION_TEXT } from '../data/companions';
 import { getActiveCompanion, getMetCompanions, isCompanionPlaza } from '../systems/companion';
@@ -22,7 +23,7 @@ import { TOWN_LIFE_TEXT, TOWN_MEALS } from '../data/townLife';
  * 시설은 그 문 앞이고, 나머지(보상 받기 · 출발 · 떠나기 · 회수 …)는 지도 묶음이다. **어느 행동도 사라지지 않는다.**
  * 가능 · 비용 · 이름은 새로 정하지 않는다 — 조작판과 같은 뷰모델(`getTownActionPresentation` · `getExpeditionPreparation`)을 읽는다.
  */
-export type WorldTownErrandId = 'claim' | 'depart' | 'leave' | 'explore' | 'grave' | 'ascension' | 'debrief' | 'meal' | 'companion';
+export type WorldTownErrandId = 'claim' | 'depart' | 'leave' | 'explore' | 'grave' | 'ascension' | 'debrief' | 'meal' | 'companion' | 'duel';
 export type WorldTownActionId = TownFacilityId | WorldTownErrandId;
 
 export interface WorldTownAction<Id extends WorldTownActionId = WorldTownActionId> {
@@ -147,8 +148,14 @@ export const getWorldTownContext = (view: WorldTownView, near: TownSpotId | null
     return view.facilities.find(({ id }) => id === near) ?? null;
 };
 
-/** 금빛 단추 곁의 둘째 단추 — 여관 문 앞의 한 끼, 광장의 길동무 곁(`besideCompanion`) */
-export const getWorldTownSideAction = (view: WorldTownView, near: TownSpotId | null, besideCompanion = false): WorldTownAction<WorldTownErrandId> | null => {
+/** 비무는 그 사람 곁에 섰을 때의 단추로만 뜬다 — 마을의 할 일(`errands`)에 넣으면 지도 메뉴에도 나온다 */
+const DUEL_ACTION: WorldTownAction<WorldTownErrandId> = { ...errand('duel', 'town-duel', DUEL_TEXT.ASK) };
+
+/** 금빛 단추 곁의 둘째 단추 — 여관 문 앞의 한 끼, 광장의 길동무(`besideCompanion`) · 다른 플레이어(`besideRanker`) 곁 */
+export const getWorldTownSideAction = (
+    view: WorldTownView, near: TownSpotId | null, besideCompanion = false, besideRanker = false,
+): WorldTownAction<WorldTownErrandId> | null => {
+    if (near === null && besideRanker) return DUEL_ACTION;
     const id = near === 'rest' ? 'meal' : near === null && besideCompanion ? 'companion' : null;
     return id && (view.errands.find((action) => action.id === id) ?? null);
 };

@@ -191,6 +191,8 @@ export const pickPermanentPlayerState = (
             ...(getCompanionLedger(player).length > 0 ? { companionLedger: getCompanionLedger(player) } : {}),
             // 2026-11 오늘의 시련: 기록 장부는 계정 단위라 사망 · 계승을 넘는다(쓰기가 아니라 운반).
             ...(stats.dailyTrial ? { dailyTrial: clone(stats.dailyTrial) } : {}),
+            // 2026-12-31 비무: 이긴 수 · 진 수 · 연승은 계정 단위다.
+            ...(stats.duel ? { duel: clone(stats.duel) } : {}),
             lastSeenAt: stats.lastSeenAt ?? null,
         },
     };

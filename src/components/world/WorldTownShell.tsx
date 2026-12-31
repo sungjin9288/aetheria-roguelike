@@ -2,6 +2,8 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import PixelIcon from '../ui/PixelIcon';
 import WorldHud from './WorldHud';
 import TownCompanionSheet from './TownCompanionSheet';
+import TownDuelSheet from './TownDuelSheet';
+import type { PlazaRanker } from '../../utils/plazaRankers';
 import TownMealSheet from './TownMealSheet';
 import WorldTownActions from './WorldTownActions';
 import { useSheetEscape } from './useSheetEscape';
@@ -49,6 +51,8 @@ interface WorldTownShellProps {
     onStandAt: (id: TownSpotId) => void;
     /** 지금 보일 순간(레벨 · 축복 · 유물) — 화면이 주인공에게 다가간다 */
     moment?: MediumMoment | null;
+    /** 이야기를 쓰는 중 — 그동안은 비무가 시작되지 않는다(`canBeginDuel`) */
+    busy?: boolean;
 }
 
 /**
@@ -57,7 +61,7 @@ interface WorldTownShellProps {
  */
 const WorldTownShell = ({
     player, stats, grave, gameState, actions, logs, epoch, dismissedStoryId, onDismissStory, onOpenArchive, onOpenMirror, onOpenCrystalExchange,
-    onOpenDailyTrial, sheet, banners, startAt, onStandAt, moment = null,
+    onOpenDailyTrial, sheet, banners, startAt, onStandAt, moment = null, busy = false,
 }: WorldTownShellProps) => {
     const { topRef, bottomRef, insets } = useWorldInsets();
     const choosingRoute = gameState === GS.MOVING;
@@ -71,11 +75,17 @@ const WorldTownShell = ({
     const closeCompanion = useCallback(() => setCompanionAsked(false), []);
     const companionOpen = companionAsked && !mealOpen && !choosingRoute && !facilityOpen;
     const [besideCompanion, setBesideCompanion] = useState<string | null>(null);
-    const covered = choosingRoute || facilityOpen || mealOpen || companionOpen;
-    const mode = choosingRoute ? 'route' : facilityOpen ? 'facility' : mealOpen ? 'meal' : companionOpen ? 'companion' : 'town';
+    // 광장의 플레이어에게 비무 청하기 — 시트가 열리면 지도가 멈춰 곁의 사람을 잊으므로(`inert`) 청한 사람을 따로 든다
+    const [besideRanker, setBesideRanker] = useState<PlazaRanker | null>(null);
+    const [rival, setRival] = useState<PlazaRanker | null>(null);
+    const closeDuel = useCallback(() => setRival(null), []);
+    const duelOpen = rival !== null && !mealOpen && !companionOpen && !choosingRoute && !facilityOpen;
+    const covered = choosingRoute || facilityOpen || mealOpen || companionOpen || duelOpen;
+    const mode = choosingRoute ? 'route' : facilityOpen ? 'facility' : mealOpen ? 'meal' : companionOpen ? 'companion' : duelOpen ? 'duel' : 'town';
     useSheetEscape(choosingRoute || facilityOpen, () => actions.setGameState(GS.IDLE));
     useSheetEscape(mealOpen, closeMeal);
     useSheetEscape(companionOpen, closeCompanion);
+    useSheetEscape(duelOpen, closeDuel);
     // 바로 가기는 걷지 않고 그 문 앞에 선다 — 마을을 그 자리에서 다시 세운다(그림은 한 번 칠한 것을 쓴다)
     const [arrivals, setArrivals] = useState(0);
     // 여관에 들어갔다 나온다(§4.8) — 쉴 때마다 밤이 한 번 지나간다(표시만)
@@ -118,6 +128,7 @@ const WorldTownShell = ({
             case 'ascension': actions.reopenAscension(); return;
             case 'meal': setMealAsked(true); return;
             case 'companion': setCompanionAsked(true); return;
+            case 'duel': setRival(besideRanker); return;
             case 'debrief': actions.openExpeditionDebrief(); return;
             default:
                 if (near !== id) setArrivals((count) => count + 1);
@@ -135,7 +146,7 @@ const WorldTownShell = ({
                 <TownWorldView
                     key={arrivals}
                     player={player} inert={covered} insets={insets} startAt={startAt} facilityStates={view.facilityStates}
-                    onFacility={visitFacility} onLeave={moveButton.onClick} onNearChange={standAt} onMeetCompanion={setBesideCompanion} moment={moment} guestBook={guestBook} graveLoc={normalizeGraves(grave)[0]?.loc ?? null}
+                    onFacility={visitFacility} onLeave={moveButton.onClick} onNearChange={standAt} onMeetCompanion={setBesideCompanion} onMeetRanker={setBesideRanker} moment={moment} guestBook={guestBook} graveLoc={normalizeGraves(grave)[0]?.loc ?? null}
                 />
             </div>
             {nights > 0 && <div key={nights} aria-hidden="true" data-testid="world-night" className="ae-world-night"><PixelIcon name="moon" scale={2} /></div>}
@@ -154,6 +165,11 @@ const WorldTownShell = ({
                         player={player} met={getMetCompanions(player)} active={getActiveCompanion(player)} onClose={closeCompanion}
                         onChoose={(name) => { actions.chooseCompanion(name); closeCompanion(); }}
                     />
+                ) : duelOpen ? (
+                    <TownDuelSheet
+                        player={player} ranker={rival} day={day} onClose={closeDuel} busy={busy}
+                        onStart={() => actions.beginDuel({ uid: rival.uid, name: rival.name, job: rival.job })}
+                    />
                 ) : covered ? (
                     <div key={gameState} data-testid={choosingRoute ? 'world-route-sheet' : 'world-facility-sheet'} className={`ae-world-sheet${facilityOpen ? ' is-facility' : ''}`}>{sheet}</div>
                 ) : (
@@ -167,7 +183,7 @@ const WorldTownShell = ({
                         <WorldTownActions
                             view={view}
                             context={getWorldTownContext(view, near)}
-                            side={getWorldTownSideAction(view, near, besideCompanion !== null)}
+                            side={getWorldTownSideAction(view, near, besideCompanion !== null, besideRanker !== null)}
                             facilityButtons={safeZoneButtons}
                             onAct={runAction}
                             onOpenMap={() => onOpenArchive('map')}

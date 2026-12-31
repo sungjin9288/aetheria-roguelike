@@ -6,6 +6,8 @@ import CombatVitalsStrip, { type VitalsFloatAmount } from '../combat/CombatVital
 import ActionButton, { type ActionButtonVariant } from '../ui/ActionButton';
 import Chip, { type ChipTone } from '../ui/Chip';
 import PixelIcon from '../ui/PixelIcon';
+import { useTimedGuardControl } from '../combat/timedGuardContext';
+import { DUEL_TEXT } from '../../data/duelText';
 import { MSG } from '../../data/messages.js';
 import { COMPANION_TEXT } from '../../data/companions.js';
 import type { PixelIconName } from '../ui/pixelIconMaps';
@@ -146,6 +148,7 @@ const getEnemyDebuffs = (enemy: Monster): string[] => {
  */
 const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, damageFlash, healFlash, damageAmount = null }: CombatPanelProps) => {
   const [itemsOpen, setItemsOpen] = useState(false);
+  const timedGuard = useTimedGuardControl();
   // 통합 수용 9차(원장 §184): 짧은 화면의 보스 카드 펼침은 그 적과의 전투 동안만이다 — 다음 적은 다시 접힌 채 시작한다.
   const [bossCardsOpenFor, setBossCardsOpenFor] = useState<string | null>(null);
   const bossCardsKey = enemy?.isBoss ? `${enemy.baseName ?? enemy.name}:${enemy.maxHp}` : null;
@@ -173,6 +176,11 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
   const handleAction = (key: CombatActionKey) => {
     if (key === 'item') {
       setItemsOpen((open) => !open);
+      return;
+    }
+    // 맞춰 막기 — 고리가 뜨는 차례면 닫힐 때까지 기다렸다가 막는다(`useTimedGuard`)
+    if (key === 'guard' && timedGuard) {
+      timedGuard.begin();
       return;
     }
     actions?.combat(key);
@@ -236,7 +244,7 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
             onClick={() => handleAction('escape')}
             className="ae-combat-action ae-stone-key ae-slice-escape"
             icon={<PixelIcon name="escape" />}
-            label={<span className="font-readable">{MSG.COMBAT_ACTION_ESCAPE}</span>}
+            label={<span className="font-readable">{enemy?.duelJob ? DUEL_TEXT.LEAVE : MSG.COMBAT_ACTION_ESCAPE}</span>}
           />
         </div>
       ) : vitals}
@@ -321,7 +329,7 @@ const CombatPanel = ({ player, actions, enemy, stats, isAiThinking, mobile, dama
             || (action.key === 'item' && combatConsumables.length === 0);
           const actionLabel = action.key === 'skill'
             ? skillReadiness.buttonLabel
-            : action.mobileLabel || action.label;
+            : action.key === 'escape' && enemy?.duelJob ? DUEL_TEXT.LEAVE : action.mobileLabel || action.label;
           // 2026-12 컨셉 D: '기술' 단추는 누르면 쓰는 기술(고른 기술)의 이름을 아래 줄에 보인다 — 칸과 단추가 같은 기술을 가리킨다.
           const actionSublabel = action.key === 'skill' && selectedSkill?.name ? selectedSkill.name : undefined;
           // 숲 조각: '막기'는 이번에 받을 피해가 얼마가 되는지를 아래 줄에 보인다(엔진의 고정 굴림 값).

@@ -12,6 +12,7 @@ import { getEffectiveMaxMpFull } from '../systems/vitals.js';
 import type { CombatFeedback, Monster, Player, SliceTurnEvents } from '../types/index.js';
 import { probeMinimumStrike, type StrikeSkill } from './autoExplore.js';
 import { hasChallengeModifier } from './challengeRules.js';
+import { TIMED_GUARD_TEXT } from '../data/timedGuardText.js';
 import type { CombatSkillTrayEntry } from './combatSkillTray.js';
 import { getEnemyIntent, type EnemyIntent } from './enemyIntent.js';
 import { getJobSkills } from './gameUtils.js';
@@ -97,7 +98,7 @@ export const isSetPieceEnemy = (enemy: Pick<Monster, 'slice' | 'climbGuardian'> 
 
 /** 차례의 짧은 알림 — 적 쪽(강타 끊음 · 동료 쓰러짐)과 내 쪽(받아냄). */
 export interface SliceCallout {
-    readonly id: 'broken' | 'guarded' | 'felled' | 'whiffed' | 'countered';
+    readonly id: 'broken' | 'timed' | 'guarded' | 'felled' | 'whiffed' | 'countered';
     readonly target: 'enemy' | 'hero';
     readonly text: string;
 }
@@ -108,6 +109,7 @@ export const getSliceCallouts = (events: SliceTurnEvents | null | undefined): Sl
     if (events.heavyBroken) callouts.push({ id: 'broken', target: 'enemy', text: MSG.SLICE_CALLOUT.broken });
     if (events.counterWhiffed) callouts.push({ id: 'whiffed', target: 'enemy', text: MSG.SLICE_CALLOUT.whiffed });
     if (events.felled > 0) callouts.push({ id: 'felled', target: 'enemy', text: MSG.SLICE_CALLOUT_FELLED(events.felled) });
+    if (events.timing) callouts.push({ id: 'timed', target: 'hero', text: TIMED_GUARD_TEXT.CALLOUT[events.timing] });
     if (events.heavyGuarded) callouts.push({ id: 'guarded', target: 'hero', text: MSG.SLICE_CALLOUT.guarded });
     if (events.countered) callouts.push({ id: 'countered', target: 'hero', text: MSG.SLICE_CALLOUT.countered });
     return callouts;

@@ -30,6 +30,8 @@ export interface StageArtSpec {
     /** 뒤집어 그린다 — 무대에서 상대를 보게 */
     flip: boolean;
     floating: boolean;
+    /** 사람인 상대(비무) — 적의 칸에 맞춰 늘리지 않고 주인공과 같은 배율로 그린다 */
+    natural?: boolean;
 }
 
 /** 무대에 선 한 사람(단위 CSS px) */
@@ -219,7 +221,7 @@ export const getCombatStageLayout = ({ width, height, dpr, rank, hero, enemy }: 
     const enemySpec = enemy ?? FALLBACK_MONSTER;
     const limit = mode === 'row' ? STAGE_ENEMY_SIZE_ROW : (mode === 'compact' ? STAGE_ENEMY_SIZE_COMPACT : STAGE_ENEMY_SIZE)[rank];
     if (mode === 'row' || !hero) {
-        const foe = placeActor(enemySpec, fitScale(enemySpec.body, limit), cell);
+        const foe = placeActor(enemySpec, enemySpec.natural ? 1 : fitScale(enemySpec.body, limit), cell);
         const centerX = mode === 'row' ? 12 + STAGE_ROW_ART_PX / 2 : width / 2;
         return {
             mode, cell, floorY, hero: null, enemy: { ...foe, centerX }, reach: 0, focusX: centerX, shift: 0,
@@ -229,7 +231,7 @@ export const getCombatStageLayout = ({ width, height, dpr, rank, hero, enemy }: 
     const lead = placeActor(hero, 1, cell);
     // 긴 무기를 겨눈 주인공(드래곤 나이트의 창) 옆에서는 옆으로 긴 적이 남은 자리만큼 줄어든다 — 무대 밖으로 나가지 않게.
     const room = Math.floor(width / cell) - lead.plan.body.w - STAGE_GAP.min;
-    const foe = placeActor(enemySpec, fitScale(enemySpec.body, { ...limit, width: Math.min(limit.width, room) }), cell);
+    const foe = placeActor(enemySpec, enemySpec.natural ? Math.min(1, room / enemySpec.body.w) : fitScale(enemySpec.body, { ...limit, width: Math.min(limit.width, room) }), cell);
     const spare = Math.max(0, width - lead.width - foe.width);
     const gap = Math.min(STAGE_GAP.max * cell, Math.max(STAGE_GAP.min * cell, spare * 0.34));
     const left = Math.max(0, (width - lead.width - gap - foe.width) / 2);

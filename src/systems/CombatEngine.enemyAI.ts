@@ -16,7 +16,7 @@ import {
 import { getBehaviorCombo, getBehaviorComboLabel, getBreakStunTurns, getChargeBreakMult, getCrossGuard, spendCrossGuard } from './relicBehaviorCombos.js';
 import { fellCompanion, getPackCompanions, getSliceTakenMult, getCompanionHit, getSliceAct, getSliceActPattern, getSliceTelegraph, holdPackLeader } from './forestSlice.js';
 import { getClimbBlessingName } from './climbBlessing.js';
-import { guardDamage, isGuardRaised, spendGuard } from './sliceGuard.js';
+import { guardDamage, isGuardClean, isGuardRaised, spendGuard } from './sliceGuard.js';
 import { closeStaggerEase, gainStagger, getStaggerEaseMult, hasBranchRule, isPackScreened, openStaggerEase, rewardFelled } from './branchRules.js';
 import { finishSliceEnemyTurn } from './sliceTurn.js';
 
@@ -702,7 +702,7 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
         //   pattern과 정합). 일반 hit은 영향 없음 (모든 hit마다 적용은 너무 강함).
         //   status_resist relic 확률로 저항.
         const enemyStatusOnHit = updatedEnemy.statusOnHit;
-        if (heavyResolved && enemyStatusOnHit && !protectedResult.isDead) {
+        if (heavyResolved && enemyStatusOnHit && !protectedResult.isDead && !isGuardClean(updatedPlayer)) {
             const resistRelic = relics.find((r) => r.effect === 'status_resist');
             const resistChance = resistRelic ? (resistRelic.val || 0) : 0;
             const currentStatus: StatusId[] = Array.isArray(protectedResult.updatedPlayer.status) ? protectedResult.updatedPlayer.status : [];

@@ -61,6 +61,8 @@ export interface SliceState {
     readonly sinceHeavy: number;
     /** 예고한 강타가 피해로 끊겼다 — 다음 적 차례는 비고 이 표시는 사라진다. */
     readonly broken?: boolean;
+    /** 이 싸움의 막기는 맞춰 막을 수 있다(TIMED_GUARD_SPEC) — 서는 지역에서 나타났다. */
+    readonly timed?: boolean;
     /** 이 적은 반격 자세를 섞는다 — `COUNTER_MIN_LEVEL` 이상 지역에서 나타났다. */
     readonly counters?: boolean;
     /** 예고한 반격 자세 앞에서 내가 피해를 줬다 — 다음 적 차례에 되받아친다. */
@@ -236,6 +238,8 @@ export interface MonsterBase {
     summons?: number;
     /** 충전 강타를 모은 상태(2026-11 H5) — 다음 행동이 강타다(끊기면 그 행동이 사라진다). */
     chargeArmed?: boolean;
+    /** 비무 상대의 직업 — 무대가 몬스터 대신 그 직업의 모습을 그린다(`systems/duel.ts`). 몬스터에는 없다. */
+    duelJob?: string;
     /** 충전을 마친 순간의 생명 — 강타 차례에 그 사이 깎인 양을 잰다. */
     chargeHpMark?: number;
     /** 장 보스 규칙 '전투 중 소모품 한 번'(2026-11 B5) — 이 보스와의 전투에서 쓴 소모품 수. 적 인스턴스와 함께 끝난다. */

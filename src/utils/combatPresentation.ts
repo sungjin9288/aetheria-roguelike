@@ -1,3 +1,4 @@
+import { DUEL_TEXT } from '../data/duelText.js';
 import { BALANCE } from '../data/constants';
 import type { CombatMark } from '../data/combatMarks';
 import { MSG } from '../data/messages';
@@ -71,7 +72,10 @@ export const getCombatAnnouncement = (feedback: CombatFeedback | null | undefine
     const parts: string[] = [];
     if (feedback.enemyDamage > 0) parts.push(MSG.COMBAT_FEEDBACK_ENEMY_DAMAGE(feedback.enemyDamage, feedback.playerCrit));
     for (const { text } of getSliceCallouts(feedback.slice)) parts.push(text);
-    if (feedback.defeatedEnemy) parts.push(MSG.COMBAT_FEEDBACK_KILL(feedback.defeatedEnemy.name));
+    if (feedback.defeatedEnemy) {
+        const { name, duelJob } = feedback.defeatedEnemy;
+        parts.push(duelJob ? DUEL_TEXT.WON_ARIA(name) : MSG.COMBAT_FEEDBACK_KILL(name));
+    }
     if (feedback.playerHpDelta < 0) {
         parts.push(MSG.COMBAT_FEEDBACK_PLAYER_DAMAGE(-feedback.playerHpDelta, feedback.enemyHeavy));
     } else if (feedback.playerHpDelta > 0) {

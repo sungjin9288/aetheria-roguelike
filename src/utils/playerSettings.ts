@@ -45,3 +45,6 @@ export const isForestSliceEnabled = (player: SettingsSource): boolean => player?
 export const getCombatTimeScale = (player: SettingsSource): number => (
     isCombatSpeedFast(player) ? BALANCE.COMBAT_FAST_TIME_SCALE : 1
 );
+
+/** 맞춰 막기(2026-12-31, TIMED_GUARD_SPEC) — 위와 같은 규칙으로 **기본 켬**이다. 서는 지역은 `stampSliceEnemy`가 정한다. */
+export const isTimedGuardEnabled = (player: SettingsSource): boolean => player?.settings?.timedGuard !== false;

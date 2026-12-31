@@ -10,6 +10,7 @@ import SliceIntent from './SliceIntent';
 import SliceLane from './SliceLane';
 import { useHitFlash } from '../../hooks/useHitFlash';
 import { getEnemyRank, type EnemyRank } from '../../utils/enemyRank';
+import { DUEL_TEXT } from '../../data/duelText';
 import { MSG } from '../../data/messages.js';
 import { getPackCompanions } from '../../systems/forestSlice';
 import type { EnemyIntent, EnemyIntentKind } from '../../utils/enemyIntent';
@@ -212,7 +213,7 @@ const EnemyStatus = ({ enemy, enemyHitCrit, defeated = false, layout = 'card', s
         data-testid="enemy-defeated-stamp"
         className="aether-defeated-stamp px-3 py-1 font-display text-[16px] font-bold leading-none text-ae-gold-hi"
       >
-        {MSG.COMBAT_DEFEATED_STAMP}
+        {enemy.duelJob ? DUEL_TEXT.STAMP : MSG.COMBAT_DEFEATED_STAMP}
       </span>
     </div>
   );

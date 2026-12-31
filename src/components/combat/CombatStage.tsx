@@ -6,12 +6,14 @@ import StageFriend from './StageFriend';
 import type { CompanionLook } from '../../systems/companionGrowth';
 import StagePack from './StagePack';
 import { StageFoeEffect, StageSkillEffect } from './StageSkillEffect';
+import TimedGuardRing from './TimedGuardRing';
 import { boxStyle, spriteStyle } from './stageActorStyle';
 import {
   STAGE_APPROACH_SCALE, STAGE_FALL_LIE_MAX_ASPECT, STAGE_MEETING_HEAVY_MS, STAGE_MEETING_MS,
 } from '../../data/combatStage';
 import type { CombatMark } from '../../data/combatMarks';
 import { getFoeAct } from '../../data/foeMotion';
+import { getDuelAct, getDuelStageArt } from '../../utils/duelStage';
 import { HERO_POSE, type HeroPose, type MonsterPose } from '../../data/spriteSheets';
 import { useStageBox } from '../../hooks/useStageBox';
 import { useStageMeeting } from '../../hooks/useStageMeeting';
@@ -201,7 +203,8 @@ const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, ti
   const { setting, meeting: arrived, feedback, epoch, timeScale, playerMaxHp } = scene ?? NEUTRAL_SCENE;
   const { ref, box } = useStageBox();
   const species = enemy.baseName || enemy.name || '';
-  const foeArt = useMemo(() => getStageMonsterArt(species), [species]);
+  const { duelJob } = enemy;
+  const foeArt = useMemo(() => getDuelStageArt({ duelJob }) ?? getStageMonsterArt(species), [duelJob, species]);
   const heroSrc = hero?.src ?? null;
   const [brokenSheet, setBrokenSheet] = useState<string | null>(null);
   const heroArt = useMemo(() => (heroSrc ? getStageHeroArt(heroSrc, brokenSheet !== heroSrc) : null), [heroSrc, brokenSheet]);
@@ -221,7 +224,7 @@ const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, ti
   // 쓰러뜨린 적의 자리에 곧바로 선 다른 적(마왕 뒤의 진 보스) — 무대가 비지 않아 바깥의 만남이 열리지 않는다.
   const replaced = useStageMeeting({ live: !defeated, species: enemy.baseName, heavy, epoch, turnKey: feedback?.key ?? null, timeScale });
   const meeting = arrived || replaced;
-  const foeAct = getFoeAct(enemy, Boolean(feedback?.enemyHeavy));
+  const foeAct = getDuelAct(enemy, Boolean(feedback?.enemyHeavy)) ?? getFoeAct(enemy, Boolean(feedback?.enemyHeavy));
   const actors = useStageTurnMotion({
     feedback, epoch, timeScale, enemyMaxHp: Math.max(1, enemy.maxHp ?? 1), playerMaxHp, reach: layout.reach, cell,
     defeated, enemyHeld: Boolean(enemy.guarding || enemy.chargeArmed),
@@ -283,6 +286,7 @@ const CombatStage = ({ shellProps, enemy, defeated, rank, hero, marks, scene, ti
         <CombatMarkStack marks={marks} target="enemy" />
         {layout.mode !== 'row' && headline && <div className="ae-stage-headline">{headline}</div>}
       </div>
+      {!defeated && <TimedGuardRing style={boxStyle(lead ?? foe, floorY)} />}
       {stamp}
     </div>
   );

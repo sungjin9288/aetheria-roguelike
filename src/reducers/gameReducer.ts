@@ -17,6 +17,7 @@ import { chapterPickActionMap } from './handlers/chapterPickHandlers';
 import { fieldActionMap } from './handlers/fieldHandlers';
 import { townActionMap } from './handlers/townHandlers';
 import { makeDailyTrialActionMap, reduceDailyTrial, type DailyTrialSlot } from './dailyTrial';
+import { makeDuelActionMap, reduceDuel, type DuelSlot } from './duel';
 import { settleSignatureAcquisitions } from './handlers/signatureAcquisition';
 import type { ActionOf, ActionType, GameAction, RunSummary } from './actionTypes';
 import type { GameMode } from './gameStates';
@@ -79,6 +80,8 @@ export interface GameState {
     legendaryAcquisitions: LegendaryAcquisition[];
     // 2026-11 오늘의 시련: 시련을 걷는 동안 보관한 본편 상태와 이번 판의 기록 — 본편에는 null이다(`reducers/dailyTrial.ts`).
     dailyTrial: DailyTrialSlot | null;
+    /** 2026-12-31 비무: 겨루는 동안 보관한 본편과 이번 판의 결과 — 본편에는 null이다(`reducers/duel.ts`). */
+    duel: DuelSlot | null;
     // cycle 305: publicGraves dead state 제거 — INITIAL_STATE [] 외 SET 0건,
     //   UI read 0건. INVADE_GRAVE 핸들러의 filter도 항상 [] 입력 → no-op.
 }
@@ -188,6 +191,7 @@ export const INITIAL_STATE: GameState = {
     combatFeedback: null,
     legendaryAcquisitions: [],
     dailyTrial: null,
+    duel: null,
 };
 
 // --- REDUCER ---
@@ -219,6 +223,7 @@ const ACTION_MAP = {
     ...fieldActionMap,
     ...townActionMap,
     ...makeDailyTrialActionMap(INITIAL_STATE),
+    ...makeDuelActionMap(INITIAL_STATE),
 } satisfies HandlerMap;
 
 const deliverReturnSupply = (nextState: GameState): GameState => {
@@ -249,12 +254,13 @@ const reduceGame = (state: GameState, action: GameAction): GameState => {
     const nextState = handler(state, action);
     if (nextState === state) return state;
     // 2026-11 오늘의 시련: 시련의 획득은 시련 안에서만 남는다 — 귀환 보급 · 전설 각인 장부를 정산하지 않는다.
-    if (nextState.dailyTrial) return nextState;
+    if (nextState.dailyTrial || nextState.duel) return nextState;
     // 2026-10-26 소유자 결정 D33: 전설 각인 획득(도감 · 시즌 경험 · 기록 줄)은 모든 전이 뒤에 한 곳이 정산한다.
     return settleSignatureAcquisitions(state, deliverReturnSupply(nextState), action);
 };
 
 /** 시련을 걷는 동안에는 `reduceDailyTrial`이 본편을 격리한다 — 본편 전이는 그대로다. */
-export const gameReducer = (state: GameState, action: GameAction): GameState => (
-    state.dailyTrial ? reduceDailyTrial(state, state.dailyTrial, action, reduceGame) : reduceGame(state, action)
-);
+export const gameReducer = (state: GameState, action: GameAction): GameState => {
+    if (state.dailyTrial) return reduceDailyTrial(state, state.dailyTrial, action, reduceGame);
+    return state.duel ? reduceDuel(state, state.duel, action, reduceGame) : reduceGame(state, action);
+};

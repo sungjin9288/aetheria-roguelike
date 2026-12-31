@@ -1,7 +1,7 @@
 // 숲 조각 측정(FOREST_SLICE_SPEC §8 · §10) — 숲 조각을 켜고 고요한 숲을 되풀이해 오르며, 같은 씨앗에서 전투 정책만 바꿔 견준다.
 //
 //   node --import tsx scripts/naturalPlay/slice.mjs --seeds 1-200 --climbs 5 --policy strongest,read,turtle,guard_always_on_heavy \
-//     --blessing random --level 1 --job 모험가 [--growth on] [--workers 4] [--out summary.json] [--raw raw.json]
+//     --blessing random --level 1 --job 모험가 [--growth on] [--timing none,slip,clean] [--workers 4] [--out summary.json] [--raw raw.json]
 //
 // 진행 진단 증빙이 `package.json`을 고정하므로 npm 스크립트를 두지 않는다. 실제 액션 팩토리 · 리듀서를 그대로 돌리고, 전역 `Math.random` · `Date`는
 // 씨앗 난수 · 가짜 시계로 바꾼 뒤 되돌린다. 기록 id는 카운터다.
@@ -405,14 +405,15 @@ const newTally = () => ({
     kinds: Object.fromEntries(FIGHT_KINDS.map((kind) => [kind, { fights: 0, lossPct: 0, companionPct: 0, turns: 0 }])),
 });
 
-const performTurn = (game, choice) => {
+const performTurn = (game, choice, timing = null) => {
     if (choice.kind === 'item') {
         const item = game.state().player.inv.find((one) => one.name === choice.id);
         game.actions().combatUseItem(item);
         return;
     }
     if (choice.kind === 'skill') game.actions().selectSkill(choice.id);
-    game.actions().combat(choice.kind);
+    // 맞춰 막기(TIMED_GUARD_SPEC §6) — 언제나 같은 정도로 맞추는 손. 고리가 뜨지 않는 차례의 값은 턴 해석기가 버린다
+    game.actions().combat(choice.kind, choice.kind === 'guard' ? timing : null);
 };
 
 /** 이 차례에 받은 피해 — 물약으로 채운 몫을 되돌려 센다. */
@@ -448,7 +449,7 @@ const fightKindOf = (enemy) => {
 };
 
 /** 열린 싸움을 정책대로 끝낸다 — 반환값은 끝난 모양(`victory` · `escape` · `defeat`)이다. */
-const playFight = (game, policy, tally, { observe = null, reach = null } = {}) => {
+const playFight = (game, policy, tally, { observe = null, reach = null, timing = null } = {}) => {
     const { enemy } = game.state();
     let turns = 0;
     let loss = 0;
@@ -460,7 +461,7 @@ const playFight = (game, policy, tally, { observe = null, reach = null } = {}) =
         const screen = readScreen(before);
         const choice = decideReach(before, screen, reach) ?? decideTurn(policy, screen);
         if (choice.kind === 'reach') tally.reaches += 1;
-        performTurn(game, choice);
+        performTurn(game, choice, timing);
         const feedback = game.state().combatFeedback;
         if (!feedback || feedback.key === before.combatFeedback?.key) throw new Error(`차례가 지나가지 않았다: ${JSON.stringify(choice)}`);
         turns += 1;
@@ -603,7 +604,7 @@ const restInTown = async (game) => {
  * @param {{ seed: number, climbs?: number, policy?: string, blessing?: string, level?: number, job?: string, growth?: boolean, meal?: string | null }} input — `meal`은 등반마다 들고 가는 여관의 한 끼(LIVING_LOOP_SPEC §3), `observe(state)`는 차례마다 고르기 앞의 상태를 받고 `onDispatch`는 모든 전이를 본다(측정용)
  */
 export const runSlice = async (input) => {
-    const options = { climbs: 5, policy: 'read', blessing: 'random', level: 1, job: CONSTANTS.DEFAULT_JOB, growth: false, region: FIRST_REGION, player: null, meal: null, reach: null, observe: null, onDispatch: null, ...input };
+    const options = { climbs: 5, policy: 'read', blessing: 'random', level: 1, job: CONSTANTS.DEFAULT_JOB, growth: false, region: FIRST_REGION, player: null, meal: null, reach: null, observe: null, onDispatch: null, timing: null, ...input };
     if (!SLICE_POLICIES.includes(options.policy)) throw new Error(`unknown policy ${options.policy}`);
     if (!SLICE_BLESSINGS.includes(options.blessing)) throw new Error(`unknown blessing ${options.blessing}`);
     if (!BALANCE.FOREST_SLICE.REGIONS.includes(options.region)) throw new Error(`unknown region ${options.region}`);
@@ -753,26 +754,28 @@ const printSummary = (label, summary) => {
         + ` · 등반마다 싸움 ${c.fights} 벤 ${c.slashes} 무리 ${c.packs} 제단 ${c.altars} 강타 ${c.heavies} 끊음 ${c.breaks} 막은 강타 ${c.heavyGuards} 막기 ${c.guards} 헛막기 ${c.wastedGuards} 물약 ${c.items} · 끝 레벨 ${summary.endLevel}`);
 };
 
+const nameOf = ({ policy, blessing, timing }) => `${policy}/${blessing}${timing ? `/${timing}` : ''}`;
+
 const main = async () => {
     const args = process.argv.slice(2);
     const flag = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
     const list = (name, fallback) => flag(name, fallback).split(',');
     const base = { climbs: Number(flag('--climbs', '5')), level: Number(flag('--level', '1')), job: flag('--job', CONSTANTS.DEFAULT_JOB), growth: flag('--growth', 'off') === 'on' };
-    const variants = list('--policy', SLICE_POLICIES.join(',')).flatMap((policy) => list('--blessing', 'random').map((blessing) => ({ policy, blessing })));
+    const variants = list('--policy', SLICE_POLICIES.join(',')).flatMap((policy) => list('--blessing', 'random').flatMap((blessing) => list('--timing', 'none').map((timing) => ({ policy, blessing, timing: timing === 'none' ? null : timing }))));
     const cells = variants.flatMap((variant) => parseSeeds(flag('--seeds', '1-200')).map((seed) => ({ ...base, ...variant, seed })));
     const { runs, source } = await runParallel(cells, Math.max(1, Math.min(4, Number(flag('--workers', '4')))));
-    const groups = variants.map((variant) => ({ ...variant, runs: runs.filter((run) => run.policy === variant.policy && run.blessing === variant.blessing).sort((a, b) => a.seed - b.seed) }));
+    const groups = variants.map((variant) => ({ ...variant, runs: runs.filter((run) => run.policy === variant.policy && run.blessing === variant.blessing && run.timing === variant.timing).sort((a, b) => a.seed - b.seed) }));
     console.log(`Lv${base.level} ${base.job} · 씨앗 ${flag('--seeds', '1-200')} × 등반 ${base.climbs} · 성장 ${base.growth ? '이어짐' : '고정'} · 소스 ${source.slice(0, 12)}`);
     const reference = groups.find((group) => group.blessing === 'none' && groups.some((one) => one.blessing !== 'none' && one.policy === group.policy))
         ?? groups.find((group) => group.policy === 'read') ?? groups[0];
     const rows = groups.map((group) => {
         const summary = summarizeRuns(group.runs);
         const paired = group === reference ? null : Object.fromEntries(Object.keys(SEED_METRICS).map((metric) => [metric, comparePaired(group.runs, reference.runs, metric)]));
-        printSummary(`${group.policy}/${group.blessing}`, summary);
-        if (paired) console.log(`   − ${reference.policy}/${reference.blessing}: ${Object.entries(paired).map(([metric, one]) => `${metric} ${one.diff > 0 ? '+' : ''}${one.diff} (z ${one.z})`).join(' · ')}`);
-        const beats = groups.filter((other) => other !== group && dominates(group.runs, other.runs)).map((other) => `${other.policy}/${other.blessing}`);
+        printSummary(nameOf(group), summary);
+        if (paired) console.log(`   − ${nameOf(reference)}: ${Object.entries(paired).map(([metric, one]) => `${metric} ${one.diff > 0 ? '+' : ''}${one.diff} (z ${one.z})`).join(' · ')}`);
+        const beats = groups.filter((other) => other !== group && dominates(group.runs, other.runs)).map(nameOf);
         console.log(`   지배하는 것: ${beats.join(', ') || '없음'}`);
-        return { policy: group.policy, blessing: group.blessing, summary, paired, dominates: beats };
+        return { policy: group.policy, blessing: group.blessing, timing: group.timing, summary, paired, dominates: beats };
     });
     if (args.includes('--out')) fs.writeFileSync(flag('--out'), `${JSON.stringify({ ...base, seeds: flag('--seeds', '1-200'), source, reference: `${reference.policy}/${reference.blessing}`, rows })}\n`);
     if (args.includes('--raw')) fs.writeFileSync(flag('--raw'), `${JSON.stringify(runs)}\n`);

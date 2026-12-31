@@ -41,6 +41,8 @@ export interface SliceTurnEvents {
     readonly heavyBroken: boolean;
     /** 강타를 막기로 받아 냈다. */
     readonly heavyGuarded: boolean;
+    /** 맞춰 막은 정도(TIMED_GUARD_SPEC) — 보통 막기 · 다른 행동에는 없다 */
+    readonly timing?: 'slip' | 'clean';
     /** 건드리지 않은 반격 자세가 헛돌았다. */
     readonly counterWhiffed: boolean;
     /** 반격 자세를 건드려 되받아친 한 방을 맞았다. */
@@ -67,7 +69,7 @@ export interface SlashSignal {
  * 처치 순간에 바뀌지 않게 그 플래그도 함께 옮긴다.
  */
 export type DefeatedEnemySnapshot = Required<Pick<MonsterBase, 'name' | 'baseName' | 'hp' | 'maxHp'>>
-    & Pick<MonsterBase, 'isBoss' | 'isElite' | 'huntChampion' | 'tinted'>;
+    & Pick<MonsterBase, 'isBoss' | 'isElite' | 'huntChampion' | 'tinted' | 'duelJob'>;
 
 /** 정산 영수증(`combatReceipt.kind`)과 같은 갈래 — 거부된 기술도 차례를 쓴다. */
 export type CombatFeedbackKind = 'continue' | 'victory' | 'defeat' | 'escape' | 'joined' | 'rejected';

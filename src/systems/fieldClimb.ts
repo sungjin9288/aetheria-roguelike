@@ -1,6 +1,7 @@
 import type { ClimbBlessingId } from '../data/climbBlessings.js';
 import { BALANCE } from '../data/constants.js';
 import { DB } from '../data/db.js';
+import { isTimedGuardEnabled } from '../utils/playerSettings.js';
 import { createDomainRandom, deriveSeed } from '../utils/seededRandom.js';
 import type { FieldMapState } from '../types/fieldMap.js';
 import type { FieldNode, FieldNodeLayout, FieldNodeOmen } from '../types/fieldNodeMap.js';
@@ -195,7 +196,10 @@ export const stampSliceEnemy = (player: ClimbPlayer, enemy: Monster): Monster =>
     if (enemy.slice || !isForestSliceActive(player)) return enemy;
     const field = getClimbField(player);
     const seed = deriveSeed(field?.seed ?? 0, String(player.loc), 'slice-enemy', field?.pos ?? 0, String(enemy.baseName ?? enemy.name ?? ''));
-    return prepareSliceEnemy(enemy, {
+    const stamped = prepareSliceEnemy(enemy, {
         seed, pack: Boolean(enemy.climbGuardian || enemy.climbPack), counters: getRegionLevel(DB.MAPS[String(player.loc)]) >= RULES.COUNTER_MIN_LEVEL,
     });
+    //   맞춰 막기(TIMED_GUARD_SPEC) — 서는 지역 · 설정을 여기서 한 번만 읽는다
+    const timed = BALANCE.TIMED_GUARD.REGIONS.includes(String(player.loc)) && isTimedGuardEnabled(player);
+    return timed && stamped.slice ? { ...stamped, slice: { ...stamped.slice, timed: true } } : stamped;
 };

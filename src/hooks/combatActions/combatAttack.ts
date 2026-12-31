@@ -46,7 +46,7 @@ export const createCombatAttackActions = (
     } = deps;
 
     return {
-        combat: (kind: string) => {
+        combat: (kind: string, timing: ResolveCombatActionPayload['timing'] | null = null) => {
             pendingControl.clear();
             if (gameState !== GS.COMBAT || !enemy) {
                 addLog('error', MSG.COMBAT_NOT_IN_BATTLE);
@@ -67,6 +67,7 @@ export const createCombatAttackActions = (
                     expectedTurn: combatTurn,
                     seed: resolveCombatActionSeed(Math.random, takeHarnessCombatSeed()),
                     now: Date.now(),
+                    ...(timing ? { timing } : {}),
                 },
             });
             pendingControl.schedule(

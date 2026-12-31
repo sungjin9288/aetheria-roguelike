@@ -335,6 +335,7 @@ const makeCombatTurnMap = (initialPlayer: Player) => ({
             seed,
             now,
             rng: random,
+            timing: action.payload?.timing,
         });
         const nextTurn = (state.combatTurn || 0) + 1;
         if (result.kind === 'victory') {

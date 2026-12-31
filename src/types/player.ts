@@ -13,6 +13,7 @@ import type { ProgressionProfile } from './progression.js';
 //   단일 진실 원천을 중복 선언하지 않기 위해 계산/정규화 모듈의 타입을 그대로 쓴다.
 import type { BattleRecord } from '../systems/DifficultyManager.js';
 import type { DailyTrialLedger, DailyTrialRun } from './dailyTrial.js';
+import type { DuelLedger } from './duel.js';
 import type { FieldMapState } from './fieldMap.js';
 import type { TownGuestId, TownMealId } from '../data/townLife.js';
 import type { CurrentRunProgress } from '../utils/runProgress.js';
@@ -76,6 +77,8 @@ interface PlayerStats {
      * (`pickPermanentPlayerState`가 운반한다). 쓰는 곳은 시련을 끝내는 전이(`AT.END_DAILY_TRIAL`) 하나다.
      */
     dailyTrial?: DailyTrialLedger;
+    /** 2026-12-31 비무 기록(`systems/duel.ts`) — 계정 범위다. 쓰는 곳은 비무를 끝내는 전이(`AT.END_DUEL`) 하나다. */
+    duel?: DuelLedger;
     /**
      * 2026-10 Wave 58: 달성했지만 아직 수령하지 않은 업적 — 계승 · 사망 재시작 직전에 남긴다(`pickPermanentPlayerState`).
      * 레벨 · 방문 지역처럼 런마다 줄어드는 값이 수령 전 업적을 다시 잠그지 않게 한다.
@@ -493,6 +496,8 @@ interface PlayerSettings {
     worldShell?: boolean;
     /** 새 전투(2026-12-28, FOREST_SLICE_SPEC §1) — 없으면 켬, `false`만 끔(2026-12-29, LIVING_LOOP_SPEC §1). 판정은 `isForestSliceActive`(`systems/forestSlice.ts`). */
     forestSlice?: boolean;
+    /** 맞춰 막기(고요한 숲) — 없으면 켬 */
+    timedGuard?: boolean;
 }
 
 export interface ExpeditionInventoryCheckpoint {

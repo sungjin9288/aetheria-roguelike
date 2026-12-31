@@ -21,6 +21,8 @@ interface MomentStageProps {
     heroJob?: string | null;
     /** 상대(쓰러뜨린 적 · 마왕)의 종 이름 — 그림이 없으면 그리지 않는다. */
     foeName?: string | null;
+    /** 상대가 사람일 때(비무)의 직업 — 겨눈 그림을 뒤집어 마주 세운다. */
+    foeJob?: string | null;
     fallen?: MomentStageFallen;
     /** 그 순간의 날씨 — 싸우던 하늘을 아는 화면(사망 · 계승)만 넘긴다. 모르면 넘기지 않는다. */
     weather?: FieldRoadWeather | null;
@@ -30,11 +32,12 @@ interface MomentStageProps {
     className?: string;
 }
 
-const MomentStage = ({ location, heroJob, foeName, fallen = null, weather = null, plate = null, testId = 'moment-stage', className }: MomentStageProps) => {
+const MomentStage = ({ location, heroJob, foeName, foeJob, fallen = null, weather = null, plate = null, testId = 'moment-stage', className }: MomentStageProps) => {
     const scene = getRegionSceneArt(location);
     if (!scene) return plate ? <div className={['ae-moment-stage-plate is-flat', className].filter(Boolean).join(' ')}>{plate}</div> : null;
     const heroSrc = heroJob ? getStillSrc('stance', getAvatarSpriteCandidates({ job: heroJob })[0]) : null;
     const foe = foeName ? getMonsterVisual(foeName) : null;
+    const rivalSrc = foeJob ? getStillSrc('stance', getAvatarSpriteCandidates({ job: foeJob })[0]) : null;
     const stage = (
         <figure
             data-testid={testId}
@@ -47,6 +50,11 @@ const MomentStage = ({ location, heroJob, foeName, fallen = null, weather = null
             {heroSrc && (
                 <span className="ae-moment-stage-figure is-hero" data-figure="hero" data-figure-fallen={fallen === 'hero' || undefined}>
                     <img src={heroSrc} alt="" />
+                </span>
+            )}
+            {rivalSrc && (
+                <span className="ae-moment-stage-figure is-foe" data-figure="foe" data-figure-fallen={fallen === 'foe' || undefined}>
+                    <img src={rivalSrc} alt="" style={{ transform: 'scaleX(-1)' }} />
                 </span>
             )}
             {foe && (

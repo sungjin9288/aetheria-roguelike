@@ -310,6 +310,14 @@ export const BALANCE = {
     CHAPTER_RULE_SKILL_MP_MULT: 2,
     CHAPTER_RULE_BUFF_TURN_MULT: 0.5,
     CHAPTER_RULE_ITEM_LIMIT: 1,
+    // 2026-12-31 맞춰 막기(docs/design/overhaul-2026-12/TIMED_GUARD_SPEC.md, 소유자 결정 "고요한 숲 한 곳에서 먼저") — 시간은 제안값이고 실기기에서 정한다.
+    TIMED_GUARD: Object.freeze({
+        REGIONS: Object.freeze(['고요한 숲']) as readonly string[],
+        LEAD_MS: Object.freeze({ attack: 640, heavy: 900 }), // 막기를 누른 뒤 고리가 닫힐 때까지
+        CLEAN_MS: 70,                 // 닫히는 순간의 앞뒤 — 쳐 냄(피해 0)
+        SLIP_MS: 170,                 // 비껴 냄(보통 막기 × SLIP_RATIO)
+        SLIP_RATIO: 0.5,
+    }),
     // 2026-12-28 숲 조각(docs/design/overhaul-2026-12/FOREST_SLICE_SPEC.md, 소유자 결정 "숲부터 만들기" · "전부 다 진행") — 설정 '새 전투 시험'을
     //   켠 플레이어의 사냥 지역(REGIONS — 지역마다 쟀다, 명세 §11)에서만 쓴다. §8 · §11의 자동 플레이로 맞춘 값이다. 적의 생명 · 공격력을 올려서 맞추지 않는다.
     FOREST_SLICE: Object.freeze({
@@ -913,6 +921,21 @@ export const BALANCE = {
     },
     // 2026-11 첫 여정의 첫 상자(같은 명세 §2, `systems/firstChestRelic.ts`) — 계정의 첫 여정에서 처음 여는 상자가 유물 고르기를 연다.
     FIRST_CHEST_RELIC_CHOICES: 3,
+
+    // 2026-12-31 비무(명세 docs/design/overhaul-2026-12/DUEL_SPEC.md) — 대결 측정으로 맞춘다. 상대는 내 레벨로 서고, 둘 다 유물 · 영구 능력치 없이 겨룬다.
+    DUEL: {
+        TURNS: 7,                       // 같은 레벨의 보통 직업이 상대를 쓰러뜨리는 데 걸리는 차례(상대 생명의 기준)
+        PEAK_TURNS: 2,                  // 가장 큰 한 차례 피해로도 버티는 횟수(상대 생명의 바닥)
+        FOE_TURNS: 8,                   // 상대가 나를 쓰러뜨리는 데 걸리는 보통 공격 수(상대 공격력의 기준)
+        GUARD_BASE: 0.16,
+        HEAVY_BASE: 0.2,
+        STYLE_STEP: 0.1,                // 직업의 강점이 막기 · 강타 비율에 더하는 몫
+        HEAL_PER_GUARD: 0.05,           // 회복이 강점인 직업이 막을 때 되찾는 생명
+        CHARGE_EVERY: 4,
+        PROBE_ROUNDS: 3,                // 화력을 잴 때 치는 판 수와 차례 수
+        PROBE_TURNS: 6,
+        PROBE_HP_MULT: 10,              // 재는 상대의 생명 = 그 사람 최대 생명의 몇 배(한 차례에 쓰러지지 않을 만큼)
+    },
 
     // 2026-11 오늘의 시련(명세 docs/PRE_PLAYTEST_FEATURES_2026-11.md §3) — 시작 조건의 크기. 지역별 시작 레벨 · 강화 · 물약은
     //   `data/dailyTrial.ts`의 표가 소유한다(몬스터 수치는 바꾸지 않는다 — 완주율은 시작 조건으로만 맞춘다).

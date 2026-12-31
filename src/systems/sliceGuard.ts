@@ -36,20 +36,23 @@ export const getGuardMpGain = (streak: number, effectiveMaxMp: number): number =
     streak > 0 ? 0 : Math.max(RULES.GUARD_MP_MIN, Math.floor(effectiveMaxMp * RULES.GUARD_MP_RATIO))
 );
 
-/** 막기 자세를 세운 플레이어 — 이번 적 행동의 피해 배율과 이어서 막은 수. 기술 뒤 일반 공격(교차 리듬)의 '직전 기술'은 끊긴다. */
-export const raiseGuard = (player: Player): Player => {
+/** 막기 자세를 세운 플레이어 — 이번 적 행동의 피해 배율(맞춰 막았으면 그 배율)과 이어서 막은 수. 기술 뒤 일반 공격(교차 리듬)의 '직전 기술'은 끊긴다. */
+export const raiseGuard = (player: Player, mult = getGuardMult(getGuardStreak(player))): Player => {
     const streak = getGuardStreak(player);
     const { afterSkill: _afterSkill, ...flags } = player.combatFlags ?? {};
-    return { ...player, combatFlags: { ...flags, guardMult: getGuardMult(streak), guardStreak: streak + 1 } };
+    return { ...player, combatFlags: { ...flags, guardMult: mult, guardStreak: streak + 1 } };
 };
 
 export const isGuardRaised = (player: Pick<Player, 'combatFlags'>): boolean => player.combatFlags?.guardMult !== undefined;
 
-/** 적 행동의 피해를 막는다 — 막지 않았으면 그대로다. 최소 피해는 1이다. */
+/** 쳐 냈는가(맞춰 막기) — 닿지 않은 공격은 상태이상도 걸지 못한다. */
+export const isGuardClean = (player: Pick<Player, 'combatFlags'>): boolean => player.combatFlags?.guardMult === 0;
+
+/** 적 행동의 피해를 막는다 — 막지 않았으면 그대로다. 최소 피해는 1이고, 쳐 냈을 때(배율 0)만 0이다. */
 export const guardDamage = (player: Pick<Player, 'combatFlags'>, damage: number): { damage: number; prevented: number } => {
     const mult = player.combatFlags?.guardMult;
     if (mult === undefined || damage <= 0) return { damage, prevented: 0 };
-    const guarded = Math.max(1, Math.floor(damage * mult));
+    const guarded = mult === 0 ? 0 : Math.max(1, Math.floor(damage * mult));
     return { damage: guarded, prevented: damage - guarded };
 };
 

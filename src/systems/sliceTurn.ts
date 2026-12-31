@@ -9,6 +9,8 @@ import {
 import { markEnemyTurn, markSliceAction, settleRout, withLostTurn } from './blessingTurn.js';
 import { aidByCompanion } from './companionAid.js';
 import { hasMealInFight } from './townMeal.js';
+import { TIMED_GUARD_TEXT } from '../data/timedGuardText.js';
+import { getTimedGuardMult, type GuardTiming } from './timedGuard.js';
 import { TOWN_MEALS } from '../data/townLife.js';
 import { gainStagger, hasBranchRule, rewardFelled } from './branchRules.js';
 import { armRhythmByGuard, countPlainBeat, getBehaviorComboLabel, getBreakStunTurns, getChargeBreakMult } from './relicBehaviorCombos.js';
@@ -32,7 +34,7 @@ export interface GuardActionResult {
 }
 
 /** 막기 — 빙결 · 기절이면 다른 행동처럼 차례를 잃는다. 실명 · 공포는 막기를 흐트러뜨리지 않는다(난수가 없다). */
-export const resolveGuardAction = (player: Player, enemy: Monster, effectiveMaxMp: number, synergies: readonly RelicSynergy[] = []): GuardActionResult => {
+export const resolveGuardAction = (player: Player, enemy: Monster, effectiveMaxMp: number, synergies: readonly RelicSynergy[] = [], timing: GuardTiming | null = null): GuardActionResult => {
     const outcome = { success: true, updatedEnemy: enemy, isCrit: false, isVictory: false } as const;
     const status = Array.isArray(player.status) ? player.status : [];
     const blocking = getTurnBlock(player);
@@ -47,7 +49,8 @@ export const resolveGuardAction = (player: Player, enemy: Monster, effectiveMaxM
     const mp = player.mp ?? 0;
     const nextMp = Math.max(mp, Math.min(effectiveMaxMp, mp + getGuardMpGain(streak, effectiveMaxMp)));
     const logs: LootLog[] = [{ type: 'combat', text: streak > 0 ? MSG.SLICE_GUARD_STANCE_REPEAT : MSG.SLICE_GUARD_STANCE(nextMp - mp) }];
-    const raised = armRhythmByGuard({ ...raiseGuard(player), mp: nextMp }, synergies);
+    if (timing) logs.push({ type: 'success', text: TIMED_GUARD_TEXT.LOG[timing] });
+    const raised = armRhythmByGuard({ ...raiseGuard(player, timing ? getTimedGuardMult(player, timing) : undefined), mp: nextMp }, synergies);
     return { ...outcome, updatedPlayer: raised, logs };
 };
 

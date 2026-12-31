@@ -11,6 +11,8 @@ import { getVisibleLocationName } from '../../utils/challengeRules';
 import { getPedestalRelics, getWorldShellKind, usesWorldShell } from '../../utils/worldShell';
 import { getPickupText } from '../../utils/worldPickup';
 import { usePrayerBeat } from '../../hooks/usePrayerBeat';
+import { useTimedGuard } from '../../hooks/useTimedGuard';
+import { TimedGuardContext } from '../combat/timedGuardContext';
 import { useWorldPickup } from '../../hooks/useWorldPickup';
 import { useMediumMoment } from '../../hooks/useMediumMoment';
 import { getClimbKey } from '../../utils/momentScale';
@@ -69,6 +71,7 @@ const MilestoneStoryCard = lazy(() => import('../MilestoneStoryCard'));
 const ChapterPickPanel = lazy(() => import('../ChapterPickPanel'));
 const FieldTraitPanel = lazy(() => import('../field/FieldTraitPanel'));
 const DailyTrialSheet = lazy(() => import('../trial/DailyTrialSheet'));
+const DuelResult = lazy(() => import('../world/DuelResult'));
 const DailyTrialResult = lazy(() => import('../trial/DailyTrialResult'));
 
 /**
@@ -462,6 +465,14 @@ const GameRoot = ({
         onTaken: engine.actions.clearPostCombat,
     });
 
+    // 맞춰 막기(TIMED_GUARD_SPEC) — 막기 단추가 고리를 열고 무대가 그린다. 끝나면 막기를 한 번 보낸다
+    const timedGuard = useTimedGuard({
+        player: engine.player,
+        enemy: engine.enemy,
+        live: engine.gameState === GS.COMBAT,
+        onGuard: (timing) => engine.actions.combat('guard', timing),
+    });
+
     // 영웅 화면(§4.7) — 위쪽 무대가 상태 표시줄을 대신한다
     const heroScreen = usesWorldShell(engine.player) && mobileArchiveDockVisible && archiveCovers;
     // 전투 무대도 화면 가장자리까지 땅이다(§4.4) — 이름 · 레벨 한 줄은 무대 위에 뜬다
@@ -569,6 +580,7 @@ const GameRoot = ({
     <MotionConfig reducedMotion="user">
       <AutoExploreContext.Provider value={autoExplore}>
       <FieldMapContext.Provider value={fieldMap}>
+      <TimedGuardContext.Provider value={timedGuard}>
         <MainLayout visualEffect={visualEffect} readabilityMode={readabilityMode} regionTheme={regionTheme} combatSpeedFast={isCombatSpeedFast(engine.player)} bleed={worldOnDesktop || worldShell !== null || heroScreen || worldCombat}>
             {/* VD-14: 바탕은 MainLayout 한 곳(앱 바탕 · 지역 빛 · 비네트)이 그린다 — 여기서 같은 빛 번짐을 다시 깔지 않는다. */}
             <main id={MAIN_CONTENT_ID} tabIndex={-1} className={`relative z-10 flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 focus-visible:outline-none ${worldCombat ? 'ae-world-combat' : ''}${worldCombat && dailyTrialHud ? ' has-trial-hud' : ''}`.trim()}>
@@ -786,6 +798,12 @@ const GameRoot = ({
                 </Suspense>
             )}
 
+            {engine.duel?.result && engine.gameState === GS.TRIAL_RESULT && !combatStage.holdResultCards && (
+                <Suspense fallback={null}>
+                    <DuelResult slot={engine.duel} onReturn={engine.actions.endDuel} />
+                </Suspense>
+            )}
+
             <LegendaryDropOverlay item={legendaryDrop} onDismiss={dismissLegendaryDrop} timeScale={combatTimeScale} />
 
             {/* 에테르 거울은 승천 화면(z-200) 위에서도 열려야 하므로 오버레이 중 가장 마지막에 그린다. */}
@@ -799,6 +817,7 @@ const GameRoot = ({
                 </Suspense>
             )}
         </MainLayout>
+      </TimedGuardContext.Provider>
       </FieldMapContext.Provider>
       </AutoExploreContext.Provider>
     </MotionConfig>

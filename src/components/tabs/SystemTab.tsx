@@ -34,7 +34,8 @@ import { FeedbackValidator } from '../../systems/FeedbackValidator';
 import { trackRuntimeProductEvent } from '../../platform/productEventCoordinator';
 import { normalizeProductEventJob } from '../../platform/productEvents';
 import { MSG } from '../../data/messages';
-import { isCombatSpeedFast, isFieldRoadEnabled, isForestSliceEnabled, isHapticsEnabled, isKeyboardShortcutsEnabled, isWorldShellEnabled } from '../../utils/playerSettings';
+import { TIMED_GUARD_TEXT } from '../../data/timedGuardText';
+import { isCombatSpeedFast, isFieldRoadEnabled, isForestSliceEnabled, isTimedGuardEnabled, isHapticsEnabled, isKeyboardShortcutsEnabled, isWorldShellEnabled } from '../../utils/playerSettings';
 import type { GameActions } from '../../hooks/actionDeps';
 import { getAutoExploreHpSetting } from '../../utils/autoExplore';
 import type { GameMode } from '../../reducers/gameStates';
@@ -103,7 +104,7 @@ const hasUserAgentData = (
 /** SystemTab이 실제로 호출하는 액션만 좁혀 받는다 (설정/칭호/순위/관리자). */
 type SystemTabActions = Pick<GameActions,
     'leaderboard' | 'setReadabilityMode' | 'setEquipmentDetailMode' | 'setActiveTitle' | 'liveConfig' | 'getUid' | 'isAdmin'
-    | 'setHapticsEnabled' | 'setKeyboardShortcutsEnabled' | 'setCombatSpeed' | 'setAutoExploreHpStop' | 'setFieldRoadEnabled' | 'setWorldShellEnabled' | 'setForestSliceEnabled'
+    | 'setHapticsEnabled' | 'setKeyboardShortcutsEnabled' | 'setCombatSpeed' | 'setAutoExploreHpStop' | 'setFieldRoadEnabled' | 'setWorldShellEnabled' | 'setForestSliceEnabled' | 'setTimedGuardEnabled'
 >;
 
 /** 2026-10-26 소유자 결정 D3 · D23: 켬/끔 두 칸(기본 켬) — 진동 · 한 글자 단축키가 같이 쓴다. */
@@ -245,6 +246,10 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
     }, [actions]);
 
     const forestSliceEnabled = isForestSliceEnabled(player);
+    const timedGuardEnabled = isTimedGuardEnabled(player);
+    const handleSetTimedGuard = useCallback((enabled: boolean) => {
+        actions?.setTimedGuardEnabled?.(enabled);
+    }, [actions]);
     const handleSetForestSlice = useCallback((enabled: boolean) => {
         actions?.setForestSliceEnabled?.(enabled);
         setNotice({ type: 'success', text: MSG.SYSTEM_FOREST_SLICE_CHANGED(enabled) });
@@ -626,6 +631,17 @@ const SystemTab = ({ player, actions, stats, runtime }: SystemTabProps) => {
                     enabled={forestSliceEnabled}
                     onChange={handleSetForestSlice}
                 />
+                {forestSliceEnabled && (
+                    <SettingToggleRow
+                        testId="timed-guard-settings"
+                        icon={<Shield size={16} />}
+                        iconTone="is-ether"
+                        title={TIMED_GUARD_TEXT.SETTING_TITLE}
+                        desc={TIMED_GUARD_TEXT.SETTING_DESC}
+                        enabled={timedGuardEnabled}
+                        onChange={handleSetTimedGuard}
+                    />
+                )}
             </section>
 
             {notice && (

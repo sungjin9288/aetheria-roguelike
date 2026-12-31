@@ -17,6 +17,7 @@ import { getPackCompanions } from './forestSlice';
 import { isBracedAction } from './blessingTurn';
 import { isDamagingSkill } from './skillPower';
 import { endGuardStreak, getStaggerMult, getTurnBlock } from './sliceGuard';
+import { acceptGuardTiming, type GuardTiming } from './timedGuard';
 import { resolveGuardAction, settleBrace, settleSliceAction, skipFirstEnemyTurn } from './sliceTurn';
 
 export type CombatActionKind = 'attack' | 'skill' | 'escape' | 'guard' | 'reach';
@@ -52,7 +53,7 @@ const sliceSignals = (
     before: Monster,
     after: Monster | undefined,
     outcome: CombatActionOutcome,
-    { heavyBroken = false, heavyGuarded = false, counterWhiffed = false, countered = false }: Partial<Omit<SliceTurnEvents, 'dealt' | 'felled'>> = {},
+    { heavyBroken = false, heavyGuarded = false, counterWhiffed = false, countered = false, timing }: Partial<Omit<SliceTurnEvents, 'dealt' | 'felled'>> = {},
 ): Pick<CombatTurnSignals, 'slice'> => (before.slice ? {
     slice: {
         dealt: outcome.damageDealt ?? 0,
@@ -61,6 +62,7 @@ const sliceSignals = (
         heavyGuarded,
         counterWhiffed,
         countered,
+        ...(timing ? { timing } : {}),
     },
 } : {});
 
@@ -149,6 +151,7 @@ export const resolveCombatActionTurn = ({
     seed,
     now,
     rng,
+    timing,
 }: {
     player: Player;
     enemy: Monster;
@@ -157,6 +160,8 @@ export const resolveCombatActionTurn = ({
     seed: number;
     now: number;
     rng?: () => number;
+    /** 맞춰 막기 — 화면이 잰 정도. 고리가 뜨지 않는 차례의 값은 버린다(`acceptGuardTiming`) */
+    timing?: GuardTiming;
 }): CombatActionTurnResult => {
     const random = rng || createSeededRandom(seed);
     // calculateFullStats(player)는 `!player`일 때만 null을 반환한다 — 이 전이는 항상
@@ -242,6 +247,7 @@ export const resolveCombatActionTurn = ({
     let actionResult: CombatActionOutcome;
     const logs: LootLog[] = [];
     const lostTurn = getTurnBlock(player) !== null;
+    let guardTiming: GuardTiming | null = null;
     let ignoredGuard = false;
     //   축복 '몸을 낮춘 채' — 실제로 나간 위력 없는 기술이면 막은 것으로 친다.
     let braced = false;
@@ -284,7 +290,8 @@ export const resolveCombatActionTurn = ({
     } else if (reached) {
         actionResult = { success: true, updatedPlayer: reached.player, updatedEnemy: enemy, logs: reached.logs, isCrit: false, isVictory: false };
     } else if (kind === 'guard') {
-        actionResult = resolveGuardAction(player, enemy, CombatEngine.getEffectiveMaxMp(player, stats.relics || []), stats.activeSynergies);
+        guardTiming = acceptGuardTiming(player, enemy, timing);
+        actionResult = resolveGuardAction(player, enemy, CombatEngine.getEffectiveMaxMp(player, stats.relics || []), stats.activeSynergies, guardTiming);
     } else {
         actionResult = CombatEngine.attack(player, enemy, stats, random);
     }
@@ -432,7 +439,7 @@ export const resolveCombatActionTurn = ({
         enemyHpAfterAction: enemyAfterAction.hp ?? 0,
         ...sliceSignals(enemy, enemyAfterAction, actionResult, {
             heavyBroken, heavyGuarded: Boolean(counterResult.guardedHeavy),
-            counterWhiffed: Boolean(counterResult.counterWhiffed), countered: Boolean(counterResult.countered),
+            counterWhiffed: Boolean(counterResult.counterWhiffed), countered: Boolean(counterResult.countered), ...(guardTiming ? { timing: guardTiming } : {}),
         }),
     };
 

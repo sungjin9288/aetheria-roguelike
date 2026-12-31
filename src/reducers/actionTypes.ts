@@ -15,6 +15,7 @@ import type { buildRunSummary } from '../utils/gameUtils.js';
 import type { DeathLoreView } from '../utils/deathLore.js';
 import type { DailyTrialSave } from './dailyTrial';
 import type { GameMode } from './gameStates';
+import type { DuelFoe } from '../types/duel';
 import type { FieldMapTrait, FieldPending, FieldSummitChoice } from '../types/fieldMap';
 import type { ClimbBlessingId } from '../data/climbBlessings';
 import type { TownMealId } from '../data/townLife';
@@ -226,6 +227,9 @@ export const AT = Object.freeze({
     BEGIN_DAILY_TRIAL: 'BEGIN_DAILY_TRIAL',
     ABANDON_DAILY_TRIAL: 'ABANDON_DAILY_TRIAL',
     END_DAILY_TRIAL: 'END_DAILY_TRIAL',
+    // 2026-12-31 비무: 시작과 끝만 본편을 바꿔 낀다(`reducers/duel.ts`)
+    BEGIN_DUEL: 'BEGIN_DUEL',
+    END_DUEL: 'END_DUEL',
 } as const);
 
 // cycle 301: ActionType type alias 제거 — 외부 import 0건. AT const literal types로 충분.
@@ -279,6 +283,8 @@ export interface LoadDataPayload {
 /** `RESOLVE_COMBAT_ACTION` — 공격/기술/도주/막기/손 내밀기 1턴 (`systems/combatActionTurn.ts`). 막기는 숲 조각 싸움에서만 받는다. */
 export interface ResolveCombatActionPayload {
     kind: 'attack' | 'skill' | 'escape' | 'guard' | 'reach';
+    /** 맞춰 막기(고요한 숲) — 막기에서만 읽고, 고리가 뜨지 않는 차례면 턴 해석기가 버린다 */
+    timing?: 'slip' | 'clean';
     expectedTurn: number;
     seed: number;
     now: number;
@@ -508,6 +514,8 @@ export interface ActionPayloadMap {
     [AT.BEGIN_DAILY_TRIAL]: BeginDailyTrialPayload;
     [AT.ABANDON_DAILY_TRIAL]: undefined;
     [AT.END_DAILY_TRIAL]: { now: number };
+    [AT.BEGIN_DUEL]: { foe: DuelFoe; now: number };
+    [AT.END_DUEL]: { now: number };
 }
 
 /** 모든 action type 리터럴의 유니온 — `AT`의 값 집합과 같다. */

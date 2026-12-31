@@ -11,6 +11,7 @@ import { buildAreaBossChallengeCard } from '../../utils/bossChallengeCard';
 import { getEnemyThreat } from '../../utils/enemyThreat';
 import { applyBattleStartRelics } from './exploreFlow';
 import { slashOnMeeting } from './sliceWalk';
+import type { DuelFoe } from '../../types/duel';
 import type { ClimbBlessingId } from '../../data/climbBlessings';
 import type { TownMealId } from '../../data/townLife';
 import type { FieldMapTrait, FieldSummitChoice } from '../../types/fieldMap';
@@ -115,6 +116,9 @@ export const createFieldActions = (deps: GameActionDeps, links: FieldActionLinks
         /** 여관의 한 끼 — 다음에 걷는 지도 한 장 동안 이어진다. 받을 수 있는지는 리듀서가 정한다. */
         chooseTownMeal: (mealId: TownMealId) => dispatch({ type: AT.CHOOSE_TOWN_MEAL, payload: { mealId, now: Date.now() } }),
         /** 광장에서 함께 걸을 길동무를 고른다 — `null`이면 모두 두고 간다. */
+        /** 광장의 플레이어와 비무(`reducers/duel.ts`) */
+        beginDuel: (foe: DuelFoe) => dispatch({ type: AT.BEGIN_DUEL, payload: { foe, now: Date.now() } }),
+        endDuel: () => dispatch({ type: AT.END_DUEL, payload: { now: Date.now() } }),
         chooseCompanion: (name: string | null) => dispatch({ type: AT.CHOOSE_COMPANION, payload: { name, now: Date.now() } }),
         /** 물레를 돌린다 — `seq`는 화면이 본 지도 순번 */
         fieldTurnSluice: (seq: number) => dispatch({ type: AT.FIELD_TURN_SLUICE, payload: { seq, now: Date.now() } }),

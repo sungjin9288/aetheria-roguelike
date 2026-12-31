@@ -480,7 +480,8 @@ export interface AetheriaTestApi {
     /** 2026-12-31: 흔들리는 풀숲이 있는 지도에서 그 조우 바로 아래 노드에 선다 — 흔들리는 칸과 그 노드를 돌려준다 */
     seedRustleScenario: (loc: string) => RustleSpot | null;
     /** 2026-12-30: 명예의 전당을 읽은 안전지대 — 비우면 접속하지 않은 광장(떠돌이만)이다 */
-    seedPlazaScenario: (loc: string, entries: LeaderboardEntry[], explores?: number) => boolean;
+    /** `duelist`를 넘기면 그 직업 · 레벨의 나로 선다(비무는 첫 전직 뒤에 열린다) */
+    seedPlazaScenario: (loc: string, entries: LeaderboardEntry[], explores?: number, duelist?: Pick<Player, 'job' | 'level'>) => boolean;
     /** 2026-12-30: 꼭대기만 남기고 모두 밟은 지도의 노드 `pos`에 선다 — 걸어 다녀도 싸움이 열리지 않는다 */
     seedWalkedFieldScenario: (loc: string, explores: number, pos: number) => void;
     /** 막힌 샛길의 곁 노드 바로 아래에 선다 — 샛길이 난 노드와 샛길 끝의 칸을 돌려준다(없으면 null) */
@@ -1771,11 +1772,11 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                 return true;
             },
-            seedPlazaScenario: (loc: string, entries: LeaderboardEntry[], explores = 0) => {
+            seedPlazaScenario: (loc: string, entries: LeaderboardEntry[], explores = 0, duelist = undefined) => {
                 if (DB.MAPS[loc]?.type !== 'safe') return false;
                 const er = engineRef.current;
                 er.dispatch({ type: AT.SET_LEADERBOARD, payload: entries });
-                er.dispatch({ type: AT.SET_PLAYER, payload: (p: Player) => ({ ...p, loc, challengeModifiers: [], stats: { ...p.stats, explores } }) });
+                er.dispatch({ type: AT.SET_PLAYER, payload: (p: Player) => ({ ...p, ...duelist, loc, challengeModifiers: [], stats: { ...p.stats, explores } }) });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                 return true;
             },

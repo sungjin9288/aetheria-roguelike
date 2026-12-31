@@ -28,6 +28,7 @@ import { useMomentApproach } from '../field/useMomentApproach';
 import type { WorldPickupMoment } from '../../hooks/useWorldPickup';
 import type { MediumMoment } from '../../utils/momentScale';
 import { useTownCamera } from './useTownCamera';
+import type { PlazaRanker } from '../../utils/plazaRankers';
 import { useTownInput } from './useTownInput';
 import { isTownFacility, useTownVisits, type TownVisitHandlers } from './useTownVisits';
 import { useTownWalk } from './useTownWalk';
@@ -59,6 +60,8 @@ interface TownWorldViewProps extends TownVisitHandlers {
     graveLoc?: string | null;
     /** 광장의 길동무 곁에 섰다(떠나면 null) */
     onMeetCompanion?: (name: string | null) => void;
+    /** 광장의 다른 플레이어 곁에 섰다(떠나면 null) */
+    onMeetRanker?: (ranker: PlazaRanker | null) => void;
     /** 명예의 전당에서 읽은 것 — 광장에 다른 플레이어가 선다. 없으면 떠돌이만 선다 */
     guestBook?: PlazaGuestBook | null;
 }
@@ -150,7 +153,11 @@ const TownStreet = (props: TownWorldViewProps & { world: TownWorld }) => {
     const visitor = beside && 'kind' in beside ? beside : null;
     const greeted = beside && !('kind' in beside) ? beside : null;
     const greetedName = greeted?.name ?? null;
-    const { onMeetCompanion } = props;
+    const { onMeetCompanion, onMeetRanker } = props;
+    const metRanker = visitor?.ranker ?? null;
+    useEffect(() => {
+        onMeetRanker?.(metRanker);
+    }, [onMeetRanker, metRanker]);
     useEffect(() => {
         onMeetCompanion?.(greetedName);
     }, [onMeetCompanion, greetedName]);

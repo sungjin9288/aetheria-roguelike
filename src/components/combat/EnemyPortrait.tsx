@@ -1,5 +1,6 @@
 import MonsterIcon from '../icons/MonsterIcon';
 import type { EnemyRank } from '../../utils/enemyRank';
+import { getDuelStillSrc } from '../../utils/duelStage';
 import type { Monster } from '../../types/index.js';
 
 /**
@@ -43,12 +44,14 @@ const EnemyPortrait = ({ enemy, rank }: EnemyPortraitProps) => (
     {rank === 'boss' && <BossMagicCircle />}
     <span className="ae-enemy-ground" aria-hidden="true" />
     {/* 그림은 종(baseName)으로 찾는다 — 표시 이름은 접두어 · 층 태그 같은 장식을 얹는다. */}
-    <MonsterIcon
-      name={enemy.baseName || enemy.name || ''}
-      discovered
-      isBoss={Boolean(enemy.isBoss)}
-      size={ENEMY_PORTRAIT_ART_PX}
-    />
+    {enemy.duelJob ? <img src={getDuelStillSrc(enemy.duelJob)} alt="" className="ae-duel-foe-still" /> : (
+      <MonsterIcon
+        name={enemy.baseName || enemy.name || ''}
+        discovered
+        isBoss={Boolean(enemy.isBoss)}
+        size={ENEMY_PORTRAIT_ART_PX}
+      />
+    )}
   </div>
 );
 

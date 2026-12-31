@@ -336,6 +336,7 @@ const MobileGameLayout = ({
                                 banners={worldBanners}
                                 startAt={townSpot?.spot ?? null}
                                 moment={worldMoment}
+                                busy={engine.isAiThinking}
                                 onStandAt={(spot) => setTownSpot({ loc: engine.player.loc, spot })}
                             />
                         ) : showFieldMap && fieldMap?.node ? (
