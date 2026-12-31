@@ -173,17 +173,20 @@ const BIOME_OVERRIDES: Readonly<Record<Exclude<FieldBiome, 'forest'>, BiomeOverr
     },
 };
 
+/** `@__PURE__` 표시가 있어야 첫 화면 청크에서 빠진다 — 최상위에서 바로 펼치면 번들러가 부작용으로 보고 진입 청크에 남긴다. */
+const mergeBiomePalette = (biome: Exclude<FieldBiome, 'forest'>): FieldRoadPalette => ({ ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES[biome] });
+
 export const FIELD_ROAD_PALETTES: Readonly<Record<FieldBiome, FieldRoadPalette>> = {
     forest: FIELD_ROAD_PALETTE,
-    water: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.water },
-    ember: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.ember },
-    frost: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.frost },
-    sky: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.sky },
-    arcane: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.arcane },
-    abyss: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.abyss },
-    ruin: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.ruin },
-    cave: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.cave },
-    hall: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.hall },
+    water: /* @__PURE__ */ mergeBiomePalette('water'),
+    ember: /* @__PURE__ */ mergeBiomePalette('ember'),
+    frost: /* @__PURE__ */ mergeBiomePalette('frost'),
+    sky: /* @__PURE__ */ mergeBiomePalette('sky'),
+    arcane: /* @__PURE__ */ mergeBiomePalette('arcane'),
+    abyss: /* @__PURE__ */ mergeBiomePalette('abyss'),
+    ruin: /* @__PURE__ */ mergeBiomePalette('ruin'),
+    cave: /* @__PURE__ */ mergeBiomePalette('cave'),
+    hall: /* @__PURE__ */ mergeBiomePalette('hall'),
 };
 
 /** 가라앉히는 색 — 바닥 · 풀 · 길 · 나무 · 물 · 꽃. 상자 · 바위 · 돌기둥 · 에테르 · 외곽선은 그대로 두어 앞으로 나온다. */

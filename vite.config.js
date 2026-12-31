@@ -9,7 +9,8 @@ const repoRoot = fileURLToPath(new URL('.', import.meta.url))
 
 // 그림 매니페스트 · 팔레트 · 전투 무대와 동작 시트의 자리표 · 걷는 땅의 글자 지도(마을 · 심연 · 세계 지도), 그림 경로 · 착용 미리보기 유틸은 게임 화면만 쓴다 — 부팅 때 받는 청크(game-data ·
 // game-equipment)에 묶지 않고 그리는 화면(지연 청크)과 함께 받는다(CH-03). `townLife` · `skillMotion` · `duelText` · `timedGuardText`는 리듀서도 읽지만 작고, game-data가 600KB 한도에 닿아 있어 뺐다.
-const PRESENTATION_ONLY_DATA = /\/src\/data\/(?:characterArtManifest\.json|consumableArtManifest\.json|monsterArtManifest\.json|artPalette\.(?:json|ts)|combatStage(?:Art\.json|\.ts)|characterSprites\.json|spriteSheets\.ts|monsterFacing\.ts|townMaps\.ts|abyssRooms\.ts|worldMapLayout\.ts|fieldRoadPalette\.ts|townLife\.ts|landText\.ts|duelText\.ts|timedGuardText\.ts|companions\.ts|companionRoster\.ts|companionLife\.ts|skillMotion\.ts|foeMotion\.ts|wanderers\.ts)$/
+// Rollup은 묶은 모듈이 import하는 것까지 같은 청크로 끌고 온다 — 여기 적은 파일을 안 적은 자료 파일이 import하면 도로 game-data에 들어간다(두 팔레트가 그랬다).
+const PRESENTATION_ONLY_DATA = /\/src\/data\/(?:characterArtManifest\.json|consumableArtManifest\.json|monsterArtManifest\.json|artPalette\.(?:json|ts)|combatStage(?:Art\.json|\.ts)|characterSprites\.json|spriteSheets\.ts|monsterFacing\.ts|townMaps\.ts|abyssRooms\.ts|worldMapLayout\.ts|fieldRoadPalette\.ts|townPalette\.ts|townPanoramas\.ts|eventActors\.ts|momentStage\.ts|townLife\.ts|landText\.ts|duelText\.ts|timedGuardText\.ts|companions\.ts|companionRoster\.ts|companionLife\.ts|skillMotion\.ts|foeMotion\.ts|wanderers\.ts)$/
 
 // https://vite.dev/config/
 export default defineConfig({

@@ -28,6 +28,12 @@ const NOT_BEFORE_FIRST_SCREEN = [
     'src/data/characterSprites.json',
     'src/data/monsterFacing.ts',
     'src/data/townMaps.ts',
+    // 두 팔레트는 함께 빼야 한다 — `townPalette`가 `fieldRoadPalette`를 import해서, 하나만 빼면 game-data가 둘 다 끌고 온다.
+    'src/data/townPalette.ts',
+    'src/data/fieldRoadPalette.ts',
+    'src/data/townPanoramas.ts',
+    'src/data/eventActors.ts',
+    'src/data/momentStage.ts',
     'src/data/wanderers.ts',
     'src/data/abyssRooms.ts',
     'src/data/worldMapLayout.ts',
