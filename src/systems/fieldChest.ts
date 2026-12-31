@@ -17,7 +17,7 @@ import { getFieldTraitEffects } from './fieldTrait';
 import type { FieldMapTrait } from '../types/fieldMap';
 import type { GameMap } from '../types/map';
 import type { Item } from '../types/item';
-import type { Monster } from '../types/monster';
+import type { FieldMimicRef, Monster } from '../types/monster';
 import type { Player } from '../types/player';
 
 /**
@@ -115,13 +115,6 @@ export const getFieldMimicHpMult = (regionLevel: number): number => Math.min(
     BALANCE.FIELD_MIMIC_HP_MULT_MAX,
     BALANCE.FIELD_MIMIC_HP_MULT_BASE + BALANCE.FIELD_MIMIC_HP_MULT_PER_LEVEL * Math.max(1, regionLevel),
 );
-
-/** 미믹 전투의 출처 — 이기면 `applyFieldMimicVictory`가 이 상자의 미믹 보상을 다시 계산해 준다(전투 난수와 무관). */
-export interface FieldMimicRef {
-    loc: string;
-    seed: number;
-    chestId: number;
-}
 
 export type FieldMimic = Monster & { fieldMimic: FieldMimicRef };
 

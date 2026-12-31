@@ -27,7 +27,7 @@ export type CombatActionKind = 'attack' | 'skill' | 'escape' | 'guard' | 'reach'
  * 미믹 표식(`fieldMimic`)은 `buildFieldMimic`이 단다.
  */
 const getFieldMimicFleeLogs = (enemy: Monster | null | undefined): LootLog[] =>
-    enemy && (enemy as { fieldMimic?: unknown }).fieldMimic ? [{ type: 'warning', text: MSG.FIELD_MIMIC_FLED }] : [];
+    enemy?.fieldMimic ? [{ type: 'warning', text: MSG.FIELD_MIMIC_FLED }] : [];
 
 /**
  * 이 전이가 실제로 반환하는 `attack`/`performSkill`(CombatEngine.actions.ts) 결과 병합형.

@@ -141,6 +141,13 @@ export interface BossMechanics {
     lootTheme?: { elems?: readonly ElementKey[]; nameIncludes?: readonly string[]; jobs?: readonly string[]; minTier?: number };
 }
 
+/** 미믹 전투의 출처 — 이기면 `settleFieldMimicVictory`가 이 상자의 미믹 보상을 다시 계산해 준다(전투 난수와 무관). */
+export interface FieldMimicRef {
+    loc: string;
+    seed: number;
+    chestId: number;
+}
+
 export interface MonsterBase {
     name?: string;
     baseName?: string;
@@ -173,6 +180,8 @@ export interface MonsterBase {
     climbGuardian?: boolean;
     /** 숲 조각의 무리 노드가 세운 우두머리(2026-12-28, `systems/fieldGuardian.ts`) — 나타날 때 동료가 붙는다(`stampSliceEnemy`). */
     climbPack?: boolean;
+    /** 상자에서 깨어난 미믹의 출처(`systems/fieldChest.ts`의 `buildFieldMimic`) — 언제나 물러날 수 있고 이기면 이 상자의 미믹 보상을 준다. */
+    fieldMimic?: FieldMimicRef;
     dropMod?: number;
     /**
      * 강타(heavy hit) 적중 시 플레이어에게 부여하는 상태이상 키.

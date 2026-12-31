@@ -810,6 +810,10 @@ export const enemyAIMethods: EnemyAIMixin & ThisType<EnemyAIMixinContext> = {
         if (enemy.climbGuardian) {
             return { success: true, logs: [{ type: 'info', text: MSG.ESCAPE_SUCCESS }, { type: 'event', text: MSG.SLICE_GUARDIAN_ESCAPE }] };
         }
+        // 2026-12-31 소유자 결정: 미믹도 뒤쫓지 않는다 — 상자는 비고(`getFieldMimicFleeLogs`가 그 줄을 남긴다) 굴림은 위와 같이 한 번 쓴다.
+        if (enemy.fieldMimic) {
+            return { success: true, logs: [{ type: 'info', text: MSG.ESCAPE_SUCCESS }] };
+        }
         const success = roll > BALANCE.ESCAPE_CHANCE;
         if (success) {
             return { success: true, logs: [{ type: 'info', text: MSG.ESCAPE_SUCCESS }] };

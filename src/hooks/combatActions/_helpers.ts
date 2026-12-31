@@ -11,8 +11,8 @@ import { addItemByName } from '../../utils/inventoryUtils';
 import { summarizeLoot } from '../../utils/lootSummary';
 import type { FullStats, Item, Monster, Player } from '../../types/index.js';
 import type { AddLog, GameActionDeps } from '../actionDeps';
+import type { FieldMimicRef } from '../../types/monster.js';
 import type { EventOutcome } from '../../types/session.js';
-import type { FieldMimicRef } from '../../systems/fieldChest';
 
 /**
  * 처치된 적 — 몬스터 인스턴스에 탐험 정찰 카드가 붙인 "이 전투 한정" 보너스가 함께 실린다

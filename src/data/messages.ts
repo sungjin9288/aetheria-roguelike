@@ -2477,7 +2477,7 @@ export const MSG = {
         [gold > 0 || items.length + converted.length === 0 ? `보물상자를 열었습니다 — 골드 ${gold}` : '보물상자를 열었습니다', ...items, ...converted.map((name) => `${name}(골드로 바꿈)`)].join(' · ')
     ),
     FIELD_CHEST_BAG_FULL: (items: string[]) => `가방이 가득 차 ${withJosa(items.join(' · '), '을/를')} 두고 왔습니다.`,
-    FIELD_MIMIC_AWAKE: '보물상자가 이빨을 드러냈습니다 — 미믹이다!',
+    FIELD_MIMIC_AWAKE: '보물상자가 이빨을 드러냈습니다 — 미믹이다! 쫓아오지는 않습니다.',
     FIELD_MIMIC_REWARD: (gold: number, items: string[], converted: string[] = []) => (
         [`미믹이 품고 있던 보물 — 골드 ${gold}`, ...items, ...converted.map((name) => `${name}(골드로 바꿈)`)].join(' · ')
     ),

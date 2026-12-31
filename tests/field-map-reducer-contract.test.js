@@ -448,3 +448,30 @@ test('계약 11: 미믹에게서 달아나면 상자가 비었다는 줄을 남�
     assert.ok(mimicTexts.includes(MSG.FIELD_MIMIC_FLED), mimicTexts.join(' / '));
     assert.equal(fled(plain).logs.some((log) => log.text === MSG.FIELD_MIMIC_FLED), false);
 });
+
+test('계약 11b: 미믹에게서의 도주는 언제나 성공하고 난수는 다른 적처럼 한 번 쓴다(2026-12-31 소유자 결정)', () => {
+    const player = basePlayer();
+    const mimic = buildFieldMimic(player, MAP, { loc: LOC, seed: 42, chestId: 1 });
+    assert.ok(mimic);
+    const plain = { ...mimic };
+    delete plain.fieldMimic;
+    const flee = (enemy) => {
+        let calls = 0;
+        // 0은 보통 적이면 언제나 실패하는 굴림이다.
+        const result = CombatEngine.attemptEscape(enemy, { def: 0 }, () => { calls += 1; return 0; });
+        return { result, calls };
+    };
+    assert.deepEqual([flee(mimic).result.success, flee(mimic).calls], [true, 1]);
+    assert.deepEqual([flee(plain).result.success, flee(plain).calls], [false, 1], '보통 적의 도주는 그대로다');
+
+    // 실제 전이: 실패하는 굴림이 섞인 씨앗 전부에서 벗어나고, 생명 · 골드 · 가방은 그대로다.
+    let plainFailures = 0;
+    for (let seed = 1; seed <= 60; seed += 1) {
+        if (resolveCombatActionTurn({ player, enemy: plain, kind: 'escape', seed, now: NOW }).kind !== 'escape') plainFailures += 1;
+        const away = resolveCombatActionTurn({ player, enemy: mimic, kind: 'escape', seed, now: NOW });
+        assert.equal(away.kind, 'escape', `씨앗 ${seed}`);
+        assert.equal(away.enemy, null);
+        assert.deepEqual([away.player.hp, away.player.gold, away.player.inv.length], [player.hp, player.gold, player.inv.length], '상자 보상이 없다');
+    }
+    assert.ok(plainFailures > 0, '같은 씨앗에서 보통 적은 실패하기도 한다');
+});
