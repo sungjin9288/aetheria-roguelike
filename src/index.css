@@ -6887,10 +6887,18 @@ button.ae-hero-slot[aria-pressed='true'] { outline: 2px solid var(--aether-ink);
 /* 돌기둥의 축복(숲 조각, FOREST_SLICE_SPEC §6-1) — 사건과 같은 아래 시트이고 세 장이 같은 무게다. 카드는 이름 한 줄 · 하는 일 한 줄이다. */
 .ae-altar-cards {
   display: flex;
-  flex-shrink: 0;
+  min-height: 6.5rem;
+  flex-shrink: 1;
   flex-direction: column;
   gap: 8px;
+  margin: -4px;
+  padding: 4px;
+  overflow-y: auto;
 }
+
+/* 글꼴이 넓은 기기에서는 설명이 한 줄씩 늘어난다 — 시트가 그만큼 더 자라고, 그래도 모자라면 카드만 넘어가 '지나치기'는 언제나 화면 안에 선다. */
+.ae-altar-sheet:not(.is-meal) { max-height: 74dvh; }
+.ae-altar-sheet .ae-choice-card { flex-shrink: 0; }
 
 .ae-altar-sheet .ae-choice-card-body { display: block; }
 .ae-altar-sheet .ae-choice-card[data-choice-layout="row"] { min-height: 56px; padding: 8px 12px; }
@@ -7739,8 +7747,7 @@ button.ab-tile:hover { filter: brightness(1.1); }
 
 /* 한 끼는 여덟까지 모인다 — 제목 · 닫기는 그대로 서고 카드만 넘어간다 */
 .ae-altar-sheet.is-meal { overflow: hidden; }
-.ae-altar-sheet.is-meal > .ae-altar-cards { min-height: 0; flex-shrink: 1; overflow-y: auto; margin: -4px; padding: 4px; }
-.ae-altar-sheet.is-meal .ae-choice-card { flex-shrink: 0; }
+.ae-altar-sheet.is-meal > .ae-altar-cards { min-height: 0; }
 /* 여관의 한 끼 — 돌기둥의 시트와 같은 자리이고 테두리만 등불빛이다 */
 .ae-altar-sheet.is-meal > .ae-world-speech { box-shadow: 0 0 0 2px rgb(var(--aether-gold-rgb) / 0.5); }
 

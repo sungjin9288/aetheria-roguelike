@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { CLIMB_BLESSINGS } from '../../src/data/climbBlessings';
 import { BALANCE } from '../../src/data/constants';
 import { readGame } from './fieldRoadHelpers';
 import { startE2ERun } from './testHelpers';
@@ -251,6 +252,31 @@ test('넓은 지도 화면을 꺼도 걸으며 벤 뒤 결과 카드가 걸음�
     await page.waitForTimeout(1_200);
     await expect(page.locator('[data-card-mode]')).toHaveCount(0);
     await expect(page.locator('[data-node-state="next"]:not([disabled])').first()).toBeVisible();
+});
+
+test('제단: 글꼴이 넓어 설명이 길어져도 지나치기 단추는 화면 안에 있다 (375)', async ({ page }) => {
+    await page.setViewportSize(VIEWS[0]);
+    await startE2ERun(page);
+    await seed(page, 'altar');
+    await stepOnto(page, 'altar');
+    const sheet = page.getByTestId('altar-sheet');
+    await expect(sheet).toBeVisible({ timeout: 10_000 });
+    // 한글 글꼴의 폭은 기기마다 다르다(CI의 Linux 글꼴은 macOS보다 넓다) — 가장 긴 설명 셋을 넓은 글자로 채워 어느 기기에서든 같은 조건으로 잰다
+    const longest = Object.values(CLIMB_BLESSINGS).map(({ desc }) => desc).sort((a, b) => b.length - a.length).slice(0, 3);
+    for (const spacing of ['0.12em', '0.4em']) {
+        await page.addStyleTag({ content: `.ae-altar-sheet * { letter-spacing: ${spacing}; }` });
+        await sheet.locator('.ae-choice-card-effect').evaluateAll((nodes, texts) => nodes.forEach((node, index) => { node.textContent = texts[index]; }), longest);
+        await page.waitForTimeout(300);
+        await inside(page, 'altar-sheet');
+        await inside(page, 'altar-pass');
+        await inside(page, 'altar-close');
+    }
+    // 넘친 카드는 밀어서 닿는다
+    const last = sheet.locator('[data-testid^="altar-blessing-"]').last();
+    await last.scrollIntoViewIfNeeded();
+    const pass = (await page.getByTestId('altar-pass').boundingBox())!;
+    const card = (await last.boundingBox())!;
+    expect(card.y + card.height).toBeLessThanOrEqual(pass.y + 0.5);
 });
 
 test('숲 조각을 끄면 지도와 싸움에 흔적이 없다', async ({ page }) => {
