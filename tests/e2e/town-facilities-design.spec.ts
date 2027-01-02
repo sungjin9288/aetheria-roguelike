@@ -111,12 +111,12 @@ test.describe('교환소 · 거울 시트', () => {
             await expectTidyPanel(page.getByTestId(sheet));
 
             await page.setViewportSize({ width: 1280, height: 800 });
-            // 배치가 바뀌는 동안 시트가 다시 그려져 폭이 0인 순간이 있다 — 0도 '640 이하'라 자리를 너무 일찍 쟀다
-            await expect.poll(async () => {
-                const { width } = await sheetGeometry(page, sheet);
-                return width > 0 && width <= 640;
-            }).toBe(true);
+            // CSS가 먼저 시트를 가운데로 옮기고, 곧이어 데스크톱 배치로 바뀌며 시트가 새로 만들어진다.
+            // 그 사이에 재면 사라진 시트를 읽어 자리가 모두 0이다 — 새 배치가 선 뒤에 한 번만 잰다.
+            await expect(page.getByTestId('desktop-game-layout')).toBeVisible();
+            await expect(page.getByTestId(sheet)).toBeVisible();
             const desk = await sheetGeometry(page, sheet);
+            expect(desk.width).toBeLessThanOrEqual(640);
             expect(Math.abs((desk.left + desk.right) / 2 - desk.viewportWidth / 2)).toBeLessThanOrEqual(2);
             expect(desk.top).toBeGreaterThanOrEqual(16);
             expect(desk.bottom).toBeLessThanOrEqual(desk.viewportHeight - 16);
