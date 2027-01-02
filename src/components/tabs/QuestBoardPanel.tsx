@@ -41,11 +41,14 @@ interface MissionListProps {
     onAccept: (questId: QuestId) => void;
 }
 
+// 묶음 이름은 알릴 수(보상 대기)가 있을 때만 그린다 — 바로 위 '임무 선택'이 같은 말을 해서, 글꼴이 넓은 기기의 375×667에서 셋째 추천을 화면 밖으로 밀었다.
 const FeaturedSection = ({ missions, player, selectedQuestId, onSelect, onAccept, claimableCount }: MissionListProps & { claimableCount: number }) => {
   const primaryIndex = missions.findIndex((mission) => !mission.isLockedPreview);
   return (
     <section data-testid="quest-featured-list" className="space-y-1.5">
-      <SectionHead title="추천 임무" aside={claimableCount > 0 && <Chip tone="good" className="shrink-0">{MSG.QUEST_TAB_CLAIMABLE_COUNT(claimableCount)}</Chip>} />
+      {claimableCount > 0
+        ? <SectionHead title="추천 임무" aside={<Chip tone="good" className="shrink-0">{MSG.QUEST_TAB_CLAIMABLE_COUNT(claimableCount)}</Chip>} />
+        : <h3 className="sr-only">추천 임무</h3>}
       {missions.map((mission, index) => (
         <MissionRow
           key={`featured_${mission.quest.id}`}
@@ -133,7 +136,7 @@ const BountySection = ({ active, onRequest }: { active: boolean; onRequest: () =
         onClick={onRequest}
         label={MSG.QUEST_BOARD_BOUNTY_REQUEST}
         aria-label={MSG.QUEST_BOARD_BOUNTY_REQUEST_ARIA}
-        className="aether-type-body min-h-11 w-14 shrink-0 px-1 font-readable font-bold"
+        className="aether-type-body min-h-11 w-12 shrink-0 px-1 font-readable font-bold"
       />
     )}
   </section>

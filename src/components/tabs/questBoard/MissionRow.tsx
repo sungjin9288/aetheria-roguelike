@@ -76,6 +76,7 @@ interface MissionRowProps {
     primary?: boolean;
 }
 
+// 수락 단추는 48px이다 — 글 칸이 169px이면 넓은 글꼴에서 지역 · 위험 칩이 한 줄에 들지 않아 줄이 하나 늘었다.
 /** 받을 임무 한 줄 — 왼쪽 그림과 글을 누르면 안내가 펼쳐지고, 오른쪽은 수락 하나다. 잠긴 임무는 누를 것이 없다. */
 const MissionRow = ({ mission, player, kind, expanded, onToggle, onAccept, acceptTestId, primary = false }: MissionRowProps) => {
   if (mission.isLockedPreview) {
@@ -97,7 +98,7 @@ const MissionRow = ({ mission, player, kind, expanded, onToggle, onAccept, accep
           data-testid="quest-board-detail-toggle"
           aria-expanded={expanded}
           onClick={onToggle}
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-ae-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ae-ether"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-ae-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ae-ether"
         >
           <MissionArt quest={mission.quest} />
           <MissionSummary mission={mission} player={player} expanded={expanded} />
@@ -108,7 +109,7 @@ const MissionRow = ({ mission, player, kind, expanded, onToggle, onAccept, accep
           onClick={onAccept}
           label={MSG.QUEST_BOARD_ACCEPT}
           aria-label={MSG.QUEST_BOARD_ACCEPT_ARIA(title)}
-          className="aether-type-body min-h-11 w-14 shrink-0 px-1 font-readable font-bold"
+          className="aether-type-body min-h-11 w-12 shrink-0 px-1 font-readable font-bold"
         />
       </div>
       {/* 소문은 카드 전체 폭을 쓴다 — 그림과 단추 사이(375px에서 약 150px)에 두면 다섯 줄이 되어 셋째 추천을 첫 화면 밖으로 밀었다. */}

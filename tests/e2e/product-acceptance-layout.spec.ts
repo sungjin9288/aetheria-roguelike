@@ -419,8 +419,11 @@ for (const viewport of VIEWPORTS) {
             expect(await countMidWordBreaks(featured)).toBe(0);
             expect(await findUndersizedText(featured)).toEqual([]);
             expect(await findUndersizedButtons(featured)).toEqual([]);
+            // 보이는 끝은 화면이 아니라 목록이 스크롤되는 칸의 아래다(375×667에서 645px). CI의 Linux 글꼴은 넓다 —
+            // macOS에서 재현하려면 Noto Sans CJK KR에 자간 0.08em을 준다.
+            const visibleBottom = await featured.evaluate((node) => Math.min(window.innerHeight, node.parentElement!.getBoundingClientRect().bottom));
             const bottoms = await rows.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().bottom));
-            expect(bottoms.filter((bottom) => bottom > viewport.height)).toEqual([]);
+            expect(bottoms.filter((bottom) => bottom > visibleBottom + 0.5)).toEqual([]);
             expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
         } finally {
             await context.close();

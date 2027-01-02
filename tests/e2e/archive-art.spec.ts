@@ -24,9 +24,9 @@ for (const [width, height] of [[375, 667], [390, 844], [430, 932]] as const) {
         await expect.poll(() => imageLoaded(thumb)).toBe(true);
         const box = await thumb.boundingBox();
         expect(box!.width).toBeGreaterThanOrEqual(60);
-        // 수락 단추는 44px 그대로다.
+        // 수락 단추는 44px 그대로다(소수 자리 배치에서는 43.99997로 읽힌다).
         const accept = board.getByTestId('quest-board-start-operation').first();
-        expect((await accept.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect((await accept.boundingBox())!.height).toBeGreaterThanOrEqual(44 - 0.01);
         await noOverflow(page, width);
         await page.screenshot({ path: `output/playwright/visual-first/quest-board-${width}.png` });
 
