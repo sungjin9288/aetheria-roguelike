@@ -361,11 +361,12 @@ export const getEquipmentDecision = (
         diff,
         equipable,
         score,
-        recommendation: restriction ?? (score > 0 ? '추천 교체' : score < 0 ? '능력치 하락' : '비슷한 성능'),
+        /** 못 쓰는 이유 하나(레벨 · 직업 · 양손 무기), 없으면 '추천 교체', 나아지지 않으면 null — 나빠지는 만큼은 화살표 비교가 말한다. */
+        recommendation: restriction ?? (score > 0 ? '추천 교체' : null),
         tone: !equipable ? 'blocked' : score > 0 ? 'positive' : score < 0 ? 'negative' : 'neutral',
         primaryDelta: getPrimaryEquipmentDelta(item, diff),
         setContribution,
-        setContributionText: setContribution > 0 ? `${player?.job} 세트 +${setContribution}` : '세트 기여 없음',
+        setContributionText: setContribution > 0 ? `${player?.job} 세트 +${setContribution}` : null,
     };
 };
 

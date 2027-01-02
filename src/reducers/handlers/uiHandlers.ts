@@ -7,6 +7,9 @@ import { clampVitalsToEffectiveMax } from '../../utils/effectiveVitals';
 import { MSG } from '../../data/messages';
 import { getEliteTitleBonus, recordEliteEncounter } from '../../utils/eliteTitles';
 import { recordThreatAppearance } from '../../utils/judgmentLedger';
+import { openWithCarry } from '../../systems/blessingTurn';
+import { stampSliceEnemy } from '../../systems/fieldClimb';
+import { tintRustled } from '../../systems/rustlingGrass';
 import { formatPermanentStatBonus } from '../../utils/permanentStatSources';
 import { endMerchantVisit, getActiveMerchantVisit } from '../../utils/wanderingMerchant';
 import { appendRewardLogs } from './rewardLog';
@@ -123,8 +126,13 @@ export const entityActionMap = {
     //   2026-11 G3: 값 payload(= 새로 나타난 적)가 정예 · 보스면 판단 기록도 여기서 센다 — 함수 payload는 같은 적의 갱신이다.
     SET_ENEMY: (state, action) => {
         const appeared = typeof action.payload !== 'function';
-        const enemy = typeof action.payload === 'function' ? action.payload(state.enemy) : action.payload;
-        const judged = appeared ? recordThreatAppearance(state.player, enemy) : state.player;
+        const given = typeof action.payload === 'function' ? action.payload(state.enemy) : action.payload;
+        // 2026-12-28 새 전투: 규칙이 서는 사냥 지역에서 나타난 적은 여기 한 곳에서 새 싸움의 규칙을 받는다(`stampSliceEnemy` — 끄면 같은 참조).
+        //   흔들리는 풀숲에서 만난 일반 몬스터는 색이 다르다(`tintRustled` — 아니면 같은 참조).
+        //   앞 싸움이 남긴 것(계승이 여는 축복)도 여기서 쓴다(남긴 것이 없으면 같은 참조).
+        const stamped = appeared && given ? tintRustled(state.player, stampSliceEnemy(state.player, given)) : given;
+        const { player: arriving, enemy } = appeared ? openWithCarry(state.player, stamped) : { player: state.player, enemy: stamped };
+        const judged = appeared ? recordThreatAppearance(arriving, enemy) : arriving;
         const recorded = recordEliteEncounter(judged, enemy);
         if (!recorded.unlockedMap) {
             return judged === state.player

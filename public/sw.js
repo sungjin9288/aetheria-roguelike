@@ -17,9 +17,9 @@ const ART_CACHE = 'aetheria-art-v4';
 const CURRENT_CACHES = [SHELL_CACHE, ART_CACHE];
 const SHELL_KEY = '/index.html';
 const APP_SHELL = [SHELL_KEY, '/manifest.webmanifest'];
-// 그림 캐시 항목 상한 — public/의 정적 파일 전부(약 1,560개)가 들어가는 크기다
+// 그림 캐시 항목 상한 — public/의 정적 파일 전부(약 2,270개)가 들어가는 크기다
 // (tests/service-worker-cache.test.js가 실제 파일 수보다 큰지 확인한다).
-const ART_CACHE_MAX_ENTRIES = 2000;
+const ART_CACHE_MAX_ENTRIES = 3000;
 
 // 앱 화면이 아닌 정적 페이지(처리방침). 화면(index.html)으로 저장하면 오프라인 실행이 그 페이지를 내고,
 // 정리가 그 본문에서 빌드 산출물을 찾지 못해 전부 지운다 — 서비스 워커가 손대지 않는다.

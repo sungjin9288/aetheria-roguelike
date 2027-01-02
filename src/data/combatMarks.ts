@@ -36,6 +36,8 @@ export const MARK = {
 export const COMBAT_MARK_HOLD_MS = 1400;
 /** 주인공의 공격 동작(앞으로 한 걸음) 길이. */
 export const HERO_ATTACK_STEP_MS = 260;
+/** 걸으며 베기(숲 조각) — 적이 튀었다 사라지고 숫자가 떠 있는 시간. 걷기는 기다리지 않는다. */
+export const SLASH_MOMENT_MS = 900;
 
 /** 한 차례에 보이는 표식의 최대 수 — 쪽마다. 넘치면 앞의 것부터 남긴다. */
 export const COMBAT_MARK_MAX_PER_TARGET = 3;

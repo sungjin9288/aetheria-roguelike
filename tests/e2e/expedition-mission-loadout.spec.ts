@@ -12,7 +12,9 @@ test('마을에서 고른 원정 임무 3개가 출정 snapshot, 필드 tracker,
     await startE2ERun(page);
     await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedExpeditionMissionLoadoutScenario?.());
 
-    await page.getByTestId('control-edit-expedition-focus').click();
+    // 게시판으로 가는 단추는 화면에 하나다(원정 준비 카드의 '원정 임무 구성'은 같은 곳으로 갔다).
+    await expect(page.getByTestId('control-quests')).toHaveCount(1);
+    await page.getByTestId('control-quests').click();
     const board = page.getByTestId('quest-board-panel');
     await expect(board).toBeVisible({ timeout: 8_000 });
     await expect(board).toContainText('3/3');

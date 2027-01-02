@@ -187,8 +187,9 @@ test('E6 전이: 같은 지역 · 같은 적 · 같은 씨앗에서 그 지역�
     assert.ok(Math.abs(boosted - expected) <= 1, `${plain} → ${boosted} (기대 ${expected})`);
 });
 
-const renderMap = (player, now) => renderStatic(createElement(MapNavigator, {
-    player, grave: [], stats: { maxHp: 150, maxMp: 50 }, actions: {}, now,
+// 지역 목록은 넓은 지도 화면을 끈 지도 탭의 것이다 — 켠 화면(세계 지도)은 아래 시험이 본다
+const renderMap = (player, now, worldShell = false) => renderStatic(createElement(MapNavigator, {
+    player: { ...player, settings: { ...player.settings, worldShell } }, grave: [], stats: { maxHp: 150, maxMp: 50 }, actions: {}, now,
 }));
 
 test('E6 화면: 지도 행 · 선택 카드에 배지, 선택 카드에 한 줄 — 다른 지역에는 없다', () => {
@@ -219,6 +220,21 @@ test('E6 화면: 지도 행 · 선택 카드에 배지, 선택 카드에 한 줄
     assert.ok(!lowHtml.includes(label));
     // Lv6부터는 언제나 하나다.
     assert.ok(getDailyExpeditionRegion(6, BASE));
+});
+
+test('E6 세계 지도: 원정지는 그 지역의 그림 하나에만 표시되고, 상세 카드의 배지 · 한 줄은 목록과 같다', () => {
+    const level = 36;
+    const featured = getDailyExpeditionRegion(level, BASE);
+    const placesWithMark = (html) => [...html.matchAll(/<button[^>]*data-testid="map-row"[^>]*>/gu)].map(([tag]) => tag)
+        .filter((tag) => tag.includes(MSG.WORLD_MAP_MARK_DAILY)).map((tag) => /data-place="([^"]+)"/u.exec(tag)[1]);
+    const other = getDailyExpeditionCandidates(getDailyExpeditionBand(level)).find((entry) => entry.name !== featured).name;
+    for (const loc of [featured, other]) {
+        const html = renderMap(makePlayerFixture({ level, loc }), BASE, true);
+        assert.deepEqual(placesWithMark(html), [featured]);
+        assert.equal(html.includes('data-testid="map-daily-expedition-note"'), loc === featured);
+        assert.equal(html.includes(MSG.MAP_BADGE_DAILY_EXPEDITION(getDailyExpeditionBonusPct())), loc === featured);
+    }
+    assert.deepEqual(placesWithMark(renderMap(makePlayerFixture({ level: 1, loc: '시작의 마을' }), BASE, true)), []);
 });
 
 test('E6 화면: 길 잃은 여행에서는 지도 정보와 함께 가려진다', () => {

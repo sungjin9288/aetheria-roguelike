@@ -4,7 +4,8 @@ import { getBagCraftReadiness } from './bagCrafting';
 import { MSG } from '../data/messages.js';
 import { getVisibleRouteName } from './challengeRules.js';
 import { FIRST_VISIT_REWARDS } from '../data/firstVisitRewards.js';
-import type { FullStats, GameMap, Player, StatusId } from "../types/index.js";
+import { getQuestMark } from './questVisual.js';
+import type { FullStats, GameMap, Player, QuestMarkKind, StatusId } from "../types/index.js";
 import { MAPS } from '../data/maps.js';
 import { getDiscoveryOdds } from './explorationPacing.js';
 import { canBossAppearInMap } from './bossPresence.js';
@@ -162,6 +163,7 @@ const getQuestReturnLabel = (entry: ExpeditionQuestEntry, targetMaps: string[]) 
 interface QuestTrackerPayload {
     kind: 'claimable' | 'bounty' | 'active';
     title: string | undefined;
+    mark: QuestMarkKind | null;
     progressLabel: string;
     questId: string | number;
     progressPercent: number;
@@ -180,6 +182,7 @@ const buildQuestTrackerPayload = (entry: ExpeditionQuestEntry, kind: QuestTracke
     return {
         kind,
         title: entry.quest.title,
+        mark: getQuestMark(entry.quest),
         progressLabel,
         questId: entry.id,
         progressPercent,
@@ -192,6 +195,7 @@ const buildQuestTrackerPayload = (entry: ExpeditionQuestEntry, kind: QuestTracke
 export interface QuestTrackerFocusQuest {
     questId: string | number;
     title: string | undefined;
+    mark: QuestMarkKind | null;
     progressLabel: string;
     routeLabel: string;
     nextStep: string;
@@ -219,6 +223,7 @@ export const getQuestTracker = (player: Player): QuestTracker | null => {
             return {
                 questId: summary.questId,
                 title: summary.title,
+                mark: summary.mark,
                 progressLabel: summary.progressLabel,
                 routeLabel: summary.routeLabel,
                 nextStep: summary.nextStep,
@@ -298,46 +303,46 @@ export const getMoveRecommendations = (player: Player, stats: FullStats | null |
             const bossCanAppear = canBossAppearInMap(exitName, targetMap, player);
             let score = 0;
             let badge = '전진';
-            let reason = '지금 전력으로 무난히 갈 수 있는 길입니다.';
+            let reason: string = MSG.ROUTE_REASON.clear;
 
             if (isSafeTarget) {
                 badge = '정비';
                 score += 10;
                 if (hpRatio <= 0.5) {
                     score += 32;
-                    reason = '생명을 회복하고 보급하기 좋은 안전한 길입니다.';
+                    reason = MSG.ROUTE_REASON.safeHeal;
                 } else if (inventoryCount >= inventoryCap - 2) {
                     score += 24;
-                    reason = '상점에 들르고 가방을 정리하기 좋은 곳입니다.';
+                    reason = MSG.ROUTE_REASON.safeBag;
                 } else if (player?.job === '모험가' && playerLevel >= 5) {
                     score += 22;
-                    reason = '전직하고 정비를 마치기 좋은 길입니다.';
+                    reason = MSG.ROUTE_REASON.safeClass;
                 } else {
-                    reason = '휴식, 상점, 게시판을 바로 쓸 수 있는 안전한 길입니다.';
+                    reason = MSG.ROUTE_REASON.safe;
                 }
             } else {
                 if (bossCanAppear) {
                     badge = '보스';
                     if (hpRatio >= 0.85 && mpRatio >= 0.65) {
                         score += 28;
-                        reason = '보스 브리핑을 보고 밀어붙이기 좋은 때입니다.';
+                        reason = MSG.ROUTE_REASON.bossReady;
                     } else {
                         score -= 16;
                         badge = '경계';
-                        reason = '보스가 나오는 곳입니다. 회복하고 빠른 칸을 채운 뒤 들어가는 편이 안전합니다.';
+                        reason = MSG.ROUTE_REASON.bossRisk;
                     }
                 } else if (!isVisited) {
                     badge = '개척';
                     score += 14;
-                    reason = '아직 가 보지 않은 지역입니다. 새 전리품과 발견을 기대할 수 있습니다.';
+                    reason = MSG.ROUTE_REASON.unvisited;
                 } else if (levelGap >= 4) {
                     badge = '도전';
                     score -= 8;
-                    reason = '지금 레벨보다 높은 지역입니다. 강한 적을 만날 수 있습니다.';
+                    reason = MSG.ROUTE_REASON.higher;
                 } else if (levelGap <= -5) {
                     badge = '사냥터';
                     score += 6;
-                    reason = '수월하게 사냥할 수 있는 곳입니다. 회복할 일이 적습니다.';
+                    reason = MSG.ROUTE_REASON.easy;
                 }
 
                 if (levelGap >= -2 && levelGap <= 2) {
@@ -353,13 +358,13 @@ export const getMoveRecommendations = (player: Player, stats: FullStats | null |
                 if (hpRatio <= 0.35) {
                     score -= 18;
                     badge = '경계';
-                    reason = '생명이 낮아 더 깊이 들어가기엔 위험한 길입니다.';
+                    reason = MSG.ROUTE_REASON.hpLow;
                 }
             }
 
             if (isLocked) {
                 badge = '잠김';
-                reason = `레벨 ${targetLevel}부터 들어갈 수 있습니다. 지금 지역의 임무와 탐험을 먼저 하세요.`;
+                reason = MSG.ROUTE_REASON_LOCKED(targetLevel);
             }
 
             const routePlan = getRoutePlan(bossCanAppear, isSafeTarget, badge, hpRatio, inventoryCount, inventoryCap);

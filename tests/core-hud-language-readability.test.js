@@ -76,6 +76,9 @@ test('StatusBar: 전투 중 표시는 직접적 한국어 라벨을 쓰고 영�
     assert.ok(html.includes('data-testid="enemy-status-label"'));
     assert.ok(html.includes('data-testid="enemy-health-value"'));
     assert.ok(!/Target Lock|>Boss<|Toggle Sound/.test(html));
+    // 2026-12 화면 다듬기 묶음 D: 그림이 이미 말하는 이름표는 화면에서 내린다 — '교전 대상'은 화면 낭독기 제목이고 '전투 중'은 없다.
+    assert.match(html, /data-testid="enemy-status-label" class="sr-only"/);
+    assert.ok(!html.includes('전투 중'));
 });
 
 test('StatusBar: 비전투(대기) 화면에서는 경험/골드 지표와 정체성 요약을 노출한다', () => {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Compass } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { MSG } from '../data/messages';
 import { RELICS } from '../data/relics';
 import { TRAIT_DEFINITIONS } from '../data/traits';
@@ -44,16 +44,16 @@ const BuildAdvicePanel = ({ player, stats }: BuildAdvicePanelProps) => {
                 className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2.5 text-left font-readable text-[13px] text-ae-ink-2 transition-colors duration-[110ms] ease-[cubic-bezier(.2,.8,.2,1)] hover:bg-ae-s3/60 hover:text-ae-ink motion-reduce:transition-none"
             >
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <Compass size={14} aria-hidden="true" className={`shrink-0 ${trait.accent}`} />
+                    <PixelIcon name="compass" className={`shrink-0 ${trait.accent}`} />
                     성장 조언 — <span className={`font-bold ${trait.accent}`}>{trait.title}</span>
                 </span>
-                {open ? <ChevronUp size={14} aria-hidden="true" className="shrink-0" /> : <ChevronDown size={14} aria-hidden="true" className="shrink-0" />}
+                {open ? <PixelIcon name="chevronSmall" className="rotate-180 shrink-0" /> : <PixelIcon name="chevronSmall" className="shrink-0" />}
             </button>
 
             {open && (
-                <div className="space-y-3 border-t border-ae-ink/10 px-3 pb-3">
+                <div className="space-y-3 ae-rule-t px-3 pb-3">
                     {/* 성장 성향 요약 */}
-                    <div className={`mt-3 rounded-ae-md border px-3 py-2.5 ${trait.chipClass}`}>
+                    <div className={`ae-well mt-3 px-2.5 py-2 ${trait.chipClass}`}>
                         <div className="mb-0.5 text-[11px] opacity-75">지금 성장 성향</div>
                         <div className="font-bold text-sm">{trait.name} — {trait.title}</div>
                         <div className="mt-0.5 text-[12px] opacity-85">{trait.desc}</div>
@@ -67,7 +67,7 @@ const BuildAdvicePanel = ({ player, stats }: BuildAdvicePanelProps) => {
                             <div className="ae-well px-3 py-2.5">
                                 <div className="mb-0.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                                     <span className="text-sm font-bold text-ae-ink">{trait.skill.name}</span>
-                                    <span className="text-[12px] text-ae-ink-3">기력 <span className="font-fira tabular-nums">{trait.skill.mp}</span> · 재사용 <span className="font-fira tabular-nums">{trait.skill.cooldown}</span>턴</span>
+                                    <span className="text-[12px] text-ae-ink-3">기력 <span className="tabular-nums">{trait.skill.mp}</span> · 재사용 <span className="tabular-nums">{trait.skill.cooldown}</span>턴</span>
                                 </div>
                                 <div className="text-[12px] text-ae-ink-2">{trait.skill.desc}</div>
                             </div>

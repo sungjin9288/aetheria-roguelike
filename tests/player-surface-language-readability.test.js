@@ -19,6 +19,7 @@ import Codex from '../src/components/Codex.tsx';
 import StatsPanel from '../src/components/StatsPanel.tsx';
 import EquipmentPanel from '../src/components/EquipmentPanel.tsx';
 import ShopPanel from '../src/components/ShopPanel.tsx';
+import SmartInventory from '../src/components/SmartInventory.tsx';
 import { getQuestBoardRecommendations } from '../src/utils/questOperations.ts';
 import { DB } from '../src/data/db.ts';
 import { MSG } from '../src/data/messages.ts';
@@ -35,9 +36,9 @@ const NOOP_ACTIONS = new Proxy({}, { get: () => () => undefined });
  * 정규식이었다):
  *   1. QuestBoardPanel/questOperations/QuestTab/CraftingPanel은 하나의 플레이어向
  *      한국어 임무·제작 어휘(마을 임무 게시판/임무 선택/추천 임무/목적지/위험/보상/
- *      귀환 기준, 임무 안내/게시판에서 임무 수락/먼저 휴식해 회복/성장 방향 확인,
+ *      귀환 기준, 게시판에서 임무 수락/먼저 휴식해 회복/성장 방향 확인,
  *      오늘의 임무/발견 여정/주간 임무/임무 게시판 열기, 장비 제작소/제작/합성/가방/
- *      재료 확인/합성 시작)를 쓰고 MISSION GRID 같은 영문 잔재가 없다.
+ *      재료 부족/합성 시작)를 쓰고 MISSION GRID 같은 영문 잔재가 없다.
  *   2. StatsPanel/Codex/각 코덱스 카드는 상세 정보를 총 처치/사망/보스 처치/제작
  *      횟수/합성 성공/최대 연속 처치/완료한 발견 여정, 모험 도감/장비/몬스터/제작법/
  *      소재/전설, 무기·방어구·방패/생명·공격력·방어력/공격력·방어력·생명·기력/
@@ -47,7 +48,7 @@ const NOOP_ACTIONS = new Proxy({}, { get: () => () => undefined });
  *      tracking을 쓰지 않는다.
  *   4. Shop/Equipment/Inventory는 하나의 읽기 쉬운 상거래 어휘(마을 상점/판매 등급/
  *      가방/오늘의 할인/이번 주 특별 상품/골드, 공격력/방어력/강화 재료/보조 장비/
- *      세트 목록/생명/기력/양손 무기(2피스), 강화 비용: 골드)를 쓰고 ATK/DEF/HP/MP/
+ *      세트 목록/생명/기력/양손 무기(2피스))를 쓰고 ATK/DEF/HP/MP/
  *      Broker Ledger 같은 잔재가 없다.
  *
  * 실제로 렌더 가능한 부분은 모두 renderStatic + 실제 데이터/픽스처로 옮겼다. 클릭 등
@@ -69,13 +70,12 @@ test('QuestBoardPanel: 마을 임무 게시판 한국어 어휘가 실제로 렌
     assert.ok(!/MISSION GRID|MISSION TERMINAL|추천 오퍼레이션|RUN COMPOSITION|SCOUT BRIEF/.test(html));
 });
 
-test('questOperations.getQuestBoardRecommendations: 실제 반환값이 임무 안내/수락/정비 문구를 쓴다', () => {
+test('questOperations.getQuestBoardRecommendations: 실제 반환값이 수락/정비 문구를 쓴다', () => {
     const player = makePlayerFixture();
     const result = getQuestBoardRecommendations(player);
     const serialized = JSON.stringify(result);
 
     assert.ok(result.featured.length > 0, '전제: 신규 플레이어에게도 추천 임무가 있어야 함');
-    assert.ok(serialized.includes('임무 안내'), 'getOperationBrief().label === "임무 안내"');
     assert.ok(serialized.includes('게시판에서 임무 수락'), 'planSteps의 수락 단계 문구');
     assert.ok(!/Scout Brief|BOARD 계약|REST 회복|파워 스파이크|보스 챌린지|파밍|빌드 점검/.test(serialized));
 
@@ -107,7 +107,7 @@ test('CraftingPanel: 장비 제작소 한국어 어휘가 실제로 렌더링된
     assert.ok(html.includes('제작'));
     assert.ok(html.includes('합성'), '합성 탭 버튼 라벨');
     assert.ok(html.includes('가방'));
-    assert.ok(html.includes('재료 확인'), '재료가 없는 레시피는 "재료 확인" 버튼 문구');
+    assert.ok(html.includes(MSG.CRAFT_BLOCK_INPUT), '재료가 없는 레시피는 단추 자리에서 이유를 말한다');
     assert.ok(!/FORGE CIRCUIT|FORGE MATRIX|>INV<|>CRAFT<|>SYNTH</.test(html));
 });
 
@@ -219,15 +219,19 @@ test('ShopPanel: 마을 상점 한국어 상거래 어휘가 실제로 렌더링
     assert.ok(!/['"`]ATK['"`]|['"`]DEF['"`]|['"`]CRIT%?['"`]|['"`]HP['"`]|['"`]MP['"`]/.test(html));
 });
 
-// 구조 불변식(소스 텍스트) — SmartInventory의 스탯 비교(diff)/강화 비용 표시는
-// 장착 중인 아이템과 다른 무기/방어구가 인벤토리에 있어야 하고(같은 슬롯, 서로 다른
-// atk/def/crit/mp), 강화 재료 보유 수량까지 갖춰야 재현된다. 이 계약이 지키는 가치
-// (라벨 문구)에 비해 인벤토리/장비 픽스처 구성 비용이 크므로 이번 사이클은 구조
-// 불변식으로 남긴다.
-test('SmartInventory: 공격력/방어력/치명타/기력, 강화 비용 문구는 소스 텍스트로 검증한다', async () => {
-    const source = await readSrc('src/components/SmartInventory.tsx');
-    for (const label of ['공격력', '방어력', '치명타', '기력']) {
-        assert.match(source, new RegExp(label));
-    }
-    assert.match(source, /강화 비용: 골드/);
+// 2026-12 묶음 B: 비교 한 줄의 능력치 이름은 실제 렌더로 확인한다. 강화 비용은 강화 창(EnhanceDecisionCard)이 말하고
+// 가방 줄은 되풀이하지 않는다.
+test('SmartInventory: 비교 줄은 공격력/방어력/치명타/기력을 한국어로 말하고 강화 비용은 줄에 싣지 않는다', () => {
+    const inv = [
+        { id: 'cmp-weapon', name: '비교 검', type: 'weapon', val: 40, crit: 0.1, mp: 30, tier: 1 },
+        { id: 'cmp-armor', name: '비교 갑옷', type: 'armor', val: 30, tier: 1 },
+    ];
+    const html = renderStatic(createElement(SmartInventory, {
+        player: makePlayerFixture({ level: 50, inv, equip: { weapon: null, armor: null, offhand: null }, gold: 99_999, settings: { equipmentDetailMode: 'full' } }),
+        actions: { useItem: () => {}, enhanceItem: () => {} },
+    }));
+    const lineOf = (id) => html.slice(html.indexOf(`data-testid="inventory-equipment-decision-${id}"`)).split('</div>')[0].replace(/<[^>]+>/g, ' ');
+    for (const label of ['공격력 +', '치명타 +', '기력 +']) assert.ok(lineOf('cmp-weapon').includes(label), `${label}: ${lineOf('cmp-weapon')}`);
+    assert.ok(lineOf('cmp-armor').includes('방어력 +'), lineOf('cmp-armor'));
+    assert.doesNotMatch(html, /강화 비용/);
 });

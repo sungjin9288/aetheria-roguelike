@@ -1,4 +1,4 @@
-import { Flag } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import type { ChapterRecapView } from '../utils/chapterRecapView.js';
 import { MSG } from '../data/messages';
 import Chip from './ui/Chip';
@@ -21,13 +21,13 @@ const ChapterRecapCard = ({ card, testIdPrefix }: ChapterRecapCardProps) => (
         className="ae-card is-quiet px-3.5 py-3"
     >
         <div className="flex items-center gap-1.5 text-ae-gold-text">
-            <Flag size={13} aria-hidden="true" />
+            <PixelIcon name="flag" />
             <span className="ae-eyebrow text-ae-gold-text">{MSG.CHAPTER_RECAP_EYEBROW}</span>
         </div>
         <h3 className="mt-1 font-display text-[16px] font-extrabold leading-snug text-ae-ink">{card.title}</h3>
         <div className="mt-2 flex flex-wrap gap-1.5">
             {card.chips.map((chip) => (
-                <Chip key={chip} className="font-fira tabular-nums">{chip}</Chip>
+                <Chip key={chip} className="tabular-nums">{chip}</Chip>
             ))}
         </div>
         {card.moments.length > 0 && (

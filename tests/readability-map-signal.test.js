@@ -154,7 +154,7 @@ test('control panel exposes a first-screen map signal / mission tracker language
 
     assert.match(css, /\.aether-status-shell/);
     assert.match(css, /\.aether-status-metric/);
-    assert.match(css, /\.aether-log-panel/);
+    assert.match(css, /\.ae-chronicle/);
     assert.match(css, /\.aether-log-row/);
     assert.match(status, /aether-status-shell/);
     assert.match(status, /aether-status-metric/);
@@ -243,9 +243,8 @@ test('readability mode is wired from saved player setting to app shell and syste
     const systemTab = await readSrc('src/components/tabs/SystemTab.tsx');
 
     assert.match(css, /\[data-readability-mode="high"\]/);
-    assert.match(css, /\.panel-noise::before/);
     assert.match(css, /button:focus-visible/);
-    assert.match(css, /backdrop-filter:\s*none/);
+    assert.doesNotMatch(css, /backdrop-filter/, '흐린 유리는 어느 모드에도 없다(stone-ui-contract)');
     assert.match(mainLayout, /data-readability-mode=\{normalizedReadabilityMode\}/);
     assert.match(gameRoot, /readabilityMode = engine\.player\?\.settings\?\.readabilityMode === 'high' \? 'high' : 'standard'/);
     // 게임 필 감사 GF-01: 앱 셸의 흔들림은 엔진 효과에 전투 박자(적 강타 흔들림)를 얹은 값이다.

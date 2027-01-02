@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, type Dispatch } from 'react';
-import { BookOpen, Bug, Gift, Hammer, Leaf, Sparkles, Sword } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
+import type { PixelIconName } from './ui/pixelIconMaps';
 // cycle 321: unused BALANCE import 제거 — MSG는 2026-10 Wave 89 수집 완주 요약에서 다시 쓴다.
 import { DB } from '../data/db';
 import { getCodexProgress } from '../data/codexRewards';
@@ -34,12 +35,12 @@ interface CodexProps {
 
 type CodexTabId = 'equip' | 'monster' | 'recipe' | 'material' | 'legend';
 
-const SUB_TABS: Array<{ id: CodexTabId; icon: typeof Sword }> = [
-    { id: 'equip', icon: Sword },
-    { id: 'monster', icon: Bug },
-    { id: 'recipe', icon: Hammer },
-    { id: 'material', icon: Leaf },
-    { id: 'legend', icon: Sparkles },
+const SUB_TABS: Array<{ id: CodexTabId; icon: PixelIconName }> = [
+    { id: 'equip', icon: 'sword' },
+    { id: 'monster', icon: 'paw' },
+    { id: 'recipe', icon: 'hammer' },
+    { id: 'material', icon: 'leaf' },
+    { id: 'legend', icon: 'sparkle' },
 ];
 
 const Codex = ({ player, dispatch }: CodexProps) => {
@@ -126,12 +127,12 @@ const Codex = ({ player, dispatch }: CodexProps) => {
             <header data-testid="codex-summary" className="ae-card ab-card-pad">
                 <div className="flex items-start gap-3">
                     <span className="ab-icon-well is-ether" aria-hidden="true">
-                        <BookOpen size={20} />
+                        <PixelIcon name="book" />
                     </span>
                     <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-3">
                             <h2 className="ab-section-title">{MSG.CODEX_PANEL_TITLE}</h2>
-                            <span className="aether-type-body shrink-0 font-fira font-semibold tabular-nums text-ae-ether-hi">
+                            <span className="aether-type-body shrink-0 font-semibold tabular-nums text-ae-ether-hi">
                                 {discoveredAll}/{totalAll}
                             </span>
                         </div>
@@ -146,9 +147,9 @@ const Codex = ({ player, dispatch }: CodexProps) => {
             {progress.unclaimed.length > 0 && (
                 <section data-testid="codex-claimable" className="ab-mission ab-card-pad">
                     <div className="flex items-center gap-2">
-                        <Gift size={16} className="text-ae-gold-text" aria-hidden="true" />
+                        <PixelIcon name="gift" className="text-ae-gold-text" />
                         <h3 className="ab-section-title">{MSG.CODEX_PANEL_CLAIMABLE_TITLE}</h3>
-                        <span className="aether-type-meta font-fira tabular-nums text-ae-gold-text">{MSG.CODEX_PANEL_COUNT(progress.unclaimed.length)}</span>
+                        <span className="aether-type-meta tabular-nums text-ae-gold-text">{MSG.CODEX_PANEL_COUNT(progress.unclaimed.length)}</span>
                     </div>
                     <div className="ab-rows mt-2">
                         {progress.unclaimed.map((milestone) => (
@@ -166,7 +167,7 @@ const Codex = ({ player, dispatch }: CodexProps) => {
                                         type: AT.CLAIM_CODEX_REWARD,
                                         payload: { milestoneId: milestone.id },
                                     })}
-                                    icon={<Gift size={15} />}
+                                    icon={<PixelIcon name="gift" />}
                                     label={MSG.CODEX_PANEL_CLAIM}
                                     className="shrink-0"
                                 />
@@ -191,7 +192,7 @@ const Codex = ({ player, dispatch }: CodexProps) => {
                                         {CODEX_CATEGORY_LABELS[goal.category]}
                                     </span>
                                 </div>
-                                <span className="aether-type-body shrink-0 font-fira tabular-nums text-ae-ether-hi">{goal.current}/{goal.count}</span>
+                                <span className="aether-type-body shrink-0 tabular-nums text-ae-ether-hi">{goal.current}/{goal.count}</span>
                             </div>
                             <Gauge
                                 kind="ether"
@@ -234,7 +235,7 @@ const Codex = ({ player, dispatch }: CodexProps) => {
 
             <nav aria-label={MSG.CODEX_PANEL_CATEGORY_ARIA} className="ab-rail grid-cols-5" data-testid="codex-category-tabs">
                 {SUB_TABS.map((tab) => {
-                    const Icon = tab.icon;
+                    const icon = tab.icon;
                     const active = subTab === tab.id;
                     const count = tabProgress[tab.id];
                     return (
@@ -247,10 +248,10 @@ const Codex = ({ player, dispatch }: CodexProps) => {
                             className="ab-rail-tab min-w-0 px-1"
                         >
                             <span className="inline-flex items-center gap-1">
-                                <Icon size={14} aria-hidden="true" />
+                                <PixelIcon name={icon} />
                                 {MSG.CODEX_PANEL_TAB_LABELS[tab.id]}
                             </span>
-                            <span className="font-fira font-normal tabular-nums">{count.discovered}/{count.total}</span>
+                            <span className="font-normal tabular-nums">{count.discovered}/{count.total}</span>
                         </button>
                     );
                 })}

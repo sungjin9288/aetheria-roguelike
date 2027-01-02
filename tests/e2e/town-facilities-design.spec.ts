@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openTownFacilities, startE2ERun, townFacilityEntry, waitForModeTransition } from './testHelpers';
+import { assignFirstQuickSlot, openTownFacilities, startE2ERun, townFacilityEntry, waitForModeTransition } from './testHelpers';
 
 /**
  * E2E: 마을 시설 에테르 유리(2026-10 wave 3) — 임무 게시판 · 제작소 · 교환소 · 거울.
@@ -93,7 +93,7 @@ test.describe('교환소 · 거울 시트', () => {
         { label: '교환소', seed: 'crystal', opener: 'control-crystal-exchange', sheet: 'premium-shop' },
         { label: '거울', seed: 'mirror', opener: 'control-mirror', sheet: 'mirror-panel' },
     ]) {
-        test(`${label}: 1280px에서는 가운데 둥근 시트, 390px에서는 한 화면 가득`, async ({ page }) => {
+        test(`${label}: 1280px에서는 가운데 뜬 시트, 390px에서는 한 화면 가득`, async ({ page }) => {
             await page.setViewportSize({ width: 390, height: 844 });
             await startE2ERun(page);
             await page.evaluate((kind) => (kind === 'crystal'
@@ -111,12 +111,16 @@ test.describe('교환소 · 거울 시트', () => {
             await expectTidyPanel(page.getByTestId(sheet));
 
             await page.setViewportSize({ width: 1280, height: 800 });
-            await expect.poll(async () => (await sheetGeometry(page, sheet)).width).toBeLessThanOrEqual(640);
+            // CSS가 먼저 시트를 가운데로 옮기고, 곧이어 데스크톱 배치로 바뀌며 시트가 새로 만들어진다.
+            // 그 사이에 재면 사라진 시트를 읽어 자리가 모두 0이다 — 새 배치가 선 뒤에 한 번만 잰다.
+            await expect(page.getByTestId('desktop-game-layout')).toBeVisible();
+            await expect(page.getByTestId(sheet)).toBeVisible();
             const desk = await sheetGeometry(page, sheet);
+            expect(desk.width).toBeLessThanOrEqual(640);
             expect(Math.abs((desk.left + desk.right) / 2 - desk.viewportWidth / 2)).toBeLessThanOrEqual(2);
             expect(desk.top).toBeGreaterThanOrEqual(16);
             expect(desk.bottom).toBeLessThanOrEqual(desk.viewportHeight - 16);
-            expect(desk.radius).toBeGreaterThan(0);
+            expect(desk.radius, '돌판은 각지다(2026-12-28 L2)').toBe(0);
         });
     }
 });
@@ -205,7 +209,7 @@ test.describe('살아 있는 마을 · 시설 배지', () => {
             await startE2ERun(page, { openStatusConsole: quickSlot });
             if (quickSlot) {
                 await page.locator('[data-testid$="-tab-inventory"]').first().click();
-                await page.getByTestId('quick-slot-assign-0').click();
+                await assignFirstQuickSlot(page);
                 await page.getByRole('button', { name: '닫기', exact: true }).click();
             }
             let measured = 0;
@@ -229,6 +233,31 @@ test.describe('살아 있는 마을 · 시설 배지', () => {
             expect(measured).toBeGreaterThan(0);
         });
     }
+
+    // 무대가 배지 자리를 그린 뒤에 알리던 동안, 마을로 돌아올 때마다 묶음이 한 번 그려졌다가 배지로 바뀌었다(칸 높이도 그때 튀었다).
+    test('기록 · 상점에서 마을로 돌아와도 묶음이 스치지 않고 곧바로 배지다', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await startE2ERun(page);
+        const badges = page.getByTestId('town-stage-facilities');
+        await expect(badges.getByTestId('control-market')).toBeVisible({ timeout: 8_000 });
+        await page.evaluate(() => {
+            const seen = { drawer: 0, badges: 0 };
+            (window as unknown as { __townEntries: typeof seen }).__townEntries = seen;
+            new MutationObserver(() => {
+                if (document.querySelector('[data-testid="control-town-facilities"]')) seen.drawer += 1;
+                if (document.querySelector('[data-testid="town-stage-facilities"]:not(:empty)')) seen.badges += 1;
+            }).observe(document.body, { childList: true, subtree: true });
+        });
+        for (let i = 0; i < 3; i += 1) {
+            await page.getByTestId('status-character-chip').click();
+            await expect(badges).toHaveCount(0);
+            await page.getByTestId('mobile-console-return-log').click();
+            await expect(badges.getByTestId('control-market')).toBeVisible();
+        }
+        const seen = await page.evaluate(() => (window as unknown as { __townEntries: { drawer: number; badges: number } }).__townEntries);
+        expect(seen.badges, '돌아온 마을을 보았다').toBeGreaterThan(0);
+        expect(seen.drawer, '묶음이 그려진 순간').toBe(0);
+    });
 
     test('무대가 접히면 접히는 묶음이 시설을 대신하고, 무대가 돌아오면 배지가 돌아온다', async ({ page }) => {
         await page.setViewportSize({ width: 375, height: 480 });

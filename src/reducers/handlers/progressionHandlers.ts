@@ -9,6 +9,8 @@ import { createCurrentRunProgress } from '../../utils/runProgress';
 import { getEssenceLifetime } from '../../systems/essenceLedger';
 import { pickPermanentPlayerState } from '../../utils/permanentProgress';
 import { getAscensionOutcome, isNewAscensionTitle } from '../../utils/ascensionPreview';
+import { getClimbBlessingName, getNewClimbBlessings } from '../../systems/climbBlessing';
+import { isForestSliceEnabled } from '../../utils/playerSettings';
 import { getClaimableQuestEntries } from '../../utils/questProgress';
 import { checkTitles, getTitleLabel } from '../../utils/gameUtils';
 import { clampVitalsToEffectiveMax } from '../../utils/effectiveVitals';
@@ -281,11 +283,14 @@ export const makeProgressionActionMap = (INITIAL_STATE: GameState) => ({
         const ruleLog = getAscensionRuleStartLog(ruleMeta, ascensionRuleDeclined);
         // 소유자 결정 D5: 계승은 새 여정의 직업(모험가)을 주는 전이다 — 새 게임 시작 · 전직과 같은 판정으로 열린 기술 성장을 알린다.
         const branchLog = getSkillBranchOpenedLog(null, String(freshPlayer.job), freshPlayer.skillChoices);
+        // 계승이 여는 축복(GAME_OVERHAUL_PLAN §4.5) — 새 전투를 켠 플레이어에게만 말한다. 제단의 후보는 계승 단계가 정한다.
+        const openedBlessings = isForestSliceEnabled(freshPlayer) ? getNewClimbBlessings(nextRank) : [];
         const logs = appendRewardLogs(INITIAL_STATE.logs, [
             ...ascensionTitles.map((id) => ({ type: 'system', text: MSG.TITLE_UNLOCKED(getTitleLabel(id)) })),
             { type: 'system', text: MSG.ASCEND_DONE(outcome.nextRank, isNewAscensionTitle(outcome, state.player.titles) ? outcome.title : null) },
             ...(branchLog ? [{ type: 'system', text: branchLog }] : []),
             ...(ruleLog ? [{ type: 'event', text: ruleLog }] : []),
+            ...(openedBlessings.length > 0 ? [{ type: 'event', text: MSG.CLIMB_BLESSINGS_OPENED(openedBlessings.map(getClimbBlessingName)) }] : []),
             ...(challengeLabels.length > 0 ? [{ type: 'warn', text: MSG.CHALLENGE_START(challengeLabels) }] : []),
             ...(startingRelics.length > 0 ? [{ type: 'event', text: MSG.START_BOOT_RELIC }] : []),
         ]);

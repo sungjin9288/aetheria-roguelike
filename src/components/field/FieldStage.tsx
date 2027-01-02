@@ -1,13 +1,16 @@
 import { useMemo, useState } from 'react';
 import Chip from '../ui/Chip';
+import SceneWeather from '../ui/SceneWeather';
 import { getRegionSceneArt } from '../../utils/sceneArt';
 import { stripPictographs } from '../../utils/logText';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { deriveCharacterAppearance } from '../../utils/characterAppearance';
 import { getAvatarSpriteCandidates } from '../../utils/avatarSpriteCandidates';
+import { getStillSrc } from '../../utils/spriteArt';
 import { getVisibleLocationName, getVisibleLocationVisual, getVisibleRegionTheme, isBlindMap } from '../../utils/challengeRules';
 import { getChapterOf } from '../../utils/chapters';
+import { getVisibleSky } from '../../utils/visibleSky';
 import { FIELD_MOTE_COUNT, getFieldSceneKind, selectFieldDiscovery } from '../../utils/fieldStage';
 import type { Player } from '../../types/index.js';
 import type { LogEntry } from '../../types/session.js';
@@ -42,7 +45,8 @@ const FieldStage = ({ player, logs }: FieldStageProps) => {
     const sceneKind = getFieldSceneKind(player, player.loc);
     // 2026-11 B1 P1: 지금 지역의 장 번호(표시 도출 — 상태 · 기록 줄 없음). 길 잃은 여행이면 진입 레벨처럼 숨긴다.
     const chapter = isBlindMap(player) ? null : getChapterOf(player.loc);
-    const heroSrc = useMemo(() => getAvatarSpriteCandidates(deriveCharacterAppearance(player))[0], [player]);
+    const portraitSrc = useMemo(() => getAvatarSpriteCandidates(deriveCharacterAppearance(player))[0], [player]);
+    const heroSrc = getStillSrc('hero', portraitSrc);
 
     return (
         <section
@@ -73,6 +77,8 @@ const FieldStage = ({ player, logs }: FieldStageProps) => {
                 </div>
             )}
 
+            {visual && <SceneWeather weather={getVisibleSky(player).weather} />}
+
             <header className="ae-field-stage-title relative z-[2] flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="sr-only">{MSG.FIELD_REGION_EYEBROW}</span>
                 <h2 data-testid="field-stage-location" className="min-w-0 break-words font-display text-[18px] font-bold leading-tight text-ae-ink">
@@ -80,7 +86,7 @@ const FieldStage = ({ player, logs }: FieldStageProps) => {
                 </h2>
                 <Chip tone={SCENE_KIND_TONE[sceneKind]}>{MSG.FIELD_REGION_KIND[sceneKind]}</Chip>
                 {chapter !== null && (
-                    <Chip data-testid="field-stage-chapter" className="font-fira tabular-nums">{MSG.FIELD_STAGE_CHAPTER_CHIP(chapter)}</Chip>
+                    <Chip data-testid="field-stage-chapter" className="tabular-nums">{MSG.FIELD_STAGE_CHAPTER_CHIP(chapter)}</Chip>
                 )}
             </header>
 

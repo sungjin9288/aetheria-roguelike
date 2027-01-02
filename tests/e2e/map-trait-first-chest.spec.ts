@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { climbFieldTo, findReachableChest, readFieldSnapshot, startE2ERun } from './testHelpers';
+import { stayOnClassicScreen } from './classicScreen';
+import { climbFieldTo, findReachableChest, readFieldSnapshot, selectFieldNode, startE2ERun } from './testHelpers';
 
 /**
  * E2E: 지도 갈래 · 첫 여정의 첫 상자(2026-11, docs/PRE_PLAYTEST_FEATURES_2026-11.md §1 · §2).
@@ -120,7 +121,7 @@ for (const { width, height } of SIZES) {
             await expect(page.getByTestId('field-map')).toBeVisible({ timeout: 8_000 });
             const before = (await readState(page)).player;
             const chest = await chestAbove(page);
-            await page.getByTestId(`field-node-${chest.id}`).click();
+            await selectFieldNode(page, chest.id);
             const panel = page.getByTestId('relic-choice-panel');
             await expect(panel).toBeVisible({ timeout: 8_000 });
             await expect(page.getByTestId('relic-choice-2')).toBeVisible();
@@ -147,12 +148,13 @@ for (const { width, height } of SIZES) {
 }
 
 test('첫 상자의 유물 선택 중 리로드해도 같은 제안이 다시 뜨고, 받은 기록이 남는다', async ({ page }) => {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=system-settings');
     await expect.poll(async () => (await readState(page)).player?.level, { timeout: 20_000 }).toBe(18);
     await seed(page, 'firstChest');
     await expect(page.getByTestId('field-map')).toBeVisible({ timeout: 8_000 });
     const chest = await chestAbove(page);
-    await page.getByTestId(`field-node-${chest.id}`).click();
+    await selectFieldNode(page, chest.id);
     await expect(page.getByTestId('relic-choice-panel')).toBeVisible({ timeout: 8_000 });
     const offered = (await readState(page)).pendingRelics;
     expect(offered).toHaveLength(3);
@@ -169,6 +171,7 @@ test('첫 상자의 유물 선택 중 리로드해도 같은 제안이 다시 �
 });
 
 test('고른 성격은 저장되어 리로드 뒤에도 그 지도이고 카드가 다시 뜨지 않는다', async ({ page }) => {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=system-settings');
     await expect.poll(async () => (await readState(page)).player?.level, { timeout: 20_000 }).toBe(18);
     await seed(page, 'trait');

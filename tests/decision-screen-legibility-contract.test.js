@@ -106,11 +106,11 @@ test('[사망 화면] 부분 집계 안내 · 수치 칩 · 머리말 · 메모 
     };
     const html = renderStatic(React.createElement(RunSummaryCard, { runSummary, onRestart: () => {} }));
     assert.ok(html.includes(MSG.RUN_SUMMARY_PARTIAL_TRACKING), '부분 집계 안내');
-    assert.ok(html.includes('data-testid="run-summary-extras"'), '수치 칩');
+    assert.ok(html.includes('data-testid="run-summary-stats"'), '수치 칩');
     assert.ok(html.includes('data-testid="run-summary-notes"'), '메모');
     assert.ok(html.includes('data-testid="run-summary-headline"'), '머리말');
     assert.deepEqual(undersizedClasses(html), []);
-    for (const id of ['run-summary-headline', 'run-summary-ended-at']) {
+    for (const id of ['run-summary-headline', 'run-summary-notes', 'run-summary-ended-at']) {
         const tag = html.match(new RegExp(`<[^>]*data-testid="${id}"[^>]*>`, 'u'))?.[0] || '';
         assert.ok(tag, id);
         assert.doesNotMatch(tag, /\btruncate\b/u, id);

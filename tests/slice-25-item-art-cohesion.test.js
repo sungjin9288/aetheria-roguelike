@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import ItemIcon from '../src/components/icons/ItemIcon.tsx';
 
 /**
  * Slice 25: 시그니처 아트 결 통일 + 트렌디 UI 패스
@@ -55,14 +58,6 @@ test('slice 25: 생성 스크립트 — 레지스트리 spriteKey 전수 base �
     }
 });
 
-test('slice 25: CTA 모던 토큰 — primary/gold + high 모드 감쇠', async () => {
-    const css = await readSrc('src/index.css');
-    assert.ok(/\.aether-cta-primary\s*\{/.test(css), 'aether-cta-primary 정의');
-    assert.ok(/\.aether-cta-gold\s*\{/.test(css), 'aether-cta-gold 정의');
-    assert.ok(/\[data-readability-mode="high"\][^{]*\.aether-cta-primary/.test(css),
-        'high 모드 CTA 감쇠');
-});
-
 // 2026-10 에테르 유리(wave 3 · 마을 시설): 결정 버튼은 ActionButton(주 행동 금빛 · 나머지 유리)이다 —
 //   옛 aether-cta-* 그라디언트가 되돌아오지 않는다(부재 불변식). 실제 버튼 위계는
 //   tests/town-facilities-design.test.js가 렌더로 확인한다.
@@ -73,8 +68,11 @@ test('slice 25: 결정 CTA — 퀘스트 보드 + 상점은 옛 aether-cta-* 그
     }
 });
 
-test('slice 25: ItemIcon 레어리티 플레이트 강화', async () => {
-    const icon = await readSrc('src/components/icons/ItemIcon.tsx');
-    assert.ok(/\$\{color\}66/.test(icon), '레어리티 보더 강화 (40 → 66)');
-    assert.ok(/\$\{color\}2e/.test(icon), '래디얼 워시 강화');
+test('slice 25: ItemIcon — 등급 색은 홈의 윤곽이 말한다', () => {
+    const potion = { name: '하급 체력 물약', type: 'hp', val: 50, price: 50 };
+    const framed = renderToStaticMarkup(createElement(ItemIcon, { item: potion, size: 40, showBorder: true }));
+    assert.match(framed, /class="ae-item-icon /);
+    assert.match(framed, /--ae-item-tone:#[0-9a-f]{6}/iu);
+    assert.doesNotMatch(framed, /gradient|box-shadow|drop-shadow/u, '재질은 CSS(w5:stone)가 준다');
+    assert.doesNotMatch(renderToStaticMarkup(createElement(ItemIcon, { item: potion, size: 40 })), /--ae-item-tone/u);
 });

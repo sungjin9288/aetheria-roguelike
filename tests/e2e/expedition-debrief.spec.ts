@@ -33,7 +33,11 @@ test.describe('Expedition return debrief', () => {
         await expect(page.getByTestId('expedition-debrief-quests')).toContainText('첫 숲길 조사');
         await expect(page.getByTestId('expedition-debrief-story')).toContainText('돌아오는 것도 모험이다');
 
+        // 직업 여정은 접어 둔다 — 펼치면 그대로 읽힌다.
         const journey = page.getByTestId('class-journey-summary');
+        await expect(journey).toBeHidden();
+        await page.getByTestId('expedition-debrief-journey').locator('summary').click();
+        await expect(journey).toBeVisible();
         await expect(journey).toContainText('이 직업으로 남긴 것');
         await expect(journey).toContainText('전사');
         await expect(journey).toContainText('강화 배시');
@@ -53,8 +57,9 @@ test.describe('Expedition return debrief', () => {
         expect(player.maxHp).toBe(699);
 
         const recommendation = page.getByTestId('expedition-return-recommendation');
-        await expect(recommendation).toContainText('이어서 할 일');
-        await expect(recommendation).toContainText('[이야기] 첫 번째 여정의 보상이 기다리고 있습니다.');
+        // 2026-12 화면 정리 C: 이름표 없이 무엇이 기다리는지만 말한다(할 일은 단추가 말한다).
+        await expect(recommendation).not.toContainText('이어서 할 일');
+        await expect(recommendation).toContainText('첫 번째 여정의 보상이 기다리고 있습니다.');
 
         const primaryAction = page.getByTestId('expedition-debrief-primary-action');
         await expect(primaryAction).toHaveAttribute('data-return-action', 'claim_quest');
@@ -91,8 +96,8 @@ test.describe('Expedition return debrief', () => {
 
         const history = page.getByTestId('control-last-expedition');
         await expect(history).toBeVisible();
-        await expect(history).toContainText('지난 원정 · 고요한 숲');
-        await expect(history).toContainText('전투 4 · 탐험 6 · 경험 +185');
+        await expect(history).toHaveText('지난 원정');
+        await expect(history).toHaveAccessibleName(/지난 원정 · 고요한 숲.*전투 4 · 탐험 6 · 경험 \+185/);
         expect(await findUndersizedText(history)).toEqual([]);
 
         await history.click();
@@ -176,7 +181,14 @@ test.describe('Expedition return debrief', () => {
         const card = page.getByTestId('run-summary-card');
         await expect(card).toBeVisible();
         // 감사 CL-04 · CL-11
-        await expect(page.getByTestId('run-summary-killer-hp')).toContainText('남은 생명 38%');
+        // 2026-12 화면 정리 C: 상대의 이름 · 남은 생명은 무대 위 막대이고, 0인 수치 · 자세한 기록은 처음에 보이지 않는다.
+        const killer = page.getByTestId('run-summary-killed-by');
+        await expect(killer).toBeVisible();
+        await expect(killer.getByTestId('run-summary-killer-hp')).toContainText('남은 생명 38%');
+        await expect(killer.getByRole('meter')).toHaveCount(1);
+        await expect(page.getByTestId('run-summary-notes')).toBeHidden();
+        await page.getByTestId('run-summary-details').locator('summary').click();
+        await expect(page.getByTestId('run-summary-notes')).toBeVisible();
         await expect(page.getByTestId('run-summary-best-level')).toContainText('이번 회차 최고 레벨 21');
         await expect(page.getByTestId('run-summary-essence-gained')).toContainText('1,240');
         expect(await findUndersizedText(card)).toEqual([]);

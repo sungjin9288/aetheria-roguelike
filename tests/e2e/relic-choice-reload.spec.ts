@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 
 /**
  * E2E: 유물 선택 중 리로드 (2026-09 Wave 34, 원장 §27.6 잔여 → §34).
@@ -10,6 +11,7 @@ import { test, expect } from '@playwright/test';
 const SAVE_KEY = 'aetheria.device-qa.system-settings.snapshot.v1';
 
 test('유물 선택 화면에서 리로드해도 같은 제안이 다시 뜬다', async ({ page }) => {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=system-settings');
     await expect.poll(() => page.evaluate(() => JSON.parse(window.render_game_to_text?.() || '{}').player?.level), { timeout: 20_000 }).toBe(18);
 

@@ -270,7 +270,7 @@ test('every local reversible surface registers a platform back handler', async (
         readFile(new URL(path, import.meta.url), 'utf8')
     )));
 
-    assert.match(gameRoot, /usePlatformBackHandler\(mobileConsoleMode === 'archive'/);
+    assert.match(gameRoot, /usePlatformBackHandler\(archiveCovers, closeMobileArchive, 30\)/);
     assert.match(story, /usePlatformBackHandler\(true, onClose, 72\)/);
     assert.match(briefing, /usePlatformBackHandler\(true, onClose, 50\)/);
     assert.match(enhance, /usePlatformBackHandler\(true, onCancel, 76\)/);

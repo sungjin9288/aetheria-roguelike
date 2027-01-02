@@ -7,6 +7,7 @@ import { MSG } from '../src/data/messages.ts';
 import { GS } from '../src/reducers/gameStates.ts';
 import TownStage from '../src/components/town/TownStage.tsx';
 import {
+    isFieldStageMode,
     isTownStageMode,
     READ_FIRST_LOG_TYPES,
     selectTownStoryLines,
@@ -17,6 +18,7 @@ import { makePlayerFixture, renderStatic } from './helpers/render.ts';
 /**
  * 마을 무대(2026-11) + 마을 이야기 카드(2026-12 글 흔적 걷어내기 V3).
  * 안전지대의 대기 화면은 언제나 무대(마을 그림 · 주인공 · 시설 배지)다 — 이야기 · 사건 줄이 와도 비켜서지 않는다.
+ * 이동(갈림길 고르기)도 있던 무대를 그대로 둔다 — 무대가 비켜서던 동안 '이동'을 누를 때마다 기록 표가 화면 위 절반을 차지했다.
  * 그 묶음은 무대 위 이야기 카드가 보이고, 닫거나 다음 행동의 줄이 오면 그림 창 · 주인공이 돌아온다.
  * 비켜서던 동안(통합 수용 9차 ~ 2026-12) 임무를 받을 때마다 마을이 글 화면으로 바뀌었다.
  */
@@ -33,15 +35,18 @@ test('안전지대 대기 화면은 언제나 무대를 세운다 — 마지막 
     }
 });
 
-test('대기가 아니거나 안전지대가 아니면 마을 무대가 아니다', () => {
-    const loc = SAFE_LOCS[0];
-    for (const mode of Object.values(GS)) {
-        if (mode === GS.IDLE) continue;
-        assert.equal(isTownStageMode({ loc }, mode), false, `${loc}: ${mode}`);
-    }
+test('무대는 대기와 이동에서만 서고, 마을 무대와 필드 무대는 지역 종류로 갈린다 — 상태 전수', () => {
+    const town = SAFE_LOCS[0];
     assert.ok(FIELD_LOC);
-    assert.equal(isTownStageMode({ loc: FIELD_LOC }, GS.IDLE), false, '사냥 지역');
+    for (const mode of Object.values(GS)) {
+        const stage = mode === GS.IDLE || mode === GS.MOVING;
+        assert.equal(isTownStageMode({ loc: town }, mode), stage, `${town}: ${mode}`);
+        assert.equal(isFieldStageMode({ loc: FIELD_LOC }, mode), stage, `${FIELD_LOC}: ${mode}`);
+        assert.equal(isTownStageMode({ loc: FIELD_LOC }, mode), false, `사냥 지역은 마을 무대가 아니다: ${mode}`);
+        assert.equal(isFieldStageMode({ loc: town }, mode), false, `안전지대는 필드 무대가 아니다: ${mode}`);
+    }
     assert.equal(isTownStageMode(null, GS.IDLE), false, '플레이어 없음');
+    assert.equal(isFieldStageMode(null, GS.MOVING), false, '플레이어 없음');
 });
 
 test('이야기 카드 줄은 기록 끝에 이어진 이야기 · 사건 묶음이다 — 기록 창 묶음 맞춤과 같은 종류 목록', () => {

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ChevronDown, Landmark } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import type { Player } from '../../types/index.js';
 import { DEATH_LORE_TOTAL, getHeardDeathLore } from '../../utils/deathLore.js';
 import { MSG } from '../../data/messages';
@@ -22,12 +22,12 @@ const StatsDeathLore = ({ player }: StatsDeathLoreProps) => {
                 aria-label={MSG.DEATH_LORE_ARIA(heard.length, DEATH_LORE_TOTAL)}
                 className="flex min-h-14 cursor-pointer list-none items-center gap-2 py-2 font-readable [&::-webkit-details-marker]:hidden"
             >
-                <Landmark size={14} aria-hidden="true" className="text-ae-ether" />
+                <PixelIcon name="pillar" className="text-ae-ether" />
                 <span className="flex-1 text-[13px] font-bold text-ae-ink">{MSG.STATS_DEATH_LORE_HEADING}</span>
-                <span data-testid="stats-death-lore-count" className="font-fira text-[12px] tabular-nums text-ae-ink-3">
+                <span data-testid="stats-death-lore-count" className="text-[12px] tabular-nums text-ae-ink-3">
                     {MSG.DEATH_LORE_COUNT(heard.length, DEATH_LORE_TOTAL)}
                 </span>
-                <ChevronDown size={16} aria-hidden="true" className="text-ae-ink-3 transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] group-open:rotate-180 motion-reduce:transition-none" />
+                <PixelIcon name="chevronSmall" className="text-ae-ink-3 transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)] group-open:rotate-180 motion-reduce:transition-none" />
             </summary>
             <ol className="ae-rows pb-3">
                 {heard.map((line) => (

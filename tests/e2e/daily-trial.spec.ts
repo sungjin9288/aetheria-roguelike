@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
+import { DAY, readState, seedRandom, seedTrial, shiftClock } from './dailyTrialHelpers';
 import { exploreOnce, openTownFacilities, settleFieldInterruption, startE2ERun, townFacilityEntry, waitForModeTransition } from './testHelpers';
 
 /**
@@ -9,7 +11,6 @@ import { exploreOnce, openTownFacilities, settleFieldInterruption, startE2ERun, 
  * 시련은 날짜가 정하므로 시계를 한 날로 옮겨 놓고(흐르는 시계) 잰다.
  */
 
-const DAY = '2026-12-05';
 const SETTINGS_KEY = 'aetheria.device-qa.system-settings.snapshot.v1';
 const TRIAL_KEY = 'aetheria.daily-trial.v1';
 const ARCHIVE_TABS_IN_TRIAL = ['equipment', 'inventory', 'skills', 'stats'];
@@ -19,47 +20,6 @@ const SIZES = [
     { label: '390×844', width: 390, height: 844 },
     { label: '430×932', width: 430, height: 932 },
 ];
-
-const readState = (page: Page) => page.evaluate(() => JSON.parse(window.render_game_to_text?.() || '{}'));
-
-/** 흐르는 시계를 시련 날짜의 낮으로 옮긴다 — 다시 불러와도 같은 날이다. */
-const shiftClock = async (page: Page) => {
-    const offset = new Date(`${DAY}T12:00:00`).getTime() - Date.now();
-    await page.addInitScript((shift) => {
-        const Original = Date;
-        const now = () => Original.now() + shift;
-        class ShiftedDate extends Original {
-            constructor(...args: ConstructorParameters<typeof Date> | []) {
-                if (args.length === 0) super(now());
-                else super(...(args as ConstructorParameters<typeof Date>));
-            }
-
-            static now() { return now(); }
-        }
-        window.Date = ShiftedDate as DateConstructor;
-    }, offset);
-};
-
-/**
- * 화면의 난수(`Math.random` — 지도 조우 · 전투 행동 씨앗)를 고정한다. 시련 조건은 날짜가 정하지만 첫 조우의 적(정예 여부)과 전투는
- * 난수라, 고정하지 않으면 걷기 시험이 가끔 첫 전투에서 쓰러지거나(쓰러짐은 아래 '쓰러지면' 시험의 몫이다) 유물 선택이 끼어든다.
- */
-const seedRandom = async (page: Page, seed: number) => {
-    await page.addInitScript((initial) => {
-        let state = initial >>> 0;
-        Math.random = () => {
-            state = (state + 0x6d2b79f5) >>> 0;
-            let value = state;
-            value = Math.imul(value ^ (value >>> 15), value | 1);
-            value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-            return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-        };
-    }, seed);
-};
-
-const seedTrial = (page: Page, kind: 'entry' | 'door' | 'doomed') => page.evaluate(
-    (value) => window.__AETHERIA_TEST_API__?.seedDailyTrialScenario?.(value), kind,
-);
 
 /** 입구가 열린 여정(첫 전직 뒤 시작의 마을) — 바뀐 상태가 선 뒤의 플레이어를 돌려준다. */
 const enterTown = async (page: Page) => {
@@ -149,7 +109,7 @@ for (const size of SIZES) {
         await expectLegible(page, 'daily-trial-hud', size.width);
         await expectLegible(page, 'daily-trial-dock', size.width);
         for (const id of ['field-walk-start', 'control-open-bag']) await expectInsideViewport(page, id, size.height);
-        for (const id of ['control-move', 'control-map-open', 'control-scout', 'control-explore', 'field-auto-start']) {
+        for (const id of ['control-move', 'control-map-open', 'control-scout', 'control-explore', 'field-auto-start', 'field-auto-locked']) {
             await expect(page.getByTestId(id), id).toHaveCount(0);
         }
 
@@ -261,6 +221,7 @@ test('시련 동안 여정의 저장 칸은 바뀌지 않고, 다시 열면 여�
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await shiftClock(page);
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=system-settings', { waitUntil: 'domcontentloaded' });
     await expect.poll(() => page.evaluate((key) => Boolean(localStorage.getItem(key)), SETTINGS_KEY), { timeout: 20_000 }).toBe(true);
     for (const id of ['return-briefing-close-icon', 'milestone-story-close', 'expedition-debrief-close']) {
@@ -286,7 +247,14 @@ test('시련 동안 여정의 저장 칸은 바뀌지 않고, 다시 열면 여�
     await page.waitForTimeout(1_200);
     expect(await readSave()).toBe(mainSave);
     // 자동 걷기를 멈추고(조우에서 이미 멈췄을 수 있다) 마지막 걸음이 저장되기를 기다린다.
-    if (await page.getByTestId('field-walk-stop').isVisible().catch(() => false)) await page.getByTestId('field-walk-stop').click();
+    // 걷다가 유물을 발견하면 그 창이 멈춤 단추를 덮는다 — 창부터 닫는다.
+    await expect(async () => {
+        for (const id of ['relic-choice-skip', 'field-walk-stop']) {
+            const button = page.getByTestId(id);
+            if (await button.isVisible()) await button.click({ timeout: 1_000 });
+        }
+        await expect(page.getByTestId('field-walk-stop')).toHaveCount(0, { timeout: 500 });
+    }).toPass({ timeout: 20_000 });
     await page.waitForTimeout(1_200);
     const trialSave = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) || 'null'), TRIAL_KEY);
     expect(trialSave?.dayKey).toBe(DAY);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import type { TrueEndingJourneySnapshot } from '../../src/hooks/useGameTestApi';
 
 const snapshot = (page: Page) => page.evaluate(() => (
@@ -9,6 +10,7 @@ const flush = (page: Page) => page.evaluate(async () => {
 });
 
 async function winOrdinaryEnding(page: Page, extraQuest = false) {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=true-ending-journey');
     await expect(page.getByTestId('combat-action-attack')).toBeVisible();
     await flush(page);
@@ -56,7 +58,7 @@ for (const viewport of [{ width: 375, height: 667 }, { width: 390, height: 844 }
         if (process.env.AETHERIA_CAPTURE_ASCENSION) {
             await page.screenshot({ path: `output/playwright/ascension-rewards-20260928/pending-${viewport.width}.png` });
         }
-        await page.getByRole('button', { name: '[이야기] 세계의 끝 보상 받기', exact: true }).evaluate((button: HTMLButtonElement) => {
+        await page.getByRole('button', { name: '세계의 끝 보상 받기', exact: true }).evaluate((button: HTMLButtonElement) => {
             button.click();
             button.click();
         });

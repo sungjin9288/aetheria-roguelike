@@ -72,7 +72,7 @@ test('전직: 확정 하나만 금빛이고, 잠긴 카드는 잠금 표시를 �
     assert.match(locked, /aether-locked-row/u);
     assert.match(locked, /aether-lock-note/u);
     assert.ok(locked.includes(MSG.JOB_CHANGE_LEVEL_SHORT(45)), '잠금 레벨');
-    assert.ok(!/lucide-chevron-right/u.test(locked), '넘김 화살표 없음(UX-11)');
+    assert.ok(!/data-pixel-icon="(back|chevronSmall)"/u.test(locked), '넘김 화살표 없음(UX-11)');
 });
 
 test('직업 단계 색은 토큰 채널이다', () => {

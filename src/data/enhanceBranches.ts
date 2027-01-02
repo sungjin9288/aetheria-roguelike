@@ -12,6 +12,9 @@
  * - `mpPct`: 저장된 최대 기력 × 값을 최대 기력에 더한다(장비 기력 보너스와 같은 자리).
  * - `regen`: 전투에서 행동마다 최대 생명의 값만큼 회복(재생 장비 · 대지의 심장과 같은 틱).
  *
+ * 2026-12-28(BUILD_RULES_SPEC §3): 무기는 네 갈래 모두, 방어구 · 보조 장비는 단계마다 한쪽 갈래가 `rule`을 든다 — 새 전투가 서는 자리에서는 수치 대신 그 행동 규칙이고(판정
+ * `systems/branchRules.ts`), 그 밖에서는 지금까지의 수치다. 최대 생명 · 최대 기력 %는 규칙이 없다(자리를 옮길 때 최대치가 흔들린다).
+ *
  * 수치는 H6 측정(원장)으로 다시 볼 수 있다. `tests/enhance-branch-contract.test.js`가 표 · 판정 · 엔진을 대조한다.
  */
 
@@ -20,26 +23,31 @@ export type EnhanceBranchKind = 'weapon' | 'armor' | 'offhand';
 
 export type EnhanceBranchStat = 'atkPct' | 'crit' | 'defPct' | 'hpPct' | 'mpPct' | 'regen';
 
+/** 새 전투의 행동 규칙 — 이름 · 설명은 `MSG.ENHANCE_BRANCH_RULES`. */
+export type EnhanceBranchRule = 'stagger_cleave' | 'whiff_fell' | 'stagger_stun' | 'guard_ready' | 'guard_screen' | 'stagger_heal' | 'fell_heal' | 'stagger_ease';
+
 export interface EnhanceBranchDef {
     kind: EnhanceBranchKind;
     level: number;
     stat: EnhanceBranchStat;
     value: number;
+    /** 있으면 새 전투에서는 `stat` 대신 이 규칙이다. */
+    rule?: EnhanceBranchRule;
 }
 
 export const ENHANCE_BRANCHES = Object.freeze({
-    weapon_edge_3: { kind: 'weapon', level: 3, stat: 'atkPct', value: 0.06 },
-    weapon_vital_3: { kind: 'weapon', level: 3, stat: 'crit', value: 0.04 },
-    weapon_edge_6: { kind: 'weapon', level: 6, stat: 'atkPct', value: 0.1 },
-    weapon_vital_6: { kind: 'weapon', level: 6, stat: 'crit', value: 0.06 },
-    armor_guard_3: { kind: 'armor', level: 3, stat: 'defPct', value: 0.1 },
+    weapon_edge_3: { kind: 'weapon', level: 3, stat: 'atkPct', value: 0.06, rule: 'stagger_cleave' },
+    weapon_vital_3: { kind: 'weapon', level: 3, stat: 'crit', value: 0.04, rule: 'whiff_fell' },
+    weapon_edge_6: { kind: 'weapon', level: 6, stat: 'atkPct', value: 0.1, rule: 'stagger_stun' },
+    weapon_vital_6: { kind: 'weapon', level: 6, stat: 'crit', value: 0.06, rule: 'guard_ready' },
+    armor_guard_3: { kind: 'armor', level: 3, stat: 'defPct', value: 0.1, rule: 'guard_screen' },
     armor_vigor_3: { kind: 'armor', level: 3, stat: 'hpPct', value: 0.05 },
-    armor_guard_6: { kind: 'armor', level: 6, stat: 'defPct', value: 0.15 },
+    armor_guard_6: { kind: 'armor', level: 6, stat: 'defPct', value: 0.15, rule: 'stagger_heal' },
     armor_vigor_6: { kind: 'armor', level: 6, stat: 'hpPct', value: 0.08 },
     offhand_focus_3: { kind: 'offhand', level: 3, stat: 'mpPct', value: 0.1 },
-    offhand_mend_3: { kind: 'offhand', level: 3, stat: 'regen', value: 0.01 },
+    offhand_mend_3: { kind: 'offhand', level: 3, stat: 'regen', value: 0.01, rule: 'fell_heal' },
     offhand_focus_6: { kind: 'offhand', level: 6, stat: 'mpPct', value: 0.15 },
-    offhand_mend_6: { kind: 'offhand', level: 6, stat: 'regen', value: 0.015 },
+    offhand_mend_6: { kind: 'offhand', level: 6, stat: 'regen', value: 0.015, rule: 'stagger_ease' },
 } as const satisfies Record<string, EnhanceBranchDef>);
 
 export type EnhanceBranchId = keyof typeof ENHANCE_BRANCHES;

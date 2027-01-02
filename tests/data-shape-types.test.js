@@ -141,7 +141,7 @@ const SYNERGY_EFFECTS = [
 ];
 
 const SYNERGY_BONUS_FIELDS = [
-    'effect', 'afterSkillAttackMult', 'afterSkillGuard', 'atkMult', 'beatEvery', 'beatMult', 'breakStun',
+    'effect', 'afterSkillAttackMult', 'afterSkillGuard', 'atkMult', 'beatEvery', 'sliceBeatEvery', 'beatMult', 'breakStun',
     'cdReduction', 'chaosAtk', 'chargeBreakMult', 'critChance', 'critDmg', 'damage', 'defMult',
     'extraAction', 'extraTurnChance', 'finisherBossMult', 'finisherThreshold', 'fixedDmg', 'freeSkillChance',
     'hpCostReduction', 'interval', 'killHeal', 'lifeSteal', 'lifeStealBonus', 'lowHpAtk', 'mpMult',
@@ -202,7 +202,7 @@ test('Relic: dict effect별 val 키 집합이 RelicValByEffect 선언과 정확�
 
 test('RelicSynergy: bonus 필드/effect 유니온이 데이터와 일치한다', () => {
     const synergies = Object.values(RELIC_SYNERGIES);
-    assertDeclared('RELIC_SYNERGIES', synergies, ['label', 'requires', 'bonus', 'desc', 'drawback']);
+    assertDeclared('RELIC_SYNERGIES', synergies, ['label', 'requires', 'bonus', 'desc', 'sliceDesc', 'drawback']);
     const bonuses = synergies.map((synergy) => synergy.bonus);
     assertDeclared('RELIC_SYNERGIES[].bonus', bonuses, SYNERGY_BONUS_FIELDS);
     assertUnionExact('RELIC_SYNERGIES[].bonus', bonuses, 'effect', SYNERGY_EFFECTS);
@@ -360,7 +360,7 @@ test('MonsterPattern: pattern에 statusEffect/statusChance를 정의한 항목�
 // --- types/quest.ts ---
 
 const QUEST_FIELDS = [
-    'id', 'title', 'desc', 'target', 'goal', 'reward', 'minLv', 'location',
+    'id', 'title', 'mark', 'desc', 'target', 'goal', 'reward', 'minLv', 'location',
     'prerequisiteQuestId', 'type', 'buildTag', 'buildLabel', 'objective', 'threshold',
 ];
 
@@ -379,6 +379,7 @@ const ACHIEVEMENT_TARGETS = [
 test('Quest: 필드/타입/빌드태그 유니온이 types/quest.ts 선언과 일치한다', () => {
     assertDeclared('QUESTS', QUESTS, QUEST_FIELDS);
     assertUnionExact('QUESTS', QUESTS, 'type', QUEST_TYPES);
+    assertUnionExact('QUESTS', QUESTS, 'mark', ['abyss', 'boss']);
     assertUnionExact('QUESTS', QUESTS, 'buildTag', ['arcane', 'crusher', 'dual', 'explorer', 'fortress']);
 });
 

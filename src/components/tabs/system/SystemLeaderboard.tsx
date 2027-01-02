@@ -30,7 +30,7 @@ const SystemLeaderboard = ({ entries, playerName, uid }: SystemLeaderboardProps)
                         data-testid="system-leaderboard-row"
                         className={`flex min-h-11 items-center gap-3 px-1 py-2 ${isMe ? 'rounded-ae-xs bg-ae-ether/10' : ''}`}
                     >
-                        <span className={`w-6 shrink-0 text-center font-fira tabular-nums aether-type-body font-bold ${index < 3 ? 'text-ae-gold-text' : 'text-ae-ink-3'}`}>
+                        <span className={`w-6 shrink-0 text-center tabular-nums aether-type-body font-bold ${index < 3 ? 'text-ae-gold-text' : 'text-ae-ink-3'}`}>
                             {index + 1}
                         </span>
                         <span className="min-w-0 flex-1 font-readable aether-type-body text-ae-ink">
@@ -45,7 +45,7 @@ const SystemLeaderboard = ({ entries, playerName, uid }: SystemLeaderboardProps)
                             {abyssRecord > 0 && (
                                 <span data-testid="system-leaderboard-abyss">{MSG.SYSTEM_LEADERBOARD_ABYSS(abyssRecord)}</span>
                             )}
-                            <span data-testid="system-leaderboard-best-level" className="font-fira tabular-nums text-ae-ink">
+                            <span data-testid="system-leaderboard-best-level" className="tabular-nums text-ae-ink">
                                 {MSG.SYSTEM_LEADERBOARD_BEST_LEVEL(bestLevel)}
                             </span>
                         </span>

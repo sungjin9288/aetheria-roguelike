@@ -1,107 +1,22 @@
 import { test, expect, type Page } from '@playwright/test';
 import { BALANCE } from '../../src/data/constants';
-import { startE2ERun } from './testHelpers';
+import { ROAD_CORNER_SAVING_TILES } from '../../src/systems/fieldRoadMotion';
+import { planFieldTilePath } from '../../src/systems/fieldTileWalk';
+import { SIZES, readFocus, readGame, readRoad, readTile, seedWalk, setRoad, walkTo } from './fieldRoadHelpers';
+import { selectFieldNode, startE2ERun } from './testHelpers';
 
 /**
  * E2E: 길 지도(2026-12 길 필드, 소유자 결정 "C안 숲 시제품" → "지금 켠다", 기본 켬 — 원장 §202). 설정 '길 지도'가 켜진(기본) 플레이어의 고요한 숲은 노드 지도를
  * 픽셀 숲길로 그린다 — 표시만 바뀌고 걷는 규칙은 노드 지도 그대로다(정본: tests/field-road-prototype.test.js · node-map.spec.ts).
  * 세 폭에서 (1) 새 캐릭터는 길로 그려지고 설정을 끄면 노드 지도로 돌아온다 (2) 배치(노드 단추 44px · 가로 넘침 없음 · 그림이 길 폭을 채운다)
- * (3) 노드를 눌러 걸으면 말이 그 노드에 서고 지나온 길 · 연 상자가 그림에 남는다.
+ * (3) 노드 단추(키보드)로 고르면 말이 그 노드까지 걸어가 서고 지나온 길 · 연 상자가 그림에 남는다.
  * 2026-12 확장: 노드 지도 지역 전부에서 켜지고 색은 지역의 바이옴 팔레트다 — (4) 숲이 아닌 지역도 길로 그려지고 그 지도의 색이 숲과 다르다.
  * 2026-12 초점: (5) 걸음마다 갈 곳 단추가 칸 안에 온전히 보이거나 그쪽에 화살표가 서고, 말이 칸 안이다 — 375×667(지도 칸 약 190 ~ 244px)에서
  * 다음 층이 언제나 위로 잘렸다 (6) 칸 높이가 바뀌면 초점을 다시 맞춘다 (7) 새 지도에서는 곧바로 선다(1,600px 남짓을 굴리는 동안 말이 화면 밖이었다).
- * 2026-12 움직임 줄이기: (8) 말이 걷지 않고 곧바로 서므로 걸음은 노드 지도 걸음 간격에 나간다 — 칸 수 × 한 칸 시간을 기다리던 동안 말은 이미 서 있었다.
- * 2026-12 걷는 모습: (8)에서 오솔길을 걷는 동안 주인공이 걷는 상태(들썩임 · 발먼지)이고 다 걸으면 선다. 움직임 줄이기면 걷는 상태가 없다.
+ * 2026-12 걷는 모습 · 움직임 줄이기: (8) 칸마다 같은 시간이 걸리고(모퉁이는 둥글게 도는 만큼 짧다) 다음 노드의 칸을 밟은 뒤에만 걸음이 나간다. 걷는 동안 주인공은 걷는 상태(들썩임 · 발먼지)이고
+ * 다 걸으면 선다 — 움직임 줄이기면 걷는 상태 없이 칸마다 곧바로 선다.
+ * 어디든 누르고 · 밀고 · 방향키로 걷는 것은 field-road-walk.spec.ts가 잡는다.
  */
-
-const SIZES = [
-    { label: 'iPhone SE 375×667', width: 375, height: 667 },
-    { label: 'iPhone mini 375×812', width: 375, height: 812 },
-    { label: 'iPhone 14 390×844', width: 390, height: 844 },
-    { label: 'iPhone Pro Max 430×932', width: 430, height: 932 },
-];
-
-const readGame = (page: Page) => page.evaluate(() => JSON.parse(window.render_game_to_text?.() || '{}'));
-
-const setRoad = async (page: Page, on: boolean) => {
-    const chip = page.getByTestId('status-character-chip');
-    if (!await page.getByTestId('system-tab').isVisible().catch(() => false)) {
-        await chip.click();
-        await page.evaluate(() => window.__AETHERIA_TEST_API__?.setSideTab?.('system'));
-    }
-    await expect(page.getByTestId('system-tab')).toBeVisible({ timeout: 8_000 });
-    const button = page.getByTestId(`field-road-settings-${on ? 'on' : 'off'}`);
-    await button.scrollIntoViewIfNeeded();
-    await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
-};
-
-const seedWalk = async (page: Page, shape: 'road' | 'node') => {
-    const ok = await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedNodeMapScenario?.('walk'));
-    expect(ok).toBe(true);
-    const back = page.getByTestId('mobile-console-return-log');
-    if (await back.isVisible().catch(() => false)) await back.click();
-    await expect(page.getByTestId('field-map')).toHaveAttribute('data-field-shape', shape, { timeout: 8_000 });
-};
-
-/** 조우(전투 · 사건)를 끝내고 지도로 돌아온다 */
-const settleToMap = async (page: Page, timeout = 20_000) => {
-    const deadline = Date.now() + timeout;
-    const tap = (testId: string) => page.getByTestId(testId).click({ timeout: 1_000 }).catch(() => undefined);
-    const visible = (testId: string) => page.getByTestId(testId).isVisible().catch(() => false);
-    while (Date.now() < deadline) {
-        // 결과 카드는 대기 상태 위에 뜬다 — 카드를 먼저 닫고 나서 '돌아왔다'를 판정한다(카드가 열려 있으면 노드를 누를 수 없다)
-        if (await visible('combat-action-attack')) await tap('combat-action-attack');
-        else if (await visible('post-combat-close')) await tap('post-combat-close');
-        else if (await visible('post-combat-primary-action')) await tap('post-combat-primary-action');
-        else if (await visible('relic-choice-skip')) await tap('relic-choice-skip');
-        else if (await visible('event-panel')) {
-            await page.locator('[data-testid^="event-choice-"]').last().click({ timeout: 1_000 }).catch(() => undefined);
-        } else if ((await readGame(page)).gameState === 'idle' && await visible('field-map')) {
-            // 결과 카드는 대기 상태가 된 조금 뒤에 뜬다 — 상태만 보면 카드가 뜨기 전에 '돌아왔다'로 읽는다. 누를 수 있는 다음 노드(또는 마당)가 있을 때가 돌아온 것이다.
-            const map = page.getByTestId('field-map');
-            const walkable = await map.locator('[data-node-state="next"]:enabled').count();
-            if (walkable > 0 || await map.getAttribute('data-field-summit') === 'open') return;
-        }
-        await page.waitForTimeout(150);
-    }
-    throw new Error('지도로 돌아오지 못했다');
-};
-
-/**
- * 초점 판정 — 갈 곳 단추는 칸 안에 온전히 보이거나(위아래는 언제나, 옆은 그쪽에 화살표가 서면 된다) 말 그림의 중심이 칸 안이다.
- * 굴림이 멈춘 뒤에 잰다(두 번 읽어 스크롤 자리가 같을 때). 기기 화소 반올림 1px은 잘린 것으로 세지 않는다.
- */
-const readFocus = (page: Page) => page.getByTestId('field-road-scroll').evaluate(async (box) => {
-    const read = () => {
-        const frame = box.getBoundingClientRect();
-        const hero = box.querySelector('[data-testid="field-road-hero"]')!.getBoundingClientRect();
-        const next = Array.from(box.querySelectorAll('[data-node-state="next"]')).map((node) => {
-            const rect = node.getBoundingClientRect();
-            return {
-                id: node.getAttribute('data-node-id'),
-                top: rect.top - frame.top,
-                bottom: rect.bottom - frame.top,
-                left: rect.left - frame.left,
-                right: rect.right - frame.left,
-            };
-        });
-        return {
-            scroll: `${Math.round(box.scrollLeft)}:${Math.round(box.scrollTop)}`,
-            height: frame.height,
-            width: frame.width,
-            heroX: hero.left + hero.width / 2 - frame.left,
-            heroY: hero.top + hero.height / 2 - frame.top,
-            next,
-            arrowLeft: Boolean(document.querySelector('[data-testid="field-road-more-left"]')),
-            arrowRight: Boolean(document.querySelector('[data-testid="field-road-more-right"]')),
-        };
-    };
-    const first = read();
-    await new Promise((resolve) => { setTimeout(resolve, 120); });
-    const second = read();
-    return { ...second, settled: first.scroll === second.scroll };
-});
 
 const focusProblems = (focus: Awaited<ReturnType<typeof readFocus>>): string[] => {
     const problems: string[] = [];
@@ -119,18 +34,6 @@ const focusProblems = (focus: Awaited<ReturnType<typeof readFocus>>): string[] =
 
 const expectFocused = async (page: Page, where: string) => {
     await expect.poll(async () => focusProblems(await readFocus(page)).join(' · '), { timeout: 6_000, message: where }).toBe('');
-};
-
-/** 노드를 눌러 그 노드에 설 때까지 기다린다(조우는 끝낸다) */
-const walkTo = async (page: Page, nodeId: string) => {
-    const before = (await readGame(page)).player?.fieldMap?.pos;
-    await page.getByTestId(`field-node-${nodeId}`).click();
-    await expect.poll(async () => {
-        const state = await readGame(page);
-        return state.gameState !== 'idle' || state.player?.fieldMap?.pos !== before;
-    }, { timeout: 10_000 }).toBe(true);
-    await settleToMap(page);
-    await expect(page.getByTestId('field-map')).toHaveAttribute('data-field-pos', nodeId, { timeout: 10_000 });
 };
 
 for (const size of SIZES) {
@@ -187,7 +90,9 @@ for (const size of SIZES) {
                 return {
                     scrollWidth: box.scrollWidth,
                     clientWidth: box.clientWidth,
-                    touchAction: getComputedStyle(box.closest('[data-testid="field-map"]')!).touchAction,
+                    // 손가락이 닿는 요소의 touch-action은 굴리는 칸까지의 조상과 겹쳐 정해진다 — 칸이 none이면 그 안 어디서도 굴리지 않는다
+                    touchAction: getComputedStyle(box).touchAction,
+                    overscroll: getComputedStyle(box).overscrollBehaviorY,
                     hero: inside(box.querySelector('[data-testid="field-road-hero"]')!),
                     next: next.length,
                     hidden: next.filter((node) => !inside(node)).length,
@@ -195,7 +100,8 @@ for (const size of SIZES) {
                 };
             });
             expect(wide.scrollWidth, '지도가 화면보다 넓다').toBeGreaterThan(wide.clientWidth + 48);
-            expect(wide.touchAction, '손가락으로 옆으로도 굴린다').toContain('pan-x');
+            expect(wide.touchAction, '손가락은 지도를 굴리지 않고 걷는다').toBe('none');
+            expect(wide.overscroll, '화면을 당기지 않는다').toBe('contain');
             expect(wide.hero, '말이 화면 안').toBe(true);
             expect(wide.next).toBeGreaterThan(0);
             expect(wide.hidden === 0 || wide.arrows > 0, `화면 밖 갈 곳 ${wide.hidden} · 화살표 ${wide.arrows}`).toBe(true);
@@ -213,12 +119,15 @@ for (const size of SIZES) {
             await page.getByTestId('field-road-scroll').evaluate((box, left) => box.scrollTo({ left, behavior: 'auto' }), 0);
 
             // 말은 입구 노드 위에 서 있다
-            const hero = await page.getByTestId('field-road-hero').boundingBox();
-            const entrance = await page.getByTestId('field-node-0').boundingBox();
-            expect(Math.abs((hero!.x + hero!.width / 2) - (entrance!.x + entrance!.width / 2)), '말의 가로 자리').toBeLessThanOrEqual(4);
+            const gap = await page.getByTestId('field-road-hero').evaluate((node) => {
+                // 화면이 따라가는 중일 수 있다 — 두 자리를 한 순간에 잰다
+                const centerX = (element: Element) => element.getBoundingClientRect().left + element.getBoundingClientRect().width / 2;
+                return Math.abs(centerX(node) - centerX(document.querySelector('[data-testid="field-node-0"]')!));
+            });
+            expect(gap, '말의 가로 자리').toBeLessThanOrEqual(4);
         });
 
-        test('노드를 눌러 걸으면 말이 그 노드에 서고, 상자를 열면 그림이 바뀐다', async ({ page }) => {
+        test('노드를 고르면 말이 그 노드까지 걸어가 서고, 상자를 열면 그림이 바뀐다', async ({ page }) => {
             await setRoad(page, true);
             await seedWalk(page, 'road');
             const map = page.getByTestId('field-map');
@@ -345,52 +254,64 @@ test.describe('숲길 지도 초점 · 칸 크기 · 새 지도', () => {
     });
 });
 
-// 걸음 타이머는 게임 시계로만 잰다 — 페이지 시계를 멈춘 채 노드를 누르고, 노드 지도 걸음 간격만큼만 시간을 흘린다.
-// 움직임 줄이기를 끈 쪽은 그동안 말이 오솔길을 걷는 중이라 걸음이 아직 나가지 않는다(대조 — 이 시험이 공허하지 않다).
+const TICK_MS = 20;
+
+// 걸음 타이머는 게임 시계로만 잰다 — 페이지 시계를 멈춘 채 노드를 고르고, 조금씩만 흘린다.
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     test.describe(`숲길 지도 · 움직임 줄이기 ${reducedMotion}`, () => {
-        test(reducedMotion === 'reduce'
-            ? '말이 곧바로 서므로 걸음이 노드 지도 걸음 간격에 나간다'
-            : '말이 오솔길을 다 걸은 뒤에 걸음이 나간다', async ({ page }) => {
+        test('노드를 고르면 같은 빠르기로 칸을 이어 걷고, 그 노드의 칸을 다 밟은 뒤에만 걸음이 나간다', async ({ page }) => {
+            const still = reducedMotion === 'reduce';
             await page.emulateMedia({ reducedMotion });
             await page.clock.install();
             await page.setViewportSize({ width: 390, height: 844 });
             await startE2ERun(page);
             await setRoad(page, true);
             await seedWalk(page, 'road');
-            const map = page.getByTestId('field-map');
-            const next = map.locator('[data-node-state="next"]:enabled').first();
-            const nextId = (await next.getAttribute('data-node-id'))!;
-            const before = await map.getAttribute('data-field-pos');
+            const { layout, road, pos } = await readRoad(page);
+            const [nextId] = layout.nodes[pos].next;
+            const path = planFieldTilePath(road, pos, road.nodeTiles[pos], nextId);
+            expect(path.length, '층 사이는 적어도 층 간격만큼의 칸이다').toBeGreaterThanOrEqual(BALANCE.FIELD_ROAD_ROW_STRIDE);
             const stepped = async () => {
                 const state = await readGame(page);
-                return state.gameState !== 'idle' || String(state.player?.fieldMap?.pos) !== before;
+                return state.gameState !== 'idle' || state.player?.fieldMap?.pos !== pos;
             };
 
             await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000));
-            await page.getByTestId(`field-node-${nextId}`).click();
-            // 누른 뒤의 렌더 · 효과(걸음 타이머 예약)는 페이지 시계와 무관하게 끝난다 — 실제 시간으로 잠깐 기다려도 타이머는 흐르지 않는다
-            await page.waitForTimeout(300);
-            expect(await stepped(), '시계를 흘리기 전에는 걷지 않는다').toBe(false);
-
-            // 걷는 모습(2026-12): 오솔길을 걷는 동안 주인공이 걷는 상태(들썩임 · 발먼지)이고, 움직임 줄이기면 걷지 않고 곧바로 선다.
+            await selectFieldNode(page, nextId);
             const hero = page.getByTestId('field-road-hero');
-            await expect(hero, reducedMotion === 'reduce' ? '움직임 줄이기: 걷는 모습 없음' : '오솔길을 걷는 중')
-                .toHaveAttribute('data-hero-walking', reducedMotion === 'reduce' ? 'false' : 'true');
-            if (reducedMotion !== 'reduce') {
-                expect(await hero.locator('.ae-road-hero-dust').count(), '걷는 동안 발먼지').toBe(1);
+            const seen: Array<{ at: number; tile: number }> = [];
+            const walking = new Set<string | null>();
+            const dust = new Set<number>();
+            const { FIELD_ROAD_STEP_MS: stepMs, FIELD_ROAD_EASE_MS: easeMs } = BALANCE;
+            let arrivedAt = -1;
+            for (let at = 0; at < stepMs * (path.length + 3) && arrivedAt < 0; at += TICK_MS) {
+                // 렌더 · 효과(다음 칸 예약)는 페이지 시계와 무관하게 끝난다 — 실제 시간으로 기다려도 다음 칸으로 넘어가지 않는다
+                await page.waitForTimeout(30);
+                if (await stepped()) {
+                    arrivedAt = at;
+                    break;
+                }
+                const tile = await readTile(page);
+                if (tile !== (seen.at(-1)?.tile ?? road.nodeTiles[pos])) seen.push({ at, tile });
+                if (seen.length > 1 && seen.length < path.length) {
+                    walking.add(await hero.getAttribute('data-hero-walking'));
+                    dust.add(await page.locator('.ae-road-hero-dust').count());
+                }
+                await page.clock.runFor(TICK_MS);
             }
-
-            await page.clock.runFor(BALANCE.FIELD_WALK_REPEAT_MS);
-            if (reducedMotion === 'reduce') {
-                await expect.poll(stepped, { timeout: 3_000, message: '노드 지도 걸음 간격 뒤에 걸음이 나간다' }).toBe(true);
-                return;
+            expect(seen.map(({ tile }) => tile), '길을 따라 한 칸도 건너뛰지 않는다').toEqual(path);
+            expect([...walking], still ? '움직임 줄이기: 걷는 모습 없음' : '칸 사이에서 멈칫하지 않는다').toEqual([still ? 'false' : 'true']);
+            if (!still) expect([...dust], '걷는 동안 떠나온 칸의 발먼지').toEqual([1]);
+            // 첫 칸은 누른 즉시 떠나고, 둘째 칸은 첫 칸의 절반 전에 정한다 — 그 뒤로는 칸마다 같은 시간이다
+            const gaps = seen.slice(2).map(({ at }, i) => at - seen[i + 1].at);
+            for (const gap of gaps) {
+                expect(gap).toBeLessThanOrEqual(stepMs + TICK_MS * 2);
+                expect(gap).toBeGreaterThanOrEqual(stepMs * (1 - ROAD_CORNER_SAVING_TILES) - TICK_MS * 2);
             }
-            await page.waitForTimeout(300);
-            expect(await stepped(), '오솔길을 걷는 중에는 걸음이 나가지 않는다').toBe(false);
-            // 오솔길 한 구간은 적어도 층 간격만큼의 칸이다
-            await page.clock.runFor(BALANCE.FIELD_ROAD_ROW_STRIDE * BALANCE.FIELD_ROAD_STEP_MS * 4);
-            await expect.poll(stepped, { timeout: 3_000, message: '다 걸은 뒤에 걸음이 나간다' }).toBe(true);
+            const last = seen.at(-1)!.at;
+            expect(arrivedAt, '그 노드의 칸을 다 밟은 뒤에 걸음이 나간다').toBeGreaterThanOrEqual(still ? last : last + stepMs);
+            expect(arrivedAt).toBeLessThanOrEqual(last + stepMs * 1.5 + BALANCE.FIELD_ROAD_STEP_LEAD_MS + easeMs + TICK_MS * 3);
+            await page.clock.runFor(BALANCE.FIELD_ROAD_STEP_SETTLE_MS * 4);
             // 다 걸으면 선다 — 닿은 노드가 조우면 지도가 전투로 바뀌어 주인공이 사라진다(그것도 걷지 않는 것이다)
             await expect.poll(async () => ((await hero.count()) ? await hero.getAttribute('data-hero-walking') : 'false'),
                 { timeout: 3_000, message: '다 걸으면 선다' }).toBe('false');
@@ -466,3 +387,24 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
         }
     });
 }
+
+// 2026-12-25: 지도 그림을 화면에 나온 뒤에 칠하던 동안, 전투에서 돌아올 때 뒤의 어두운 풍경이 한순간 번쩍였다.
+test('길 지도는 처음 보이는 그림부터 칠해져 있다', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await startE2ERun(page);
+    await page.evaluate(() => {
+        const seen: boolean[] = [];
+        (window as unknown as { __roadPainted: boolean[] }).__roadPainted = seen;
+        new MutationObserver(() => {
+            const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="field-road-scene"]:not([data-seen])');
+            if (!canvas) return;
+            canvas.dataset.seen = '1';
+            const pixel = canvas.getContext('2d')!.getImageData(canvas.width >> 1, canvas.height >> 1, 1, 1).data;
+            seen.push(pixel[3] > 0);
+        }).observe(document.body, { childList: true, subtree: true });
+    });
+    await seedWalk(page, 'road');
+    const painted = await page.evaluate(() => (window as unknown as { __roadPainted: boolean[] }).__roadPainted);
+    expect(painted.length).toBeGreaterThan(0);
+    expect(painted).not.toContain(false);
+});

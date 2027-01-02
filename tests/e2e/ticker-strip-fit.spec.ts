@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { startE2ERun } from './testHelpers';
+import { assignFirstQuickSlot, startE2ERun } from './testHelpers';
 
 /**
  * 한 줄 소식 띠는 칸에 남은 높이를 넘지 않는다 — 넘치는 줄은 줄 상자 안에서 스크롤한다.
@@ -30,7 +30,7 @@ const assignQuickSlot = async (page: Page) => {
     await startE2ERun(page, { openStatusConsole: true });
     expect(await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedAvatarScenario?.('early-gear-choice'))).toBe(true);
     await page.locator('[data-testid$="-tab-inventory"]').first().click();
-    await page.getByTestId('quick-slot-assign-0').click();
+    await assignFirstQuickSlot(page);
     await page.getByRole('button', { name: '닫기', exact: true }).click();
 };
 

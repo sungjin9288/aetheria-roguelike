@@ -12,10 +12,12 @@ import { makePlayerFixture, renderStatic } from './helpers/render.ts';
  * 부재 불변식: 줄은 누를 수 있는 요소가 아니고, 단추처럼 보이게 하는 hover · 높이 그림자를 갖지 않는다.
  */
 const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
-const ruleBody = (selector) => {
-    const start = css.indexOf(`${selector} {`);
-    assert.ok(start >= 0, `${selector} 규칙이 있다`);
-    return css.slice(start, css.indexOf('}', start));
+/** 이 선택자가 끼어 있는 모든 규칙의 본문 */
+const ruleBodies = (selector) => {
+    const bodies = [...css.replace(/\/\*[\s\S]*?\*\//gu, '').matchAll(/([^{}]+)\{([^{}]*)\}/gu)]
+        .filter(([, selectors]) => selectors.split(',').some((part) => part.trim() === selector)).map((match) => match[2]);
+    assert.ok(bodies.length > 0, `${selector} 규칙이 있다`);
+    return bodies.join('\n');
 };
 
 test('추천 경로 줄은 누를 수 있는 요소가 아니다', () => {
@@ -26,5 +28,7 @@ test('추천 경로 줄은 누를 수 있는 요소가 아니다', () => {
 
 test('추천 경로 줄은 단추처럼 보이지 않는다 — hover 밝아짐 · 높이 그림자가 없다', () => {
     assert.doesNotMatch(css, /\.ae-route-signal:hover/);
-    assert.doesNotMatch(ruleBody('.ae-route-signal'), /box-shadow|--aether-e\d/);
+    // 솟은 단추 · 판이 아니라 돌을 파낸 홈이다
+    assert.match(ruleBodies('.ae-route-signal'), /--ae-stone-socket/);
+    assert.doesNotMatch(ruleBodies('.ae-route-signal').replace(/box-shadow: none/gu, ''), /box-shadow|--ae-stone-key|--ae-stone-slab/);
 });

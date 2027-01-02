@@ -22,7 +22,7 @@ const readSrc = (relPath) => readFile(path.join(ROOT, relPath), 'utf8');
  *   1. MobileGameLayout: 전투 중에는 최근 전투 기록(TerminalView)이 결정 영역
  *      (ControlPanel) 위쪽(order-1)에, 결정 영역은 아래(order-2)에 온다.
  *   2. StatusBar: 전투 모드(data-status-mode="combat")에서는 플레이어 자원(생명/기력)을
- *      압축 표시하고 적 아트를 도드라지게 보여준다(2026-10 감사 VD-02: 80px 그림 = 160px 원본의 정수 배율,
+ *      싣지 않고 적 아트를 도드라지게 보여준다(2026-10 감사 VD-02: 80px 그림 = 160px 원본의 정수 배율,
  *      88px 틀 — 이전 46px · h-14 w-14). "생명/기력/레벨/
  *      교전 대상" 라벨은 한국어.
  *   3. CombatPanel: 행동 버튼은 공격/기술/아이템/도주 순으로 노출되고 각각
@@ -102,6 +102,28 @@ test('StatusBar: 전투 모드는 자원 압축 + 적 아트 확대 + 한국어 
         assert.ok(html.includes(label), `"${label}" 라벨 노출`);
     }
     assert.ok(!html.includes('data-testid="status-combat-vitals"'), '전투 중 생명 · 기력 줄은 상태 표시줄에 없다');
+});
+
+// 2026-12 화면 다듬기 묶음 D: 휴대폰 전투의 상태 표시줄은 이름 · 레벨 한 줄이다 — 60px 카드(초상 · '전투 중')가 쓰던 높이를 무대가 갖는다.
+test('StatusBar: 휴대폰 전투에서는 바탕 없는 이름 · 레벨 한 줄이고, 데스크톱 열은 초상 있는 카드다', () => {
+    const longName = '열여섯글자의아주긴모험가이름이다';
+    const player = makePlayerFixture({ name: longName, job: '드래곤 나이트', hp: 40, mp: 10, level: 45 });
+    const enemy = { name: '숲의 정령', hp: 30, maxHp: 60, isBoss: false };
+    const phone = renderStatic(createElement(StatusBar, { player, stats: null, enemy, placement: 'bar', enemyPlacement: 'external' }));
+    assert.match(phone, /data-status-mode="combat"[^>]*data-status-surface="line"/);
+    assert.equal(phone.replace(/<h2[\s\S]*?<\/h2>/gu, '').replace(/<[^>]+>/gu, ''), `${longName}레벨 45`, '보이는 글자는 이름과 레벨뿐이다');
+    assert.ok(!phone.includes('status-combat-avatar'), '내 캐릭터는 무대가 그린다');
+    assert.doesNotMatch(phone, /\btruncate\b/u, '이름을 말줄임으로 줄이지 않는다');
+    assert.doesNotMatch(phone, /min-h-\[44px\]/u, '초상 높이를 비워 두지 않는다');
+
+    // 처치 순간 — 조작판이 내려가므로 생명 · 기력이 같은 줄 오른쪽에 온다(무대 높이가 그대로다).
+    const kill = renderStatic(createElement(StatusBar, { player, stats: null, enemy, enemyDefeated: true, placement: 'bar', enemyPlacement: 'external' }));
+    assert.match(kill, /data-testid="status-combat-vitals"[^>]*class="[^"]*\bml-auto\b/u);
+
+    const column = renderStatic(createElement(StatusBar, { player, stats: null, enemy, placement: 'column', enemyPlacement: 'inline' }));
+    assert.match(column, /data-status-surface="card"/);
+    assert.ok(column.includes('data-testid="status-combat-avatar"'), '데스크톱 열에는 내 캐릭터가 선 무대가 없다');
+    assert.ok(!column.includes('전투 중'));
 });
 
 test('CombatPanel: 행동 버튼은 공격/기술/아이템/도주 순서 + 가진 기술마다 칸', () => {

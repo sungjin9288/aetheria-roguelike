@@ -1180,8 +1180,8 @@ import { fileURLToPath } from 'node:url';
       const overlaySrc = await readSrc('src/components/codex/CodexDiscoveryOverlay.tsx');
       const cardSrc = await readSrc('src/components/codex/EquipmentCodexCard.tsx');
       const weaponSrc = await readSrc('src/components/codex/WeaponCodex.tsx');
-      assert.ok(!/^import \{ Lock \} from 'lucide-react'/m.test(monsterSrc),
-          'MonsterCodex Lock import 제거됨');
+      assert.ok(/<PixelIcon name="/.test(monsterSrc) && !/name="lock(Small)?"/.test(monsterSrc),
+          'MonsterCodex 자물쇠 그림 없음');
       assert.ok(!/^import \{ MSG \} from/m.test(overlaySrc),
           'CodexDiscoveryOverlay MSG import 제거됨');
       assert.ok(!/^import \{ BALANCE \} from/m.test(cardSrc),
@@ -1315,20 +1315,17 @@ import { fileURLToPath } from 'node:url';
       assert.ok(/Relic/.test(importMatch[1]), 'Relic 보존');
   });
 
-  test('cycle 323: SkillTreePreview.tsx RefreshCw import 제거', async () => {
+  test('cycle 323: 기술 탭은 새로고침 그림을 되살리지 않는다', async () => {
       const source = await readSrc('src/components/SkillTreePreview.tsx');
-      const importMatch = source.match(/^import \{ ([^}]+) \} from 'lucide-react';/m);
-      assert.ok(importMatch, 'lucide-react import 발견');
-      assert.ok(!/\bRefreshCw\b/.test(importMatch[1]),
-          'RefreshCw import 제거됨');
+      const icons = [...source.matchAll(/<PixelIcon name="(\w+)"/g)].map((match) => match[1]);
+      assert.ok(icons.length > 0, '픽셀 아이콘 발견');
+      assert.ok(!source.includes('RefreshCw'), '새로고침 그림 없음');
   });
 
-  test('cycle 323: Codex.tsx Shield icon import 제거', async () => {
+  test('cycle 323: 도감은 방패 그림을 되살리지 않는다', async () => {
       const source = await readSrc('src/components/Codex.tsx');
-      const importMatch = source.match(/^import \{ ([^}]+) \} from 'lucide-react';/m);
-      assert.ok(importMatch, 'lucide-react import 발견');
-      assert.ok(!/\bShield\b/.test(importMatch[1]),
-          'Shield icon import 제거됨');
+      assert.ok(/<PixelIcon name=/.test(source), '픽셀 아이콘 발견');
+      assert.ok(!/(icon: |name=)['"]shield['"]/.test(source), '방패 그림 없음');
   });
 
   test('cycle 322 회귀 가드: React default 정리 보존', async () => {
@@ -1944,26 +1941,20 @@ import { fileURLToPath } from 'node:url';
   });
 
   test('cycle 336: getPostCombatAnalysis 동작 보존', async () => {
-      const { getPostCombatAnalysis } = await import('../src/utils/outcomeAnalysis.js');
-      const result = getPostCombatAnalysis({
+      // 2026-12 화면 정리 C: 등급 · 분위기 · 설명 판정(getPostCombatAnalysis)은 결과 카드가 막대로 바뀌며 없어졌다.
+      //   비율은 문턱 판정(getPostCombatVitalsLow)만 만들고 비율 값은 밖으로 내지 않는다.
+      const { getPostCombatVitalsLow } = await import('../src/utils/outcomeAnalysis.js');
+      const result = getPostCombatVitalsLow({
           playerHp: 50, playerMaxHp: 100, playerMp: 30, playerMaxMp: 50,
-          enemy: '슬라임', enemyTier: 'NORMAL', primaryBuild: '균형형 런', items: [],
+          enemy: '슬라임', enemyTier: 'NORMAL', items: [],
       });
-      assert.ok(typeof result.grade === 'string', 'grade 보존');
-      assert.ok(typeof result.rewardMood === 'string', 'rewardMood 보존');
-      assert.ok(Array.isArray(result.rewardHighlights), 'rewardHighlights 보존');
-      assert.ok(Array.isArray(result.notes), 'notes 보존');
-      assert.equal(result.actions, undefined, 'dead actions 출력 0건');
-      // dead 필드 0건.
-      assert.equal(result.hpRatio, undefined, 'hpRatio 출력 0건');
-      assert.equal(result.mpRatio, undefined, 'mpRatio 출력 0건');
+      assert.deepEqual(result, { hpLow: false, mpLow: false });
   });
 
   test('cycle 336: PostCombatCard 사용 보존 (회귀 가드)', async () => {
       const source = await readSrc('src/components/PostCombatCard.tsx');
-      assert.ok(/analysis\.grade/.test(source), 'analysis.grade read 보존');
-      assert.ok(/analysis\.notes/.test(source), 'analysis.notes read 보존');
-      assert.ok(!/analysis\.actions/.test(source), 'dead analysis.actions read 0건');
+      assert.ok(!/\banalysis\./.test(source), '없어진 등급 · 설명 판정을 읽지 않는다');
+      assert.ok(/getPostCombatVitalsLow/.test(source), '막대의 위험 표시는 추천과 같은 문턱을 읽는다');
       assert.ok(/getPostCombatRecommendation/.test(source), '실행 추천 helper 사용 보존');
   });
 

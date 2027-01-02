@@ -6,7 +6,7 @@ import { ROCK, ROCK_STYLE, blank, fillRect, grain, outline, setPx, shadeClumps, 
 /**
  * 2026-12 길 지도의 바이옴 조각(원장 §206, 소유자 결정 "랜드마크 → 전투 → 조각"의 셋째) — 지도마다 길가에 그 지역다운 큰 조각을
  * 한두 개 세워 장소가 기억에 남게 한다. 숲 = 이끼 낀 선돌, 수역 = 돌 우물, 화염 = 용암 분화구, 한랭 = 얼음 첨탑, 창공 = 떠 있는 돌,
- * 비전 = 룬 오벨리스크, 심연 = 핏빛 균열, 폐허 = 무너진 아치. 그림은 소품처럼 코드로 칠한 픽셀이고 색은 팔레트 key만 쓴다
+ * 비전 = 룬 오벨리스크, 심연 = 핏빛 균열, 폐허 = 무너진 아치, 굴 = 갱목과 광석 수레. 그림은 소품처럼 코드로 칠한 픽셀이고 색은 팔레트 key만 쓴다
  * (key 이름은 숲 기준 — 화염의 `water*`는 용암 빛, 비전은 빛나는 수정, 심연은 핏빛이다). 표시만이고 난수를 쓰지 않는다.
  */
 
@@ -258,6 +258,72 @@ const makeBrokenArch = (variant: 0 | 1): FieldRoadSprite => {
     return outline(s);
 };
 
+/** 굴 — 버려진 갱목과 광석 수레. 기둥 둘에 걸친 들보 아래에 빛나는 광석을 실은 수레가 멈춰 있다. */
+const makeMineCart = (variant: 0 | 1): FieldRoadSprite => {
+    const s = blank(64, 66);
+    const post = (x: number, top: number): void => {
+        fillRect(s, x, top, 6, 62 - top, 'wood');
+        fillRect(s, x, top, 2, 62 - top, 'woodLight');
+        fillRect(s, x + 5, top, 1, 62 - top, 'woodDark');
+        for (let y = top + 6; y < 60; y += 9) fillRect(s, x + 2, y + (x % 3), 2, 1, 'woodDark');
+    };
+    post(5, 8);
+    post(53, 8);
+    // 들보 — 한쪽이 내려앉았다
+    for (let x = 1; x < 63; x += 1) {
+        const y = 4 + Math.floor((variant === 0 ? x : 63 - x) / 16);
+        fillRect(s, x, y, 1, 7, 'wood');
+        setPx(s, x, y, 'woodLight');
+        setPx(s, x, y + 6, 'woodDark');
+    }
+    // 버팀목
+    for (let i = 0; i < 9; i += 1) { fillRect(s, 11 + i, 20 - i, 3, 3, 'woodDark'); fillRect(s, 50 - i, 20 - i, 3, 3, 'wood'); }
+    // 수레 — 아래로 좁아지는 통과 쇠테, 바퀴 둘
+    const left = variant === 0 ? 15 : 17;
+    for (let y = 40; y <= 54; y += 1) {
+        const inset = Math.floor((y - 40) / 5);
+        fillRect(s, left + inset, y, 32 - inset * 2, 1, y % 5 === 4 ? 'woodDark' : 'wood');
+        fillRect(s, left + inset, y, 2, 1, 'woodLight');
+    }
+    fillRect(s, left - 1, 39, 34, 2, 'rockMid');
+    fillRect(s, left - 1, 39, 34, 1, 'rockLight');
+    [left + 8, left + 24].forEach((cx) => {
+        for (let y = 53; y <= 62; y += 1) for (let x = cx - 5; x <= cx + 5; x += 1) {
+            const r = Math.hypot(x - cx, y - 57.5) / 4.8;
+            if (r <= 1) setPx(s, x, y, r > 0.72 ? 'rockDark' : r > 0.3 ? 'rockMid' : 'rockGlint');
+        }
+    });
+    // 실린 광석 — 푸른 결정이 섞여 있다
+    shadeClumps(s, [[left + 8, 36, 8, 5], [left + 23, 36, 9, 5, -0.05], [left + 16, 32, 8, 5, 0.08]], ROCK, ROCK_STYLE);
+    [[left + 6, 33], [left + 15, 29], [left + 25, 34], [left + 19, 35]].forEach(([x, y]) => { fillRect(s, x, y, 3, 3, 'waterShallow'); setPx(s, x, y, 'waterLight'); });
+    return outline(s);
+};
+
+/** 실내 — 쇠창살 문이 닫힌 돌 아치. 창살 너머는 어둡고, 창살 하나가 휘어 있다. */
+const makeIronGate = (variant: 0 | 1): FieldRoadSprite => {
+    const s = blank(64, 78);
+    paintBlocks(s, 5, 14, 13, 62, 4);
+    paintBlocks(s, 46, 14, 13, 62, 5);
+    paintBlocks(s, 3, 4, 58, 13, 6);
+    fillRect(s, 3, 4, 58, 1, 'rockGlint');
+    fillRect(s, 18, 17, 28, 57, 'void');
+    fillRect(s, 18, 17, 28, 3, 'rockDeep');
+    const bent = variant === 0 ? 2 : 4;
+    [21, 26, 31, 36, 41].forEach((x, i) => {
+        for (let y = 17; y < 74; y += 1) {
+            const lean = i === bent ? Math.round(Math.sin(((y - 17) / 57) * Math.PI) * (variant === 0 ? 3 : -3)) : 0;
+            setPx(s, x + lean, y, 'rockLight');
+            setPx(s, x + lean + 1, y, 'rockDark');
+        }
+    });
+    [28, 50].forEach((y) => { fillRect(s, 18, y, 28, 2, 'rockMid'); fillRect(s, 18, y + 2, 28, 1, 'rockDeep'); });
+    // 자물쇠
+    fillRect(s, 29, 46, 7, 8, 'gold');
+    fillRect(s, 29, 46, 7, 1, 'goldLight');
+    fillRect(s, 32, 49, 1, 3, 'woodDark');
+    return outline(s);
+};
+
 const both = (make: (variant: 0 | 1) => FieldRoadSprite): Pair => [make(0), make(1)];
 
 const LANDMARKS: Readonly<Record<FieldBiome, Pair>> = {
@@ -269,6 +335,8 @@ const LANDMARKS: Readonly<Record<FieldBiome, Pair>> = {
     arcane: both(makeObelisk),
     abyss: both(makeRift),
     ruin: both(makeBrokenArch),
+    cave: both(makeMineCart),
+    hall: both(makeIronGate),
 };
 
 /** 이 바이옴의 큰 조각 */

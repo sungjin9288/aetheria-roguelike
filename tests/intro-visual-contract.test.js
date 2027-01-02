@@ -6,6 +6,8 @@ import path from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import IntroScreen from '../src/components/IntroScreen.tsx';
+import { MSG } from '../src/data/messages.ts';
+import { isReturningJourney } from '../src/utils/appScreen.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
@@ -37,6 +39,36 @@ test('intro uses one immersive scene and keeps advanced rules optional', async (
     assert.match(html, /data-testid="intro-location"[^>]*>시작의 마을</);
     assert.match(html, /data-testid="intro-challenge-settings"/);
     assert.doesNotMatch(html, /<details[^>]*open/);
+});
+
+test('시작 화면의 머리 글 — 첫 여정과 다시 눈을 뜬 여정(한 번이라도 쓰러졌거나 계승한 뒤)이 다르다', () => {
+    const render = (props) => renderToStaticMarkup(createElement(IntroScreen, { onStart: () => {}, ...props }));
+    const read = (html, testId) => html.match(new RegExp(`data-testid="${testId}"[^>]*>([^<]*)<`))?.[1];
+    const first = [MSG.SHELL_INTRO_EYEBROW, MSG.SHELL_INTRO_LEAD];
+    const returning = [MSG.SHELL_INTRO_EYEBROW_RETURNING, MSG.SHELL_INTRO_LEAD_RETURNING];
+    const cases = [
+        ['새 계정', {}, first],
+        ['사망 0 · 계승 0', { deaths: 0, prestigeRank: 0 }, first],
+        ['한 번 쓰러진 뒤', { deaths: 1, prestigeRank: 0 }, returning],
+        ['쓰러지지 않고 계승한 뒤', { deaths: 0, prestigeRank: 1 }, returning],
+    ];
+    for (const [label, props, expected] of cases) {
+        const html = render(props);
+        assert.deepEqual([read(html, 'intro-eyebrow'), read(html, 'intro-lead')], expected, label);
+        assert.ok(html.includes(MSG.SHELL_INTRO_TAGLINE), `${label}: 주제 한 줄은 늘 같다`);
+        assert.equal(isReturningJourney(props.deaths, props.prestigeRank), expected === returning, label);
+    }
+});
+
+test('시작 화면의 에테르 입자는 그림과 가림막 사이의 장식이다 — 글자 · 입력 칸보다 먼저 그린다', () => {
+    const html = renderToStaticMarkup(createElement(IntroScreen, { onStart: () => {} }));
+    const layer = html.match(/<div[^>]*data-testid="ambient-motes"[^>]*>/)?.[0];
+    assert.ok(layer, '입자 층');
+    assert.match(layer, /aria-hidden="true"/);
+    assert.match(layer, /class="ae-field-motes ae-intro-motes"/, '필드 · 마을 무대와 같은 입자 층(누르기 없음 · 움직임 줄이기 규칙 공유)');
+    const order = ['data-testid="intro-background"', 'data-testid="ambient-motes"', 'ae-intro-scrim', 'data-testid="intro-location"'].map((mark) => html.indexOf(mark));
+    assert.ok(order.every((at) => at >= 0));
+    assert.deepEqual(order, [...order].sort((a, b) => a - b));
 });
 
 test('intro root paints at full opacity immediately, only the background image fades', async () => {

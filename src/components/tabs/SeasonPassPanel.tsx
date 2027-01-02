@@ -1,5 +1,5 @@
 import { useId, type Dispatch, type ReactNode } from 'react';
-import { ChevronDown, CircleCheck, Compass, Gift, History, LockKeyhole, RefreshCw, Sparkles, Star } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { AT } from '../../reducers/actionTypes';
 import { SEASON_TIER_XP, type SeasonRewardRow } from '../../data/seasonPass';
 import { MSG } from '../../data/messages';
@@ -100,9 +100,9 @@ interface ChapterProps {
 }
 
 const TierStatusIcon = ({ claimed, unlocked }: { claimed: boolean; unlocked: boolean }) => {
-    if (claimed) return <CircleCheck size={16} className="mt-0.5 shrink-0 text-ae-good" aria-hidden="true" />;
-    if (unlocked) return <Gift size={16} className="mt-0.5 shrink-0 text-ae-gold-text" aria-hidden="true" />;
-    return <LockKeyhole size={15} className="mt-0.5 shrink-0 text-ae-ink-3" aria-hidden="true" />;
+    if (claimed) return <PixelIcon name="check" className="mt-0.5 shrink-0 text-ae-good" />;
+    if (unlocked) return <PixelIcon name="gift" className="mt-0.5 shrink-0 text-ae-gold-text" />;
+    return <PixelIcon name="lock" className="mt-0.5 shrink-0 text-ae-ink-3" />;
 };
 
 const SeasonChapter = ({ chapter, reachedTier, claimedTiers, isPremium, ownedTitles, player }: ChapterProps) => {
@@ -114,15 +114,15 @@ const SeasonChapter = ({ chapter, reachedTier, claimedTiers, isPremium, ownedTit
         <details data-testid={`season-chapter-${chapter.id}`} className="group">
             <summary className="ab-summary min-h-[62px]">
                 <span className={`ab-icon-well ${chapterComplete ? 'is-good' : 'is-gold'}`} aria-hidden="true">
-                    {chapterComplete ? <CircleCheck size={17} /> : <Sparkles size={17} />}
+                    {chapterComplete ? <PixelIcon name="check" /> : <PixelIcon name="star" />}
                 </span>
                 <span className="min-w-0 flex-1">
                     <span className="aether-type-body block font-semibold text-ae-ink">{chapter.title}</span>
-                    <span className="aether-type-meta mt-0.5 block font-fira tabular-nums text-ae-ink-3">
+                    <span className="aether-type-meta mt-0.5 block tabular-nums text-ae-ink-3">
                         {MSG.SEASON_PANEL_CHAPTER_META(chapter.from, chapter.to, reachedCount, claimedCount, CHAPTER_SIZE)}
                     </span>
                 </span>
-                <ChevronDown size={16} className="ab-chevron shrink-0 text-ae-ink-3" aria-hidden="true" />
+                <PixelIcon name="chevronSmall" className="ab-chevron shrink-0 text-ae-ink-3" />
             </summary>
 
             <ol className="ab-rows pb-2 pl-12">
@@ -186,23 +186,25 @@ const SeasonPassPanel = ({ player, dispatch, onClaimSeasonReward }: SeasonPassPa
             <header data-testid="season-summary" className="ae-card ab-card-pad">
                 <div className="flex items-start gap-3">
                     <span className="ab-icon-well is-gold" aria-hidden="true">
-                        <Star size={20} />
+                        <PixelIcon name="star" />
                     </span>
                     <div className="min-w-0 flex-1">
-                        <h2 className="ab-section-title">{MSG.SEASON_PANEL_TITLE}</h2>
+                        <div className="flex items-start justify-between gap-2">
+                            <h2 className="ab-section-title min-w-0">{MSG.SEASON_PANEL_TITLE}</h2>
+                            <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                                {activeSeason.rewardScale > 1 && (
+                                    <Chip data-testid="season-scale-badge" tone="gold">
+                                        {MSG.SEASON_SCALE_BADGE(formatSeasonScale(activeSeason.rewardScale))}
+                                    </Chip>
+                                )}
+                                <Chip tone={progress.completed ? 'good' : 'ether'} className="tabular-nums">
+                                    {MSG.SEASON_PANEL_TIER(progress.tier, SEASON_MAX_TIER)}
+                                </Chip>
+                            </div>
+                        </div>
                         <p data-testid="season-name" className="aether-type-body mt-0.5 text-ae-ink-3">
                             {MSG.SEASON_NAME(activeSeason.ordinal)} · {MSG.SEASON_SUBTITLE}
                         </p>
-                    </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                        <Chip tone={progress.completed ? 'good' : 'ether'} className="font-fira tabular-nums">
-                            {MSG.SEASON_PANEL_TIER(progress.tier, SEASON_MAX_TIER)}
-                        </Chip>
-                        {activeSeason.rewardScale > 1 && (
-                            <Chip data-testid="season-scale-badge" tone="gold">
-                                {MSG.SEASON_SCALE_BADGE(formatSeasonScale(activeSeason.rewardScale))}
-                            </Chip>
-                        )}
                     </div>
                 </div>
 
@@ -211,7 +213,7 @@ const SeasonPassPanel = ({ player, dispatch, onClaimSeasonReward }: SeasonPassPa
                         <span className="aether-type-body font-semibold text-ae-ink">
                             {progress.completed ? MSG.SEASON_PANEL_DONE : MSG.SEASON_PANEL_TO_NEXT(progress.remainingXp)}
                         </span>
-                        <span id={xpLabelId} className="aether-type-meta shrink-0 font-fira tabular-nums text-ae-ink-3">
+                        <span id={xpLabelId} className="aether-type-meta shrink-0 tabular-nums text-ae-ink-3">
                             {MSG.SEASON_PANEL_XP(progress.currentXp, SEASON_TIER_XP)}
                         </span>
                     </div>
@@ -230,9 +232,9 @@ const SeasonPassPanel = ({ player, dispatch, onClaimSeasonReward }: SeasonPassPa
             {claimableRewards.length > 0 && (
                 <section data-testid="season-claimable" className="ab-mission ab-card-pad">
                     <SectionHead
-                        icon={<Gift size={16} className="text-ae-gold-text" aria-hidden="true" />}
+                        icon={<PixelIcon name="gift" className="text-ae-gold-text" />}
                         title={MSG.SEASON_PANEL_CLAIMABLE_TITLE}
-                        aside={<span className="font-fira tabular-nums text-ae-gold-text">{MSG.SEASON_PANEL_COUNT(claimableRewards.length)}</span>}
+                        aside={<span className="tabular-nums text-ae-gold-text">{MSG.SEASON_PANEL_COUNT(claimableRewards.length)}</span>}
                     />
                     <div className="ab-rows mt-2">
                         {claimableRewards.map((row) => (
@@ -247,7 +249,7 @@ const SeasonPassPanel = ({ player, dispatch, onClaimSeasonReward }: SeasonPassPa
                                     variant="glass"
                                     data-testid={`season-claim-${row.tier}`}
                                     onClick={() => claimReward(row)}
-                                    icon={<Gift size={15} />}
+                                    icon={<PixelIcon name="gift" />}
                                     label={MSG.SEASON_PANEL_CLAIM}
                                     className="shrink-0"
                                 />
@@ -271,20 +273,20 @@ const SeasonPassPanel = ({ player, dispatch, onClaimSeasonReward }: SeasonPassPa
                                 data-testid={`season-next-reward-${row.tier}`}
                                 className="flex min-h-[58px] items-center gap-3 py-2"
                             >
-                                <span className="ab-icon-well font-fira tabular-nums text-ae-ink-2" aria-hidden="true">
+                                <span className="ab-icon-well tabular-nums text-ae-ink-2" aria-hidden="true">
                                     {row.tier}
                                 </span>
                                 <div className="min-w-0 flex-1">
                                     <div className="aether-type-body font-semibold text-ae-ink">{MSG.SEASON_PANEL_TIER_LABEL(row.tier)}</div>
                                     <RewardLines row={row} isPremium={isPremium} ownedTitles={ownedTitles} player={player} />
                                 </div>
-                                <LockKeyhole size={15} className="shrink-0 text-ae-ink-3" aria-hidden="true" />
+                                <PixelIcon name="lock" className="shrink-0 text-ae-ink-3" />
                             </div>
                         ))}
                     </div>
                 ) : (
                     <div className="mt-3 flex min-h-14 items-center gap-3 text-ae-good">
-                        <CircleCheck size={18} aria-hidden="true" />
+                        <PixelIcon name="check" />
                         <span className="aether-type-body font-semibold">{MSG.SEASON_PANEL_ALL_OPENED}</span>
                     </div>
                 )}
@@ -292,14 +294,14 @@ const SeasonPassPanel = ({ player, dispatch, onClaimSeasonReward }: SeasonPassPa
 
             <section data-testid="season-activity-sources" className="ae-card is-quiet ab-card-pad">
                 <SectionHead
-                    icon={<Compass size={16} className="text-ae-ether-hi" aria-hidden="true" />}
+                    icon={<PixelIcon name="compass" className="text-ae-ether-hi" />}
                     title={MSG.SEASON_PANEL_SOURCES_TITLE}
                 />
                 <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
                     {SEASON_ACTIVITY_SOURCES.map((source) => (
-                        <div key={source.id} className="flex min-h-8 items-center justify-between gap-2 border-b border-ae-ink/7 pb-2">
+                        <div key={source.id} className="flex min-h-8 items-center justify-between gap-2 ae-rule-b pb-2">
                             <span className="aether-type-meta text-ae-ink-2">{source.label}</span>
-                            <span className="aether-type-meta shrink-0 font-fira font-semibold tabular-nums text-ae-ether-hi">+{source.xp}</span>
+                            <span className="aether-type-meta shrink-0 font-semibold tabular-nums text-ae-ether-hi">+{source.xp}</span>
                         </div>
                     ))}
                 </div>
@@ -307,7 +309,7 @@ const SeasonPassPanel = ({ player, dispatch, onClaimSeasonReward }: SeasonPassPa
 
             <section data-testid="season-rotation" className="ae-card is-quiet ab-card-pad">
                 <SectionHead
-                    icon={<RefreshCw size={16} className="text-ae-ether-hi" aria-hidden="true" />}
+                    icon={<PixelIcon name="again" className="text-ae-ether-hi" />}
                     title={MSG.SEASON_ROTATION_TITLE}
                 />
                 <p data-testid="season-rotation-notice" className="aether-type-body mt-2 text-ae-ink-2">
@@ -325,7 +327,7 @@ const SeasonPassPanel = ({ player, dispatch, onClaimSeasonReward }: SeasonPassPa
 
             <section data-testid="season-archive" className="ae-card is-quiet ab-card-pad">
                 <SectionHead
-                    icon={<History size={16} className="text-ae-ink-3" aria-hidden="true" />}
+                    icon={<PixelIcon name="clock" className="text-ae-ink-3" />}
                     title={MSG.SEASON_ARCHIVE_TITLE}
                     aside={MSG.SEASON_ARCHIVE_SUMMARY(completedSeasons)}
                 />

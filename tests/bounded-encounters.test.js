@@ -139,6 +139,7 @@ test('production pack keeps the approved signature and previous-boss encounter c
         version: 1,
         region: '고요한 숲',
         family: '각인의 메아리',
+        actor: 'runeSlab',
         situation: '한 번 발견한 고유 장비의 각인이 고요한 숲의 오래된 문양에 반응합니다. 공명을 받아들일지, 흩어진 조각을 거둘지 선택해야 합니다.',
         eligibility: { requiresSignature: true },
         choices: [

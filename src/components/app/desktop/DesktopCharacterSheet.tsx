@@ -31,7 +31,7 @@ const EquipRow = ({ slot, item, sharedByTwoHand }: EquipRowProps) => {
             <span className={`min-w-0 text-right text-[12px] font-semibold leading-snug ${rarityClass}`}>
                 {item ? item.name : emptyLabel}
                 {enhance > 0 && (
-                    <span className="ml-1 font-fira tabular-nums text-ae-gold-text">+{enhance}</span>
+                    <span className="ml-1 tabular-nums text-ae-gold-text">+{enhance}</span>
                 )}
             </span>
         </li>
@@ -57,7 +57,7 @@ const DesktopCharacterSheet = ({ player, stats }: DesktopCharacterSheetProps) =>
                 {facts.map((fact) => (
                     <div key={fact.id} data-testid={`desktop-fact-${fact.id}`} className="ae-well rounded-ae-sm px-3 py-2">
                         <dt className="ae-eyebrow">{fact.label}</dt>
-                        <dd className="mt-0.5 font-fira text-[17px] font-semibold leading-none tabular-nums text-ae-ink">{fact.value}</dd>
+                        <dd className="mt-0.5 text-[17px] font-semibold leading-none tabular-nums text-ae-ink">{fact.value}</dd>
                     </div>
                 ))}
             </dl>

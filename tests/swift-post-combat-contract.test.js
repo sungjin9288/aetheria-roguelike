@@ -163,7 +163,7 @@ test('② 일반 전리품만 떨어진 한 행동 처치는 접힌다(전리품
 });
 
 // ── ③ 화면 ──────────────────────────────────────────────────────────────
-test('③ 접힌 카드는 판단 칸 없이 보상 · 전리품 한 줄 · 계속 탐험 하나를 그린다', () => {
+test('③ 접힌 카드는 막대 없이 보상 · 전리품 한 줄 · 계속 탐험 하나를 그린다', () => {
     const html = renderStatic(createElement(PostCombatCard, {
         result: baseResult({ items: ['벌레 껍질', '벌레 껍질'] }),
         onClose: () => {},
@@ -176,7 +176,7 @@ test('③ 접힌 카드는 판단 칸 없이 보상 · 전리품 한 줄 · 계�
     assert.ok(html.includes(MSG.POST_COMBAT_CONTINUE));
     assert.ok(html.includes('벌레 껍질 x2'), html);
     assert.ok(html.includes(MSG.POST_COMBAT_EXP(8)), '끝값을 바로 보인다(순서 공개 없음)');
-    assert.doesNotMatch(html, /post-combat-decision-strip|post-combat-continue"/);
+    assert.doesNotMatch(html, /post-combat-vitals|post-combat-continue"/);
 });
 
 test('③ 탐험할 수 없는 곳의 접힌 카드는 닫기 하나다', () => {
@@ -190,12 +190,12 @@ test('③ 탐험할 수 없는 곳의 접힌 카드는 닫기 하나다', () => 
     assert.ok(!html.includes(MSG.POST_COMBAT_CONTINUE));
 });
 
-test('③ 판단할 거리가 있는 결과는 원래 카드(판단 칸 포함)다', () => {
+test('③ 판단할 거리가 있는 결과는 원래 카드(생명 · 기력 막대 포함)다', () => {
     const html = renderStatic(createElement(PostCombatCard, {
         result: baseResult({ leveledUp: true }),
         onClose: () => {},
         onExplore: () => {},
     }));
     assert.match(html, /data-card-mode="full"/);
-    assert.match(html, /post-combat-decision-strip/);
+    assert.match(html, /post-combat-vitals/);
 });

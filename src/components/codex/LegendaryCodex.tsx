@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react';
-import { ChevronDown, Lock, Sparkles } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { DB } from '../../data/db';
 import { SIGNATURE_ITEM_REGISTRY } from '../../data/signatureItems.js';
 import { computeSignatureSetBonus, getSignatureSetDefinitions, getSignatureSetEquippedCounts } from '../../utils/signatureSetBonus.js';
@@ -125,7 +125,7 @@ export const LegendaryCodexDetail = ({ entry }: { entry: LegendaryEntry }) => {
                         </div>
                     )}
                     {sources.length > 0 && (
-                        <div className="mt-2 border-t border-ae-ink/7 pt-2">
+                        <div className="mt-2 ae-rule-t pt-2">
                             <div className="aether-type-meta mb-1 text-ae-ink-3">
                                 {MSG.CODEX_LEGEND_SOURCES_TITLE}
                             </div>
@@ -133,7 +133,7 @@ export const LegendaryCodexDetail = ({ entry }: { entry: LegendaryEntry }) => {
                                 {sources.map(({ monster, rate }) => (
                                     <Chip key={monster} tone="gold">
                                         <span className="text-ae-ink">{monster}</span>
-                                        <span className="font-fira tabular-nums">{MSG.CODEX_LEGEND_SOURCE_RATE(Math.max(1, Math.round(rate * 100)))}</span>
+                                        <span className="tabular-nums">{MSG.CODEX_LEGEND_SOURCE_RATE(Math.max(1, Math.round(rate * 100)))}</span>
                                     </Chip>
                                 ))}
                             </div>
@@ -194,7 +194,7 @@ const LegendaryCodex = ({ player }: LegendaryCodexProps) => {
                     <h3 className="ab-section-title">{MSG.CODEX_LEGEND_TITLE}</h3>
                     <p className="aether-type-meta mt-0.5 text-ae-ink-3">{MSG.CODEX_LEGEND_DESC}</p>
                 </div>
-                <div className="aether-type-body shrink-0 font-fira tabular-nums text-ae-gold-text">{discoveredCount}/{entries.length}</div>
+                <div className="aether-type-body shrink-0 tabular-nums text-ae-gold-text">{discoveredCount}/{entries.length}</div>
             </div>
 
             {/* Pity resonance status — 2026-10 Wave 103: 첫 각인을 얻은 뒤에만(보스 처치로 쌓인다는 규칙도 획득처다). */}
@@ -206,13 +206,13 @@ const LegendaryCodex = ({ player }: LegendaryCodexProps) => {
                 className={`flex min-h-14 items-center justify-between gap-2 px-3.5 py-2 ${pityActive ? 'ab-mission' : 'ae-well'}`}
             >
                 <div className="flex min-w-0 items-center gap-1.5">
-                    <Sparkles size={14} className={`shrink-0 ${pityActive ? 'text-ae-gold-text' : 'text-ae-ink-3'}`} aria-hidden="true" />
+                    <PixelIcon name="sparkle" className={`shrink-0 ${pityActive ? 'text-ae-gold-text' : 'text-ae-ink-3'}`} />
                     <span className="aether-type-body shrink-0 font-semibold text-ae-ink">
                         {MSG.CODEX_LEGEND_PITY_TITLE}
                     </span>
                     <span className="aether-type-meta min-w-0 text-ae-ink-3">{pityLine}</span>
                 </div>
-                <span className={`aether-type-body shrink-0 font-fira font-semibold tabular-nums ${pityActive ? 'text-ae-gold-text' : 'text-ae-ink-3'}`}>
+                <span className={`aether-type-body shrink-0 font-semibold tabular-nums ${pityActive ? 'text-ae-gold-text' : 'text-ae-ink-3'}`}>
                     {MSG.CODEX_LEGEND_PITY_PCT(pityActive ? pityPct : 0)}
                 </span>
             </div>
@@ -222,10 +222,10 @@ const LegendaryCodex = ({ player }: LegendaryCodexProps) => {
                 {setSummary.length > 0 && (
                     <details data-testid="legendary-codex-sets" className="group">
                         <summary className="ab-summary min-h-14">
-                            <span className="ab-icon-well is-gold" aria-hidden="true"><Sparkles size={16} /></span>
+                            <span className="ab-icon-well is-gold" aria-hidden="true"><PixelIcon name="sparkle" /></span>
                             <span className="aether-type-body flex-1 font-semibold text-ae-ink">{MSG.CODEX_LEGEND_SETS_TITLE}</span>
-                            <span className="aether-type-meta font-fira tabular-nums text-ae-ink-3">{MSG.CODEX_PANEL_COUNT(setSummary.length)}</span>
-                            <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
+                            <span className="aether-type-meta tabular-nums text-ae-ink-3">{MSG.CODEX_PANEL_COUNT(setSummary.length)}</span>
+                            <PixelIcon name="chevronSmall" className="ab-chevron" />
                         </summary>
                         <div className="grid grid-cols-1 gap-1.5 pb-3">
                             {setSummary.map(({ key, def, total, discovered, equipped, activeBonus }) => {
@@ -238,7 +238,7 @@ const LegendaryCodex = ({ player }: LegendaryCodexProps) => {
                                     >
                                         <div className="aether-type-meta flex items-center justify-between gap-3">
                                             <span className="font-semibold text-ae-ink">{def.name}</span>
-                                            <span className={`shrink-0 font-fira tabular-nums ${isActive ? 'text-ae-gold-text' : 'text-ae-ink-3'}`}>
+                                            <span className={`shrink-0 tabular-nums ${isActive ? 'text-ae-gold-text' : 'text-ae-ink-3'}`}>
                                                 {MSG.CODEX_LEGEND_SET_STATUS(equipped, discovered, total)}
                                             </span>
                                         </div>
@@ -258,10 +258,10 @@ const LegendaryCodex = ({ player }: LegendaryCodexProps) => {
 
                 <details data-testid="legendary-codex-collection" className="group">
                     <summary className="ab-summary min-h-14">
-                        <span className="ab-icon-well is-gold" aria-hidden="true"><Sparkles size={16} /></span>
+                        <span className="ab-icon-well is-gold" aria-hidden="true"><PixelIcon name="sparkle" /></span>
                         <span className="aether-type-body flex-1 font-semibold text-ae-ink">{MSG.CODEX_LEGEND_COLLECTION_TITLE}</span>
-                        <span className="aether-type-meta font-fira tabular-nums text-ae-ink-3">{discoveredCount}/{entries.length}</span>
-                        <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
+                        <span className="aether-type-meta tabular-nums text-ae-ink-3">{discoveredCount}/{entries.length}</span>
+                        <PixelIcon name="chevronSmall" className="ab-chevron" />
                     </summary>
                     <div className="grid grid-cols-2 gap-1.5 pb-3">
                     {entries.map(({ item, meta }) => {
@@ -272,7 +272,7 @@ const LegendaryCodex = ({ player }: LegendaryCodexProps) => {
                         if (!found) {
                             return (
                                 <div key={item.name} role="img" aria-label={MSG.CODEX_LEGEND_UNDISCOVERED} className="ab-tile is-undiscovered flex min-h-16 items-center gap-1.5 p-2.5">
-                                    <Lock size={12} className="shrink-0" aria-hidden="true" />
+                                    <PixelIcon name="lockSmall" className="shrink-0" />
                                     <div className="aether-type-meta font-semibold">{MSG.CODEX_LEGEND_UNDISCOVERED}</div>
                                 </div>
                             );

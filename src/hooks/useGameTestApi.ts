@@ -1,5 +1,7 @@
 import { useEffect, type RefObject } from 'react';
+import { canEquip } from '../utils/equipmentValidation';
 import { setDimensionGravePool } from '../platform/dimensionGravePool';
+import { getGravePrayerReward, type GravePrayerTier } from '../systems/gravePrayer';
 import { canMeetMerchantIn, shouldMeetMerchant } from '../utils/wanderingMerchant';
 import { EVENT_CHAINS } from '../data/eventChains';
 import type { useGameEngine } from './useGameEngine';
@@ -18,11 +20,25 @@ import type { FullStats } from '../utils/statsCalculator';
 import type { GraveEntry } from '../utils/graveUtils';
 import type { RunSummary } from '../reducers/actionTypes';
 import { BALANCE, CONSTANTS } from '../data/constants';
+import { generateFieldRoad } from '../systems/fieldRoad';
+import { planFieldLand, type FieldLandPlan } from '../systems/fieldLand';
+import { planRustle, type RustleSpot } from '../systems/rustlingGrass';
+import { planFieldSpurs } from '../systems/fieldSpur';
+import type { FieldRoadSpur } from '../types/fieldRoad';
+import type { LeaderboardEntry } from '../types/session';
 import { createFieldMapState, isFieldMapRegion } from '../systems/fieldMapWalk';
 import { getFieldNodeLayout } from '../systems/fieldNodeState';
 import { isFieldDoorOpen } from '../systems/fieldDoor';
 import { getFieldBiome } from '../systems/fieldBiome';
-import { buildFieldQaBesideChestMap, buildFieldQaMimicMap, buildFieldQaSummitMap, pickFieldQaBiomeRegion,
+import { planClimb, getAltarOffer, getClimbPlan, type ClimbPlan } from '../systems/fieldClimb';
+import { readClimbRecord } from '../systems/climbRecord';
+import { getPackCompanions, isForestSliceActive } from '../systems/forestSlice';
+import { getClimbSummary, type ClimbSummaryLine } from '../utils/climbSummary';
+import { CLIMB_BLESSING_IDS, type ClimbBlessingId } from '../data/climbBlessings';
+import type { ClimbRecord } from '../types/fieldMap';
+import type { SlashSignal } from '../types/combatFeedback';
+import { getLostGuest } from '../systems/townGuest';
+import { buildFieldQaBelowNode, buildFieldQaBelowClimbNode, buildFieldQaBesideChestMap, buildFieldQaMimicMap, buildFieldQaClimbedSummit, buildFieldQaSummitMap, pickFieldQaBiomeRegion,
     pickFieldQaMimicRegion, pickFieldQaTraitRegion } from './fieldQaSeeds';
 import { createDailyTrialField } from '../systems/dailyTrial';
 import { getLevelExpRequirement } from '../systems/expCurve';
@@ -34,6 +50,7 @@ import { BAG_RECIPES } from '../data/bagRecipes';
 import { MIRROR_NODES } from '../data/mirror';
 import { getInventoryCapacity } from '../utils/inventoryCapacity';
 import { RELICS, RELIC_SYNERGIES } from '../data/relics';
+import { TOWN_GUESTS, type TownGuestId } from '../data/townLife';
 import { isSignatureItem } from '../data/signatureItems';
 import { getPrestigeUnlocks } from '../systems/prestigeUnlocks';
 import { GS } from '../reducers/gameStates';
@@ -305,17 +322,20 @@ export interface BagCraftingSeed {
 
 /** Wave 70: seedDimensionGraveScenario() 반환 모양 — 묘비 주인 이름 · 유품 카탈로그 이름과 그 카탈로그 수치. */
 export interface DimensionGraveSeed {
+    uid: string;
     playerName: string;
     itemName: string;
     catalogVal: number;
     forgedVal: number;
 }
 
-/** Wave 70: getDimensionGraveSnapshot() — 가방에 든 그 유품의 수치(카탈로그로 다시 만들었는지)와 오늘 만난 묘비 수. */
+/** Wave 70: getDimensionGraveSnapshot() — 가방에 든 그 유품의 수치(카탈로그로 다시 만들었는지) · 오늘 만난 묘비 수 · 기도한 수. */
 export interface DimensionGraveSnapshot {
     rewardVals: number[];
     metToday: number;
     metUids: string[];
+    prayers: number;
+    gold: number;
 }
 
 /** Wave 75: seedWanderingMerchantScenario() 반환 모양 — 만나는 탐험 수 · 판매용으로 넣은 재료 이름. */
@@ -375,13 +395,30 @@ export interface CanonicalEventChanceRelicChoiceSnapshot {
  * 다 쓴 상태(다음 한 번은 골드) · 골드 넉넉 · biome: 숲이 아닌 바이옴의 새 지도 · door: 그 지역의 꼭대기 마당, 게이지 가득(문이 열린다) ·
  * trait: 지도 갈래 카드가 셋인 지역 · firstChest: 첫 여정, 열지 않은 상자 바로 아래 노드
  */
-export type FieldMapSeedKind = 'walk' | 'mimic' | 'opened' | 'cleared' | 'paid' | 'biome' | 'door' | 'trait' | 'firstChest';
+export type FieldMapSeedKind = 'walk' | 'mimic' | 'opened' | 'cleared' | 'paid' | 'biome' | 'door' | 'trait' | 'firstChest' | 'weary';
 
 /**
  * 2026-12 노드 지도 화면(작업 단위 4) — `walk`: 입구에 선 새 지도 · `summit`: 상자가 가장 많은 길로 올라 꼭대기에 선 지도 ·
  * `door`: 구역 보스가 있는 지역의 꼭대기, 게이지 가득(문이 열린다)
  */
 export type NodeMapSeedKind = 'walk' | 'summit' | 'door';
+
+/**
+ * 2026-12-28 숲 조각(FOREST_SLICE_SPEC) — 설정을 켠 채 고요한 숲(또는 받은 지역)에 선다. `altar` · `pack`: 제단 · 무리 노드 바로 아래 · `slash`: 무리 노드
+ * 바로 아래, 지역보다 훨씬 높은 레벨(무리도 걸으며 벤다) · `summit`: 꼭대기 마당(지킴이가 기다린다)
+ */
+export type ForestSliceSeedKind = 'altar' | 'pack' | 'slash' | 'summit';
+
+/** 숲 조각의 지금 상태 — 계획 · 보인 축복 · 기록 · 결산 줄 · 방금 벤 싸움. */
+export interface ForestSliceSnapshot {
+    active: boolean;
+    plan: ClimbPlan | null;
+    offer: ClimbBlessingId[] | null;
+    record: ClimbRecord;
+    summary: ClimbSummaryLine[];
+    slash: SlashSignal | null;
+    companions: number;
+}
 
 /** 2026-11 오늘의 시련 — `entry`: 첫 전직 뒤 시작의 마을 대기 · `door`: 걷는 시련의 셋째 지도 꼭대기 마당(문이 열린다, 한 번 치면 쓰러지는 공격력) · `doomed`: 생명 1 */
 export type DailyTrialSeedKind = 'entry' | 'door' | 'doomed';
@@ -405,7 +442,12 @@ export interface AetheriaTestApi {
     setSideTab: (tab: string) => void;
     /** 길 지도 설정(기본 켬, 원장 §202) — 노드 지도 화면을 보는 스펙은 끈다. */
     setFieldRoadEnabled: (on: boolean) => void;
-    seedEnhanceScenario: (params: { gold: number; materialCount: number; weaponEnhance: number }) => void;
+    /** 넓은 지도 화면 설정(기본 켬) — 옛 화면을 보는 스펙은 끈다(`tests/e2e/classicScreen.ts`). */
+    setWorldShellEnabled: (on: boolean) => void;
+    /** 숲 조각 시험 설정(기본 끔, FOREST_SLICE_SPEC §1). */
+    setForestSliceEnabled: (on: boolean) => void;
+    /** `forestSlice`는 새 전투를 켜고, `comboEffect`는 그 행동 조합의 유물 두 조각을 쥐여 준다(2026-12-28 빌드 규칙 화면 검증). */
+    seedEnhanceScenario: (params: { gold: number; materialCount: number; weaponEnhance: number; forestSlice?: boolean; comboEffect?: string }) => void;
     seedItemInvestmentScenario: () => void;
     seedSeasonJourneyScenario: () => void;
     seedGraveRecoveryScenario: () => void;
@@ -424,6 +466,28 @@ export interface AetheriaTestApi {
     seedClaimableQuestScenario: () => void;
     seedPostFirstStoryScenario: () => void;
     seedTownRecoveryScenario: () => void;
+    /** 2026-12-25: 안전지대 `loc`에서 탐험 `explores`번 한 대기 상태 — 마을 하늘(`utils/visibleSky`)이 그 둘로 정해진다. */
+    seedTownSkyScenario: (loc: string, explores: number) => boolean;
+    /** 2026-12-29: 길 잃은 사람 바로 아래 노드에 선 상태 — 다음 걸음에 함께 돌아온다(굴이면 그 횃불도 켜진다). 그 노드 번호를 돌려준다. */
+    seedLostGuestScenario: (id: TownGuestId) => number | null;
+    /** 그 마을에 서서 한 끼를 고를 수 있는 상태 — `guests`는 이미 데려온 사람 */
+    seedTownSpecialtyScenario: (loc: string, guests: TownGuestId[]) => void;
+    /** 2026-12-29: 시작의 마을 대기 상태 — 데려온 광부가 있는가 · 새 전투를 켰는가(여관이 내는 것이 달라진다). */
+    seedLivingTownScenario: (miner: boolean, forestSlice: boolean) => void;
+    /** 길동무를 데려온 여정 — `loc`의 새 지도(또는 마을)에 선다. `active`가 null이면 모두 광장에 둔다 */
+    seedCompanionScenario: (loc: string, active: string | null, met: string[], level?: number, explores?: number) => boolean;
+    setCompanions: (active: string | null, met: string[], grown?: { climbs?: Record<string, number>; tinted?: string[] }) => void;
+    /** 2026-12-31: 흔들리는 풀숲이 있는 지도에서 그 조우 바로 아래 노드에 선다 — 흔들리는 칸과 그 노드를 돌려준다 */
+    seedRustleScenario: (loc: string) => RustleSpot | null;
+    /** 2026-12-30: 명예의 전당을 읽은 안전지대 — 비우면 접속하지 않은 광장(떠돌이만)이다 */
+    /** `duelist`를 넘기면 그 직업 · 레벨의 나로 선다(비무는 첫 전직 뒤에 열린다) */
+    seedPlazaScenario: (loc: string, entries: LeaderboardEntry[], explores?: number, duelist?: Pick<Player, 'job' | 'level'>) => boolean;
+    /** 2026-12-30: 꼭대기만 남기고 모두 밟은 지도의 노드 `pos`에 선다 — 걸어 다녀도 싸움이 열리지 않는다 */
+    seedWalkedFieldScenario: (loc: string, explores: number, pos: number) => void;
+    /** 막힌 샛길의 곁 노드 바로 아래에 선다 — 샛길이 난 노드와 샛길 끝의 칸을 돌려준다(없으면 null) */
+    /** 땅의 규칙이 선 지도 — 꼭대기와 열쇠의 조우만 남기고 모두 밟았다. 물레 · 돌기둥 곁(없으면 샛길 곁)에 선다 */
+    seedFieldLandScenario: (loc: string) => (FieldLandPlan & { pos: number }) | null;
+    seedFieldSpurScenario: (loc: string, active: string | null, kind: FieldRoadSpur['kind']) => { nodeId: number; cacheTile: number } | null;
     seedDailyMissionRewardScenario: () => boolean;
     seedExpeditionDebriefScenario: () => boolean | undefined;
     /**
@@ -446,8 +510,13 @@ export interface AetheriaTestApi {
     /**
      * 소유자 결정 2026-10-26 D1: 지금 지역에서 한 번 치면 쓰러지는 일반 적과 싸우는 중으로 만든다 — 생명 · 기력은 실효 최대치,
      * 경험은 0(레벨이 오르지 않는다), 가방은 앞의 다섯 칸만 남긴다(가득 차지 않는다). 첫 공격의 승리가 접힌 결과 카드다.
+     * `levelUp`이면 다음 레벨 바로 앞에 세운다 — 첫 공격의 승리로 레벨이 오르고 펼친 결과 카드가 뜬다.
      */
-    seedSwiftVictoryScenario: () => boolean;
+    seedSwiftVictoryScenario: (levelUp?: boolean) => boolean;
+    /** 2026-12: 넓은 지도 화면의 위 표시가 가장 붐비는 상태 — 긴 지역 이름 · 큰 골드 · 긴 임무 제목 · 연속 처치 · 상태이상. 모르는 이름이면 false. */
+    seedWorldHudScenario: (loc: string, questTitle: string, gold: number) => boolean;
+    /** 2026-12: 혼돈의 심연의 이 층(싸울 층)에 세운다 — 한 번 치면 쓰러뜨리는 강한 캐릭터다 */
+    seedAbyssScenario: (floor: number) => string | null;
     /**
      * 2026-11 H1: 연속 탐험을 켤 수 있는 상태로 만든다 — 첫 전직(전사) 뒤 · 처음 숲 대기 · Lv10 경험 0(숲의 처치로 레벨이 오르지 않는다) ·
      * 공격력 500(숲의 일반 적은 최소 피해 한 방) · 생명 · 기력 실효 최대 · 가방 앞 다섯 칸. 연속 탐험 토글이 그려지고 켤 수 있다.
@@ -459,6 +528,15 @@ export interface AetheriaTestApi {
      */
     seedFieldMapScenario: (kind?: FieldMapSeedKind) => boolean;
     seedNodeMapScenario: (kind?: NodeMapSeedKind) => boolean;
+    /** 2026-12-28 숲 조각 — 그런 노드가 있는 지도를 찾아 세운다. */
+    /** `loc`은 새 전투가 서는 사냥 지역(없으면 고요한 숲) — 그 지역의 레벨로 세운다. */
+    seedForestSliceScenario: (kind: ForestSliceSeedKind, loc?: string) => boolean;
+    getForestSliceSnapshot: () => ForestSliceSnapshot;
+    /**
+     * 2026-12-28 L5: 영웅 화면 · 세계 지도 — 여러 지역을 다녀온 중반의 캐릭터를 `loc`에 세운다. 유물 `relics`개(앞의 둘은 조합 '공허의 용')와
+     * 이번 등반의 축복 `blessings`개를 든다. 모르는 지역이면 false.
+     */
+    seedHeroScreenScenario: (loc: string, relics: number, blessings: number) => boolean;
     /** 2026-11 오늘의 시련: 입구를 열거나(본편) 걷는 시련의 끝을 앞당긴다. 성공 여부를 돌려준다. */
     seedDailyTrialScenario: (kind: DailyTrialSeedKind) => boolean;
     /**
@@ -468,6 +546,8 @@ export interface AetheriaTestApi {
     seedBossChargeScenario: (bossName: string, mapName: string, partialDamage?: number) => boolean;
     /** 2026-11 B5: 장 보스 규칙이 있는 보스와 싸우는 전투 — 규칙 칩 · 거부 줄 검증용. 규칙 없는 보스면 false. */
     seedChapterBossRuleScenario: (bossName: string, mapName: string) => boolean;
+    /** 2026-12-25 동작 시트: 고른 직업 · 몬스터를 그 지역 무대에 세운다(여러 번 때려 볼 수 있는 생명). 모르는 이름이면 false. */
+    seedStageMatchupScenario: (job: string, monsterName: string, mapName: string, rank?: 'normal' | 'elite' | 'boss', enemyHp?: number, foe?: { resistance?: Monster['resistance']; heavyChance?: number }) => boolean;
     seedCombatSkillReadinessScenario: (mp: number) => boolean;
     /**
      * 2026-11 H4: 행동 조합 하나의 유물 두 조각을 든 채 일반 적과 전투를 시작한다 — `enemyHpRatio`는 적의 남은 생명 비율,
@@ -486,9 +566,9 @@ export interface AetheriaTestApi {
     seedBagCraftingScenario: () => BagCraftingSeed | false;
     /**
      * Wave 70: 다른 차원의 묘비 풀에 묘비 하나(유품 수치는 위조)를 넣고, 지금 던전에서 다음 탐험이 선택 이벤트를 받을 수 있게
-     * 탐험 기록을 맞춘다(원정 시작 뒤 탐험 1회 · 직전 이야기 뒤 일반 탐험). 망령을 한 번에 쓰러뜨리도록 공격력을 올린다.
+     * 탐험 기록을 맞춘다(원정 시작 뒤 탐험 1회 · 직전 이야기 뒤 일반 탐험). 기도의 결과를 견주게 유품을 묘비 하나로 고정한다.
      */
-    seedDimensionGraveScenario: () => DimensionGraveSeed | false;
+    seedDimensionGraveScenario: (tier?: GravePrayerTier) => DimensionGraveSeed | false;
     getDimensionGraveSnapshot: (itemName: string) => DimensionGraveSnapshot;
     seedWanderingMerchantScenario: () => WanderingMerchantSeed | false;
     getWanderingMerchantSnapshot: () => WanderingMerchantSnapshot;
@@ -504,7 +584,8 @@ export interface AetheriaTestApi {
     injectRunSummary: (lore?: unknown) => void;
     /** 2026-11 B6 P1: 들은 증언 장부에 가장 긴 줄부터 `count`개를 넣는다(능력치 탭 '돌기둥의 증언' e2e 시드). 넣은 수를 돌려준다. */
     seedDeathLoreLedger: (count: number) => number;
-    injectEvent: () => void;
+    /** `desc`를 저작 사건의 글로 넘기면 그 사건의 배우가 지도에 선다(`utils/worldEvent.ts`) */
+    injectEvent: (desc?: string) => void;
     seedFallbackWagerScenario: (mode: unknown) => boolean;
     seedBoundedEncounterScenario: (region: string, encounterId: string) => boolean;
     resolveBoundedEncounterChoice: (
@@ -785,6 +866,8 @@ export const useGameTestApi = (
                     trialRun: e.player.trialRun ?? null,
                     dailyTrialDays: e.player.stats?.dailyTrial?.days ?? [],
                     fieldClearedRegions: e.player.fieldClearedRegions ?? [],
+                    townGuests: e.player.townGuests ?? [],
+                    meal: e.player.meal ?? null,
                     fieldAutoRuns: e.player.stats?.fieldAutoRuns ?? null,
                     // 노드 지도의 노드 · 길 · 입구 · 꼭대기 · 출구 · 보스 문 · 바이옴 — e2e 탐험 도우미가 길을 고른다.
                     fieldNodes: (() => {
@@ -886,6 +969,7 @@ export const useGameTestApi = (
             killer: { name: Object.keys(DB.MONSTERS)[0] ?? '', hpPercent: 38 },
             essenceGained: 1240,
             previousBestLevel: 21,
+            weather: 'snow',
             // 2026-11 B6: 가장 긴 증언 줄 — 좁은 폭에서 잘리지 않는지 보는 값이다.
             deathLore: (() => {
                 const longest = [...DEATH_LORE].sort((a, b) => b.text.length - a.text.length)[0];
@@ -1095,15 +1179,19 @@ export const useGameTestApi = (
             sendCommand: (command: string) => engineRef.current.handleCommand(command),
             setSideTab: (tab: string) => engineRef.current.actions.setSideTab?.(tab),
             setFieldRoadEnabled: (on: boolean) => engineRef.current.actions.setFieldRoadEnabled?.(on),
+            setWorldShellEnabled: (on: boolean) => engineRef.current.actions.setWorldShellEnabled?.(on),
+            setForestSliceEnabled: (on: boolean) => engineRef.current.actions.setForestSliceEnabled?.(on),
             // cycle 605: 4 defaults batch 제거 (gold/materialCount/weaponEnhance
             //   inner + outer {}) — 3 production caller (smoke-gameplay:275/279/
             //   283) 모두 완전 object 명시 (3 fields 모두 전달)이라 outer/inner
             //   defaults 모두 도달 불가. cycle 561 buildProceduralOutcome 동일
             //   패턴 (outer + inner destructure defaults 동시 정리).
-            seedEnhanceScenario: ({ gold, materialCount, weaponEnhance }: {
+            seedEnhanceScenario: ({ gold, materialCount, weaponEnhance, forestSlice, comboEffect }: {
                 gold: number;
                 materialCount: number;
                 weaponEnhance: number;
+                forestSlice?: boolean;
+                comboEffect?: string;
             }) => {
                 const er = engineRef.current;
                 const preservedInventory = (er.player.inv || []).filter((item) => item?.name !== CONSTANTS.ENHANCE_MATERIAL_NAME);
@@ -1130,6 +1218,8 @@ export const useGameTestApi = (
                     type: AT.SET_PLAYER,
                     payload: {
                         gold,
+                        ...(forestSlice ? { settings: { ...(er.player.settings || {}), forestSlice: true } } : {}),
+                        ...(comboEffect ? { relics: RELICS.filter((relic) => RELIC_SYNERGIES.find((syn) => syn.bonus.effect === comboEffect)?.requires.includes(relic.name ?? '')).map((relic) => ({ ...relic })) } : {}),
                         inv: [...preservedInventory, ...seededMaterials],
                         equip: {
                             ...er.player.equip,
@@ -1628,6 +1718,167 @@ export const useGameTestApi = (
                 });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
             },
+            seedTownSkyScenario: (loc: string, explores: number) => {
+                if (DB.MAPS[loc]?.type !== 'safe') return false;
+                const er = engineRef.current;
+                er.dispatch({ type: AT.SET_PLAYER, payload: (p: Player) => ({ ...p, loc, stats: { ...p.stats, explores } }) });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return true;
+            },
+            seedTownSpecialtyScenario: (loc, guests) => {
+                const er = engineRef.current;
+                er.dispatch({ type: AT.SET_PLAYER, payload: (p: Player) => ({ ...p, loc, level: 40, meal: null, townGuests: guests, challengeModifiers: [], fieldMap: null, settings: { ...(p.settings || {}), forestSlice: true } }) });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+            },
+            seedLostGuestScenario: (id) => {
+                const er = engineRef.current;
+                const loc = TOWN_GUESTS[id].lostIn;
+                const mapData = DB.MAPS[loc];
+                const level = id === 'miner' ? 12 : 40;
+                const base: Player = { ...er.player, loc, level, townGuests: [], challengeModifiers: [], fieldMap: null };
+                const fresh = createFieldMapState(base, loc);
+                const layout = getFieldNodeLayout(fresh, mapData);
+                const guest = getLostGuest(base, layout);
+                const fieldMap = guest && buildFieldQaBelowNode(fresh, layout, layout.nodes[guest.nodeId]);
+                if (!guest || !fieldMap) return null;
+                er.dispatch({ type: AT.SET_PLAYER, payload: { ...base, exp: 0, nextExp: getLevelExpRequirement(level), atk: id === 'miner' ? 60 : 900, status: [], activeExpedition: null, fieldMap } });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return guest.nodeId;
+            },
+            seedLivingTownScenario: (miner: boolean, forestSlice: boolean) => {
+                const er = engineRef.current;
+                er.dispatch({
+                    type: AT.SET_PLAYER,
+                    payload: (p: Player) => ({
+                        ...p, loc: CONSTANTS.START_LOCATION, level: 8, job: DB.CLASSES[CONSTANTS.DEFAULT_JOB].next?.[0] ?? CONSTANTS.DEFAULT_JOB, meal: null, townGuests: miner ? ['miner'] : [],
+                        firstVisitRewardMaps: [BALANCE.FIELD_CAVE.REGIONS[0]], settings: { ...(p.settings || {}), forestSlice },
+                    }),
+                });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+            },
+            seedCompanionScenario: (loc: string, active: string | null, met: string[], level = 8, explores = 0) => {
+                if (!DB.MAPS[loc]) return false;
+                const er = engineRef.current;
+                er.dispatch({
+                    type: AT.SET_PLAYER,
+                    payload: (p: Player) => {
+                        const next: Player = {
+                            ...p, loc, level, exp: 0, nextExp: getLevelExpRequirement(level), companions: { active, met }, townGuests: [], challengeModifiers: [], fieldMap: null,
+                            activeExpedition: null, stats: { ...p.stats, explores, companionLedger: met }, settings: { ...(p.settings || {}), forestSlice: true },
+                        };
+                        return { ...next, fieldMap: isFieldMapRegion(loc, DB.MAPS[loc]) ? createFieldMapState(next, loc) : null };
+                    },
+                });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return true;
+            },
+            seedPlazaScenario: (loc: string, entries: LeaderboardEntry[], explores = 0, duelist = undefined) => {
+                if (DB.MAPS[loc]?.type !== 'safe') return false;
+                const er = engineRef.current;
+                er.dispatch({ type: AT.SET_LEADERBOARD, payload: entries });
+                er.dispatch({ type: AT.SET_PLAYER, payload: (p: Player) => ({ ...p, ...duelist, loc, challengeModifiers: [], stats: { ...p.stats, explores } }) });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return true;
+            },
+            seedWalkedFieldScenario: (loc: string, explores: number, pos: number) => {
+                const er = engineRef.current;
+                const base: Player = {
+                    ...er.player, loc, level: 20, companions: undefined, townGuests: [], challengeModifiers: [], fieldMap: null, activeExpedition: null,
+                    status: [], stats: { ...er.player.stats, explores, firstChestRelic: true },
+                };
+                const fresh = createFieldMapState(base, loc);
+                const layout = getFieldNodeLayout(fresh, DB.MAPS[loc]);
+                const visited = layout.nodes.map(({ id }) => id).filter((id) => id !== layout.summit);
+                const openedChests = layout.nodes.flatMap(({ chestId }) => (chestId === undefined ? [] : [chestId]));
+                er.dispatch({ type: AT.SET_PLAYER, payload: { ...base, exp: 0, nextExp: getLevelExpRequirement(20), fieldMap: { ...fresh, pos, visited, openedChests } } });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+            },
+            setCompanions: (active: string | null, met: string[], grown = {}) => engineRef.current.dispatch({ type: AT.SET_PLAYER, payload: { companions: { active, met, ...grown } } }),
+            seedRustleScenario: (loc: string) => {
+                const er = engineRef.current;
+                const base: Player = {
+                    ...er.player, loc, level: 20, companions: { active: null, met: [] }, townGuests: [], challengeModifiers: [], fieldMap: null, activeExpedition: null,
+                    status: [], settings: { ...(er.player.settings || {}), forestSlice: true }, stats: { ...er.player.stats, firstChestRelic: true },
+                };
+                for (let explores = 0; explores < 400; explores += 1) {
+                    const fresh = createFieldMapState({ ...base, stats: { ...base.stats, explores } }, loc);
+                    const layout = getFieldNodeLayout(fresh, DB.MAPS[loc]);
+                    const spot = planRustle(layout, generateFieldRoad(layout));
+                    const fieldMap = spot ? buildFieldQaBelowNode(fresh, layout, layout.nodes[spot.nodeId]) : null;
+                    if (!spot || !fieldMap) continue;
+                    er.dispatch({ type: AT.SET_ENEMY, payload: null });
+                    er.dispatch({ type: AT.SET_POST_COMBAT_RESULT, payload: null });
+                    er.dispatch({ type: AT.SET_PLAYER, payload: { ...base, stats: { ...base.stats, explores }, fieldMap } });
+                    er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                    return spot;
+                }
+                return null;
+            },
+            seedFieldSpurScenario: (loc: string, active: string | null, kind: FieldRoadSpur['kind']) => {
+                const er = engineRef.current;
+                const mapData = DB.MAPS[loc];
+                const base: Player = {
+                    ...er.player, loc, level: 20, companions: { active, met: active ? [active] : [] }, townGuests: [], challengeModifiers: [], fieldMap: null, activeExpedition: null,
+                    status: [], settings: { ...(er.player.settings || {}), forestSlice: true }, stats: { ...er.player.stats, firstChestRelic: true },
+                };
+                for (let explores = 0; explores < 40; explores += 1) {
+                    const fresh = createFieldMapState({ ...base, stats: { ...base.stats, explores } }, loc);
+                    const layout = getFieldNodeLayout(fresh, mapData);
+                    const spur = planFieldSpurs(generateFieldRoad(layout), layout).find((one) => one.kind === kind);
+                    // 무리가 없는 층의 빈 길 노드 — 닿아도 싸움이 열리지 않는다
+                    const node = spur ? layout.nodes[spur.nodeId] : null;
+                    const fieldMap = node?.kind === 'path' && !planClimb(layout).packFloors.includes(node.row) ? buildFieldQaBelowNode(fresh, layout, node) : null;
+                    if (!spur || !fieldMap) continue;
+                    er.dispatch({ type: AT.SET_PLAYER, payload: { ...base, exp: 0, nextExp: getLevelExpRequirement(20), fieldMap } });
+                    er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                    return { nodeId: spur.nodeId, cacheTile: spur.cacheTile };
+                }
+                return null;
+            },
+            seedFieldLandScenario: (loc: string) => {
+                const er = engineRef.current;
+                const base: Player = {
+                    ...er.player, loc, level: 20, companions: undefined, townGuests: [], challengeModifiers: [], fieldMap: null, activeExpedition: null,
+                    status: [], settings: { ...(er.player.settings || {}), forestSlice: true }, stats: { ...er.player.stats, firstChestRelic: true },
+                    // 열쇠의 조우를 이기고 돌아올 수 있는 능력치
+                    atk: 5000, maxHp: 5000, hp: 5000,
+                };
+                for (let explores = 0; explores < 40; explores += 1) {
+                    const fresh = createFieldMapState({ ...base, stats: { ...base.stats, explores } }, loc);
+                    const layout = getFieldNodeLayout(fresh, DB.MAPS[loc]);
+                    const plan = planFieldLand(generateFieldRoad(layout), layout);
+                    if (!plan) continue;
+                    // 꼭대기와 열쇠의 조우만 남기고 모두 밟은 지도 — 걸어 다녀도 싸움이 열리지 않는다
+                    const pos = plan.device?.nodeId ?? plan.spurs[0].nodeId;
+                    const visited = layout.nodes.map(({ id }) => id).filter((id) => id !== layout.summit && id !== plan.keyNode);
+                    const openedChests = layout.nodes.filter(({ kind }) => kind === 'chest').map(({ id }) => id);
+                    er.dispatch({ type: AT.SET_PLAYER, payload: { ...base, exp: 0, nextExp: getLevelExpRequirement(20), fieldMap: { ...fresh, pos, visited, openedChests } } });
+                    er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                    return { ...plan, pos };
+                }
+                return null;
+            },
+            seedWorldHudScenario: (loc: string, questTitle: string, gold: number) => {
+                const er = engineRef.current;
+                const quest = DB.QUESTS.find(({ title }) => title === questTitle);
+                const questId = quest?.id;
+                if (!DB.MAPS[loc] || questId === undefined) return false;
+                er.dispatch({
+                    type: AT.SET_PLAYER,
+                    payload: (p: Player) => ({ ...p, loc, gold, fieldMap: null, killStreak: 7, status: ['poison', 'curse'], quests: [{ id: questId, progress: 0 }] }),
+                });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return true;
+            },
+            seedAbyssScenario: (floor: number) => {
+                const er = engineRef.current;
+                er.dispatch({
+                    type: AT.SET_PLAYER,
+                    payload: (p: Player) => ({ ...p, loc: CONSTANTS.ABYSS_MAP_NAME, level: 60, atk: 9000, maxHp: 90000, hp: 90000, stats: { ...p.stats, abyssFloor: floor - 1 } }),
+                });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return er.player.loc ?? null;
+            },
             seedDailyMissionRewardScenario: () => {
                 const er = engineRef.current;
                 const dailyProtocol = createDailyProtocol(er.player, new Date());
@@ -1987,6 +2238,23 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.COMBAT });
                 return true;
             },
+            seedStageMatchupScenario: (job: string, monsterName: string, mapName: string, rank = 'normal', enemyHp = 400, foe = {}) => {
+                const er = engineRef.current;
+                if (!DB.CLASSES[job] || !DB.MONSTERS[monsterName] || !DB.MAPS[mapName]) return false;
+                const scenarioPlayer = { ...er.player, job, loc: mapName, level: 20 };
+                const { maxHp, maxMp } = calculateFullStats(scenarioPlayer)!;
+                er.dispatch({ type: AT.SET_PLAYER, payload: { job, loc: mapName, level: 20, hp: maxHp, mp: maxMp } });
+                er.dispatch({
+                    type: AT.SET_ENEMY,
+                    payload: {
+                        name: monsterName, baseName: monsterName, level: 20, hp: enemyHp, maxHp: 400, atk: 24, def: 5, exp: 24, gold: 18,
+                        isElite: rank === 'elite', isBoss: rank === 'boss', pattern: { heavyChance: foe.heavyChance ?? 0.2, guardChance: 0 },
+                        ...(foe.resistance ? { resistance: foe.resistance } : {}),
+                    },
+                });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.COMBAT });
+                return true;
+            },
             seedChapterBossRuleScenario: (bossName: string, mapName: string) => {
                 const er = engineRef.current;
                 if (!isChapterRuleBossName(bossName) || !DB.MAPS[mapName]) return false;
@@ -2003,15 +2271,16 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.COMBAT });
                 return true;
             },
-            seedSwiftVictoryScenario: () => {
+            seedSwiftVictoryScenario: (levelUp = false) => {
                 const er = engineRef.current;
                 const species = er.player.loc ? DB.MAPS[er.player.loc]?.monsters?.[0] : undefined;
                 if (er.gameState !== GS.IDLE || !species) return false;
-                const scenarioPlayer = { ...er.player, exp: 0, inv: (er.player.inv || []).slice(0, 5) };
+                const exp = levelUp ? (er.player.nextExp ?? 1) - 1 : 0;
+                const scenarioPlayer = { ...er.player, exp, inv: (er.player.inv || []).slice(0, 5) };
                 const fullStats = calculateFullStats(scenarioPlayer)!;
                 er.dispatch({
                     type: AT.SET_PLAYER,
-                    payload: { exp: 0, inv: scenarioPlayer.inv, hp: fullStats.maxHp, mp: fullStats.maxMp },
+                    payload: { exp, inv: scenarioPlayer.inv, hp: fullStats.maxHp, mp: fullStats.maxMp },
                 });
                 er.dispatch({
                     type: AT.SET_ENEMY,
@@ -2109,7 +2378,10 @@ export const useGameTestApi = (
                     },
                     ...(kind === 'paid' ? { gold: 100_000 } : {}),
                     // 미믹 시드는 처치 보상을 보는 시험이다 — 미믹은 초반 구간 밖(신성한 호수 Lv7, 공격력 ×2.5)이라 기본 생명으로는 진다.
-                    ...(kind === 'mimic' ? { maxHp: 5_000 } : {}),
+                    // 바이옴 시드는 지도 쪽 멈춤을 보는 시험이다 — 조우 한 번에 생명이 자동 걷기 문턱(50%) 아래로 내려가면 다시 켜도 곧바로 멈춘다.
+                    ...(kind === 'mimic' || kind === 'biome' ? { maxHp: 5_000 } : {}),
+                    // 지도 전체를 도는 시험이다 — 가방이 차면 자동 걷기 · 자동 탐험이 꺼진다.
+                    ...(kind === 'opened' || kind === 'biome' ? { maxInv: 60 } : {}),
                 };
                 const fullStats = calculateFullStats({ ...er.player, ...patch })!;
                 er.dispatch({ type: AT.SET_PENDING_RELICS, payload: null });
@@ -2117,7 +2389,8 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_ENEMY, payload: null });
                 er.dispatch({
                     type: AT.SET_PLAYER,
-                    payload: { ...patch, hp: fullStats.maxHp, mp: fullStats.maxMp },
+                    // weary — 자동 걷기의 생명 문턱(기본 50%) 아래에서 시작한다.
+                    payload: { ...patch, hp: kind === 'weary' ? Math.floor(fullStats.maxHp * 0.4) : fullStats.maxHp, mp: fullStats.maxMp },
                 });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                 return true;
@@ -2156,6 +2429,79 @@ export const useGameTestApi = (
                 er.dispatch({ type: AT.SET_PLAYER, payload: { ...patch, hp: fullStats.maxHp, mp: fullStats.maxMp } });
                 er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
                 return true;
+            },
+            seedForestSliceScenario: (kind: ForestSliceSeedKind, region?: string) => {
+                const er = engineRef.current;
+                const loc = region ?? BALANCE.FOREST_SLICE.REGIONS[0];
+                const mapData = DB.MAPS[loc];
+                if (!mapData || !BALANCE.FOREST_SLICE.REGIONS.includes(loc)) return false;
+                const regionLevel = Number([mapData.level].flat()[0]) || 1;
+                const first = createFieldMapState({ ...er.player, fieldMap: null }, loc);
+                const layoutFor = (seed: number) => getFieldNodeLayout({ ...first, seed }, mapData);
+                const seeds = Array.from({ length: 50 }, (_, index) => (first.seed + index) >>> 0);
+                const fieldMap = kind === 'summit'
+                    ? buildFieldQaClimbedSummit(first, layoutFor(first.seed))
+                    : seeds.map((seed) => buildFieldQaBelowClimbNode({ ...first, seed }, layoutFor(seed), kind === 'altar' ? 'altar' : 'pack')).find(Boolean);
+                if (!fieldMap) return false;
+                const level = (kind === 'slash' ? BALANCE.FOREST_SLICE.OUTLEVEL_GAP + 5 : 3) + regionLevel - 1;
+                const patch = {
+                    loc,
+                    level,
+                    exp: 0,
+                    nextExp: getLevelExpRequirement(level),
+                    atk: kind === 'slash' ? 500 : 30,
+                    inv: (er.player.inv || []).slice(0, 5),
+                    status: [],
+                    activeExpedition: null,
+                    fieldMap,
+                    settings: { ...(er.player.settings || {}), forestSlice: true },
+                    stats: { ...er.player.stats, firstChestRelic: true },
+                };
+                const fullStats = calculateFullStats({ ...er.player, ...patch })!;
+                er.dispatch({ type: AT.SET_PENDING_RELICS, payload: null });
+                er.dispatch({ type: AT.SET_POST_COMBAT_RESULT, payload: null });
+                er.dispatch({ type: AT.SET_ENEMY, payload: null });
+                er.dispatch({ type: AT.SET_PLAYER, payload: { ...patch, hp: fullStats.maxHp, mp: fullStats.maxMp } });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return true;
+            },
+            seedHeroScreenScenario: (loc: string, relics: number, blessings: number) => {
+                const er = engineRef.current;
+                if (!DB.MAPS[loc]) return false;
+                const pair = RELIC_SYNERGIES.find((syn) => syn.bonus.effect === 'void_pursuit')?.requires ?? [];
+                const held = [...RELICS.filter((relic) => pair.includes(relic.name ?? '')), ...RELICS.filter((relic) => !pair.includes(relic.name ?? ''))];
+                const level = Number([DB.MAPS[loc]?.level].flat()[0]) || 1;
+                const visited = Object.entries(DB.MAPS).filter(([, map]) => (Number([map.level].flat()[0]) || 99) <= level).map(([name]) => name);
+                const base = { ...er.player, loc, level, fieldMap: null };
+                const patch = {
+                    loc, level, exp: 0, nextExp: getLevelExpRequirement(level), gold: 12840, status: [], activeExpedition: null,
+                    equip: {
+                        weapon: { ...DB.ITEMS.weapons.find((item) => item.tier === 3)!, id: 'hero-screen-weapon' },
+                        armor: { ...DB.ITEMS.armors.find((item) => item.tier === 3)!, id: 'hero-screen-armor' },
+                        offhand: null,
+                    },
+                    relics: held.slice(0, relics).map((relic) => ({ ...relic })),
+                    fieldMap: isFieldMapRegion(loc, DB.MAPS[loc]) ? { ...createFieldMapState(base, loc), blessings: CLIMB_BLESSING_IDS.slice(0, blessings) } : null,
+                    settings: { ...(er.player.settings || {}), forestSlice: true },
+                    stats: { ...er.player.stats, visitedMaps: visited, firstChestRelic: true },
+                };
+                const fullStats = calculateFullStats({ ...er.player, ...patch })!;
+                er.dispatch({ type: AT.SET_PLAYER, payload: { ...patch, hp: fullStats.maxHp, mp: fullStats.maxMp } });
+                er.dispatch({ type: AT.SET_GAME_STATE, payload: GS.IDLE });
+                return true;
+            },
+            getForestSliceSnapshot: () => {
+                const { player, enemy, combatFeedback } = engineRef.current;
+                const field = player.fieldMap?.loc === player.loc ? player.fieldMap : null;
+                return {
+                    active: isForestSliceActive(player),
+                    plan: field ? getClimbPlan(field) : null,
+                    offer: getAltarOffer(player),
+                    record: readClimbRecord(field),
+                    summary: getClimbSummary(player),
+                    slash: combatFeedback?.slash ?? null,
+                    companions: enemy ? getPackCompanions(enemy) : 0,
+                };
             },
             seedDailyTrialScenario: (kind: DailyTrialSeedKind) => {
                 const er = engineRef.current;
@@ -2256,10 +2602,8 @@ export const useGameTestApi = (
             },
             injectPostCombatResult: () => {
                 // 생산자(combatVictory.ts)가 항상 채우는 필드 중 이 QA 시드가 원래
-                //   생략하던 부분의 기본값 — hpLow/mpLow를 seed가 명시하므로
-                //   getPostCombatAnalysis/Recommendation은 playerHp/playerMaxHp/
-                //   playerMp/playerMaxMp를 읽지 않는다(등급·추천 문구 동일 유지).
-                //   enemyTier/primaryBuild는 분석기의 `|| 기본값` 폴백과 같은 값이다.
+                //   생략하던 부분의 기본값 — hpLow/mpLow를 seed가 명시하므로 추천은
+                //   playerHp/playerMaxHp/playerMp/playerMaxMp를 읽지 않고, 카드의 생명 · 기력 막대가 읽는다.
                 const defaults = {
                     enemyTier: 'NORMAL' as const,
                     isBoss: false,
@@ -2369,14 +2713,21 @@ export const useGameTestApi = (
                 const capacityBefore = getInventoryCapacity(seededPlayer);
                 return { recipeName: recipe.name, capacityBefore, capacityAfter: capacityBefore + recipe.slots };
             },
-            seedDimensionGraveScenario: () => {
+            seedDimensionGraveScenario: (tier = 'gold') => {
                 const er = engineRef.current;
-                const item = DB.ITEMS.weapons.find((entry) => (entry.tier || 1) === 2 && typeof entry.val === 'number');
+                // 지금 쓸 수 있는 1등급 무기를 유품으로 둔다 — 장비 묶음이 뽑히면 이 유품이 나온다
+                const item = DB.ITEMS.weapons.find((entry) => (entry.tier || 1) === 1 && typeof entry.val === 'number' && canEquip(entry, er.player, {}).ok);
                 if (!item || typeof item.val !== 'number' || typeof item.name !== 'string') return false;
                 const forgedVal = item.val * 100;
                 const playerName = '차원의 방랑자';
+                const explores = Math.max(Number(er.player.stats?.explores) || 0, Number(er.player.activeExpedition?.explores) || 0) + 1;
+                // 보상은 탐험 수 · 묘비 · 지역의 해시다 — 바라는 묶음이 나오는 묘비를 찾는다(카드가 열리며 탐험 수가 하나 오른다)
+                const praying = { ...er.player, stats: { ...(er.player.stats || {}), explores: explores + 1 } };
+                const uid = Array.from({ length: 5_000 }, (_, i) => `qa-dimension-grave-${i}`)
+                    .find((id) => getGravePrayerReward(praying, { uid: id, playerName, level: 23, place: null, itemName: String(item.name) }).tier === tier);
+                if (!uid) return false;
                 setDimensionGravePool([{
-                    uid: 'qa-dimension-grave',
+                    uid,
                     playerName,
                     level: 23,
                     loc: '잊혀진 폐허',
@@ -2386,10 +2737,8 @@ export const useGameTestApi = (
                 er.dispatch({
                     type: AT.SET_PLAYER,
                     payload: (p: Player) => {
-                        const explores = Math.max(Number(p.stats?.explores) || 0, Number(p.activeExpedition?.explores) || 0) + 1;
                         return {
                             ...p,
-                            atk: Math.max(p.atk || 0, 5_000),
                             // 이야기 체인 단계는 묘비보다 먼저 뜬다 — 이 시드는 묘비 경로만 보므로 체인을 끝난 상태로 둔다.
                             eventChainProgress: Object.fromEntries(EVENT_CHAINS.map((chain) => [chain.id, chain.steps.length])),
                             stats: {
@@ -2403,7 +2752,7 @@ export const useGameTestApi = (
                         };
                     },
                 });
-                return { playerName, itemName: item.name, catalogVal: item.val, forgedVal };
+                return { uid, playerName, itemName: item.name, catalogVal: item.val, forgedVal };
             },
             getDimensionGraveSnapshot: (itemName: string) => {
                 const er = engineRef.current;
@@ -2414,6 +2763,8 @@ export const useGameTestApi = (
                         .filter((entry: Item) => entry?.name === itemName)
                         .map((entry: Item) => Number(entry.val)),
                     metToday: sameDay ? Number(er.player.stats?.dailyInvadeCount) || 0 : 0,
+                    prayers: Number(er.player.stats?.gravePrayers) || 0,
+                    gold: Number(er.player.gold) || 0,
                     metUids: sameDay && Array.isArray(er.player.stats?.invadedGraveUids) ? er.player.stats.invadedGraveUids : [],
                 };
             },
@@ -2626,12 +2977,12 @@ export const useGameTestApi = (
                 });
                 return ids.length;
             },
-            injectEvent: () => {
+            injectEvent: (desc = '낡은 봉인이 흔들립니다. 틈 사이로 희미한 빛이 새어 나옵니다.') => {
                 const er = engineRef.current;
                 er.dispatch({
                     type: AT.SET_EVENT,
                     payload: {
-                        desc: '낡은 봉인이 흔들립니다. 틈 사이로 희미한 빛이 새어 나옵니다.',
+                        desc,
                         choices: ['봉인을 조사한다', '안전하게 후퇴한다'],
                         outcomes: [
                             { choiceIndex: 0, gold: 40, log: '봉인 조각에서 골드 40을 회수했습니다.' },

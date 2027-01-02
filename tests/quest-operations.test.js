@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { createElement } from 'react';
 
 import { getAdventureGuidance, getQuestTracker } from '../src/utils/adventureGuide.js';
 import { getQuestBoardRecommendations } from '../src/utils/questOperations.js';
@@ -8,10 +8,13 @@ import { createQuestActions } from '../src/hooks/gameActions/questActions.js';
 import { MAPS } from '../src/data/maps.js';
 import { MSG } from '../src/data/messages.js';
 import { QUESTS } from '../src/data/quests.js';
+import { isMainStoryQuest } from '../src/data/storyChapters.js';
 import { AT } from '../src/reducers/actionTypes.js';
 import { gameReducer, INITIAL_STATE } from '../src/reducers/gameReducer.js';
 import { getProtocolDayKey } from '../src/utils/protocolCycle.js';
+import QuestBoardPanel from '../src/components/tabs/QuestBoardPanel.tsx';
 import { readControlPanelSource } from './helpers/controlPanelSource.mjs';
+import { makePlayerFixture, renderStatic } from './helpers/render.ts';
 
 const runQuestAction = (player, invoke) => {
     let state = {
@@ -86,7 +89,7 @@ test('quest board surfaces story and build operations for a fresh run', () => {
     assert.equal(board.featured[0].lane, 'story');
     assert.ok(featuredLanes.includes('build'));
     assert.ok(featuredIds.includes(68));
-    assert.ok(board.featured.some((entry) => entry.quest.title.includes('[이야기]')));
+    assert.ok(board.featured.some((entry) => isMainStoryQuest(entry.quest)));
 });
 
 test('quest board does not offer static quests that already paid their reward', () => {
@@ -145,7 +148,7 @@ test('story missions unlock one chapter at a time even for a high-level player',
     const board = getQuestBoardRecommendations(player);
     // Wave 128: 이야기 칸에는 곁가지 이야기를 여는 임무도 들어간다 — 본편 장만 센다(본편은 한 장씩 열린다).
     const availableStoryIds = [...board.featured, ...board.backlog]
-        .filter((entry) => entry.lane === 'story' && entry.quest.title.includes('[이야기]'))
+        .filter((entry) => entry.lane === 'story' && isMainStoryQuest(entry.quest))
         .map((entry) => entry.quest.id);
 
     assert.deepEqual(availableStoryIds, [80]);
@@ -313,7 +316,7 @@ test('the next story chapter unlocks only after its prerequisite reward was clai
     const board = getQuestBoardRecommendations(player);
     // Wave 128: 이야기 칸의 곁가지 이야기 임무는 빼고 본편 장만 센다. 받을 본편 장이 이야기 칸을 먼저 쓴다.
     const availableStoryIds = [...board.featured, ...board.backlog]
-        .filter((entry) => entry.lane === 'story' && entry.quest.title.includes('[이야기]'))
+        .filter((entry) => entry.lane === 'story' && isMainStoryQuest(entry.quest))
         .map((entry) => entry.quest.id);
 
     assert.deepEqual(availableStoryIds, [81]);
@@ -407,7 +410,7 @@ test('a regular monster quest is not treated as a boss quest just because its ma
     };
     const catalog = [
         { id: 9001, title: '거미 소탕', target: '거미떼', goal: 3, minLv: 1, reward: { exp: 20, gold: 20 } },
-        { id: 9002, title: '[보스] 거미 여왕', target: '거미 여왕', goal: 1, minLv: 1, reward: { exp: 40, gold: 40 } },
+        { id: 9002, title: '거미 여왕', target: '거미 여왕', goal: 1, minLv: 1, reward: { exp: 40, gold: 40 } },
     ];
 
     const board = getQuestBoardRecommendations(player, maps, catalog);
@@ -444,7 +447,7 @@ test('quest action rejects direct acceptance of a locked story chapter', () => {
     assert.equal(state.logs.length, 1);
     assert.deepEqual(
         { type: state.logs[0].type, text: state.logs[0].text },
-        { type: 'info', text: MSG.QUEST_PREREQUISITE_REQUIRED('[이야기] 에테르의 균열') },
+        { type: 'info', text: MSG.QUEST_PREREQUISITE_REQUIRED('에테르의 균열') },
     );
 });
 
@@ -552,7 +555,6 @@ test('quest board featured operations include a town prep run plan', () => {
     assert.equal(planSteps[0].value, '게시판에서 임무 수락');
     assert.equal(planSteps[1].value, '먼저 휴식해 회복');
     assert.match(planSteps[2].value, /(진입|달성|추적|확장|가동)/);
-    assert.equal(board.featured[0].brief.label, '임무 안내');
     assert.equal(board.featured[0].brief.riskLabel, '정비 필요');
     assert.match(board.featured[0].brief.extraction, /휴식/);
     assert.ok(board.featured[0].brief.tags.some((tag) => tag.label === '귀환'));
@@ -585,7 +587,6 @@ test('accepted quest entries retain operation brief metadata', () => {
     const active = board.activeEntries[0];
 
     assert.ok(active.brief.route);
-    assert.ok(active.brief.payoff);
     assert.match(active.brief.extraction, /(귀환|회수|점검|출발)/);
     assert.deepEqual(active.planSteps.map((step) => step.label), ['수락', '정비', '목표']);
 });
@@ -650,25 +651,39 @@ test('control panel renders active mission tracker from accepted quests', async 
     assert.match(source, /tracker\.returnLabel/);
     assert.doesNotMatch(source, /tracker\.chips/);
     assert.match(source, /tracker\.progressPercent/);
-    assert.match(source, /data-testid="control-claim-quest-reward"/);
-    assert.match(source, /actions\.completeQuest\(questTracker\.questId\)/);
-    assert.match(source, /canClaimReward=\{isSafeZone\}/);
 });
 
-test('claimable mission tracker exposes a real town-only reward action', async () => {
-    const source = await readControlPanelSource();
-
-    assert.match(source, /tracker\.kind === 'claimable'/);
-    assert.match(source, /disabled=\{!canClaimReward \|\| !onClaimReward\}/);
-    assert.match(source, /\{canClaimReward \? '보상 받기' : '마을에서 받기'\}/);
+// 2026-12 묶음 B: 카드마다 되풀이하던 이름표 표(목적지 · 위험 · 보상)는 아이콘 칩이고, 이름은 읽기 전용으로 남는다.
+test('quest board shows destination, risk and reward as chips with readable names, for open and active missions alike', () => {
+    const player = makePlayerFixture({ level: 5 });
+    const { featured } = getQuestBoardRecommendations(player);
+    const [first, second] = featured;
+    const accepted = { ...player, quests: [{ id: first.quest.id, progress: 0 }] };
+    const html = renderStatic(createElement(QuestBoardPanel, { player: accepted, actions: {}, setGameState: () => {} }));
+    const readable = (markup) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const active = readable(html.slice(html.indexOf('data-testid="quest-board-active"')).split('</section>')[0]);
+    const open = readable(html.slice(html.indexOf('data-testid="quest-featured-list"')).split('</section>')[0]);
+    for (const [where, text, entry] of [['진행 중', active, first], ['추천', open, second]]) {
+        for (const name of [MSG.QUEST_BOARD_DESTINATION, MSG.QUEST_BOARD_RISK, MSG.QUEST_BOARD_REWARD]) {
+            assert.ok(text.includes(name), `${where}: 읽기 이름 ${name}`);
+        }
+        assert.ok(text.includes(entry.brief.route), `${where}: ${entry.brief.route}`);
+        assert.ok(text.includes(entry.brief.riskLabel), `${where}: ${entry.brief.riskLabel}`);
+    }
+    assert.ok(active.includes(MSG.QUEST_BOARD_RETURN), '진행 중 임무는 돌아올 때를 말한다');
 });
 
-test('quest board renders mission brief rows for featured and active operations', async () => {
-    const source = await readFile(new URL('../src/components/tabs/QuestBoardPanel.tsx', import.meta.url), 'utf8');
-
-    assert.match(source, /OperationBriefRows/);
-    assert.match(source, /brief\.extraction/);
-    assert.match(source, /brief\.payoff/);
-    assert.match(source, /quest\.lockLabel/);
-    assert.match(source, /quest\.lockDetail/);
+test('quest board folds missions that are not open yet, with one reason each', () => {
+    const player = makePlayerFixture({ level: 1 });
+    const { locked } = getQuestBoardRecommendations(player);
+    assert.ok(locked.length > 0, '전제: 곧 열릴 임무가 있다');
+    const html = renderStatic(createElement(QuestBoardPanel, { player, actions: {}, setGameState: () => {} }));
+    const folded = html.slice(html.indexOf('data-testid="quest-board-locked"')).split('</details>')[0];
+    assert.ok(!/<details[^>]*\sopen/.test(html), '처음에는 접혀 있다');
+    const rows = folded.split('data-testid="quest-locked-row"').slice(1);
+    assert.ok(rows.length > 0);
+    for (const row of rows) {
+        assert.equal(row.split('data-testid="quest-lock-reason"').length - 1, 1, '이유는 줄마다 하나');
+        assert.ok(!row.includes('<button'), '받을 수 없는 임무에는 단추가 없다');
+    }
 });

@@ -1,21 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import {
-    BarChart3,
-    BookOpen,
-    ChevronLeft,
-    ChevronRight,
-    Eye,
-    Map,
-    Package,
-    RotateCcw,
-    Scroll,
-    Settings,
-    Shield,
-    Skull,
-    Star,
-    Trophy,
-    X,
-} from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
+import type { PixelIconName } from './ui/pixelIconMaps';
 import { isTrialPlayer } from '../utils/trialPlayer';
 import { DB } from '../data/db';
 import { MSG } from '../data/messages';
@@ -23,6 +8,9 @@ import { getSignatureDiscoveryProgress } from '../utils/signatureDiscovery';
 import { getClaimableQuestEntries } from '../utils/questProgress';
 import type { FullStats, Player } from '../types/index.js';
 import ArchiveTabButton from './ArchiveTabButton';
+import HeroStage from './world/HeroStage';
+import HeroTabs from './world/HeroTabs';
+import { HERO_MAP_TAB } from '../utils/heroScreen';
 import EquipmentPanel from './EquipmentPanel';
 import OverlayCloseButton from './OverlayCloseButton';
 import Chip from './ui/Chip';
@@ -65,25 +53,26 @@ interface DashboardProps {
     /**
      * 'sheet'(기본) — 모바일 기록 콘솔: 제목 한 줄 + 가로 탭 레일(넘침 표시) + 닫기.
      * 'column' — 데스크톱(≥1024px) 기록 열: 같은 탭을 4열 타일로 펼치고 닫기 · 넘침 표시를 그리지 않는다.
+     * 'hero' — 넓은 지도 화면의 영웅 화면(ONE_WORLD_PLAN §4.7): 위에 주인공 무대, 탭은 다섯 묶음. 지도 탭은 무대 없이 제 화면이다.
      */
-    layout?: 'sheet' | 'column';
+    layout?: 'sheet' | 'column' | 'hero';
     /** 가방을 이 분류로 열어 달라는 마지막 요청 — 가방 탭이 받아 분류를 바꾼다. */
     inventoryFilterRequest?: InventoryFilterRequest | null;
 }
 
-const TAB_ITEMS = [
-    { id: 'equipment', icon: Shield, label: '장비' },
-    { id: 'inventory', icon: Package, label: '가방' },
-    { id: 'quest', icon: Scroll, label: '임무' },
-    { id: 'achievements', icon: Trophy, label: '업적' },
-    { id: 'skills', icon: BookOpen, label: '기술' },
-    { id: 'map', icon: Map, label: '지도' },
-    { id: 'stats', icon: BarChart3, label: '상태' },
-    { id: 'codex', icon: Eye, label: '도감' },
-    { id: 'pass', icon: Star, label: '시즌' },
-    { id: 'graves', icon: Skull, label: '묘비' },
+const TAB_ITEMS: ReadonlyArray<{ id: string; icon: PixelIconName; label: string }> = [
+    { id: 'equipment', icon: 'shield', label: '장비' },
+    { id: 'inventory', icon: 'bag', label: '가방' },
+    { id: 'quest', icon: 'scroll', label: '임무' },
+    { id: 'achievements', icon: 'trophy', label: '업적' },
+    { id: 'skills', icon: 'book', label: '기술' },
+    { id: 'map', icon: 'map', label: '지도' },
+    { id: 'stats', icon: 'chart', label: '상태' },
+    { id: 'codex', icon: 'eye', label: '도감' },
+    { id: 'pass', icon: 'star', label: '시즌' },
+    { id: 'graves', icon: 'grave', label: '묘비' },
     // 2026-10 감사 UX-14: 번개(Zap)는 전투 '기술' 단추의 아이콘이다 — 설정 탭은 톱니바퀴다.
-    { id: 'system', icon: Settings, label: '설정' },
+    { id: 'system', icon: 'gear', label: '설정' },
 ];
 
 // 2026-10 통합 감사(UX-08): 11개 탭 레일은 390px에서 넷만 보이고 넘친다는 표시가 없었다.
@@ -243,7 +232,7 @@ const Dashboard = ({
             )}
 
             {sideTab === 'equipment' && (
-                <EquipmentPanel player={player} stats={stats} actions={actions} />
+                <EquipmentPanel player={player} stats={stats} actions={actions} figure={layout !== 'hero'} />
             )}
 
             {sideTab === 'quest' && (
@@ -338,7 +327,7 @@ const Dashboard = ({
             {sideTab === 'system' && (
                 <section
                     data-testid="system-reset-section"
-                    className="mt-3 border-t border-ae-threat/20 px-1 pb-2 pt-3"
+                    className="mt-3 ae-rule-t px-1 pb-2 pt-3"
                 >
                     <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
@@ -357,7 +346,7 @@ const Dashboard = ({
                             className="ae-btn ae-btn-ghost min-h-[44px] shrink-0 px-3 text-[13px] font-readable"
                             title={MSG.MENU_RESET_TITLE}
                         >
-                            <RotateCcw size={15} aria-hidden="true" />
+                            <PixelIcon name="again" />
                             <span>다시 시작</span>
                         </button>
                     </div>
@@ -391,7 +380,7 @@ const Dashboard = ({
                                     }}
                                     className="ae-btn ae-btn-danger min-h-[44px] px-2 text-[13px] font-readable"
                                 >
-                                    <RotateCcw size={15} aria-hidden="true" />
+                                    <PixelIcon name="again" />
                                     <span>현재 여정 다시 시작</span>
                                 </button>
                                 <button
@@ -400,7 +389,7 @@ const Dashboard = ({
                                     onClick={cancelMenuReset}
                                     className="ae-btn ae-btn-ghost min-h-[44px] px-2 text-[13px] font-readable"
                                 >
-                                    <X size={15} aria-hidden="true" />
+                                    <PixelIcon name="close" />
                                     <span>취소</span>
                                 </button>
                             </div>
@@ -410,6 +399,31 @@ const Dashboard = ({
             )}
         </div>
     );
+
+    const closeButton = (
+        <OverlayCloseButton
+            data-testid="mobile-console-return-log"
+            onClick={() => {
+                setConfirmMenuReset(false);
+                if (onReturnToLog) onReturnToLog();
+                else selectTab('inventory');
+            }}
+        />
+    );
+
+    if (layout === 'hero') {
+        const showsMap = sideTab === HERO_MAP_TAB;
+        return (
+            <section data-testid="mobile-archive-console" data-layout="hero" data-hero-map={showsMap || undefined} className="ae-hero-screen">
+                <h2 className={showsMap ? 'ae-hero-title font-readable text-[17px] font-bold text-ae-ink' : 'sr-only'}>{showsMap ? MSG.WORLD_MAP_ARIA : activeTab.label}</h2>
+                {/* 데스크톱의 늘 서 있는 영웅 화면은 닫을 것이 없다 — 지도를 볼 때만 닫고 가방으로 돌아간다 */}
+                {(onReturnToLog || showsMap) && <div className="ae-hero-close">{closeButton}</div>}
+                {!showsMap && player && <HeroStage player={player} stats={stats} onOpenEquipment={() => selectTab('equipment')} />}
+                {!showsMap && <HeroTabs items={tabItems} current={String(sideTab)} onSelect={selectTab} claimable={hasCompletableQuest} />}
+                {contentPane}
+            </section>
+        );
+    }
 
     return (
         <section
@@ -488,18 +502,12 @@ const Dashboard = ({
                                 aria-label={railScroll.atEnd ? MSG.ARCHIVE_RAIL_START_ARIA : MSG.ARCHIVE_RAIL_MORE_ARIA}
                                 aria-controls="archive-tab-rail"
                                 onClick={pageArchiveRail}
-                                className="ae-archive-tab is-tile flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+                                className="ae-archive-tab is-tile flex h-11 w-11 shrink-0 items-center justify-center rounded-ae-sm"
                             >
-                                {railScroll.atEnd ? <ChevronLeft size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+                                {railScroll.atEnd ? <PixelIcon name="back" /> : <PixelIcon name="back" className="-scale-x-100" />}
                             </button>
                         )}
-                        <OverlayCloseButton
-                            data-testid="mobile-console-return-log"
-                            onClick={() => {
-                                setConfirmMenuReset(false);
-                                onReturnToLog?.();
-                            }}
-                        />
+                        {closeButton}
                     </div>
                     {contentPane}
                 </>

@@ -1,14 +1,6 @@
 import { useState } from 'react';
-import {
-    Check,
-    Compass,
-    Infinity as InfinityIcon,
-    RefreshCw,
-    Route,
-    ShieldCheck,
-    Sparkles,
-    type LucideIcon,
-} from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
+import type { PixelIconName } from './ui/pixelIconMaps';
 import { getMirrorNode } from '../data/mirror';
 import { MSG } from '../data/messages';
 import OverlayCloseButton from './OverlayCloseButton';
@@ -29,15 +21,15 @@ interface MirrorPanelProps {
     onPurchase?: (nodeId: string) => void;
 }
 
-const PATH_ICONS: Record<MirrorPathId, LucideIcon> = {
-    departure: Route,
-    exploration: Compass,
-    survival: ShieldCheck,
-    legacy: RefreshCw,
-    endless: InfinityIcon,
+const PATH_ICONS: Record<MirrorPathId, PixelIconName> = {
+    departure: 'signpost',
+    exploration: 'compass',
+    survival: 'shield',
+    legacy: 'crown',
+    endless: 'stairs',
 };
 
-const EssenceMark = () => <Sparkles size={14} aria-hidden="true" />;
+const EssenceMark = () => <PixelIcon name="crystal" />;
 
 const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
     usePlatformBackHandler(Boolean(onClose), () => onClose?.(), 200);
@@ -86,9 +78,9 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
                         <h2 className="mt-0.5 text-[20px] font-display font-extrabold text-ae-ink">에테르 거울</h2>
                     </div>
                     <div className="flex items-center gap-2">
-                        <div data-testid="mirror-essence" className="flex min-h-[44px] items-center gap-2 rounded-full bg-ae-ether/10 px-3 text-ae-ether-hi shadow-[inset_0_0_0_1px_var(--aether-rim-ether)]">
+                        <div data-testid="mirror-essence" className="ae-well flex min-h-[44px] items-center gap-2 px-3 text-ae-ether-hi">
                             <EssenceMark />
-                            <span className="font-fira text-[15px] font-bold tabular-nums">{essence}</span>
+                            <span className="text-[15px] font-bold tabular-nums">{essence}</span>
                             <span className="font-readable text-[11px] text-ae-ink-2">계승 정수</span>
                         </div>
                         <OverlayCloseButton data-testid="mirror-panel-close" aria-label={MSG.MIRROR_PANEL_CLOSE_ARIA} onClick={onClose} />
@@ -103,14 +95,14 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
                                 투자 전후 효과를 보고 계승 정수를 씁니다.
                             </p>
                         </div>
-                        <span data-testid="mirror-completion" className="shrink-0 font-fira text-[12px] tabular-nums text-ae-ether-hi">
+                        <span data-testid="mirror-completion" className="shrink-0 text-[12px] tabular-nums text-ae-ether-hi">
                             {completion.completed}/{completion.total} 단계
                         </span>
                     </div>
 
                     <nav className="ae-town-seg is-stacked mt-4" aria-label="성장 경로">
                         {MIRROR_PATHS.map((path) => {
-                            const Icon = PATH_ICONS[path.id];
+                            const icon = PATH_ICONS[path.id];
                             const active = path.id === pathId;
                             return (
                                 <button
@@ -121,7 +113,7 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
                                     onClick={() => changePath(path.id)}
                                     className="ae-town-seg-btn font-readable"
                                 >
-                                    <Icon size={16} aria-hidden="true" />
+                                    <PixelIcon name={icon} />
                                     {path.label}
                                 </button>
                             );
@@ -152,12 +144,12 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
                                     >
                                         <div className="flex items-start gap-3">
                                             <span className={`ae-town-tile mt-0.5 h-9 w-9 ${nodePreview.maxed ? 'is-good' : selected ? 'is-ether' : ''}`.trim()} aria-hidden="true">
-                                                {nodePreview.maxed ? <Check size={16} /> : <Sparkles size={16} />}
+                                                {nodePreview.maxed ? <PixelIcon name="check" /> : <PixelIcon name="crystal" />}
                                             </span>
                                             <span className="min-w-0 flex-1">
                                                 <span className="flex items-center justify-between gap-3">
                                                     <strong className="text-[14px] font-display font-bold text-ae-ink">{node.name}</strong>
-                                                    <span className="shrink-0 font-fira text-[12px] tabular-nums text-ae-ether-hi">
+                                                    <span className="shrink-0 text-[12px] tabular-nums text-ae-ether-hi">
                                                         {nodePreview.endless
                                                             ? MSG.MIRROR_ENDLESS_LEVEL(nodePreview.currentLevel, node.maxLevel)
                                                             : <>{nodePreview.currentLevel}/{node.maxLevel} 단계</>}
@@ -173,10 +165,10 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
                     </section>
 
                     {preview && (
-                        <section data-testid="mirror-investment-preview" className="mt-5 pt-4 shadow-[inset_0_1px_0_var(--aether-hairline)]">
+                        <section data-testid="mirror-investment-preview" className="mt-5 pt-4 ae-rule-t">
                             <div className="flex items-center justify-between gap-3">
                                 <h3 className="text-[15px] font-display font-bold text-ae-ink">{preview.node.name}</h3>
-                                <span className="font-fira text-[12px] tabular-nums text-ae-ink-2">
+                                <span className="text-[12px] tabular-nums text-ae-ink-2">
                                     {preview.maxed ? '성장 완료' : `${preview.currentLevel} → ${preview.nextLevel} 단계`}
                                 </span>
                             </div>
@@ -188,7 +180,7 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
                                     </p>
                                 </div>
                                 <span className="text-[15px] text-ae-ether" aria-hidden="true">→</span>
-                                <div className="min-h-[72px] rounded-ae-sm bg-ae-ether/10 p-3 shadow-[inset_0_0_0_1px_var(--aether-rim-ether)]">
+                                <div className="ae-stone-tablet is-lit min-h-[72px] p-2.5">
                                     <p className="font-readable text-[11px] font-bold text-ae-ether-hi">투자 후</p>
                                     <p data-testid="mirror-next-effect" className="mt-2 font-readable text-[12px] leading-5 text-ae-ink">
                                         {preview.nextEffect || preview.currentEffect}
@@ -196,7 +188,7 @@ const MirrorPanel = ({ player, onClose, onPurchase }: MirrorPanelProps) => {
                                 </div>
                             </div>
                             {!preview.maxed && (
-                                <p className="mt-3 font-fira text-[12px] tabular-nums text-ae-ink-2">
+                                <p className="mt-3 text-[12px] tabular-nums text-ae-ink-2">
                                     필요 {preview.nextCost} · 투자 후 {preview.remainingEssence} 남음
                                 </p>
                             )}

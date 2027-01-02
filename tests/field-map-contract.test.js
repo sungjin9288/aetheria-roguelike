@@ -7,9 +7,9 @@ import { getFieldChestCountRange, getFieldMapBand } from '../src/systems/fieldMa
 import { createFieldMapState, getFieldMapOnArrival, isFieldMapRegion } from '../src/systems/fieldMapWalk.js';
 import {
     getFieldNodeLayout,
-    planFieldNodeAutoRunStep,
     resolveFieldNodeStep,
 } from '../src/systems/fieldNodeState.ts';
+import { planFieldSweep } from '../src/systems/fieldNodeWalk.ts';
 import { isFieldAutoResumable } from '../src/utils/fieldAuto.js';
 
 // 사냥 지역 지도 — 지역 목록 · 레벨 구간 · 상자 수 · 새 지도 · 하루 자동 탐험(설계 docs/OVERWORLD_WALK_DESIGN_2026-11.md §2 · §7,
@@ -96,7 +96,7 @@ test('오버월드 3단계: 사냥 지역은 모두 지도를 쓴다 — 혼돈�
     assert.equal(isFieldMapRegion('시작의 마을', DB.MAPS['시작의 마을']), false);
 });
 
-test('하루 자동 탐험의 걸음은 막히지 않고 목표 상자 수를 열며 꼭대기 마당에서 끝난다 — 모든 사냥 지역, 난수 없음', () => {
+test('하루 자동 탐험의 걸음은 막히지 않고 지도의 상자를 모두 열며 꼭대기 마당에서 끝난다 — 모든 사냥 지역, 난수 없음', () => {
     withThrowingRandom(() => {
         for (const loc of BALANCE.FIELD_MAP_REGIONS) {
             const map = DB.MAPS[loc];
@@ -104,7 +104,7 @@ test('하루 자동 탐험의 걸음은 막히지 않고 목표 상자 수를 �
                 let state = { ...createFieldMapState({ stats: { explores } }, loc), autoRun: true };
                 const layout = getFieldNodeLayout(state, map);
                 let steps = 0;
-                for (let nodeId = planFieldNodeAutoRunStep(state, layout); nodeId !== null; nodeId = planFieldNodeAutoRunStep(state, layout)) {
+                for (let nodeId = planFieldSweep(layout, state); nodeId !== null; nodeId = planFieldSweep(layout, state)) {
                     const result = resolveFieldNodeStep(state, layout, nodeId);
                     assert.notEqual(result.outcome.kind, 'blocked', `${loc} 걸음이 막혔다`);
                     // 조우는 화면 쪽 훅이 탐험 한 번으로 넘긴다
@@ -113,7 +113,7 @@ test('하루 자동 탐험의 걸음은 막히지 않고 목표 상자 수를 �
                     assert.ok(steps <= layout.nodes.length, `${loc} 경로가 끝나지 않는다`);
                 }
                 assert.equal(state.pos, layout.summit, `${loc} 꼭대기 마당에서 끝난다`);
-                assert.equal(state.openedChests.length, layout.targets.chests, `${loc} 연 상자 수`);
+                assert.equal(state.openedChests.length, layout.nodes.filter((node) => node.kind === 'chest').length, `${loc} 연 상자 수`);
                 assert.equal(isFieldAutoResumable(state, layout), false, '마당에 닿으면 끝');
             }
         }

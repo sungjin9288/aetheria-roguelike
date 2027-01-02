@@ -203,7 +203,7 @@ import { readFile } from 'node:fs/promises';
   });
 
   // 2026-10 감사 CL-06: bossBriefLine('보스 전술' 줄)은 데스크톱 분기와 보스에서 숨는 신호 줄 안에만 있어 한 번도 그려지지
-  //   않았다 — 지웠다(Wave 135 "그리지 않는 코드"). 보스 카드(기믹 · 공략 요령)와 보스 위협 칩이 그 자리다. 부재 불변식.
+  //   않았다 — 지웠다(Wave 135 "그리지 않는 코드"). 보스 카드(기믹 · 공략 요령)와 내 생명 막대의 위협 구간이 그 자리다. 부재 불변식.
   test('cycle 269: 그려지지 않던 bossBriefLine은 되살아나지 않는다 (2026-10 감사 CL-06)', async () => {
       const source = await readSrc('src/components/tabs/CombatPanel.tsx');
       const view = await readSrc('src/utils/combatView.ts');

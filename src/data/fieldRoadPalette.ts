@@ -55,6 +55,10 @@ export const FIELD_ROAD_PALETTE = {
     stoneLight: [160, 170, 184],
     firefly: [255, 240, 170],
     fireflyGlow: [150, 150, 70],
+    // 제국 돌기둥의 에테르 — 화면의 에테르 색(`--aether-ether-rgb`)이다. 어느 바이옴에서나 같은 빛이라 바꿔 끼우지 않는다.
+    aetherDeep: [34, 116, 128],
+    aether: [125, 212, 216],
+    aetherLight: [214, 250, 248],
     void: [8, 12, 20],
 } as const satisfies Record<string, FieldRoadColor>;
 
@@ -63,7 +67,7 @@ export type FieldRoadPalette = Readonly<Record<FieldRoadColorKey, FieldRoadColor
 
 /**
  * 바이옴마다 숲 팔레트의 같은 key를 다른 색으로 읽는다(팔레트 바꿔 끼우기) — 그림(배치 · 조각 · 붓질)은 숲과 같고 색 세계만 지역을 따른다.
- * 바위 · 나무 상자 · 금빛 · 돌문 · 외곽선은 어느 지역에서나 같은 물건이라 숲의 색 그대로다. 바닥(grass · tall · dirt) · 수관(leaf · pine) · 줄기 · 물 · 꽃 · 반딧불만 바꾼다.
+ * 바위 · 나무 상자 · 금빛 · 돌문 · 에테르 · 외곽선은 어느 지역에서나 같은 물건이라 숲의 색 그대로다. 바닥(grass · tall · dirt) · 수관(leaf · pine) · 줄기 · 물 · 꽃 · 반딧불만 바꾼다.
  * key 이름은 숲 기준이다: 설원의 `grass*`는 눈밭, 화염 지대의 `water*`는 용암, 폐허의 `leaf*`는 마른 잎이다.
  */
 type BiomeOverride = Partial<Record<FieldRoadColorKey, FieldRoadColor>>;
@@ -145,17 +149,70 @@ const BIOME_OVERRIDES: Readonly<Record<Exclude<FieldBiome, 'forest'>, BiomeOverr
         waterDeep: [30, 70, 96], water: [48, 110, 130], waterShallow: [88, 156, 160], waterLight: [170, 214, 204], shore: [150, 134, 96],
         petalPink: [226, 140, 120], firefly: [255, 232, 160], fireflyGlow: [150, 130, 70],
     },
+    // 굴 — 젖은 돌바닥 · 다져진 흙길 · 푸른빛 버섯 · 고인 물(`leaf*`는 버섯 갓, `tall*`은 버섯밭, `pine*`은 종유석)
+    cave: {
+        grassA: [72, 70, 82], grassB: [62, 60, 73], grassDark: [46, 45, 57], grassLight: [98, 95, 107], grassShadow: [30, 29, 40],
+        tallBase: [34, 58, 72], tallMid: [66, 124, 136], tallTip: [148, 214, 204],
+        dirt: [142, 104, 70], dirtLight: [180, 138, 94], dirtDark: [104, 74, 52], dirtEdge: [60, 46, 42],
+        leafDeep: [24, 38, 58], leafDark: [42, 76, 100], leafMid: [66, 126, 144], leafLight: [118, 188, 190], leafGlint: [190, 236, 222],
+        pineDeep: [34, 30, 40], pineDark: [60, 54, 64], pineMid: [94, 84, 92], pineLight: [136, 122, 122], pineGlint: [184, 168, 158],
+        trunk: [126, 114, 116], trunkLight: [168, 156, 152], trunkDark: [74, 66, 74],
+        waterDeep: [14, 40, 66], water: [24, 70, 98], waterShallow: [52, 116, 140], waterLight: [142, 208, 212], shore: [88, 82, 88],
+        petalPink: [186, 150, 220], petalGold: [226, 190, 110], petalWhite: [214, 232, 230], firefly: [190, 246, 232], fireflyGlow: [56, 112, 120],
+    },
+    // 실내 — 깔린 돌바닥(`grass*`) · 닳은 양탄자 길(`dirt*`) · 벽에 낀 이끼(`leaf*`) · 바닥의 먼지와 잔해(`tall*`) · 검은 물
+    hall: {
+        grassA: [98, 100, 112], grassB: [86, 88, 101], grassDark: [58, 59, 72], grassLight: [126, 128, 138], grassShadow: [38, 38, 50],
+        tallBase: [64, 60, 62], tallMid: [120, 110, 100], tallTip: [186, 172, 148],
+        dirt: [134, 70, 62], dirtLight: [168, 98, 78], dirtDark: [98, 48, 50], dirtEdge: [58, 34, 42],
+        leafDeep: [34, 40, 44], leafDark: [54, 66, 62], leafMid: [82, 98, 80], leafLight: [116, 132, 100], leafGlint: [162, 174, 134],
+        pineDeep: [30, 30, 42], pineDark: [52, 52, 66], pineMid: [82, 82, 96], pineLight: [122, 122, 132], pineGlint: [168, 168, 172],
+        trunk: [104, 76, 56], trunkLight: [142, 108, 78], trunkDark: [58, 40, 36],
+        waterDeep: [16, 38, 46], water: [30, 66, 72], waterShallow: [58, 104, 102], waterLight: [130, 174, 158], shore: [92, 92, 98],
+        petalPink: [206, 132, 104], petalGold: [244, 200, 112], petalWhite: [230, 222, 204], firefly: [255, 222, 150], fireflyGlow: [140, 100, 56],
+    },
 };
+
+/** `@__PURE__` 표시가 있어야 첫 화면 청크에서 빠진다 — 최상위에서 바로 펼치면 번들러가 부작용으로 보고 진입 청크에 남긴다. */
+const mergeBiomePalette = (biome: Exclude<FieldBiome, 'forest'>): FieldRoadPalette => ({ ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES[biome] });
 
 export const FIELD_ROAD_PALETTES: Readonly<Record<FieldBiome, FieldRoadPalette>> = {
     forest: FIELD_ROAD_PALETTE,
-    water: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.water },
-    ember: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.ember },
-    frost: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.frost },
-    sky: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.sky },
-    arcane: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.arcane },
-    abyss: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.abyss },
-    ruin: { ...FIELD_ROAD_PALETTE, ...BIOME_OVERRIDES.ruin },
+    water: /* @__PURE__ */ mergeBiomePalette('water'),
+    ember: /* @__PURE__ */ mergeBiomePalette('ember'),
+    frost: /* @__PURE__ */ mergeBiomePalette('frost'),
+    sky: /* @__PURE__ */ mergeBiomePalette('sky'),
+    arcane: /* @__PURE__ */ mergeBiomePalette('arcane'),
+    abyss: /* @__PURE__ */ mergeBiomePalette('abyss'),
+    ruin: /* @__PURE__ */ mergeBiomePalette('ruin'),
+    cave: /* @__PURE__ */ mergeBiomePalette('cave'),
+    hall: /* @__PURE__ */ mergeBiomePalette('hall'),
 };
 
-export const getFieldRoadPalette = (biome: FieldBiome): FieldRoadPalette => FIELD_ROAD_PALETTES[biome] ?? FIELD_ROAD_PALETTE;
+/** 가라앉히는 색 — 바닥 · 풀 · 길 · 나무 · 물 · 꽃. 상자 · 바위 · 돌기둥 · 에테르 · 외곽선은 그대로 두어 앞으로 나온다. */
+const GROUND_KEY = /^(grass|tall|dirt|leaf|pine|trunk|petal|water|shore)/;
+const GROUND_TONE = { light: 0.78, grey: 0.18 } as const;
+
+const toneDown = ([r, g, b]: FieldRoadColor): FieldRoadColor => {
+    const grey = r * 0.3 + g * 0.59 + b * 0.11;
+    const mute = (value: number) => Math.round((value * (1 - GROUND_TONE.grey) + grey * GROUND_TONE.grey) * GROUND_TONE.light);
+    return [mute(r), mute(g), mute(b)];
+};
+
+const tonedPalettes = new Map<FieldBiome, FieldRoadPalette>();
+
+/** 땅과 나무를 한 단계 가라앉힌 팔레트(2026-12-28 숲 조각, 설계서 L1) — 주인공 · 상자 · 제단 · 위험이 앞으로 나온다. 바이옴마다 한 번만 만든다. */
+const getTonedPalette = (biome: FieldBiome): FieldRoadPalette => {
+    const cached = tonedPalettes.get(biome);
+    if (cached) return cached;
+    const base = FIELD_ROAD_PALETTES[biome] ?? FIELD_ROAD_PALETTE;
+    const toned = Object.fromEntries((Object.keys(base) as FieldRoadColorKey[]).map((key) => (
+        [key, GROUND_KEY.test(key) ? toneDown(base[key]) : base[key]]
+    ))) as Record<FieldRoadColorKey, FieldRoadColor>;
+    tonedPalettes.set(biome, toned);
+    return toned;
+};
+
+export const getFieldRoadPalette = (biome: FieldBiome, toned = false): FieldRoadPalette => (
+    toned ? getTonedPalette(biome) : FIELD_ROAD_PALETTES[biome] ?? FIELD_ROAD_PALETTE
+);

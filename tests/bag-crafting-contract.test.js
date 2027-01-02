@@ -184,7 +184,10 @@ test('[표시] 가방 탭은 지금 상한, 다음 단계 재료, 이번 런 한
     assert.ok(html.includes('data-testid="bag-recipe-1"') && html.includes('data-bag-state="ready"'));
     assert.ok(html.includes('data-testid="bag-recipe-2"') && html.includes('data-bag-state="locked"'));
     assert.ok(html.includes(MSG.BAG_RUN_SCOPE_NOTE));
-    for (const input of recipe.inputs) assert.ok(html.includes(`${input.name} ${input.qty}/${input.qty}`));
+    // 2026-12 묶음 B: 재료는 그림 + 이름 + 가진 수/필요한 수다. 넉넉히 가졌으면 가진 수를 그대로 말한다.
+    const costText = (markup) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const first = costText(html.slice(html.indexOf('data-testid="bag-recipe-1"'), html.indexOf('data-testid="bag-recipe-2"')));
+    for (const input of recipe.inputs) assert.ok(first.includes(`${input.name} ${input.qty}/${input.qty}`), `${input.name}: ${first}`);
 });
 
 test('[안내] 마을에서 가방이 거의 찼고 다음 가방을 만들 수 있으면 가이드가 제작소를 가리킨다', () => {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Check, Compass, LockKeyhole, Route, Sparkles } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { DB } from '../data/db';
 import { getRegionSceneArt } from '../utils/sceneArt';
 import { MSG } from '../data/messages';
@@ -11,10 +11,18 @@ import { getExitBadges } from '../utils/mapBadges';
 import { getDailyExpeditionBonusPct, getDailyExpeditionRegion } from '../utils/dailyExpedition';
 import { BALANCE } from '../data/constants';
 import { getMapProgressState } from '../utils/mapProgress';
+import { areAllFacesMet } from '../systems/regionFaces';
+import RegionFaces from './map/RegionFaces';
 import { getMapRouteGate, type MapRouteGate } from '../utils/mapRouteGate';
 import { getMapDiscoveredSignatureDrops } from '../utils/mapSignatureHints';
 import { getDefaultMapSelection, getMapRequiredLevel, getNextMapTowardTarget } from '../utils/mapTopology';
-import RouteTopology, { type RouteTopologyEntry } from './RouteTopology';
+import RouteTopology from './RouteTopology';
+import WorldMap, { type WorldMapPlace } from './map/WorldMap';
+import { getAvatarSpriteCandidates } from '../utils/avatarSpriteCandidates';
+import { deriveCharacterAppearance } from '../utils/characterAppearance';
+import { isWorldShellEnabled } from '../utils/playerSettings';
+import { getStillSrc } from '../utils/spriteArt';
+import type { RouteEntry } from './control/routeMarker';
 import SignalChip from './archive/SignalChip';
 import ActionButton from './ui/ActionButton';
 import { getExpeditionFocusRouteTargets, getFocusedExpeditionQuestEntries } from '../utils/expeditionMissionFocus';
@@ -143,6 +151,12 @@ const BADGE_TONE: Record<string, string> = {
     grave: 'recommended',
 };
 
+/** 세계 지도에 서 있는 주인공의 그림 — 상태 표시줄 초상과 같은 정지 그림 */
+const getHeroStill = (player: Player): string | null => {
+    const [src] = getAvatarSpriteCandidates(deriveCharacterAppearance(player));
+    return src ? getStillSrc('hero', src) : null;
+};
+
 const getRewardLabel = (entry: MapEntry) => {
     if (entry.type === 'safe') return '회복·보급';
     if (entry.state === 'unexplored') return '첫 발견';
@@ -169,11 +183,11 @@ const WorldRouteList = ({
         </summary>
 
         {blindMap ? (
-            <div className="border-t border-ae-ink/10 py-3 font-readable text-[12px] text-ae-ink-3">
+            <div className="ae-rule-t py-3 font-readable text-[12px] text-ae-ink-3">
                 지금 위치에서 이어진 길만 볼 수 있습니다.
             </div>
         ) : (
-            <div className="space-y-4 border-t border-ae-ink/10 pb-3 pt-3">
+            <div className="space-y-4 ae-rule-t pb-3 pt-3">
                 {MAP_BANDS.map((band, bandIndex) => {
                     const bandEntries = entries.filter((entry) => getBandIndex(entry) === bandIndex);
                     if (bandEntries.length === 0) return null;
@@ -205,10 +219,10 @@ const WorldRouteList = ({
                                                 <span className="aether-type-body min-w-0 flex-1 font-readable font-semibold text-ae-ink">{entry.name}</span>
                                                 <span className="aether-type-meta shrink-0 font-readable text-ae-ink-3">{formatMapLevel(entry, playerLevel)}</span>
                                                 {entry.state === 'completed'
-                                                    ? <Check size={12} className="shrink-0 text-ae-good" aria-label="탐험 완료" />
+                                                    ? <span className="relative inline-flex w-4 shrink-0 justify-center"><PixelIcon name="check" className="shrink-0 text-ae-good" /><span className="sr-only">탐험 완료</span></span>
                                                     : entry.state === 'exploring'
-                                                        ? <Compass size={12} className="shrink-0 text-ae-ether-hi" aria-label="탐험 중" />
-                                                        : <LockKeyhole size={12} className="shrink-0 text-ae-ink-3" aria-label="미탐험" />}
+                                                        ? <span className="relative inline-flex w-4 shrink-0 justify-center"><PixelIcon name="compass" className="shrink-0 text-ae-ether-hi" /><span className="sr-only">탐험 중</span></span>
+                                                        : <span className="relative inline-flex w-4 shrink-0 justify-center"><PixelIcon name="lockSmall" className="shrink-0 text-ae-ink-3" /><span className="sr-only">미탐험</span></span>}
                                             </span>
                                             {/* 2026-09 G10: 배지를 선택 카드에서만 보여주던 것을 모든 행으로.
                                                 "갈 이유"를 목록에서 바로 비교할 수 있어야 한다.
@@ -280,7 +294,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
         [mapEntries],
     );
 
-    const topologyRoutes: RouteTopologyEntry[] = moveRecommendations.map((route) => {
+    const topologyRoutes: RouteEntry[] = moveRecommendations.map((route) => {
         const entry = entriesByName.get(route.name);
         return {
             ...route,
@@ -319,6 +333,19 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
         return counts;
     }, { unexplored: 0, exploring: 0, completed: 0 });
 
+    const exitByName = new Map(topologyRoutes.map((route) => [route.name, route.isLocked ? 'locked' as const : 'open' as const]));
+    const worldPlaces = isWorldShellEnabled(player) && !blindMap ? mapEntries.map((entry): WorldMapPlace => ({
+        name: entry.name,
+        level: formatMapLevel(entry, playerLevel),
+        state: entry.state,
+        current: entry.name === playerLoc,
+        exit: exitByName.get(entry.name) ?? null,
+        mission: focusedQuestEntries.some(({ targetMaps }) => targetMaps.includes(entry.name)),
+        grave: entry.graves.length > 0,
+        daily: entry.name === dailyExpeditionRegion,
+        faces: areAllFacesMet(player, entry.name),
+    })) : null;
+
     const moveToSelectedMap = () => {
         if (!canMove || !selectedEntry) return;
         actions.move(selectedEntry.name);
@@ -332,11 +359,27 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                 ? (blindMap ? MSG.MAP_MOVE_TO_BLIND : MSG.MAP_MOVE_TO(selectedEntry?.name ?? ''))
                 : '이어진 길에서 선택';
 
+    const moveButton = (
+        <ActionButton
+            variant="primary"
+            data-testid="map-move-selected"
+            disabled={!canMove}
+            onClick={moveToSelectedMap}
+            className={worldPlaces ? 'ae-stone-key min-w-0 shrink-0 px-3 text-[14px]' : 'mt-3 w-full px-3 text-[14px]'}
+            label={(
+                <>
+                    <span>{moveButtonLabel}</span>
+                    {canMove && <PixelIcon name="signpost" />}
+                </>
+            )}
+        />
+    );
+
     return (
         <div data-testid="map-navigator" className="space-y-3">
             <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-1">
                 <div className="min-w-0 flex-[1_1_10rem]">
-                    <div className="ae-eyebrow">세계 지도</div>
+                    {!worldPlaces && <div className="ae-eyebrow">세계 지도</div>}
                     <h2 className="aether-type-title mt-0.5 font-readable font-semibold text-ae-ink">
                         {blindMap ? '현재 위치에서 이어진 길' : `${playerLoc}에서 이어진 길`}
                     </h2>
@@ -349,13 +392,24 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                     ].map((item) => (
                         <div key={item.label} className="min-w-[44px] px-2 py-1 text-center font-readable">
                             <div className="text-[11px] text-ae-ink-3">{item.label}</div>
-                            <strong className="font-fira text-[15px] tabular-nums text-ae-ink">{item.value}</strong>
+                            <strong className="text-[15px] tabular-nums text-ae-ink">{item.value}</strong>
                         </div>
                     ))}
                 </div>
             </header>
 
-            <RouteTopology
+            {/* 2026-12 넓은 지도 화면(ONE_WORLD_PLAN §4.6): 경로 표 · 지역 목록 대신 길로 이어진 땅이다. 상세 · 이동은 아래 카드 그대로다. */}
+            {worldPlaces ? (
+                <WorldMap places={worldPlaces} selectedName={selectedEntry?.name || ''} heroSrc={getHeroStill(player)} onSelect={selectMap} footer={(
+                    <>
+                        <span className="min-w-0 flex-1">
+                            <strong className="block font-readable text-[15px] text-ae-ink">{selectedDisplayName}</strong>
+                            <span className="block font-readable text-[12px] text-ae-ink-2">{formatMapLevel(selectedEntry, playerLevel)} · {MAP_STATE[selectedEntry.state].label}</span>
+                        </span>
+                        {moveButton}
+                    </>
+                )} />
+            ) : <RouteTopology
                 testId="map-topology"
                 currentTestId="map-current-location-card"
                 connectorTestId="map-route-overview"
@@ -365,7 +419,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                 blindMap={blindMap}
                 onSelect={(route) => selectMap(route.name)}
                 routeTestId={(route, index) => route.isRecommended ? 'map-primary-route' : `map-topology-route-${index}`}
-            />
+            />}
 
             {selectedEntry && (
                 <section data-testid="map-selected-detail" className="ae-card overflow-hidden p-3.5">
@@ -391,7 +445,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                                     </SignalChip>
                                 )}
                                 {!blindMap && selectedMissionCount > 0 && (
-                                    <SignalChip tone="recommended">집중 임무 <span className="font-fira tabular-nums">{selectedMissionCount}</span></SignalChip>
+                                    <SignalChip tone="recommended">집중 임무 <span className="tabular-nums">{selectedMissionCount}</span></SignalChip>
                                 )}
                             </div>
                             <p className="aether-type-body mt-1 font-readable text-ae-ink-2">
@@ -432,19 +486,7 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                         </p>
                     )}
 
-                    <ActionButton
-                        variant="primary"
-                        data-testid="map-move-selected"
-                        disabled={!canMove}
-                        onClick={moveToSelectedMap}
-                        className="mt-3 w-full px-3 text-[14px]"
-                        label={(
-                            <>
-                                <span>{moveButtonLabel}</span>
-                                {canMove && <ArrowRight size={15} aria-hidden="true" />}
-                            </>
-                        )}
-                    />
+                    {!worldPlaces && moveButton}
 
                     {selectedRoute && !blindMap && (
                         <p className="aether-type-meta mt-2 font-readable text-ae-ink-2">
@@ -468,16 +510,18 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                         </p>
                     )}
 
+                    {worldPlaces && <RegionFaces player={player} loc={selectedEntry.name} />}
+
                     {!blindMap && selectedEntry.signatureDrops.length > 0 && (
-                        <details className="mt-2 border-t border-ae-ink/10 pt-1">
+                        <details className="mt-2 ae-rule-t pt-1">
                             <summary className="aether-type-body flex min-h-[44px] cursor-pointer items-center justify-between gap-2 font-readable text-ae-gold-hi">
-                                <span className="flex items-center gap-1.5"><Sparkles size={12} aria-hidden="true" />전설 각인</span>
-                                <span className="font-fira tabular-nums">{selectedEntry.signatureDrops.length}</span>
+                                <span className="flex items-center gap-1.5"><PixelIcon name="sparkle" />전설 각인</span>
+                                <span className="tabular-nums">{selectedEntry.signatureDrops.length}</span>
                             </summary>
                             <div className="flex flex-wrap gap-1.5 pb-1 pt-2">
                                 {selectedEntry.signatureDrops.map(({ name, rate }) => (
                                     <span key={name} className="ae-chip ae-chip-gold max-w-full whitespace-normal">
-                                        {name} · <span className="font-fira tabular-nums">{Math.max(1, Math.round(rate * 100))}%</span>
+                                        {name} · <span className="tabular-nums">{Math.max(1, Math.round(rate * 100))}%</span>
                                     </span>
                                 ))}
                             </div>
@@ -485,9 +529,9 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                     )}
 
                     {!blindMap && selectedEntry.lore && (
-                        <details className="mt-1 border-t border-ae-ink/10 pt-1">
+                        <details className="mt-1 ae-rule-t pt-1">
                             <summary className="aether-type-body flex min-h-[44px] cursor-pointer items-center gap-1.5 font-readable text-ae-ink-2">
-                                <Route size={12} aria-hidden="true" />지역 이야기
+                                <PixelIcon name="book" />지역 이야기
                             </summary>
                             <p className="aether-type-body pb-1 font-readable text-ae-ink-2">{selectedEntry.lore}</p>
                         </details>
@@ -495,13 +539,13 @@ const MapNavigator = ({ player, grave, stats, actions, now }: MapNavigatorProps)
                 </section>
             )}
 
-            <WorldRouteList
+            {!worldPlaces && <WorldRouteList
                 entries={mapEntries}
                 selectedName={selectedEntry?.name || ''}
                 playerLevel={playerLevel}
                 blindMap={blindMap}
                 onSelect={selectMap}
-            />
+            />}
         </div>
     );
 };

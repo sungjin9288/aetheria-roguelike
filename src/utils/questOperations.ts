@@ -155,13 +155,12 @@ const getQuestTargetMaps = (quest: Quest, maps: Record<string, GameMap>) => {
         .map(([name]) => name);
 };
 
-const isBossQuest = (quest: Quest, maps: Record<string, GameMap>) => {
-    if (String(quest?.title || '').includes('[보스]')) return true;
-    return getQuestTargetMaps(quest, maps).some((mapName) => {
+const isBossQuest = (quest: Quest, maps: Record<string, GameMap>) => (
+    getQuestTargetMaps(quest, maps).some((mapName) => {
         const map = maps[mapName];
         return map?.boss === quest?.target || toArray(map?.bossMonsters).includes(quest?.target ?? '');
-    });
-};
+    })
+);
 
 const getBeginnerQuestEffortScore = (quest: Quest, playerLevel: number) => {
     if (playerLevel > 2 || quest?.type || typeof quest?.goal !== 'number') return 0;
@@ -306,15 +305,6 @@ const getOperationRiskProfile = (quest: Quest, player: Player, lane: QuestLane, 
     };
 };
 
-const getOperationPayoff = (quest: Quest, lane: QuestLane, resonance: TraitQuestResonance) => {
-    if (lane === 'story') return '다음 이야기';
-    if (lane === 'build' && resonance?.label) return `${resonance.label} 보상 고정`;
-    if (lane === 'growth') return quest?.target === 'level' ? '다음 레벨 준비' : '성장 자원';
-    if (lane === 'boss') return '보스 전리품';
-    if (quest?.reward?.item) return `${quest.reward.item} 확보`;
-    return '골드와 경험 획득';
-};
-
 const getOperationExtractionRule = (quest: Quest, player: Player, lane: QuestLane, targetMaps: string[]) => {
     const hpRatio = (player?.hp || 0) / Math.max(1, player?.maxHp || 1);
     const inventoryCap = getInventoryCapacity(player || {});
@@ -342,18 +332,16 @@ const getOperationReturnTag = (extraction: string, lane: QuestLane) => {
     return '마을 귀환';
 };
 
-const getOperationBrief = (quest: Quest, player: Player, lane: QuestLane, resonance: TraitQuestResonance, targetMaps: string[], maps: Record<string, GameMap>) => {
+const getOperationBrief = (quest: Quest, player: Player, lane: QuestLane, targetMaps: string[], maps: Record<string, GameMap>) => {
     const risk = getOperationRiskProfile(quest, player, lane, targetMaps, maps);
     const route = getOperationRouteLabel(quest, targetMaps);
     const extraction = getOperationExtractionRule(quest, player, lane, targetMaps);
 
     return {
-        label: '임무 안내',
         route,
         riskLabel: risk.label,
         riskTone: risk.tone,
         riskDetail: risk.detail,
-        payoff: getOperationPayoff(quest, lane, resonance),
         extraction,
         tags: [
             { label: '목적지', value: route },
@@ -363,7 +351,7 @@ const getOperationBrief = (quest: Quest, player: Player, lane: QuestLane, resona
     };
 };
 
-/** `getOperationBrief()` 반환 형태 — 임무 안내 카드(목적지/위험/보상/귀환 기준). */
+/** `getOperationBrief()` 반환 형태 — 임무 줄의 목적지 · 위험 · 귀환 기준(보상은 `reward`가 직접 말한다). */
 type OperationBrief = ReturnType<typeof getOperationBrief>;
 
 /** `enrichActiveQuestEntry()` / `scoreQuest()`가 공통으로 덧붙이는 게시판 표시 필드. */
@@ -390,7 +378,7 @@ const enrichActiveQuestEntry = (entry: ActiveQuestEntry, player: Player, traitPr
         targetMaps,
         meta: OPERATION_META[lane] || OPERATION_META.hunt,
         planSteps: getOperationPlanSteps(entry.quest, player, lane, targetMaps),
-        brief: getOperationBrief(entry.quest, player, lane, resonance, targetMaps, maps),
+        brief: getOperationBrief(entry.quest, player, lane, targetMaps, maps),
     };
 };
 
@@ -445,7 +433,7 @@ const scoreQuest = (quest: Quest, player: Player, traitProfile: TraitProfile | n
         reason: getQuestReason(quest, lane, resonance, targetMaps, sideStory?.hook ?? null),
         storyHook: sideStory?.hook ?? null,
         planSteps: getOperationPlanSteps(quest, player, lane, targetMaps),
-        brief: getOperationBrief(quest, player, lane, resonance, targetMaps, maps),
+        brief: getOperationBrief(quest, player, lane, targetMaps, maps),
     };
 };
 

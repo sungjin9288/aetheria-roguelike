@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChevronLeft, Package } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 
 interface FocusPanelHeaderProps {
     eyebrow?: string;
@@ -45,7 +45,7 @@ const FocusPanelHeader = ({
                         onClick={onBack}
                         className="ae-town-pill min-h-[44px] shrink-0 pl-2.5 pr-3.5 font-readable"
                     >
-                        <ChevronLeft size={16} aria-hidden="true" />
+                        <PixelIcon name="back" />
                         {backLabel}
                     </button>
                 )}
@@ -69,7 +69,7 @@ const FocusPanelHeader = ({
                     onClick={onOpenArchive}
                     className="ae-town-pill min-h-[44px] shrink-0 font-readable"
                 >
-                    <Package size={15} aria-hidden="true" />
+                    <PixelIcon name="bag" />
                     {archiveLabel}
                 </button>
             )}

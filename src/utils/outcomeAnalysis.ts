@@ -3,20 +3,15 @@ import { MSG } from '../data/messages.js';
 import type { PostCombatResult } from '../types/combat.js';
 import type { RunSummary } from '../reducers/actionTypes.js';
 import { RECOVERY_INVENTORY_FILTER, type InventoryFilterId } from './inventoryFilters.js';
+
 /**
- * `getPostCombatAnalysis`/`getPostCombatRecommendation`/`getPostCombatDecisionStrip`가
- * 공유하는 전투 결과 모양 — CombatEngine 승리 판정 산출물 중 이 파일이 읽는 필드만
- * 좁힌 로컬 뷰(canonical 타입은 `GameState.postCombatResult`, 별도 트랙 소유).
- */
-/**
- * 전투 결과 카드 분석 입력 — 생산자 타입 `PostCombatResult`(types/combat.ts)의 부분 집합.
- * 테스트 픽스처와 QA 시드가 부분 객체를 넘기므로 Partial로 받고, `difficultyLabel`은
- * buildRunSummary 필드(전투 생산자는 내지 않음 — 테스트만 전달)라 optional로 덧붙인다.
+ * 전투 결과 카드의 판정 입력 — 생산자 타입 `PostCombatResult`(types/combat.ts)의 부분 집합.
+ * 테스트 픽스처와 QA 시드가 부분 객체를 넘기므로 Partial로 받는다.
  * `loot` 별칭 폴백은 생산자가 없어(W8-Z1 확인) 제거했다.
  */
-type PostCombatResultLike = Partial<PostCombatResult> & { difficultyLabel?: string };
+type PostCombatResultLike = Partial<PostCombatResult>;
 
-/** `getPostCombatRecommendation`/`getPostCombatDecisionStrip`의 loot 집계 컨텍스트. */
+/** `getPostCombatRecommendation` · `isSwiftPostCombat`의 전리품 집계. */
 interface PostCombatDecisionContext {
     nonSignatureLootCount?: number;
     signatureLootCount?: number;
@@ -29,64 +24,8 @@ const clampRatio = (current: number | undefined, max: number | undefined) => {
     return Math.max(0, Math.min(1, currentNum / maxNum));
 };
 
-// cycle 557: result default {} 제거 — 1 production (PostCombatCard:59) +
-//   N test (outcome-analysis, cycle-336) 모두 명시 전달이라 default 도달 불가.
-//   outcomeAnalysis.ts 같은 모듈 batch (cycle 502-556 default 청소 51번째).
-export const getPostCombatAnalysis = (result: PostCombatResultLike) => {
-    const hpRatio = typeof result.hpLow === 'boolean'
-        ? result.hpLow ? 0.2 : 1
-        : clampRatio(result.playerHp, result.playerMaxHp);
-    const enemyTier = result.enemyTier || 'NORMAL';
-    const enemyName = result.enemy || '적';
-    const growthDirection = result.primaryBuild || '균형 잡힌 성장';
-
-    let grade = '완승';
-    if (hpRatio <= 0.2) grade = '붕괴 직전';
-    else if (hpRatio <= 0.4) grade = '아슬아슬한 승리';
-    else if (hpRatio <= 0.7) grade = '안정 승리';
-
-    const notes = [];
-    if (enemyTier === 'BOSS') notes.push(`보스전에서 ${enemyName}에게 이겼습니다.`);
-    else if (enemyTier === 'ELITE') notes.push(`정예전에서 ${enemyName}에게 이겼습니다.`);
-    else notes.push(`${enemyName}에게 이겼습니다.`);
-
-    notes.push(`성장 방향은 ${growthDirection}입니다.`);
-
-    if (result.difficultyLabel) {
-        notes.push(`이번 여정의 체감 난이도는 ${result.difficultyLabel}입니다.`);
-    }
-
-    if (result.leveledUp) notes.push('레벨이 올라 한결 여유가 생겼습니다.');
-    if (result.enemyWeakness) notes.push(`이 적은 ${result.enemyWeakness} 속성에 약합니다.`);
-    if (result.enemyResistance) notes.push(`이 적은 ${result.enemyResistance} 속성에 강합니다.`);
-
-    let rewardMood = '무난한 승리';
-    if (result.leveledUp && (result.items?.length || 0) > 0) rewardMood = '성장 도약';
-    else if (enemyTier === 'BOSS') rewardMood = '보스 돌파';
-    else if (enemyTier === 'ELITE') rewardMood = '강적 제압';
-    else if ((result.items?.length || 0) >= 2) rewardMood = '풍성한 전리품';
-    else if (hpRatio <= BALANCE.POST_COMBAT_HP_LOW_RATIO) rewardMood = '위험한 승리';
-
-    const rewardHighlights = [];
-    if (result.leveledUp) rewardHighlights.push('레벨 상승');
-    if (enemyTier === 'BOSS') rewardHighlights.push('보스 격파');
-    else if (enemyTier === 'ELITE') rewardHighlights.push('정예 격파');
-    if ((result.items?.length || 0) >= 2) rewardHighlights.push('풍성한 전리품');
-    if ((result.gold || 0) >= 100) rewardHighlights.push(`골드 +${result.gold}`);
-    if ((result.exp || 0) >= 100) rewardHighlights.push(`경험 +${result.exp}`);
-
-    // cycle 336: hpRatio / mpRatio 출력 필드 제거 — analysis.hpRatio/mpRatio 외부 read 0건.
-    //   내부에서만 grade/notes/actions 분기 계산용으로 사용. 출력은 dead.
-    return {
-        grade,
-        rewardMood,
-        rewardHighlights: rewardHighlights.slice(0, 3),
-        notes: notes.slice(0, 4),
-    };
-};
-
-/** 승리 뒤 생명 · 기력이 낮은가 — 추천과 한 행동 처치 판정(D1)이 같은 문턱을 읽는다. */
-const getPostCombatVitalsLow = (result: PostCombatResultLike) => ({
+/** 승리 뒤 생명 · 기력이 낮은가 — 추천 · 한 행동 처치 판정(D1) · 결과 카드의 막대 표시가 같은 문턱을 읽는다. */
+export const getPostCombatVitalsLow = (result: PostCombatResultLike) => ({
     hpLow: typeof result.hpLow === 'boolean'
         ? result.hpLow
         : clampRatio(result.playerHp, result.playerMaxHp) <= BALANCE.POST_COMBAT_HP_LOW_RATIO,
@@ -144,58 +83,21 @@ export const isSwiftPostCombat = (result: PostCombatResultLike, context: PostCom
     return !hpLow && !mpLow;
 };
 
-export const getPostCombatDecisionStrip = (result: PostCombatResultLike, context: PostCombatDecisionContext = {}) => {
-    const { hpLow, mpLow } = getPostCombatVitalsLow(result);
-    const invFull = typeof result.invFull === 'boolean' ? result.invFull : false;
-    const enemyTier = result.enemyTier || 'NORMAL';
-    const droppedItems = Array.isArray(result.items) ? result.items : [];
-    const nonSignatureLootCount = Number.isFinite(context.nonSignatureLootCount)
-        ? Number(context.nonSignatureLootCount)
-        : droppedItems.length;
-    const signatureLootCount = Number.isFinite(context.signatureLootCount)
-        ? Number(context.signatureLootCount)
-        : 0;
-    const hasUpgradeHint = Boolean(result.upgradeHint);
-    const hasTraitHint = Boolean(result.traitHint);
-    const recommendation = getPostCombatRecommendation(result, context);
-
-    let state = '진행 가능';
-    if (hpLow) state = '생명 회복';
-    else if (mpLow) state = '기력 보충';
-    else if (result.leveledUp) state = '레벨 상승';
-    else if (enemyTier === 'BOSS' || enemyTier === 'ELITE') state = '정비 권장';
-
-    let loot = '전리품 없음';
-    if (signatureLootCount > 0) loot = `전설 ${signatureLootCount}개`;
-    else if (hasUpgradeHint) loot = '장비 후보';
-    else if (hasTraitHint) loot = '성향 공명';
-    else if (nonSignatureLootCount > 0) loot = `전리품 ${nonSignatureLootCount}개`;
-    else if ((result.gold || 0) >= 100) loot = `골드 +${result.gold}`;
-    else if ((result.exp || 0) >= 100) loot = `경험 +${result.exp}`;
-
-    let tone = 'steady';
-    if (hpLow || invFull) tone = 'pressure';
-    else if (signatureLootCount > 0 || hasUpgradeHint || hasTraitHint || result.leveledUp) tone = 'reward';
-    else if (enemyTier === 'BOSS' || enemyTier === 'ELITE') tone = 'advantage';
-
-    return {
-        tone,
-        cells: [
-            { label: '상태', value: state },
-            { label: '보상', value: loot },
-            { label: '다음 행동', value: recommendation.label },
-        ],
-    };
-};
-
 /**
  * 런 요약 분석 입력 — 생산자 `buildRunSummary`(gameUtils)의 반환형 부분 집합.
  * 테스트 픽스처가 부분 객체를 넘기므로 Partial로 받는다(손으로 쓴 필드 목록은 W8 통합에서 제거).
  */
 type RunSummaryLike = Partial<RunSummary>;
 
-// cycle 557: summary default {} 제거 — 1 production (RunSummaryCard:25) +
-//   N test (cycle-87/97) 모두 summary 명시 전달이라 default 도달 불가.
+/**
+ * 보스에게 막혀 끝난 여정인가 — 보스를 하나도 잡지 못했고 **실제로 쓰러뜨린 상대가 보스**일 때만이다.
+ * 레벨과 보스 처치 수만 보던 동안(2026-12까지) 일반 몬스터에게 죽은 Lv12 이상의 여정이 '보스 앞에서 멈춤'이라 말했다.
+ * 상대를 모르는 기록(전투가 아닌 종료 · 이전 요약)은 보스라 말하지 않는다.
+ */
+const isStoppedByBoss = (summary: RunSummaryLike): boolean => (
+    (summary.bossKills || 0) === 0 && (summary.level || 0) >= 12 && summary.killer?.isBoss === true
+);
+
 export const getRunSummaryAnalysis = (summary: RunSummaryLike) => {
     const headline = (summary.bossKills || 0) > 0
         ? '보스 구간까지 닿은 여정'
@@ -212,7 +114,7 @@ export const getRunSummaryAnalysis = (summary: RunSummaryLike) => {
 
     const focus: string[] = [];
     if ((summary.relicsFound || 0) <= 1) focus.push('얻은 유물이 적었습니다. 탐험 중 새로운 이벤트를 더 찾아보세요.');
-    if ((summary.bossKills || 0) === 0 && (summary.level || 0) >= 12) focus.push('보스에 도전하기 전에 방어 장비와 회복 수단을 갖추면 한 단계 더 올라갈 수 있습니다.');
+    if (isStoppedByBoss(summary)) focus.push('보스에 도전하기 전에 방어 장비와 회복 수단을 갖추면 한 단계 더 올라갈 수 있습니다.');
     if ((summary.kills || 0) < 30) focus.push('초반 교전 수가 적었습니다. 첫 두 지역에서 더 싸우며 성장하세요.');
     if ((summary.totalGold || 0) > 0 && (summary.totalGold || 0) < 1500) focus.push('모은 골드가 적었습니다. 서둘러 사지 말고 장비를 바꿀 때를 골라 보세요.');
     // cycle 87: cycle 78/84의 escapes/discoveries 시그널을 reflection focus로 연결.
@@ -245,6 +147,7 @@ export const getRunSummaryAnalysis = (summary: RunSummaryLike) => {
     };
 };
 
+/** 사망 화면의 돌아보기 두 줄 — 무엇이 있었고(원인 · 배운 점) 다음 여정에 무엇이 남는가. 화면은 이 값을 그리기만 한다. */
 export const getRunSummaryReflectionStrip = (
     summary: RunSummaryLike,
     analysis: ReturnType<typeof getRunSummaryAnalysis> | null | undefined,
@@ -261,7 +164,6 @@ export const getRunSummaryReflectionStrip = (
 
     const highEscapes = escapes >= 3 && bossKills <= 1;
     const lowRelics = relicsFound <= 1;
-    const lowBossProgress = bossKills === 0 && level >= 12;
     const lowKills = kills < 30;
     const lowGold = totalGold > 0 && totalGold < 1500;
     const lowDiscovery = discoveries <= 1 && level >= 10;
@@ -283,7 +185,7 @@ export const getRunSummaryReflectionStrip = (
         //   "유물이 적었음"이라 말했고 아래 탐험 폭 갈래는 닿을 수 없었다.
         tone = 'pressure';
         ({ cause, lesson, next } = text.relics);
-    } else if (lowBossProgress || /보스 진입 전/.test(focusText)) {
+    } else if (isStoppedByBoss(summary)) {
         tone = 'pressure';
         ({ cause, lesson, next } = text.bossGate);
     } else if (lowKills || /교전 수/.test(focusText)) {
@@ -302,21 +204,16 @@ export const getRunSummaryReflectionStrip = (
         tone = 'breakthrough';
         const breakthrough = text.breakthrough;
         cause = bossKills >= 3 ? breakthrough.causeBoss : strongStreak ? breakthrough.causeStreak : breakthrough.causeDiscovery;
-        lesson = strongStreak ? breakthrough.lessonStreak : wideDiscovery ? breakthrough.lessonDiscovery : breakthrough.lessonGrowth;
+        // 원인과 배운 점이 한 줄에 나란히 선다 — 원인이 이미 말한 강점은 되풀이하지 않는다.
+        lesson = strongStreak && cause !== breakthrough.causeStreak
+            ? breakthrough.lessonStreak
+            : wideDiscovery && cause !== breakthrough.causeDiscovery ? breakthrough.lessonDiscovery : breakthrough.lessonGrowth;
         next = bossKills >= 3 ? breakthrough.nextBoss : breakthrough.nextKeep;
-    } else if (bossKills > 0 || level >= 20) {
-        // 보스를 잡지 못한 Lv12 이상은 위 보스 전 갈래가 먼저 받으므로 여기는 언제나 보스를 잡은 여정이다
-        //   (이전의 '중반 진입' 문구는 닿을 수 없었다).
+    } else if (bossKills > 0) {
+        // 문구가 '보스를 쓰러뜨렸음'이라 실제로 잡은 여정만 온다 — 보스를 잡지 못한 여정은 레벨과 무관하게 위의 고른 성장 문구다.
         tone = 'growth';
         ({ cause, lesson, next } = text.growth);
     }
 
-    return {
-        tone,
-        cells: [
-            { label: MSG.RUN_REFLECTION_LABELS.result, value: cause },
-            { label: MSG.RUN_REFLECTION_LABELS.lesson, value: lesson },
-            { label: MSG.RUN_REFLECTION_LABELS.next, value: next },
-        ],
-    };
+    return { tone, cause, lesson, next };
 };

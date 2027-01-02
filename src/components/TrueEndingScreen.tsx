@@ -5,12 +5,11 @@ import {
     useState,
 } from 'react';
 import { motion as Motion, useReducedMotion } from 'framer-motion';
-import { Crown, RotateCcw, Star } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { usePlatformBackHandler } from '../platform/platformBackRegistry';
 import { useOverlayDialog } from '../hooks/useOverlayDialog';
 import {
     ENDING_LINES,
-    TRUE_ENDING_STARS,
     getNextTrueEndingTimedStep,
     resolveTrueEndingBackAction,
     type TrueEndingRevealState,
@@ -18,6 +17,8 @@ import {
 import { getClaimableQuestEntries } from '../utils/questProgress';
 import type { Player } from '../types/index.js';
 import PendingQuestRewardList from './PendingQuestRewardList';
+import TrueEndingScene from './TrueEndingScene';
+import AscensionBlessings from './AscensionBlessings';
 import AscensionCycleSummary from './AscensionCycleSummary';
 import ChallengeModifierPicker from './ChallengeModifierPicker';
 import { MSG } from '../data/messages';
@@ -149,19 +150,7 @@ const TrueEndingScreen = ({ player, actions }: TrueEndingScreenProps) => {
             data-reveal-state={revealState}
             className="ae-true-ending fixed inset-0 z-50 h-[100dvh] overflow-x-hidden overflow-y-auto px-4 pt-[max(var(--aether-safe-area-top),1rem)] pb-[max(var(--aether-safe-area-bottom),1rem)]"
         >
-            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-                {TRUE_ENDING_STARS.map((star) => (
-                    <Motion.div
-                        key={`${star.top}-${star.left}`}
-                        className="absolute rounded-full bg-ae-ink"
-                        style={{ width: star.w, height: star.w, top: star.top, left: star.left }}
-                        animate={prefersReducedMotion ? { opacity: 0.45 } : { opacity: [0.2, 1, 0.2] }}
-                        transition={prefersReducedMotion
-                            ? { duration: 0 }
-                            : { duration: star.dur, repeat: Infinity, delay: star.delay }}
-                    />
-                ))}
-            </div>
+            <TrueEndingScene shownLines={lineIndex} />
 
             <div className="relative z-10 mx-auto flex min-h-full w-full max-w-xl min-w-0 flex-col">
                 <div className="flex min-h-[44px] w-full justify-end">
@@ -176,14 +165,14 @@ const TrueEndingScreen = ({ player, actions }: TrueEndingScreenProps) => {
                     )}
                 </div>
 
-                <main className="flex min-w-0 flex-1 flex-col items-center justify-center py-5 text-center">
+                <main className="ae-ending-body flex min-w-0 flex-1 flex-col items-center pb-5 text-center">
                     <Motion.div
                         initial={prefersReducedMotion ? false : { opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: prefersReducedMotion ? 0 : 1.5 }}
                         className="ae-ornate mb-7 flex w-full min-w-0 max-w-sm flex-col items-center gap-2.5 px-6 py-6"
                     >
-                        <Star size={28} aria-hidden="true" className="text-ae-gold" />
+                        <PixelIcon name="star" scale={2} className="text-ae-gold" />
                         <h1 className="aether-type-display font-readable font-bold text-ae-gold-hi">{MSG.TRUE_ENDING_TITLE}</h1>
                         <p className="aether-type-meta break-words font-readable text-ae-ink-2">
                             {player?.name || '영웅'} — {MSG.LEVEL_LABEL(player?.level || 1)} {player?.job || '모험가'}
@@ -219,7 +208,7 @@ const TrueEndingScreen = ({ player, actions }: TrueEndingScreenProps) => {
                             <div className="ae-well grid grid-cols-2 gap-3 p-4 sm:grid-cols-3">
                                 {stats.map(({ label, value }) => (
                                     <div key={label} className="flex min-w-0 flex-col items-center gap-1">
-                                        <span className="aether-type-heading font-fira font-bold tabular-nums text-ae-gold-hi">{value}</span>
+                                        <span className="aether-type-heading font-bold tabular-nums text-ae-gold-hi">{value}</span>
                                         <span className="aether-type-label break-words font-readable text-ae-ink-3">{label}</span>
                                     </div>
                                 ))}
@@ -229,6 +218,7 @@ const TrueEndingScreen = ({ player, actions }: TrueEndingScreenProps) => {
 
                     {revealState === 'complete' && (
                         <div className="mb-7 w-full min-w-0 max-w-sm px-1 sm:px-6">
+                            <AscensionBlessings player={player} nextRank={getAscensionOutcome(player.meta).nextRank} testIdPrefix="true-ending" />
                             <AscensionCycleSummary player={player} testIdPrefix="true-ending" />
                         </div>
                     )}
@@ -284,7 +274,7 @@ const TrueEndingScreen = ({ player, actions }: TrueEndingScreenProps) => {
                                     onClick={confirmNewGamePlus}
                                     disabled={confirmationAccepted || hasPendingQuestRewards}
                                     aria-describedby={hasPendingQuestRewards ? 'true-ending-pending-quests-title' : undefined}
-                                    icon={<Crown size={15} />}
+                                    icon={<PixelIcon name="crown" />}
                                     label={confirmationAccepted ? MSG.ASCENSION_CONFIRMING : MSG.ASCENSION_CONFIRM}
                                     className="ae-choice-pair w-full px-4 font-readable"
                                 />
@@ -293,7 +283,7 @@ const TrueEndingScreen = ({ player, actions }: TrueEndingScreenProps) => {
                                     data-testid="true-ending-continue"
                                     onClick={() => actions?.cancelAscension?.()}
                                     disabled={confirmationAccepted}
-                                    icon={<RotateCcw size={15} />}
+                                    icon={<PixelIcon name="again" />}
                                     label={MSG.ASCENSION_CONTINUE}
                                     className="ae-choice-pair w-full px-4 font-readable"
                                 />

@@ -1,11 +1,15 @@
 import { test, expect } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { exploreOnce } from './testHelpers';
 
 test('첫 원정은 연결이 끊겨도 귀환 기록을 표시하고 다시 불러온다', async ({ page, context }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await stayOnClassicScreen(page);
     await page.goto('/?deviceQa=toss-first-five');
     await page.getByTestId('intro-start-button').click();
     await expect(page.getByTestId('persistent-status-bar')).toBeVisible();
+    // 조우 = 탐험 1회인 옛 걷기를 센다(`testHelpers.startE2ERun`과 같은 까닭)
+    await page.evaluate(() => window.__AETHERIA_TEST_API__?.setForestSliceEnabled?.(false));
     await context.setOffline(true);
     try {
         await page.getByTestId('control-expedition-start').click();

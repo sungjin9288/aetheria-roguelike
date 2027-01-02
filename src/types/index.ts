@@ -7,6 +7,7 @@
 
 export type * from './item.js';
 export type * from './monster.js';
+export type { SliceCarry } from './fieldMap.js';
 export type * from './map.js';
 export type * from './player.js';
 export type * from './relic.js';
@@ -17,6 +18,7 @@ export type * from './session.js';
 export type * from './combat.js';
 export type * from './combatFeedback.js';
 export type * from './dailyTrial.js';
+export type * from './duel.js';
 
 /**
  * 파생 전투 스탯 — 계산식(`utils/statsCalculator.calculateFullStats`)이 곧 정의라

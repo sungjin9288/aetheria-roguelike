@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { CalendarClock, Megaphone, Sparkles } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { GS } from '../../reducers/gameStates';
 import { useLegendaryDropDetector } from '../../hooks/useLegendaryDropDetector';
 import { useCombatFeedbackBeats } from '../../hooks/useCombatFeedbackBeats';
@@ -8,6 +8,14 @@ import { useLevelUpCelebration } from '../../hooks/useLevelUpCelebration';
 import { usePresentationHaptic } from '../../hooks/useHapticFeedback';
 import { getCombatTimeScale, isCombatSpeedFast, isHapticsEnabled } from '../../utils/playerSettings';
 import { getVisibleLocationName } from '../../utils/challengeRules';
+import { getPedestalRelics, getWorldShellKind, usesWorldShell } from '../../utils/worldShell';
+import { getPickupText } from '../../utils/worldPickup';
+import { usePrayerBeat } from '../../hooks/usePrayerBeat';
+import { useTimedGuard } from '../../hooks/useTimedGuard';
+import { TimedGuardContext } from '../combat/timedGuardContext';
+import { useWorldPickup } from '../../hooks/useWorldPickup';
+import { useMediumMoment } from '../../hooks/useMediumMoment';
+import { getClimbKey } from '../../utils/momentScale';
 import { getCombatBeatTiming, getCombatStageView, getPresentedVisualEffect } from '../../utils/combatPresentation';
 import { checkTitles, getTitleLabel } from '../../utils/gameUtils';
 import { getVisibleExpeditionSummary, getVisibleRegionTheme } from '../../utils/challengeRules';
@@ -36,6 +44,7 @@ import { getPostCombatExploreAction } from '../../utils/postCombatContinue';
 import LegendaryDropOverlay from '../LegendaryDropOverlay';
 import MobileGameLayout from './MobileGameLayout';
 import DesktopGameLayout from './desktop/DesktopGameLayout';
+import DesktopWorldFrame from './desktop/DesktopWorldFrame';
 import { useDesktopLayout } from '../../hooks/useDesktopLayout';
 import ActionButton from '../ui/ActionButton';
 import ExpeditionDebriefCard from '../ExpeditionDebriefCard';
@@ -62,6 +71,7 @@ const MilestoneStoryCard = lazy(() => import('../MilestoneStoryCard'));
 const ChapterPickPanel = lazy(() => import('../ChapterPickPanel'));
 const FieldTraitPanel = lazy(() => import('../field/FieldTraitPanel'));
 const DailyTrialSheet = lazy(() => import('../trial/DailyTrialSheet'));
+const DuelResult = lazy(() => import('../world/DuelResult'));
 const DailyTrialResult = lazy(() => import('../trial/DailyTrialResult'));
 
 /**
@@ -248,7 +258,7 @@ const GameRoot = ({
     const combatTimeScale = getCombatTimeScale(engine.player);
     const beats = useCombatFeedbackBeats(engine.combatFeedback, engine.presentationEpoch, combatTimeScale);
     const pulseMs = getCombatBeatTiming(false, combatTimeScale).pulseMs; // 비네트 길이는 모션 감소와 무관하다
-    const combatStage = getCombatStageView(engine.gameState === GS.COMBAT ? engine.enemy : null, beats.defeatedEnemy, beats.marks, beats.heroAttack);
+    const combatStage = getCombatStageView(engine.gameState === GS.COMBAT ? engine.enemy : null, beats.defeatedEnemy, beats.marks, beats.heroAttack, beats.slice);
     const visualEffect = getPresentedVisualEffect(engine.visualEffect, beats.shake);
 
     // slice 33: 보스 페이즈 전환 배너 — enemy.phase2Triggered/phase3Triggered
@@ -304,8 +314,12 @@ const GameRoot = ({
     }, [handleOpenArchiveTab]);
     const closeMobileArchive = useCallback(() => setMobileConsoleMode('log'), []);
     // 2026-10 데스크톱 배치(VD-04 · UX-12): 1024px 이상은 세 칸 — 모험 기록이 늘 열린 오른쪽 열이라 '뒤로'가 닫을 콘솔이 없다.
-    const isDesktopLayout = useDesktopLayout();
-    usePlatformBackHandler(mobileConsoleMode === 'archive' && !isDesktopLayout, closeMobileArchive, 30);
+    const isDesktopWindow = useDesktopLayout();
+    // 2026-12 넓은 지도 화면(ONE_WORLD_PLAN §4.10): 데스크톱에서도 휴대폰과 같은 세계 화면을 창의 왼쪽 전부로 그리고, 영웅 화면이 오른쪽에 늘 서 있다.
+    const worldOnDesktop = isDesktopWindow && usesWorldShell(engine.player);
+    const isDesktopLayout = isDesktopWindow && !worldOnDesktop;
+    const archiveCovers = mobileConsoleMode === 'archive' && !isDesktopWindow;
+    usePlatformBackHandler(archiveCovers, closeMobileArchive, 30);
 
     const acknowledgeStoryBeat = (storyBeat: MilestoneStoryBeat | null) => {
         if (storyBeat?.id) engine.actions.acknowledgeMilestoneStoryBeat?.(storyBeat.id);
@@ -354,9 +368,11 @@ const GameRoot = ({
     //   처치 박자(결과 카드를 띄우기 전) 동안은 다음 걸음을 미룬다. 토글은 화면 상태다 — 세이브 봉투 밖.
     const autoExploreBlocked = showExpeditionDebrief || showStandaloneStory || showChapterPick || showFieldTrait || mirrorPanelOpen || premiumShopOpen
         || showDailyTrialSheet || showDailyTrialLeave
-        || (mobileConsoleMode === 'archive' && !isDesktopLayout);
+        || archiveCovers;
     // 2026-11 지역 지도 걷기(docs/OVERWORLD_WALK_DESIGN_2026-11.md): 지도 지역의 조우는 걷기에서 나온다 — 처리할 일(조우 · 출구 · 미믹)과
     //   지도 자동 탐험을 이 훅이 넘긴다. 연속 탐험(H1)은 지도 지역에서 쉰다(걷지 않고 탐험하면 지도를 건너뛴다).
+    // 묘비 앞에서 기도하는 동안 자동 걷기는 기다린다
+    const praying = usePrayerBeat(engine.player, engine.presentationEpoch, combatTimeScale);
     const fieldMap = useFieldMap({
         state: {
             gameState: engine.gameState,
@@ -371,16 +387,20 @@ const GameRoot = ({
         actions: {
             fieldEnter: engine.actions.fieldEnter,
             fieldStepNode: engine.actions.fieldStepNode,
+            fieldOpenCache: engine.actions.fieldOpenCache,
+            fieldTurnSluice: engine.actions.fieldTurnSluice,
             fieldSummit: engine.actions.fieldSummit,
             fieldStartAuto: engine.actions.fieldStartAuto,
             processFieldPending: engine.actions.processFieldPending,
             combat: engine.actions.combat,
             clearPostCombat: engine.actions.clearPostCombat,
         },
+        walkOut: usesWorldShell(engine.player),
         addLog: engine.addLog,
         blocked: autoExploreBlocked,
-        paused: combatStage.holdResultCards,
+        paused: combatStage.holdResultCards || praying,
         timeScale: combatTimeScale,
+        epoch: engine.presentationEpoch,
     });
 
     const autoExplore = useAutoExplore({
@@ -421,6 +441,54 @@ const GameRoot = ({
     const seasonGoldBonus = Math.round(((seasonEvent?.goldMultiplier ?? 1) - 1) * 100);
     const seasonExpBonus = Math.round(((seasonEvent?.xpMultiplier ?? 1) - 1) * 100);
 
+    // 2026-12 넓은 지도 화면(ONE_WORLD_PLAN, 설정 — 기본 켬): 길 지도 · 걷는 마을이 보이는 동안 그것이 화면 전체를 쓰고 상태 표시줄 · 조작판은 지도 위의 표시 · 아이콘이 된다.
+    const worldShell = getWorldShellKind({
+        player: engine.player,
+        gameState: engine.gameState,
+        event: engine.currentEvent,
+        hasRoad: Boolean(fieldMap.active && fieldMap.node?.road),
+        covered: combatStage.enemy != null || (mobileArchiveDockVisible && archiveCovers),
+    });
+    // 판단할 것이 없는 승리는 결과 카드 없이 지도에서 줍는다(ONE_WORLD_PLAN §4.4) — 결과를 바로 치우므로 곧장 다시 걷는다.
+    // 숲 조각에서 걸으며 벤 싸움은 넓은 지도 화면을 껐어도 카드가 걸음을 멈추지 않는다.
+    const wideMap = worldShell === 'field' || worldShell === 'abyss';
+    const worldPickup = useWorldPickup({
+        active: wideMap || Boolean(fieldMap.active && engine.combatFeedback?.slash),
+        chests: wideMap,
+        prayers: wideMap || fieldMap.active,
+        player: engine.player,
+        result: engine.postCombatResult,
+        held: combatStage.holdResultCards,
+        waiting: beats.slash !== null || praying,
+        epoch: engine.presentationEpoch,
+        timeScale: combatTimeScale,
+        onTaken: engine.actions.clearPostCombat,
+    });
+
+    // 맞춰 막기(TIMED_GUARD_SPEC) — 막기 단추가 고리를 열고 무대가 그린다. 끝나면 막기를 한 번 보낸다
+    const timedGuard = useTimedGuard({
+        player: engine.player,
+        enemy: engine.enemy,
+        live: engine.gameState === GS.COMBAT,
+        onGuard: (timing) => engine.actions.combat('guard', timing),
+    });
+
+    // 영웅 화면(§4.7) — 위쪽 무대가 상태 표시줄을 대신한다
+    const heroScreen = usesWorldShell(engine.player) && mobileArchiveDockVisible && archiveCovers;
+    // 전투 무대도 화면 가장자리까지 땅이다(§4.4) — 이름 · 레벨 한 줄은 무대 위에 뜬다
+    const worldCombat = usesWorldShell(engine.player) && combatStage.enemy != null && !isPanelFocusState && !heroScreen;
+    // 유물 제안은 지도 위 받침돌로 고른다(§4.3) — 처치 순간이 끝난 뒤에
+    const pedestalRelics = combatStage.holdResultCards ? null : getPedestalRelics(worldShell, engine.player, engine.pendingRelics);
+
+    // 마을 · 심연의 레벨 · 유물 순간 — 노드 지도가 없는 걷는 땅이다(길 지도의 순간은 `useFieldMap`이 맡는다). 시트 · 결과 카드가 걷힌 뒤에 보인다
+    const worldMoment = useMediumMoment({
+        player: engine.player,
+        epoch: engine.presentationEpoch,
+        climbKey: engine.player && !fieldMap.active ? getClimbKey(engine.player) : null,
+        clear: (worldShell === 'town' || worldShell === 'abyss') && engine.gameState === GS.IDLE && engine.postCombatResult == null
+            && !engine.pendingRelics && !combatStage.holdResultCards && !autoExploreBlocked,
+    });
+
     // 상태 카드는 한 번만 만든다 — 모바일은 화면 위 표시줄, 데스크톱은 왼쪽 열의 카드(placement)로 같은 부품을 그린다.
     const statusBar = (
         <StatusBar
@@ -431,6 +499,7 @@ const GameRoot = ({
             // slice 30 → GF-01: 이번 차례 내 타격이 치명타면 적 피해 숫자를 금빛으로 강조한다
             //   (enemy.hp 변화와 같은 dispatch의 차례 기록이라 정합 — 적 강타에는 붙지 않는다).
             enemyHitCrit={beats.hitCrit}
+            enemyEvents={combatStage.slice ?? null}
             onCrystalClick={(engine.player?.premiumCurrency || 0) > 0 ? () => setPremiumShopOpen(true) : null}
             onOpenEquipment={engine.gameState === GS.COMBAT ? null : handleOpenEquipment}
             placement={isDesktopLayout ? 'column' : 'bar'}
@@ -450,7 +519,7 @@ const GameRoot = ({
                     data-testid="live-config-announcement"
                     className="ae-well flex items-start gap-2 rounded-ae-md px-3 py-2 text-[12px] leading-snug text-ae-ink"
                 >
-                    <Megaphone size={14} aria-hidden="true" className="mt-[2px] shrink-0 text-ae-ether-hi" />
+                    <PixelIcon name="speech" className="mt-[2px] shrink-0 text-ae-ether-hi" />
                     <span className="sr-only">{MSG.SHELL_ANNOUNCEMENT_LABEL}</span>
                     <span className="min-w-0">{engine.liveConfig.announcement}</span>
                 </div>
@@ -460,18 +529,18 @@ const GameRoot = ({
             {seasonEvent?.active && (
                 <div data-testid="season-event-banner" className="ae-well flex flex-wrap items-center justify-between gap-2 rounded-ae-md px-3 py-1.5">
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                        <Sparkles size={14} aria-hidden="true" className="shrink-0 text-ae-gold" />
+                        <PixelIcon name="star" className="shrink-0 text-ae-gold" />
                         <span className="min-w-0 text-[12px] font-semibold text-ae-gold-text">
                             {MSG.SHELL_SEASON_EVENT_ACTIVE(seasonEvent.name || MSG.SHELL_SEASON_EVENT_FALLBACK_NAME)}
                         </span>
                         {seasonEventDaysLeft != null && (
                             <span className="ae-chip">
-                                <CalendarClock size={12} aria-hidden="true" className="ae-chip-icon" />
+                                <PixelIcon name="clock" className="ae-chip-icon" />
                                 {MSG.SHELL_SEASON_EVENT_DAYS_LEFT(seasonEventDaysLeft)}
                             </span>
                         )}
-                        {seasonGoldBonus > 0 && <span className="ae-chip ae-chip-gold font-fira tabular-nums">{MSG.SEASON_EVENT_GOLD_BONUS(seasonGoldBonus)}</span>}
-                        {seasonExpBonus > 0 && <span className="ae-chip ae-chip-ether font-fira tabular-nums">{MSG.SEASON_EVENT_EXP_BONUS(seasonExpBonus)}</span>}
+                        {seasonGoldBonus > 0 && <span className="ae-chip ae-chip-gold tabular-nums">{MSG.SEASON_EVENT_GOLD_BONUS(seasonGoldBonus)}</span>}
+                        {seasonExpBonus > 0 && <span className="ae-chip ae-chip-ether tabular-nums">{MSG.SEASON_EVENT_EXP_BONUS(seasonExpBonus)}</span>}
                     </div>
                     {seasonEvent.bonusMap && (
                         <ActionButton
@@ -511,9 +580,10 @@ const GameRoot = ({
     <MotionConfig reducedMotion="user">
       <AutoExploreContext.Provider value={autoExplore}>
       <FieldMapContext.Provider value={fieldMap}>
-        <MainLayout visualEffect={visualEffect} readabilityMode={readabilityMode} regionTheme={regionTheme} combatSpeedFast={isCombatSpeedFast(engine.player)}>
+      <TimedGuardContext.Provider value={timedGuard}>
+        <MainLayout visualEffect={visualEffect} readabilityMode={readabilityMode} regionTheme={regionTheme} combatSpeedFast={isCombatSpeedFast(engine.player)} bleed={worldOnDesktop || worldShell !== null || heroScreen || worldCombat}>
             {/* VD-14: 바탕은 MainLayout 한 곳(앱 바탕 · 지역 빛 · 비네트)이 그린다 — 여기서 같은 빛 번짐을 다시 깔지 않는다. */}
-            <main id={MAIN_CONTENT_ID} tabIndex={-1} className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 focus-visible:outline-none">
+            <main id={MAIN_CONTENT_ID} tabIndex={-1} className={`relative z-10 flex min-h-0 min-w-0 flex-1 flex-col gap-1.5 focus-visible:outline-none ${worldCombat ? 'ae-world-combat' : ''}${worldCombat && dailyTrialHud ? ' has-trial-hud' : ''}`.trim()}>
                 {isDesktopLayout ? (
                     <>
                         <DesktopGameLayout
@@ -533,14 +603,26 @@ const GameRoot = ({
                             onOpenCrystalExchange={() => setPremiumShopOpen(true)}
                             onOpenDailyTrial={() => setDailyTrialSheetOpen(true)}
                             inventoryFilterRequest={inventoryFilterRequest}
+                            slash={beats.slash}
+                            pickup={worldPickup.moment}
                         />
                         {premiumShop}
                     </>
                 ) : (
-                    <>
-                        {statusBar}
-                        {liveBanners}
-                        {dailyTrialHud}
+                    <DesktopWorldFrame
+                        active={worldOnDesktop}
+                        bleed={worldShell !== null || worldCombat}
+                        engine={engine}
+                        fullStats={fullStats}
+                        archiveAvailable={!isPanelFocusState && mobileArchiveDockVisible}
+                        mobileConsoleMode={mobileConsoleMode}
+                        setMobileConsoleMode={setMobileConsoleMode}
+                        inventoryFilterRequest={inventoryFilterRequest}
+                    >
+                        {!worldShell && !heroScreen && statusBar}
+                        {!worldShell && !heroScreen && liveBanners}
+                        {/* 걷는 동안의 시련 줄은 지도 위 표시 아래에 선다 — 영웅 화면은 닫으면 돌아온다 */}
+                        {!worldShell && !heroScreen && dailyTrialHud}
                         {premiumShop}
                         <MobileGameLayout
                             engine={engine}
@@ -553,18 +635,29 @@ const GameRoot = ({
                             handleQuickSlotUse={handleQuickSlotUse}
                             damageFlash={damageFlash}
                             healFlash={healFlash}
-                            mobileConsoleMode={mobileConsoleMode}
+                            mobileConsoleMode={archiveCovers ? 'archive' : 'log'}
                             setMobileConsoleMode={setMobileConsoleMode}
                             onOpenMirror={() => setMirrorPanelOpen(true)}
                             onOpenCrystalExchange={() => setPremiumShopOpen(true)}
                             onOpenDailyTrial={() => setDailyTrialSheetOpen(true)}
                             inventoryFilterRequest={inventoryFilterRequest}
+                            worldShell={worldShell}
+                            worldBanners={liveBanners}
+                            worldTrialHud={dailyTrialHud}
+                            worldPickup={worldPickup.moment}
+                            worldRelics={pedestalRelics}
+                            worldMoment={worldMoment}
+                            slash={beats.slash}
                         />
-                    </>
+                    </DesktopWorldFrame>
                 )}
             </main>
 
             {/* Floating overlays */}
+            {/* 넓은 지도 화면은 자기 알림 줄이 주운 것을 읽는다 — 틀 안의 지도에서 걸으며 벤 싸움 · 묘비 앞의 기도는 여기가 읽는다. */}
+            {!wideMap && fieldMap.active && (
+                <p role="status" data-testid="slash-pickup-status" className="sr-only">{worldPickup.moment && getPickupText(worldPickup.moment)}</p>
+            )}
             {/* 2026-10 (감사 GF-08 · GF-09): 보스 · 우두머리 등장과 유물 획득 순간 — 레벨 상승 띠가 떠 있으면 그 아래. */}
             <MomentBanners
                 enemy={engine.gameState === GS.COMBAT ? engine.enemy : null}
@@ -572,12 +665,14 @@ const GameRoot = ({
                 presentationEpoch={engine.presentationEpoch}
                 belowLevelUp={levelUpBanner != null}
                 player={engine.player}
+                belowHud={worldShell !== null}
+                timeScale={combatTimeScale}
                 overStage={!isDesktopLayout && engine.gameState === GS.IDLE && engine.postCombatResult == null && !engine.pendingRelics && !autoExploreBlocked}
-                suppressStageItems={engine.postCombatResult != null || engine.gameState === GS.SHOP || engine.gameState === GS.COMBAT}
+                suppressStageItems={engine.postCombatResult != null || worldPickup.moment != null || engine.gameState === GS.SHOP || engine.gameState === GS.COMBAT}
             />
             {/* 2026-11 A1: 싸우는 동안 내 피해 · 회복 숫자는 조작판의 내 생명 막대 옆에서 뜬다(CombatVitalsStrip) — 화면 가운데에는 적 무대가 있다. */}
-            {damageAmount && engine.gameState !== GS.COMBAT && <DamageNumber amount={damageAmount} />}
-            <LevelUpBanner level={levelUpBanner} classChangeReady={isLevelUpClassChangeReady(levelUpBanner, classChangeReadyLevel)} />
+            {damageAmount && engine.gameState !== GS.COMBAT && <DamageNumber amount={damageAmount} claimed={beats.slash !== null} />}
+            <LevelUpBanner level={levelUpBanner} classChangeReady={isLevelUpClassChangeReady(levelUpBanner, classChangeReadyLevel)} belowHud={worldShell !== null} />
             <CritPulse active={beats.critPulse} durationMs={pulseMs} />
             <CritPulse active={beats.heavyPulse} tone="heavy" durationMs={pulseMs} />
             {/* GF-02: 처치 순간에는 손가락 아래가 이미 대기 화면(탐험 · 휴식 · 출발)이다 — 공격을 연타한 손이 그 단추를
@@ -592,7 +687,7 @@ const GameRoot = ({
             <PhaseBanner phase={visiblePhaseBanner} />
 
             {/* GF-02: 처치 순간이 끝난 뒤에 고를 것 · 결과 카드를 띄운다. */}
-            {engine.pendingRelics && !combatStage.holdResultCards && (
+            {engine.pendingRelics && !combatStage.holdResultCards && !pedestalRelics && (
                 <Suspense fallback={null}>
                     <RelicChoicePanel
                         pendingRelics={engine.pendingRelics}
@@ -603,7 +698,7 @@ const GameRoot = ({
                 </Suspense>
             )}
 
-            {engine.postCombatResult && !combatStage.holdResultCards && (
+            {engine.postCombatResult && !combatStage.holdResultCards && !worldPickup.takesResult && (
                 <Suspense fallback={null}>
                     <PostCombatCard
                         result={engine.postCombatResult}
@@ -703,7 +798,13 @@ const GameRoot = ({
                 </Suspense>
             )}
 
-            <LegendaryDropOverlay item={legendaryDrop} onDismiss={dismissLegendaryDrop} />
+            {engine.duel?.result && engine.gameState === GS.TRIAL_RESULT && !combatStage.holdResultCards && (
+                <Suspense fallback={null}>
+                    <DuelResult slot={engine.duel} onReturn={engine.actions.endDuel} />
+                </Suspense>
+            )}
+
+            <LegendaryDropOverlay item={legendaryDrop} onDismiss={dismissLegendaryDrop} timeScale={combatTimeScale} />
 
             {/* 에테르 거울은 승천 화면(z-200) 위에서도 열려야 하므로 오버레이 중 가장 마지막에 그린다. */}
             {mirrorPanelOpen && (
@@ -716,6 +817,7 @@ const GameRoot = ({
                 </Suspense>
             )}
         </MainLayout>
+      </TimedGuardContext.Provider>
       </FieldMapContext.Provider>
       </AutoExploreContext.Provider>
     </MotionConfig>

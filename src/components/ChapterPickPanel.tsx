@@ -1,5 +1,5 @@
 import { useState, type Dispatch, type ReactNode } from 'react';
-import { Check, Hammer, Tag } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { AT } from '../reducers/actionTypes';
 import type { GameAction } from '../reducers/gameReducer';
 import { RARITY_CLASSES } from '../data/constants';
@@ -34,7 +34,7 @@ const GOLD_TONE = 'var(--aether-gold-rgb)';
 
 const CardWell = ({ selected, children }: { selected: boolean; children: ReactNode }) => (
     <span className="ae-choice-card-well">
-        {selected ? <Check size={18} strokeWidth={2.4} /> : children}
+        {selected ? <PixelIcon name="check" /> : children}
     </span>
 );
 
@@ -71,7 +71,7 @@ const renderCardBody = (card: ChapterPickCard, selected: boolean, player: Player
     const slotLabel = MSG.CHAPTER_PICK_SLOT_LABEL[card.slot];
     if (card.kind === 'prefix') {
         return {
-            icon: gearIcon(player, card.slot, selected, <Tag size={18} strokeWidth={2} />),
+            icon: gearIcon(player, card.slot, selected, <PixelIcon name="star" />),
             toneRgb: GOLD_TONE,
             head: (
                 <>
@@ -97,7 +97,7 @@ const renderCardBody = (card: ChapterPickCard, selected: boolean, player: Player
         };
     }
     return {
-        icon: gearIcon(player, card.slot, selected, <Hammer size={18} strokeWidth={2} />),
+        icon: gearIcon(player, card.slot, selected, <PixelIcon name="hammer" />),
         toneRgb: GOLD_TONE,
         head: (
             <>

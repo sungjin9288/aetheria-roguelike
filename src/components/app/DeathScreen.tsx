@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { motion as Motion, useReducedMotion } from 'framer-motion';
-import { Skull } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { CONSTANTS } from '../../data/constants';
 import { MSG } from '../../data/messages';
 import type { RunSummary } from '../../reducers/actionTypes';
@@ -30,11 +30,12 @@ interface DeathBeatProps {
     location?: string | null;
     heroJob?: string | null;
     killerSpecies?: string | null;
+    weather?: RunSummary['weather'];
     onDone: () => void;
 }
 
 /** 쓰러진 순간 — 잠깐 멈춘 뒤 여정 기록으로 넘어간다. 화면 어디든 누르면 곧바로 넘어간다. */
-export const DeathBeat = ({ killerName, location, heroJob, killerSpecies, onDone }: DeathBeatProps) => {
+export const DeathBeat = ({ killerName, location, heroJob, killerSpecies, weather, onDone }: DeathBeatProps) => {
     useEffect(() => {
         const timer = setTimeout(onDone, CONSTANTS.DEATH_BEAT_MS);
         return () => clearTimeout(timer);
@@ -57,10 +58,11 @@ export const DeathBeat = ({ killerName, location, heroJob, killerSpecies, onDone
                     heroJob={heroJob}
                     foeName={killerSpecies ?? killerName}
                     fallen="hero"
+                    weather={weather}
                     className="ae-moment-stage-beat w-full max-w-[24rem]"
                 />
             </Suspense>
-            <Skull size={40} className="text-ae-threat" aria-hidden="true" />
+            <PixelIcon name="skull" scale={2} className="text-ae-threat" />
             <span className="break-keep font-display text-[22px] font-extrabold leading-snug text-ae-ink">
                 {killerName ? MSG.DEATH_BEAT_KILLED_BY(killerName) : MSG.DEATH_BEAT_TITLE}
             </span>
@@ -111,6 +113,7 @@ const DeathScreen = ({
                 location={runSummary.loc}
                 heroJob={runSummary.job}
                 killerSpecies={runSummary.killer?.baseName ?? null}
+                weather={runSummary.weather}
                 onDone={finishBeat}
             />
         );

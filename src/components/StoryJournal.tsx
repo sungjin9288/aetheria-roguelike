@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { DB } from '../data/db';
 import { MSG } from '../data/messages';
 import { getCompletedStoryChapters } from '../utils/storyJournal';
@@ -26,10 +26,10 @@ const StoryJournal = ({ claimedQuestIds }: { claimedQuestIds?: Array<Quest['id']
                 </p>
             )}
             {chapters.length > 1 && (
-                <details className="mt-2 border-t border-ae-gold/20">
+                <details className="mt-2 ae-rule-t">
                     <summary className="ab-summary min-h-11">
                         <span className="min-w-0 flex-1 aether-type-body font-bold text-ae-ink-2">{MSG.STORY_JOURNAL_PREVIOUS}</span>
-                        <ChevronDown size={16} className="ab-chevron" aria-hidden="true" />
+                        <PixelIcon name="chevronSmall" className="ab-chevron" />
                     </summary>
                     <ol className="ab-chronicle">
                         {chapters.slice(0, -1).map((chapter) => (

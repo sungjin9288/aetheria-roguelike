@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { createElement } from 'react';
 
+import QuestBoardPanel from '../src/components/tabs/QuestBoardPanel.tsx';
+import { MSG } from '../src/data/messages.ts';
 import { getAdventureGuidance } from '../src/utils/adventureGuide.js';
+import { makePlayerFixture, renderStatic } from './helpers/render.ts';
 
 /**
  * Slice 22: 첫 세션 온보딩 + 결정 CTA 한국어화
@@ -83,10 +87,15 @@ test('slice 22: ControlPanel 가이드 스트립 — guidance 텍스트가 실�
         '퀘스트 트래커 부재 시에만 노출 (이중 스트립 방지)');
 });
 
-test('slice 22: 퀘스트 보드 결정 CTA 한국어화', async () => {
-    const qb = await readSrc('src/components/tabs/QuestBoardPanel.tsx');
-    assert.ok(/임무 수락/.test(qb), 'ACCEPT MISSION → 임무 수락');
-    assert.ok(/현상수배 발급/.test(qb), 'REQUEST DAILY BOUNTY → 현상수배 발급');
-    assert.ok(!/START OPERATION|ACCEPT MISSION|REQUEST DAILY BOUNTY/.test(qb),
-        '영문 결정 CTA 잔존 0건');
+test('slice 22: 퀘스트 보드 결정 CTA 한국어화', () => {
+    // 2026-12 묶음 B: 화면 글자는 '수락' · '발급' 한 낱말이고, 읽기 이름이 무엇을 수락하는지 말한다.
+    const html = renderStatic(createElement(QuestBoardPanel, { player: makePlayerFixture({ level: 5 }), actions: {}, setGameState: () => {} }));
+    const accepts = [...html.matchAll(/aria-label="([^"]+) 수락"[^>]*>(?:<[^>]+>)*([^<]+)</g)];
+    assert.ok(accepts.length > 0, '받을 수 있는 임무가 있다');
+    for (const [, title, label] of accepts) {
+        assert.ok(title.length > 0, '읽기 이름에 임무 제목');
+        assert.equal(label, MSG.QUEST_BOARD_ACCEPT);
+    }
+    assert.ok(html.includes(`aria-label="${MSG.QUEST_BOARD_BOUNTY_REQUEST_ARIA}"`), '현상수배 발급');
+    assert.ok(!/START OPERATION|ACCEPT MISSION|REQUEST DAILY BOUNTY/.test(html), '영문 결정 CTA 잔존 0건');
 });

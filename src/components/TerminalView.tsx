@@ -1,7 +1,7 @@
 import { useRef, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { BookOpen, ChevronUp, Filter, ScrollText, X } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import QuickSlot from './QuickSlot';
 import type { Item, Player } from '../types/index.js';
@@ -137,7 +137,7 @@ const LogSheet = ({ onClose, children }: LogSheetProps) => {
                         onClick={onClose}
                         className="ae-btn ae-btn-ghost inline-flex min-h-11 min-w-11 items-center justify-center gap-1"
                     >
-                        <X size={16} aria-hidden="true" />
+                        <PixelIcon name="close" />
                         <span>{MSG.UI_CLOSE}</span>
                     </button>
                 </div>
@@ -202,6 +202,7 @@ const TerminalView = ({
                 altKey: e.altKey,
                 shiftKey: e.shiftKey,
                 isComposing: e.isComposing,
+                repeat: e.repeat,
                 targetTagName: target?.tagName ?? null,
                 targetIsContentEditable: target?.isContentEditable ?? false,
             }, { inCombat: gameState === GS.COMBAT, modalOpen: isModalFocusScopeOpen(), shortcutsEnabled });
@@ -294,7 +295,8 @@ const TerminalView = ({
     const unreadCount = isTicker && seenIndex >= 0
         ? logs.slice(seenIndex + 1).filter((log) => log.type !== 'loading').length
         : 0;
-    const showQuickSlots = Boolean(player && quickSlots && hasAnyQuickSlot);
+    // 갈림길을 고르는 동안은 쓸 수 없다 — 흐린 칸이 좁아진 지도 · 기록의 자리를 차지하지 않는다
+    const showQuickSlots = Boolean(player && quickSlots && hasAnyQuickSlot) && gameState !== GS.MOVING;
     const showExpandToggle = !showSheet && (isCombat || logs.length > compactMobileLogCount);
     const showNarrativePulse = !showSheet && Boolean(latestStory) && gameState !== GS.COMBAT && (logExpanded || logs.length > compactMobileLogCount);
     // 2026-10 Wave 62 (원장 §61.2 A10): 길 잃은 여행이면 지역 그림을 그리지 않는다(판정은 utils/challengeRules.ts).
@@ -375,9 +377,9 @@ const TerminalView = ({
                         >
                             {isCombat
                                 ? (logExpanded
-                                    ? <span className="inline-flex items-center gap-1"><ChevronUp size={14} aria-hidden="true" /> 요약</span>
-                                    : <span className="inline-flex items-center gap-1"><Filter size={14} aria-hidden="true" /> 전체 <span className="font-fira tabular-nums">{hiddenCount > 0 ? `+${hiddenCount}` : ''}</span></span>)
-                                : (logExpanded ? '접기' : <span>전체 <span className="font-fira tabular-nums">+{hiddenCount}</span></span>)}
+                                    ? <span className="inline-flex items-center gap-1"><PixelIcon name="chevronSmall" className="rotate-180" /> 요약</span>
+                                    : <span className="inline-flex items-center gap-1"><PixelIcon name="notes" /> 전체 <span className="tabular-nums">{hiddenCount > 0 ? `+${hiddenCount}` : ''}</span></span>)
+                                : (logExpanded ? '접기' : <span>전체 <span className="tabular-nums">+{hiddenCount}</span></span>)}
                         </button>
                     )}
                 </div>
@@ -385,7 +387,7 @@ const TerminalView = ({
 
             {showNarrativePulse && (
                 <div className="ae-well mb-2 flex shrink-0 items-start gap-2.5 px-3 py-2.5">
-                    <BookOpen size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-ae-ether" />
+                    <PixelIcon name="book" className="mt-0.5 shrink-0 text-ae-ether" />
                     <div className="min-w-0">
                         <div className="ae-eyebrow mb-0.5">이야기 흐름</div>
                         <p className="font-readable text-[13px] leading-relaxed text-ae-ink-2">{latestStory?.text}</p>
@@ -397,7 +399,7 @@ const TerminalView = ({
             <div className="shrink-0 pb-1">
                 {logs.length === 0 && (
                     <div className="flex flex-col items-center py-4 text-center font-readable text-[13px] text-ae-ink-2">
-                        <ScrollText size={24} aria-hidden="true" className="mx-auto mb-3 text-ae-ether" />
+                        <PixelIcon name="clock" scale={2} className="mx-auto mb-3 text-ae-ether" />
                         모험 기록을 준비하고 있습니다.
                     </div>
                 )}
@@ -479,6 +481,7 @@ const TerminalView = ({
                 slots={quickSlots || []}
                 onUse={(item, idx) => onQuickSlotUse?.(item, idx)}
                 gameState={gameState}
+                inventory={player?.inv}
             />
         </div>
     );
@@ -533,10 +536,10 @@ const TerminalView = ({
                         onClick={() => setSheetOpen(true)}
                         className="ae-log-ticker-open ae-btn ae-btn-glass inline-flex h-11 min-h-11 w-11 shrink-0 items-center justify-center p-0"
                     >
-                        <ScrollText size={18} aria-hidden="true" />
+                        <PixelIcon name="clock" />
                         <span className="sr-only">{MSG.LOG_SHEET_OPEN_LABEL}</span>
                         {unreadCount > 0 && (
-                            <span data-testid="log-sheet-unread" aria-hidden="true" className="ae-log-unread font-fira tabular-nums">
+                            <span data-testid="log-sheet-unread" aria-hidden="true" className="ae-log-unread tabular-nums">
                                 {unreadCount > LOG_UNREAD_MAX ? MSG.LOG_SHEET_UNREAD_OVERFLOW(LOG_UNREAD_MAX) : unreadCount}
                             </span>
                         )}

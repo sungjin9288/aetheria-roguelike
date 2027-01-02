@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion as Motion } from 'framer-motion';
-import { Check, Coins, GitBranch, RotateCcw, Shield, Sparkles, Zap } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { DB } from '../data/db';
 import { BALANCE } from '../data/constants';
 import { MSG } from '../data/messages';
@@ -99,7 +99,7 @@ const GrowthDecision = ({
                     </h3>
                 </div>
                 <SignalChip tone={isFirstChoice ? 'recommended' : 'upgrade'} className="shrink-0">
-                    {isFirstChoice ? '무료' : <>골드 <span className="font-fira tabular-nums">{cost}</span></>}
+                    {isFirstChoice ? '무료' : <>골드 <span className="tabular-nums">{cost}</span></>}
                 </SignalChip>
             </div>
 
@@ -118,7 +118,7 @@ const GrowthDecision = ({
                             emphasis={selected ? 'selected' : null}
                             icon={(
                                 <span className="ae-choice-card-well">
-                                    {selected ? <Check size={15} strokeWidth={2.4} /> : <GitBranch size={15} strokeWidth={2} />}
+                                    {selected ? <PixelIcon name="check" /> : <PixelIcon name="branch" />}
                                 </span>
                             )}
                             title={branch.label}
@@ -129,7 +129,7 @@ const GrowthDecision = ({
             </div>
 
             <div className="ae-well flex items-start gap-2 px-3 py-2.5 font-readable">
-                <Sparkles size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-ae-gold" />
+                <PixelIcon name="sparkle" className="mt-0.5 shrink-0 text-ae-gold" />
                 <div className="min-w-0 flex-1">
                     <div className="aether-type-meta text-ae-ink-3">선택 결과</div>
                     <div className="aether-type-body mt-0.5 text-ae-ink">
@@ -144,7 +144,7 @@ const GrowthDecision = ({
                 onClick={() => selectedBranch?.choice && canConfirm && onConfirm?.(selectedBranch.choice)}
                 disabled={!canConfirm}
                 className="min-h-[48px] w-full px-4 text-sm"
-                icon={isFirstChoice ? <GitBranch size={15} /> : <Coins size={15} />}
+                icon={isFirstChoice ? <PixelIcon name="branch" /> : <PixelIcon name="coin" />}
                 label={confirmLabel}
             />
         </div>
@@ -187,7 +187,7 @@ const SkillCard = ({ skill, cooldown, selected, branchLabel, onSelect }: SkillCa
                         {metrics.map((metric) => <span key={metric}>{metric}</span>)}
                         {effect && !metrics.includes(effect) && <span>{effect}</span>}
                         {typeLabel && <span className="text-ae-ink-2">{typeLabel}</span>}
-                        {cooldown > 0 && <span className="text-ae-threat">재사용까지 <span className="font-fira tabular-nums">{cooldown}</span>턴</span>}
+                        {cooldown > 0 && <span className="text-ae-threat">재사용까지 <span className="tabular-nums">{cooldown}</span>턴</span>}
                     </div>
                 </div>
             </div>
@@ -231,7 +231,7 @@ const SkillTreePreview = ({ player, actions }: SkillTreePreviewProps) => {
             {pendingGrowth.length > 0 && (
                 <section data-testid="skill-growth-pending" className="ae-card p-3.5">
                     <div className="mb-3 flex items-center gap-2 font-readable">
-                        <GitBranch size={15} aria-hidden="true" className="text-ae-ether-hi" />
+                        <PixelIcon name="branch" className="text-ae-ether-hi" />
                         <div>
                             <div className="aether-type-title font-semibold text-ae-ink">기술 성장 선택</div>
                             <div className="aether-type-meta mt-0.5 text-ae-ink-3">
@@ -260,7 +260,7 @@ const SkillTreePreview = ({ player, actions }: SkillTreePreviewProps) => {
             <section aria-labelledby="current-skills-title">
                 <div className="mb-2 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
-                        <Shield size={14} aria-hidden="true" className="text-ae-ink-3" />
+                        <PixelIcon name="shield" className="text-ae-ink-3" />
                         <h3 id="current-skills-title" className="aether-type-title font-readable font-semibold text-ae-ink">현재 기술</h3>
                     </div>
                     <span className="aether-type-meta font-readable text-ae-ink-3">
@@ -287,14 +287,14 @@ const SkillTreePreview = ({ player, actions }: SkillTreePreviewProps) => {
                                 />
 
                                 {branches && currentChoice && isInSafeZone && actions?.swapSkillChoice && (
-                                    <div className="mt-1.5 border-l border-ae-gold/30 pl-3">
+                                    <div className="mt-1.5 ae-rule-l pl-3">
                                         <button
                                             type="button"
                                             data-testid={`skill-growth-change-${name}`}
                                             onClick={() => setSwapTarget(isSwapping ? null : name)}
                                             className="flex min-h-[44px] items-center gap-2 rounded-ae-sm px-1 font-readable text-sm text-ae-gold-text transition-colors duration-[110ms] hover:text-ae-gold-hi motion-reduce:transition-none"
                                         >
-                                            <RotateCcw size={14} aria-hidden="true" />
+                                            <PixelIcon name="again" />
                                             {isSwapping ? '성장 변경 닫기' : '성장 변경'}
                                         </button>
                                         <AnimatePresence initial={false}>

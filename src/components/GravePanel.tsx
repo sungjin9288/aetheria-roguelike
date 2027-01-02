@@ -1,10 +1,4 @@
-import {
-    Coins,
-    MapPinned,
-    Navigation,
-    PackageOpen,
-    ShieldCheck,
-} from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { getGraveRecoveryGroups } from '../utils/graveUtils';
 import type { GameActions } from '../hooks/actionDeps';
 import type { GameState } from '../reducers/gameReducer';
@@ -71,7 +65,7 @@ const GravePanel = ({
                 {recoveryGroups.length === 0 ? (
                     <div className="ae-card is-quiet flex min-h-[148px] flex-col items-center justify-center px-5 text-center">
                         <span className="ae-well flex h-11 w-11 items-center justify-center text-ae-good">
-                            <ShieldCheck size={20} aria-hidden="true" />
+                            <PixelIcon name="shield" />
                         </span>
                         <h4 className="mt-3 text-[15px] font-readable font-bold text-ae-ink">잃어버린 유해가 없습니다</h4>
                         <p className="mt-1 text-[12px] font-readable text-ae-ink-3">다음 원정을 준비할 수 있습니다.</p>
@@ -81,15 +75,15 @@ const GravePanel = ({
                         <div data-testid="grave-recovery-summary" className="ae-card is-quiet ae-cols grid grid-cols-3 py-3">
                             <div className="px-2 text-center">
                                 <div className="ae-eyebrow">회수 지역</div>
-                                <strong className="mt-1 block font-fira text-[17px] tabular-nums text-ae-ink">{recoveryGroups.length}</strong>
+                                <strong className="mt-1 block text-[17px] tabular-nums text-ae-ink">{recoveryGroups.length}</strong>
                             </div>
                             <div className="px-2 text-center">
                                 <div className="ae-eyebrow">골드</div>
-                                <strong className="mt-1 block font-fira text-[17px] tabular-nums text-ae-gold-text">{recoveryGold.toLocaleString('ko-KR')}</strong>
+                                <strong className="mt-1 block text-[17px] tabular-nums text-ae-gold-text">{recoveryGold.toLocaleString('ko-KR')}</strong>
                             </div>
                             <div className="px-2 text-center">
                                 <div className="ae-eyebrow">{MSG.GRAVE_RECOVERY_ITEMS_LABEL}</div>
-                                <strong className="mt-1 block font-fira text-[17px] tabular-nums text-ae-ether-hi">{recoveryItems}</strong>
+                                <strong className="mt-1 block text-[17px] tabular-nums text-ae-ether-hi">{recoveryItems}</strong>
                             </div>
                         </div>
 
@@ -106,7 +100,7 @@ const GravePanel = ({
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
                                             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-readable text-ae-ink-3">
-                                                <MapPinned size={13} aria-hidden="true" />
+                                                <PixelIcon name="pinSmall" />
                                                 <span>{group.atCurrentLocation ? '현재 위치' : '회수 목적지'}</span>
                                                 {group.count > 1 && <span>· 유해 {group.count}구</span>}
                                             </div>
@@ -121,10 +115,10 @@ const GravePanel = ({
 
                                     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] font-readable">
                                         <span className="inline-flex items-center gap-1.5 text-ae-gold-text">
-                                            <Coins size={13} aria-hidden="true" /> <span className="font-fira tabular-nums">{group.gold.toLocaleString('ko-KR')}</span> 골드
+                                            <PixelIcon name="coin" /> <span className="tabular-nums">{group.gold.toLocaleString('ko-KR')}</span> 골드
                                         </span>
                                         <span className="inline-flex items-center gap-1.5 text-ae-ether-hi">
-                                            <PackageOpen size={13} aria-hidden="true" /> <span className="font-fira tabular-nums">{group.items.length}</span>개
+                                            <PixelIcon name="chest" /> <span className="tabular-nums">{group.items.length}</span>개
                                         </span>
                                     </div>
 
@@ -139,7 +133,7 @@ const GravePanel = ({
                                                 </span>
                                             ))}
                                             {group.items.length > 3 && (
-                                                <span className="ae-chip font-fira tabular-nums text-ae-ink-3">
+                                                <span className="ae-chip tabular-nums text-ae-ink-3">
                                                     +{group.items.length - 3}
                                                 </span>
                                             )}
@@ -152,7 +146,7 @@ const GravePanel = ({
                                         data-testid={group.atCurrentLocation ? 'grave-recover-here' : `grave-open-map-${group.loc}`}
                                         onClick={group.atCurrentLocation ? actions?.lootGrave : onOpenMap}
                                         className="mt-3 w-full"
-                                        icon={group.atCurrentLocation ? <PackageOpen size={16} /> : <Navigation size={16} />}
+                                        icon={group.atCurrentLocation ? <PixelIcon name="chest" /> : <PixelIcon name="map" />}
                                         label={group.atCurrentLocation ? '이곳 유해 회수' : '지도에서 경로 확인'}
                                     />
                                 </article>

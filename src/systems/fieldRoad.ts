@@ -1,17 +1,22 @@
 import { BALANCE } from '../data/constants';
+import { DB } from '../data/db';
 import { FIELD_ROAD_TILE_PX } from '../utils/fieldRoadPaint';
+import { valueNoise } from '../utils/fieldRoadNoise';
 import { isFieldRoadEnabled } from '../utils/playerSettings';
 import { createDomainRandom } from '../utils/seededRandom';
 import type { FieldNodeLayout } from '../types/fieldNodeMap';
-import type { FieldRoadLayout, FieldRoadPoint, FieldRoadTile, FieldRoadTileKind } from '../types/fieldRoad';
+import type { FieldRoadLayout, FieldRoadPoint, FieldRoadTile, FieldRoadTileKind, FieldRoadTorch } from '../types/fieldRoad';
 import type { Player } from '../types/player';
+import { planCaveTorches } from './caveTorch';
+import { getFieldBiome } from './fieldBiome';
+import { planClimb } from './fieldClimb';
 
 /**
  * 2026-12 길 필드 시제품(docs/recon/FIELD_ADVENTURE_BENCHMARK_2026-12.md, 소유자 결정 "C안 숲 시제품"). 노드 지도의 그래프(입구 → 층 →
  * 꼭대기 마당)를 숲길 격자로 옮긴다 — 노드는 길 위의 자리이고 연결은 꺾인 오솔길이다(Dead Cells식 개념 그래프 + 길).
  *
  * **표시만 한다.** 걷는 규칙 · 판정은 노드 지도 그대로다(이어진 바로 위 층 노드로만 오른다 — `AT.FIELD_STEP`, 조우 노드 = `explore()` 한 번).
- * 그래서 리듀서 · 세이브 · 난수 소비가 바뀌지 않는다. 다른 것은 한 걸음 사이에 말이 오솔길을 따라 걷는 연출뿐이다(`getFieldRoadWalkMs`).
+ * 그래서 리듀서 · 세이브 · 난수 소비가 바뀌지 않는다. 다른 것은 길로 그린 칸을 어디든 걷는 것뿐이다(화면 상태, `systems/fieldTileWalk.ts`).
  * 순수 함수이고 게임 난수를 쓰지 않는다(지도 씨앗의 도메인 난수만).
  */
 
@@ -40,36 +45,122 @@ export const getFieldRoadWidth = (band: number): number => {
     return widths[Math.max(0, Math.min(widths.length - 1, band))];
 };
 
+/** 같은 층의 노드 사이에 두는 칸 — 붙어 서면 한 덩어리 공터로 보인다 */
+const NODE_GAP_TILES = 3;
+
 /**
- * 노드의 가로 자리 — 가장자리 한 칸씩(숲의 벽)을 뺀 폭을 세 구역(왼 · 가운데 · 오른쪽 열)으로 나누고 구역 안에서 흔든다.
- * 열 순서는 지키므로 같은 층의 노드는 겹치지 않고, 층마다 자리가 달라 길이 옆으로 굽이친다.
+ * 노드의 가로 자리 — 가장자리 한 칸씩(숲의 벽)을 뺀 폭을 세 구역(왼 · 가운데 · 오른쪽 열)으로 나누고 구역 안에서 고른다. 아래 노드의 자리 쪽으로
+ * 절반 끌려가 길이 층마다 크게 꺾이지 않는다. 열 순서를 지키므로 같은 층의 노드는 겹치지 않는다.
  */
-const nodeColumnX = (width: number, col: number, wobble: number): number => {
+const nodeColumnX = (width: number, col: number, wobble: number, below: readonly number[], left: number | null): number => {
     const inner = width - 2;
     const zone = Math.floor(inner / 3);
     // 나머지 칸은 가운데 구역이 받는다
     const widths = [zone, inner - zone * 2, zone];
     const safeCol = col >= 0 && col < widths.length ? col : 1;
     const start = 1 + widths.slice(0, safeCol).reduce((sum, w) => sum + w, 0);
-    return start + Math.min(widths[safeCol] - 1, Math.floor(wobble * widths[safeCol]));
+    const end = start + widths[safeCol] - 1;
+    const free = start + Math.min(widths[safeCol] - 1, Math.floor(wobble * widths[safeCol]));
+    const pulled = below.length === 0 ? free : Math.round((free + below.reduce((sum, x) => sum + x, 0) / below.length) / 2);
+    return Math.min(end, Math.max(start, left === null ? 0 : left + NODE_GAP_TILES, pulled));
 };
 
-const pickDecoration = (roll: number): FieldRoadTileKind => (
+export const pickDecoration = (roll: number): FieldRoadTileKind => (
     roll < 0.58 ? 'tree' : roll < 0.78 ? 'bush' : roll < 0.88 ? 'rock' : 'flowers'
 );
 
-/** 한 연결의 오솔길 — 노드에서 곧게 올라가 두 층 사이 높이(`bend`)에서 꺾고 다음 노드로 올라간다. 양 끝 포함. */
-const traceRoute = (width: number, from: FieldRoadPoint, to: FieldRoadPoint, bend: number): number[] => {
-    const route: number[] = [];
-    const push = (x: number, y: number) => {
-        const index = tileIndex(width, x, y);
-        if (route[route.length - 1] !== index) route.push(index);
-    };
-    for (let y = from.y; y <= bend; y += 1) push(from.x, y);
-    const dir = to.x >= from.x ? 1 : -1;
-    for (let x = from.x; x !== to.x + dir; x += dir) push(x, bend);
-    for (let y = bend; y <= to.y; y += 1) push(to.x, y);
+/** 곧은 길이 옆으로 한 칸 휘었다 돌아올 확률 */
+const SWAY_CHANCE = 0.6;
+
+/**
+ * 한 연결의 오솔길 — 두 층 사이의 줄마다 조금씩 비껴 오른다(한 줄에서 몰아 꺾지 않는다). 곧장 위인 노드로 가는 길은 가끔 한 칸 휘었다 돌아온다.
+ * 층의 줄(양 끝)에서는 옆으로 가지 않으므로 그 줄의 길은 노드의 칸뿐이다. 양 끝 포함.
+ */
+const traceRoute = (width: number, from: FieldRoadPoint, to: FieldRoadPoint, roll: () => number): number[] => {
+    const between = to.y - from.y - 1;
+    const shifts = new Array<number>(between).fill(0);
+    const total = to.x - from.x;
+    for (let i = 0; i < Math.abs(total); i += 1) {
+        // 줄마다 고르게 나누고 남는 칸만 무작위 줄에 얹는다
+        const row = i < Math.floor(Math.abs(total) / between) * between ? i % between : Math.floor(roll() * between);
+        shifts[row] += Math.sign(total);
+    }
+    if (total === 0 && between >= 2 && roll() < SWAY_CHANCE) {
+        const side = roll() < 0.5 ? -1 : 1;
+        if (from.x + side >= 1 && from.x + side <= width - 2) {
+            shifts[0] = side;
+            shifts[between - 1] = -side;
+        }
+    }
+    const route = [tileIndex(width, from.x, from.y)];
+    let { x } = from;
+    shifts.forEach((shift, i) => {
+        const y = from.y + 1 + i;
+        route.push(tileIndex(width, x, y));
+        for (let step = 0; step < Math.abs(shift); step += 1) {
+            x += Math.sign(shift);
+            route.push(tileIndex(width, x, y));
+        }
+    });
+    route.push(tileIndex(width, to.x, to.y));
     return route;
+};
+
+/** 조우할 수 있는 자리인가 — 빈 길도 조우 노드와 똑같이 풀숲이라 겉으로 가를 수 없다 */
+const isWildNode = (kind: FieldNodeLayout['nodes'][number]['kind']): boolean => kind === 'encounter' || kind === 'path';
+
+/** 풀숲 — 조우가 어디 있는지와 무관하게 잡음 얼룩으로 자란다. 조우할 수 있는 노드(빈 길도)의 둘레는 모두 풀숲이고, 상자 · 입구 · 마당 둘레는 맨길이다. */
+const growGrass = (layout: FieldNodeLayout, points: readonly FieldRoadPoint[], width: number, path: ReadonlySet<number>): Set<number> => {
+    const salt = layout.seed % 9973;
+    const bare = layout.nodes.filter((node) => !isWildNode(node.kind)).map((node) => points[node.id]);
+    const grass = new Set<number>();
+    path.forEach((tile) => {
+        const x = tile % width;
+        const y = Math.floor(tile / width);
+        if (bare.some((p) => Math.abs(p.x - x) + Math.abs(p.y - y) <= 1)) return;
+        if (valueNoise(x / BALANCE.FIELD_ROAD_GRASS_PATCH, y / BALANCE.FIELD_ROAD_GRASS_PATCH, salt) < BALANCE.FIELD_ROAD_GRASS_SHARE) grass.add(tile);
+    });
+    layout.nodes.forEach((node) => {
+        if (!isWildNode(node.kind)) return;
+        const at = tileIndex(width, points[node.id].x, points[node.id].y);
+        // 한 칸만 홀로 자란 풀숲은 자리를 가리킨다 — 이어진 길까지 함께 자란다
+        [at, at - 1, at + 1, at - width, at + width].forEach((tile) => path.has(tile) && grass.add(tile));
+    });
+    return grass;
+};
+
+/**
+ * 조우가 터지는 칸 — 노드로 가는 길마다, 그 노드로만 이어지는 풀숲 가운데 하나(또는 노드의 칸)다. 어디서 터질지는 지도 씨앗이 정하고 화면은
+ * 말하지 않는다. 그 칸을 비켜 가면 노드의 칸에서 터지므로 조우 수는 노드 지도 그대로다. 제단이 서는 층은 돌기둥 앞에서 열려야 하므로 빼고, 횃불대가 선 노드도
+ * 그 앞에 닿아야 불이 켜지므로 뺀다.
+ */
+const pickMeetTiles = (layout: FieldNodeLayout, edgeRoutes: Readonly<Record<string, readonly number[]>>, grass: ReadonlySet<number>, torches: readonly FieldRoadTorch[]): Record<number, number> => {
+    const roll = createDomainRandom(layout.seed, layout.loc, 'road', 'meet');
+    const { altarFloors } = planClimb(layout);
+    const leadsTo = new Map<number, Set<number>>();
+    const edges = layout.nodes.flatMap((node) => node.next.map((to) => ({ to, inner: (edgeRoutes[fieldRoadEdgeKey(node.id, to)] ?? []).slice(1, -1) })));
+    edges.forEach(({ to, inner }) => inner.forEach((tile) => leadsTo.set(tile, (leadsTo.get(tile) ?? new Set<number>()).add(to))));
+    const meet: Record<number, number> = {};
+    edges.forEach(({ to, inner }) => {
+        const pick = roll();
+        const node = layout.nodes[to];
+        if (!isWildNode(node.kind) || altarFloors.includes(node.row) || torches.some(({ nodeId }) => nodeId === to)) return;
+        const spots = inner.filter((tile) => grass.has(tile) && leadsTo.get(tile)?.size === 1);
+        const tile = spots[Math.floor(pick * (spots.length + 1))];
+        if (tile !== undefined) meet[tile] = to;
+    });
+    return meet;
+};
+
+/** 굴의 횃불대 — 노드의 왼쪽이나 오른쪽 옆 칸(길이 아닌 쪽)이다. 굴이 아니면 없다. */
+const placeTorches = (layout: FieldNodeLayout, points: readonly FieldRoadPoint[], width: number, path: ReadonlySet<number>): FieldRoadTorch[] => {
+    if (getFieldBiome(layout.loc, DB.MAPS[layout.loc]) !== 'cave') return [];
+    const roll = createDomainRandom(layout.seed, layout.loc, 'road', 'torch-side');
+    return planCaveTorches(layout).flatMap((nodeId) => {
+        const at = tileIndex(width, points[nodeId].x, points[nodeId].y);
+        const tile = (roll() < 0.5 ? [at - 1, at + 1] : [at + 1, at - 1]).find((side) => !path.has(side));
+        return tile === undefined ? [] : [{ nodeId, tile }];
+    });
 };
 
 /** 노드 그래프 → 숲길 격자. 같은 노드 지도면 같은 길이다. */
@@ -87,15 +178,20 @@ export const generateFieldRoad = (layout: FieldNodeLayout): FieldRoadLayout => {
     const shape = createDomainRandom(layout.seed, layout.loc, 'road', 'shape');
     const path = new Set<number>();
 
-    const points: FieldRoadPoint[] = layout.nodes.map((node) => ({ x: nodeColumnX(width, node.col, shape()), y: rowY(node.row) }));
+    const points: FieldRoadPoint[] = [];
+    // 노드 번호는 층 순서이고 같은 층에서는 왼쪽부터다 — 아래 노드와 왼쪽 노드의 자리가 먼저 정해져 있다
+    layout.nodes.forEach((node) => {
+        const below = layout.nodes.filter((from) => from.next.includes(node.id)).map((from) => points[from.id].x);
+        const beside = layout.nodes[node.id - 1];
+        const left = beside && beside.row === node.row ? points[beside.id].x : null;
+        points.push({ x: nodeColumnX(width, node.col, shape(), below, left), y: rowY(node.row) });
+    });
     const edgeRoutes: Record<string, number[]> = {};
     layout.nodes.forEach((node) => {
         const from = points[node.id];
         path.add(tileIndex(width, from.x, from.y));
         node.next.forEach((nextId) => {
-            // 꺾이는 높이는 두 층 사이 안쪽이다 — 층 칸(y = from.y · to.y)에는 노드 칸만 길이다.
-            const bend = from.y + 1 + Math.floor(shape() * (stride - 1));
-            const route = traceRoute(width, from, points[nextId], bend);
+            const route = traceRoute(width, from, points[nextId], shape);
             route.forEach((index) => path.add(index));
             edgeRoutes[fieldRoadEdgeKey(node.id, nextId)] = route;
         });
@@ -108,23 +204,22 @@ export const generateFieldRoad = (layout: FieldNodeLayout): FieldRoadLayout => {
         if (x >= 0 && x < width) path.add(tileIndex(width, x, summit.y + 1));
     });
 
-    const grassRadius = BALANCE.FIELD_ROAD_GRASS_RADIUS;
-    const encounterPoints = layout.nodes.filter((node) => node.kind === 'encounter').map((node) => points[node.id]);
+    const grass = growGrass(layout, points, width, path);
     const decor = createDomainRandom(layout.seed, layout.loc, 'road', 'decor');
     const tiles: FieldRoadTile[] = Array.from({ length: width * height }, (_, index) => {
         const roll = decor();
         if (!path.has(index)) return { kind: pickDecoration(roll) };
-        const x = index % width;
-        const y = Math.floor(index / width);
-        const grass = encounterPoints.some((p) => Math.abs(p.x - x) + Math.abs(p.y - y) <= grassRadius);
-        return grass ? { kind: 'path', grass: true } : { kind: 'path' };
+        return grass.has(index) ? { kind: 'path', grass: true } : { kind: 'path' };
     });
+    const torches = placeTorches(layout, points, width, path);
     const road: FieldRoadLayout = {
         width,
         height,
         tiles,
         nodeTiles: points.map((p) => tileIndex(width, p.x, p.y)),
         edgeRoutes,
+        meetTiles: pickMeetTiles(layout, edgeRoutes, grass, torches),
+        ...(torches.length > 0 ? { torches } : {}),
     };
     if (roadCache.size >= ROAD_CACHE_LIMIT) {
         const oldest = roadCache.keys().next().value;
@@ -135,10 +230,10 @@ export const generateFieldRoad = (layout: FieldNodeLayout): FieldRoadLayout => {
 };
 
 /** 주인공이 보는 쪽(보는 사람 기준) — 정식 초상화 18장은 모두 왼쪽을 본다(생성 지시의 "facing right"는 캐릭터 기준이었다). */
-export type FieldRoadFacing = 'left' | 'right';
+export type FieldRoadFacing = 'left' | 'right' | 'up' | 'down';
 
 /**
- * 한 칸 걸음의 방향(2026-12 걷는 모습, 소유자 결정 "걷는 모습") — 가로로 움직이면 그쪽을 보고, 위아래로만 움직이면 보던 쪽 그대로다.
+ * 한 칸 걸음의 방향(2026-12 걷는 모습) — 움직인 쪽을 본다(2026-12-25부터 위 · 아래 · 옆 걸음 그림이 따로 있다). 제자리면 보던 쪽 그대로다.
  * 표시만이다(판정 · 난수 · 세이브와 무관).
  */
 export const getFieldRoadHeroFacing = (
@@ -150,7 +245,9 @@ export const getFieldRoadHeroFacing = (
     const dx = (toTile % road.width) - (fromTile % road.width);
     if (dx < 0) return 'left';
     if (dx > 0) return 'right';
-    return previous;
+    if (fromTile === toTile) return previous;
+    // 칸 번호는 아래(입구)에서 위로 커진다
+    return toTile > fromTile ? 'up' : 'down';
 };
 
 /** 노드 하나에서 이어진 다음 노드까지 걷는 칸(양 끝 포함). 이어지지 않았으면 빈 목록이다. */
@@ -208,6 +305,22 @@ export const getFieldRoadFocusX = (
     return Math.min(hi, Math.max(lo, best));
 };
 
+/**
+ * 걷는 동안 화면 가로 가운데에 둘 자리(칸 단위) — 노드에 서서 고른 자리(`focusX`, `getFieldRoadFocusX`)에 머물다가, 말이 화면 가장자리로
+ * 다가가면 말과 함께 간다. 말의 자리에만 달린 이어진 함수라 말이 가만히 있는 축으로는 화면도 가만히 있다 — 칸마다 초점을 다시 고르던 동안
+ * 위로 걷는데 땅이 옆으로 두 칸 밀렸다.
+ *
+ * @param anchorX `focusX`를 고를 때 말이 선 자리 — 그때 이미 가장자리에 가까웠으면 그만큼은 봐준다(첫 걸음에 화면이 튀지 않게)
+ */
+export const getFieldRoadCameraX = (
+    road: Pick<FieldRoadLayout, 'width'>, focusX: number, anchorX: number, heroX: number, viewTiles: number,
+): number => {
+    const half = viewTiles / 2;
+    const reach = Math.max(0, half - BALANCE.FIELD_ROAD_FOLLOW_EDGE_TILES, Math.abs(anchorX - focusX));
+    const followed = Math.min(heroX + reach, Math.max(heroX - reach, focusX));
+    return Math.min(Math.max(road.width - half, road.width / 2), Math.max(Math.min(half, road.width / 2), followed));
+};
+
 export interface FieldRoadFocusYInput {
     /** 굴리는 칸의 높이(px) */
     viewHeight: number;
@@ -252,16 +365,4 @@ export const getFieldRoadFocusY = ({
     });
     const screenY = Math.min(hi, Math.max(lo, viewHeight * ratio));
     return Math.max(0, heroY - screenY);
-};
-
-/**
- * 한 걸음(노드 → 다음 노드)을 걷는 연출 시간 — 칸 수 × 한 칸 시간 × 전투 속도 배율. 연결이 없으면 노드 지도의 걸음 간격이다.
- * 움직임 줄이기면 말이 걷지 않고 곧바로 서므로(`FieldRoadView`) 노드 지도의 걸음 간격이다 — 칸 수만큼 기다리던 동안 말은 이미
- * 서 있는데 다음 걸음이 그 연출 시간(한 걸음 420ms 이상)을 기다렸다.
- */
-export const getFieldRoadWalkMs = (road: FieldRoadLayout, from: number, to: number, timeScale = 1, reducedMotion = false): number => {
-    if (reducedMotion) return BALANCE.FIELD_WALK_REPEAT_MS * timeScale;
-    const route = getFieldRoadRoute(road, from, to);
-    const tiles = Math.max(0, route.length - 1);
-    return (tiles > 0 ? tiles * BALANCE.FIELD_ROAD_STEP_MS : BALANCE.FIELD_WALK_REPEAT_MS) * timeScale;
 };

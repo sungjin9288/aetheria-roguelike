@@ -1,9 +1,12 @@
 import { expect, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 
 export const startE2ERun = async (
     page: Page,
     options: { openStatusConsole?: boolean; name?: string } = {},
 ) => {
+    // 이 도우미로 시작하는 스펙은 옛 화면에서 출발한다 — 새 화면을 보는 스펙은 `worldShellHelpers`의 `setShell`로 켠다
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1', { waitUntil: 'domcontentloaded' });
 
     const statusBar = page.getByTestId('persistent-status-bar');
@@ -32,6 +35,10 @@ export const startE2ERun = async (
         await bootRelic.click();
         await expect(bootRelic).toBeHidden({ timeout: 10_000 });
     }
+
+    // 옛 화면 · 옛 걷기의 스펙은 탐험의 규칙을 센다(조우 = 탐험 1회). 기본으로 켜진 새 전투의 제단 · 무리는 그 규칙이 아니므로 끄고 시작한다 —
+    //   새 전투를 보는 스펙은 자기 시드가 켠다(`forest-slice` · `build-rules` · `living-loop`)
+    await page.evaluate(() => window.__AETHERIA_TEST_API__?.setForestSliceEnabled?.(false));
 
     if (options.openStatusConsole) {
         const statusChip = page.getByTestId('status-character-chip');
@@ -114,6 +121,16 @@ export const readFieldSnapshot = (page: Page): Promise<FieldSnapshot> => page.ev
  */
 const nodeMapNext = (page: Page) => page.locator('[data-field-shape] [data-node-state="next"]:enabled');
 
+/**
+ * 노드 단추로 그곳까지 오른다(키보드 Enter) — 길 지도의 노드 단추는 키보드 · 화면 읽기의 것이고, 손가락 · 마우스로 그 자리를 누르면
+ * 길을 찾아 그 칸까지 걷는다(가는 길의 노드도 밟는다). 두 지도(길 · 노드)가 같은 단추로 같은 일을 한다.
+ */
+export const selectFieldNode = async (page: Page, nodeId: number | string) => {
+    const node = page.getByTestId(`field-node-${nodeId}`);
+    await expect(node, `노드 ${nodeId}에 오를 수 있다`).toBeEnabled({ timeout: 5_000 });
+    await node.press('Enter');
+};
+
 /** 지도에서 지금 누를 수 있는 것 — 오를 노드, 또는 꼭대기 마당의 단추 */
 const fieldMapActions = (page: Page) => page.locator(
     '[data-field-shape] [data-node-state="next"]:enabled, [data-testid="field-summit-card"] button:enabled',
@@ -173,7 +190,7 @@ const climbNodeOnce = async (page: Page) => {
         return value;
     };
     const [pick] = [...nextIds].sort((a, b) => best(a).chests - best(b).chests || best(b).encounters - best(a).encounters || a - b);
-    await page.getByTestId(`field-node-${pick}`).click();
+    await selectFieldNode(page, pick);
 };
 
 /** 누른 뒤 무언가 일어났다 — 자리가 바뀌었거나 처리할 일이 생겼거나 화면 상태가 바뀌었다 */
@@ -210,6 +227,20 @@ export const exploreOnce = async (page: Page, options: { maxSteps?: number } = {
     }
     // 마지막 조우의 탐험이 끝나기를 기다린다.
     await expect.poll(async () => (await readFieldSnapshot(page)).explores, { timeout: 5_000 }).toBeGreaterThan(start.explores);
+};
+
+/** 자동 걷기 · 자동 탐험이 켜진 채 기다리는 것 하나에 답한다 — 싸우고, 넘기고, 닫는다 */
+export const answerFieldInterruption = async (page: Page) => {
+    for (const testId of ['combat-action-attack', 'post-combat-close', 'post-combat-primary-action', 'relic-choice-skip', 'mobile-console-return-log']) {
+        const button = page.getByTestId(testId);
+        if (await button.isVisible().catch(() => false)) {
+            await button.click({ timeout: 1_000 }).catch(() => undefined);
+            return;
+        }
+    }
+    if (await page.getByTestId('event-panel').isVisible().catch(() => false)) {
+        await page.locator('[data-testid^="event-choice-"]').last().click({ timeout: 1_000 }).catch(() => undefined);
+    }
 };
 
 /**
@@ -249,7 +280,7 @@ export const settleFieldInterruption = async (page: Page, timeout = 20_000) => {
 };
 
 /**
- * 노드 지도의 한 노드까지 오른다 — 그 노드를 누르면 화면이 한 걸음씩 오르고(가는 길의 다른 상자는 밟지 않는다), 조우가 끼어들면
+ * 지도의 한 노드까지 오른다 — 그 노드를 고르면 화면이 한 걸음씩(길 지도는 길을 따라 걸어) 오르고(가는 길의 다른 상자는 밟지 않는다), 조우가 끼어들면
  * `settleFieldInterruption`으로 정리하고 다시 누른다. 목표 노드(상자면 그 상자를 연 자리)에 서면 끝난다 — 그 뒤의 화면은 정리하지 않는다.
  */
 export const climbFieldTo = async (page: Page, target: number, options: { maxSteps?: number } = {}) => {
@@ -267,9 +298,7 @@ export const climbFieldTo = async (page: Page, target: number, options: { maxSte
             await waitForFieldMove(page, snapshot);
             continue;
         }
-        const node = page.getByTestId(`field-node-${target}`);
-        await expect(node, `노드 ${target}에 오를 수 있다`).toBeEnabled({ timeout: 5_000 });
-        await node.click();
+        await selectFieldNode(page, target);
         await waitForFieldMove(page, snapshot);
     }
     throw new Error(`노드 ${target}까지 ${maxSteps}번 안에 오르지 못했다`);
@@ -290,4 +319,14 @@ export const climbFieldToSummit = async (page: Page, options: { maxSteps?: numbe
         await waitForFieldMove(page, snapshot);
     }
     throw new Error(`꼭대기 마당까지 ${maxSteps}번 안에 오르지 못했다`);
+};
+
+/** 가방 탭에서 첫 소모품을 빠른 칸 1에 넣는다 — '빠른 칸' 단추를 누르면 칸 고르기가 열리고, 고르면 닫힌다(2026-12 묶음 B). */
+export const assignFirstQuickSlot = async (page: Page) => {
+    const toggle = page.getByTestId('quick-slot-toggle').first();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    await page.getByTestId('quick-slot-assign-0').click();
+    await expect(page.getByTestId('quick-slot-assign-0')).toHaveCount(0);
+    await expect(toggle).toHaveAttribute('data-slot', '1');
 };

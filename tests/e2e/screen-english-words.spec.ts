@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { openTownFacilities, startE2ERun } from './testHelpers';
 import { visitNewScreens } from './screenSweepScreens';
 
@@ -41,6 +42,7 @@ const expectKoreanOnly = async (page: Page, screen: string) => {
 test('실제 화면의 글자 · 화면 문구 속성에 영어 낱말이 없다 — 게임 제목 로고만 예외', async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('intro-start-button')).toBeVisible({ timeout: 20_000 });
     await expectKoreanOnly(page, '시작 화면');

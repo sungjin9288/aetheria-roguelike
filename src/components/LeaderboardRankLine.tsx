@@ -1,4 +1,4 @@
-import { Trophy } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { MSG } from '../data/messages';
 
 interface LeaderboardRankLineProps {
@@ -13,7 +13,7 @@ const LeaderboardRankLine = ({ rank, testId, className = '' }: LeaderboardRankLi
     if (rank === null || !Number.isFinite(rank) || rank < 1) return null;
     return (
         <div data-testid={testId} className={`flex items-center gap-1.5 font-readable text-[11px] text-ae-ink-2 ${className}`}>
-            <Trophy size={12} className="shrink-0 text-ae-gold" aria-hidden="true" />
+            <PixelIcon name="trophy" className="shrink-0 text-ae-gold" />
             <span className="min-w-0 break-keep font-semibold">{MSG.LEADERBOARD_MY_RANK(Math.floor(rank))}</span>
         </div>
     );

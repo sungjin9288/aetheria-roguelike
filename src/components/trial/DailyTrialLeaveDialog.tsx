@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { LogOut } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { MSG } from '../../data/messages';
 import { useOverlayDialog } from '../../hooks/useOverlayDialog';
 import { usePlatformBackHandler } from '../../platform/platformBackRegistry';
@@ -24,7 +24,7 @@ const DailyTrialLeaveDialog = ({ onStay, onLeave }: DailyTrialLeaveDialogProps) 
             <button type="button" aria-label={MSG.DAILY_TRIAL_LEAVE_CLOSE_ARIA} onClick={onStay} className="ae-scrim" />
             <section className="ae-sheet relative z-10 w-full max-w-[22rem] overflow-hidden">
                 <div className="px-5 pb-4 pt-5">
-                    <LogOut size={22} aria-hidden="true" className="text-ae-threat" />
+                    <PixelIcon name="escape" scale={2} className="text-ae-threat" />
                     <h2 className="mt-2 font-readable text-[17px] font-bold text-ae-ink">{MSG.DAILY_TRIAL_LEAVE_TITLE}</h2>
                     <p className="mt-1.5 font-readable text-[13px] leading-relaxed text-ae-ink-2">{MSG.DAILY_TRIAL_LEAVE_BODY}</p>
                 </div>

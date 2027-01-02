@@ -11,6 +11,7 @@
  */
 import type { MonsterBase } from './monster.js';
 import type { CombatMark } from '../data/combatMarks.js';
+import type { CombatAct, CombatActSource } from '../data/skillMotion.js';
 
 /** 전투 차례 해석기(`combatActionTurn` · `combatItemTurn`)가 결과와 함께 남기는 그 차례의 사실. */
 export interface CombatTurnSignals {
@@ -22,6 +23,45 @@ export interface CombatTurnSignals {
     enemyActed: boolean;
     /** 차례 끝의 적 생명 — 처치면 마지막 일격 뒤 값이라 0 이하일 수 있다(넘친 피해). */
     enemyHpAfter: number;
+    /** 내 행동 직후(적의 차례 전)의 적 생명 — 뒤이은 지속 피해 · 반사 피해와 내가 직접 준 피해를 가른다. */
+    enemyHpAfterAction: number;
+    /** 이번 차례에 실제로 나간 행동(뒤섞인 기술이면 뽑힌 기술) — 행동하지 못한 차례 · 불발에는 없다. 무대의 몸짓만 읽는다. */
+    act?: CombatActSource;
+    /** 숲 조각 싸움의 차례에만 있다 — 적 생명 차이로 알 수 없는 사실(감싸기로 막힌 피해 · 쓰러진 동료 · 끊고 막은 강타). */
+    slice?: SliceTurnEvents;
+}
+
+/** 숲 조각(2026-12-28) 한 차례의 사실 — 등반 결산과 전투 화면이 읽는다. 게임 판정은 읽지 않는다. */
+export interface SliceTurnEvents {
+    /** 내 행동이 준 피해 — 우두머리가 동료 덕에 버틴 몫도 센다. */
+    readonly dealt: number;
+    /** 이번 행동이 쓰러뜨린 동료 수. */
+    readonly felled: number;
+    /** 예고된 강타를 끊었다(기술의 피해 · 기절). */
+    readonly heavyBroken: boolean;
+    /** 강타를 막기로 받아 냈다. */
+    readonly heavyGuarded: boolean;
+    /** 맞춰 막은 정도(TIMED_GUARD_SPEC) — 보통 막기 · 다른 행동에는 없다 */
+    readonly timing?: 'slip' | 'clean';
+    /** 건드리지 않은 반격 자세가 헛돌았다. */
+    readonly counterWhiffed: boolean;
+    /** 반격 자세를 건드려 되받아친 한 방을 맞았다. */
+    readonly countered: boolean;
+}
+
+/** 걸으며 베기(FOREST_SLICE_SPEC §2) — 전투 화면을 열지 않고 끝난 싸움이다. 지도 화면이 베는 모습을 그리는 데만 쓴다(전리품은 `postCombatResult`). */
+export interface SlashSignal {
+    readonly name: string;
+    readonly baseName: string;
+    /** 색이 다른 개체(흔들리는 풀숲) */
+    readonly tinted?: boolean;
+    /** 준 피해의 합(넘친 피해 · 감싸기로 막힌 몫 포함). */
+    readonly damage: number;
+    /** 베는 동안 줄어든 내 생명 — 늘었거나 그대로면 0. */
+    readonly lost: number;
+    /** 쓴 행동 수 — 무리가 아니면 언제나 1. */
+    readonly actions: number;
+    readonly pack: boolean;
 }
 
 /**
@@ -29,10 +69,10 @@ export interface CombatTurnSignals {
  * 처치 순간에 바뀌지 않게 그 플래그도 함께 옮긴다.
  */
 export type DefeatedEnemySnapshot = Required<Pick<MonsterBase, 'name' | 'baseName' | 'hp' | 'maxHp'>>
-    & Pick<MonsterBase, 'isBoss' | 'isElite' | 'huntChampion'>;
+    & Pick<MonsterBase, 'isBoss' | 'isElite' | 'huntChampion' | 'tinted' | 'duelJob'>;
 
 /** 정산 영수증(`combatReceipt.kind`)과 같은 갈래 — 거부된 기술도 차례를 쓴다. */
-export type CombatFeedbackKind = 'continue' | 'victory' | 'defeat' | 'escape' | 'rejected';
+export type CombatFeedbackKind = 'continue' | 'victory' | 'defeat' | 'escape' | 'joined' | 'rejected';
 
 export interface CombatFeedback {
     /** 차례의 영수증 키(`combatReceipt.key`와 같다) — 연출이 새 차례를 알아보는 기준이다. */
@@ -40,6 +80,8 @@ export interface CombatFeedback {
     kind: CombatFeedbackKind;
     /** 이번 차례에 적이 잃은 생명(넘친 피해 포함, 0 이상). */
     enemyDamage: number;
+    /** 그중 내 행동이 직접 준 피해 — 물약 · 보조 기술을 쓴 차례의 지속 피해와 반사 피해는 0이다(무대에서 덤비는 자세는 이것을 읽는다). */
+    strikeDamage: number;
     /** 이번 차례 플레이어 생명 변화(회복 +, 피해 −). 쓰러지면 0까지의 변화다. */
     playerHpDelta: number;
     playerCrit: boolean;
@@ -52,4 +94,10 @@ export interface CombatFeedback {
      * `COMBAT_MARK_MAX_PER_TARGET`이고 일어난 순서다. 피해 · 회복 숫자는 표식이 아니다(무대가 숫자를 띄운다).
      */
     marks: CombatMark[];
+    /** 이번 행동의 몸짓 분류(`data/skillMotion.ts`) — 소모품 · 도주 · 행동하지 못한 차례에는 없다. */
+    act?: CombatAct;
+    /** 숲 조각 싸움의 차례에만 있다(`CombatTurnSignals.slice` 그대로). */
+    slice?: SliceTurnEvents;
+    /** 걸으며 벤 싸움에만 있다(`AT.FIELD_SLASH`). */
+    slash?: SlashSignal;
 }

@@ -19,7 +19,7 @@ import { renderStatic, makePlayerFixture } from './helpers/render.ts';
  *
  *  1. 금빛 주 행동은 화면에 하나 — '공격'만 primary, 기술 · 아이템은 glass, 도주는 ghost(낮은 위험).
  *  2. 행동 단추마다 아이콘 타일(`aether-combat-action-icon` — 공용 가독성 e2e가 28px 이상을 잰다)이 있다.
- *  3. 신호 칩의 색은 판정의 의미에서 온다 — 정예 위협 = threat 칩, 보스 위협 = threat 칩 + 금빛 테두리, 추천 문구 없음.
+ *  3. 적의 가장 센 한 방은 내 생명 줄에 위협 색 숫자와 막대 위 구간으로 있다(2026-12 화면 다듬기 묶음 D — 이전에는 문장 칩). 추천 문구 없음.
  *  4. 적 약화 칩은 MSG 상태 이상 라벨 + 남은 턴(`MSG.ENEMY_DOT_CHIP_TURNS`)이다.
  *  5. 전투 화면이 그리는 글은 하드코딩 색(#hex · rgba) · 그림 문자(✦ ⚡ 💀) · 회색 · 장밋빛 유틸리티를 쓰지 않는다(VD-06 · VD-10 · VD-13).
  *  6. 보스 초상만 정적 마법진을 든다. 그림은 80px 그대로다.
@@ -76,16 +76,17 @@ test('주 행동은 공격 하나 — 기술 · 아이템은 유리, 도주는 �
     assert.equal(html.split('aether-combat-action-icon').length - 1, 4, '행동 단추마다 아이콘 타일');
 });
 
-test('신호 칩의 색은 의미에서 온다 — 정예 = 위협 칩, 보스 = 위협 칩 + 금빛 테두리', () => {
-    const elite = renderPanel(paladin(), eliteEnemy());
-    const eliteChip = openingTag(elite, 'combat-signal-elite');
-    assert.match(eliteChip, /\bae-chip-threat\b/);
-    assert.doesNotMatch(eliteChip, /\bae-combat-signal-boss\b/);
-
-    const boss = renderPanel(paladin(), bossEnemy());
-    const bossChip = openingTag(boss, 'combat-signal-boss-threat');
-    assert.match(bossChip, /\bae-chip-threat\b/);
-    assert.match(bossChip, /\bae-combat-signal-boss\b/);
+test('위협 숫자는 위협 색 · 고정폭 숫자이고, 구간은 막대를 가리지 않는 장식 층이다', () => {
+    for (const enemy of [eliteEnemy(), bossEnemy()]) {
+        const html = renderPanel(paladin(), enemy);
+        const number = openingTag(html, 'combat-player-hp-threat');
+        assert.match(number, /\btext-ae-threat\b/, enemy.name);
+        assert.match(number, /\btabular-nums\b/, enemy.name);
+        assert.match(number, /\bwhitespace-nowrap\b/, `${enemy.name}: 숫자가 가운데서 꺾이지 않는다`);
+        const span = openingTag(html, 'combat-player-hp-threat-span');
+        assert.match(span, /aria-hidden="true"/, enemy.name);
+        assert.match(span, /class="ae-vital-threat"/, enemy.name);
+    }
 });
 
 test('적 약화 칩은 MSG 상태 이상 라벨과 남은 턴이다', () => {
@@ -113,10 +114,10 @@ test('전투 화면의 글은 토큰 색만 쓴다 — 하드코딩 색 · 그�
 
 test('숫자는 고정폭 숫자 글꼴이다 — 내 생명 · 기력 값과 떠오르는 숫자', () => {
     const vitals = renderStatic(createElement(CombatVitalsStrip, { hp: 10, maxHp: 40, mp: 5, maxMp: 20 }));
-    assert.match(openingTag(vitals, 'combat-player-hp-value'), /\bfont-fira\b[^"]*\btabular-nums\b|\btabular-nums\b[^"]*\bfont-fira\b/);
+    assert.match(openingTag(vitals, 'combat-player-hp-value'), /\btabular-nums\b/);
     assert.match(vitals, /role="meter"[^>]*aria-label="생명"/, '생명 막대는 이름 있는 meter');
     const number = renderStatic(createElement(DamageNumber, { amount: { value: 7, isHeal: true } }));
-    assert.match(openingTag(number, 'damage-number'), /\bfont-fira\b/);
+    assert.match(openingTag(number, 'damage-number'), /\btabular-nums\b/);
 });
 
 test('보스 초상만 정적 마법진을 든다 — 그림은 80px 그대로', () => {

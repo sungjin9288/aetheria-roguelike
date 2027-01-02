@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { LogOut } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import { useOverlayDialog } from '../../hooks/useOverlayDialog';
 import { MSG } from '../../data/messages';
 import ActionButton from '../ui/ActionButton';
@@ -33,7 +33,7 @@ const ExitConfirmDialog = ({ onStay, onLeave }: ExitConfirmDialogProps) => {
             <button type="button" aria-label={MSG.EXIT_CONFIRM_STAY} onClick={onStay} className="ae-scrim" />
             <section className="ae-sheet relative z-10 w-full max-w-[22rem] overflow-hidden">
                 <div className="px-5 pb-4 pt-5">
-                    <LogOut size={22} aria-hidden="true" className="text-ae-gold-text" />
+                    <PixelIcon name="escape" scale={2} className="text-ae-gold-text" />
                     <h2 className="mt-2 font-readable text-[17px] font-bold text-ae-ink">{MSG.EXIT_CONFIRM_TITLE}</h2>
                     <p className="mt-1.5 font-readable text-[13px] leading-relaxed text-ae-ink-2">{MSG.EXIT_CONFIRM_BODY}</p>
                 </div>

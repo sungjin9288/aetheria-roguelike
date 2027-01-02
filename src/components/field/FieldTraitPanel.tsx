@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Footprints, Gem, MessageCircle, Moon, Swords, type LucideIcon } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
+import type { PixelIconName } from '../ui/pixelIconMaps';
 import { DB } from '../../data/db';
 import { MSG } from '../../data/messages';
 import { useOverlayDialog } from '../../hooks/useOverlayDialog';
@@ -14,12 +15,12 @@ interface FieldTraitPanelProps {
     onChoose: (seq: number, trait: FieldMapTrait) => void;
 }
 
-const TRAIT_ICON: Readonly<Record<FieldMapTrait, LucideIcon>> = {
-    plain: Footprints,
-    elite: Swords,
-    chest: Gem,
-    event: MessageCircle,
-    quiet: Moon,
+const TRAIT_ICON: Readonly<Record<FieldMapTrait, PixelIconName>> = {
+    plain: 'steps',
+    elite: 'skull',
+    chest: 'chest',
+    event: 'speech',
+    quiet: 'moon',
 };
 
 /**
@@ -54,7 +55,7 @@ const FieldTraitPanel = ({ player, onChoose }: FieldTraitPanelProps) => {
                 <div data-testid="field-trait-options" className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
                     <div className="grid gap-2 lg:grid-cols-3">
                         {getFieldTraitOffer(player, field, mapData).map((trait) => {
-                            const Icon = TRAIT_ICON[trait];
+                            const icon = TRAIT_ICON[trait];
                             const effects = getFieldTraitEffects(trait);
                             const cost = MSG.FIELD_TRAIT_COST_LINE(MSG.FIELD_TRAIT_COST[trait](effects));
                             return (
@@ -66,7 +67,7 @@ const FieldTraitPanel = ({ player, onChoose }: FieldTraitPanelProps) => {
                                     stackOnDesktop
                                     emphasis={selected === trait ? 'selected' : null}
                                     dimmed={selected !== null && selected !== trait}
-                                    icon={<span className="ae-choice-card-well"><Icon size={18} strokeWidth={2} /></span>}
+                                    icon={<span className="ae-choice-card-well"><PixelIcon name={icon} /></span>}
                                     title={MSG.FIELD_TRAIT_NAME[trait]}
                                     effect={MSG.FIELD_TRAIT_GAIN_LINE(MSG.FIELD_TRAIT_GAIN[trait](effects))}
                                     // 치르는 것이 없는 카드(보통 지도)는 위험 색으로 그리지 않는다.

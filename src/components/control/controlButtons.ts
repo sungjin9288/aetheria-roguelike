@@ -1,21 +1,8 @@
-import {
-  Backpack,
-  Gem,
-  GraduationCap,
-  Hammer,
-  Hourglass,
-  Map as MapIcon,
-  Moon,
-  Route,
-  ShoppingBag,
-  Ghost,
-  ScrollText,
-  Sparkles,
-} from 'lucide-react';
 import { GS } from '../../reducers/gameStates';
 import type { GameMode } from '../../reducers/gameStates';
 import { MSG } from '../../data/messages';
 import type { GameActions } from '../../hooks/actionDeps';
+import { getTownFacilityPixel } from '../ui/pixelIconNames';
 import type { ControlButton } from './types';
 
 export interface ControlButtonDeps {
@@ -54,14 +41,14 @@ const buildFieldButtons = ({ actions, setGameState, onOpenArchiveConsole }: Cont
   exploreButton: {
     key: 'explore',
     testId: 'control-explore',
-    icon: MapIcon,
+    icon: 'compass',
     label: '탐험',
     onClick: () => actions?.explore(),
   } satisfies ControlButton,
   moveButton: {
     key: 'move',
     testId: 'control-move',
-    icon: Route,
+    icon: 'signpost',
     label: '이동',
     mobileLabel: '이동',
     onClick: () => setGameState?.(GS.MOVING),
@@ -70,7 +57,7 @@ const buildFieldButtons = ({ actions, setGameState, onOpenArchiveConsole }: Cont
   bagButton: {
     key: 'bag',
     testId: 'control-open-bag',
-    icon: Backpack,
+    icon: 'bag',
     label: MSG.FIELD_ACTION_BAG,
     onClick: () => onOpenArchiveConsole?.('inventory'),
     disabled: !onOpenArchiveConsole,
@@ -80,12 +67,12 @@ const buildFieldButtons = ({ actions, setGameState, onOpenArchiveConsole }: Cont
 const buildTownButtons = (deps: ControlButtonDeps, openQuestBoard: () => void): ControlButton[] => {
   const { actions, setGameState, onOpenMirror, onOpenCrystalExchange, onOpenDailyTrial } = deps;
   return [
-    { key: 'rest', testId: 'control-rest', icon: Moon, label: '휴식', mobileLabel: '휴식', onClick: () => actions?.rest?.() },
-    { key: 'quests', testId: 'control-quests', icon: ScrollText, label: '임무', mobileLabel: '임무', onClick: openQuestBoard },
+    { key: 'rest', testId: 'control-rest', icon: getTownFacilityPixel('rest'), label: '휴식', mobileLabel: '휴식', onClick: () => actions?.rest?.() },
+    { key: 'quests', testId: 'control-quests', icon: getTownFacilityPixel('quests'), label: '임무', mobileLabel: '임무', onClick: openQuestBoard },
     {
       key: 'market',
       testId: 'control-market',
-      icon: ShoppingBag,
+      icon: getTownFacilityPixel('market'),
       label: '상점',
       mobileLabel: '상점',
       // 2026-09 Wave 17 I1 보정: 이 버튼이 **세 번째** 상점 진입 표면이었다. 파서와
@@ -95,13 +82,13 @@ const buildTownButtons = (deps: ControlButtonDeps, openQuestBoard: () => void): 
       //   (실측: 그 목록에 `dead`/`ascension`/`true_ending`이 없다). 가드는 액션이 갖는다.
       onClick: () => actions?.openShop(),
     },
-    { key: 'class', testId: 'control-class', icon: GraduationCap, label: '전직', mobileLabel: '전직', onClick: () => setGameState?.(GS.JOB_CHANGE) },
-    { key: 'craft', testId: 'control-craft', icon: Hammer, label: '제작', mobileLabel: '제작', onClick: () => setGameState?.(GS.CRAFTING) },
+    { key: 'class', testId: 'control-class', icon: getTownFacilityPixel('class'), label: '전직', mobileLabel: '전직', onClick: () => setGameState?.(GS.JOB_CHANGE) },
+    { key: 'craft', testId: 'control-craft', icon: getTownFacilityPixel('craft'), label: '제작', mobileLabel: '제작', onClick: () => setGameState?.(GS.CRAFTING) },
     // CL-02: 계승 정수를 쓰는 곳 — 설정 탭 끝과 계승 화면에만 있던 거울을 마을 시설로도 연다(규칙 · 비용은 거울 화면 그대로).
     {
       key: 'mirror',
       testId: 'control-mirror',
-      icon: Sparkles,
+      icon: getTownFacilityPixel('mirror'),
       label: MSG.TOWN_FACILITY_LABELS.mirror,
       onClick: () => onOpenMirror?.(),
       disabled: !onOpenMirror,
@@ -109,7 +96,7 @@ const buildTownButtons = (deps: ControlButtonDeps, openQuestBoard: () => void): 
     {
       key: 'crystal',
       testId: 'control-crystal-exchange',
-      icon: Gem,
+      icon: getTownFacilityPixel('crystal'),
       label: MSG.TOWN_FACILITY_LABELS.crystal,
       onClick: () => onOpenCrystalExchange?.(),
       disabled: !onOpenCrystalExchange,
@@ -117,7 +104,7 @@ const buildTownButtons = (deps: ControlButtonDeps, openQuestBoard: () => void): 
     {
       key: 'trial',
       testId: 'control-daily-trial',
-      icon: Hourglass,
+      icon: getTownFacilityPixel('trial'),
       label: MSG.TOWN_FACILITY_LABELS.trial,
       onClick: () => onOpenDailyTrial?.(),
       disabled: !onOpenDailyTrial,
@@ -127,7 +114,7 @@ const buildTownButtons = (deps: ControlButtonDeps, openQuestBoard: () => void): 
 
 const buildAuxiliaryButtons = ({ actions, showGraveRecovery }: ControlButtonDeps): ControlButton[] => (
   showGraveRecovery
-    ? [{ key: 'grave', testId: 'control-recover', icon: Ghost, label: '회수', mobileLabel: '회수', onClick: () => actions?.lootGrave?.() }]
+    ? [{ key: 'grave', testId: 'control-recover', icon: getTownFacilityPixel('grave'), label: '회수', mobileLabel: '회수', onClick: () => actions?.lootGrave?.() }]
     : []
 );
 

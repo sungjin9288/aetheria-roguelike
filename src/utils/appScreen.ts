@@ -19,6 +19,11 @@ export const getAppScreen = ({ bootStage, gameState, hasRunSummary, playerName }
     return 'game';
 };
 
+/** 시작 화면의 머리 글 — 한 번이라도 쓰러졌거나 계승한 계정은 '첫 여정'이 아니라 다시 눈을 뜬 여정이다(표시만, 둘 다 계정 장부). */
+export const isReturningJourney = (deaths: number | undefined, prestigeRank: number | undefined): boolean => (
+    (deaths ?? 0) > 0 || (prestigeRank ?? 0) > 0
+);
+
 /**
  * 생명 변화 연출(피해 · 회복 숫자)의 기준 — 복원(`presentationEpoch`)과 화면 전환이 바뀌면 그 렌더의 생명을 기준으로만 잡는다.
  *   새 여정의 시작(인트로 → 게임)과 사망 뒤 다시 시작은 생명을 새로 정하는 전이라 회복이 아니다 — 화면 전환을 기준에 넣지 않던 동안

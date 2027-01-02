@@ -62,6 +62,7 @@ export const useGameEngine = () => {
     // 2026-11 오늘의 시련: 저장 · 업로드 · 텔레메트리는 언제나 본편을 읽는다(시련 중이면 보관한 본편).
     const mainState = getMainGameState(state);
     const inDailyTrial = state.dailyTrial !== null;
+    const inDuel = state.duel !== null;
     useProductTelemetry(mainState);
     // 시각효과 해제 타이머 핸들만 담는다 — 전투 턴 해석은 reducer 소유(CLAUDE.md §8-1).
     const combatPendingRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -116,6 +117,7 @@ export const useGameEngine = () => {
         combatFeedback,
         legendaryAcquisitions,
         dailyTrial,
+        duel,
     } = state;
 
     // --- Firebase Sync ---
@@ -153,7 +155,7 @@ export const useGameEngine = () => {
     const addStoryLog: AddStoryLog = useCallback(
         async (type: string, data: Record<string, unknown>) => {
             // 오늘의 시련은 서사 호출(AI)이 없다.
-            if (inDailyTrial) return;
+            if (inDailyTrial || inDuel) return;
             dispatch({ type: AT.SET_AI_THINKING, payload: true });
             const tempId = allocateStoryLogId(storyLogSequence);
             dispatch({ type: AT.ADD_LOG, payload: { type: 'loading', text: '...', id: tempId } });
@@ -184,7 +186,7 @@ export const useGameEngine = () => {
                 dispatch({ type: AT.SET_AI_THINKING, payload: false });
             }
         },
-        [player, uid, getFullStats, inDailyTrial]
+        [player, uid, getFullStats, inDailyTrial, inDuel]
     );
 
     const narratedQuestClaimRef = useRef<string | null>(null);
@@ -262,6 +264,27 @@ export const useGameEngine = () => {
                 type: AT.SET_PLAYER,
                 payload: (currentPlayer: Player) => ({
                     settings: { ...(currentPlayer.settings || {}), fieldRoadPrototype: val === true },
+                }),
+            }),
+            // 넓은 지도 화면 켬/끔(2026-12, 기본 켬 — 표시만).
+            setWorldShellEnabled: (val: boolean) => dispatch({
+                type: AT.SET_PLAYER,
+                payload: (currentPlayer: Player) => ({
+                    settings: { ...(currentPlayer.settings || {}), worldShell: val === true },
+                }),
+            }),
+            // 새 전투 켬/끔(2026-12-28, 2026-12-29부터 기본 켬) — 이미 만난 적과 만든 지도는 바꾸지 않는다.
+            setForestSliceEnabled: (val: boolean) => dispatch({
+                type: AT.SET_PLAYER,
+                payload: (currentPlayer: Player) => ({
+                    settings: { ...(currentPlayer.settings || {}), forestSlice: val === true },
+                }),
+            }),
+            // 맞춰 막기 켬/끔(2026-12-31, 기본 켬) — 이미 만난 적은 바꾸지 않는다.
+            setTimedGuardEnabled: (val: boolean) => dispatch({
+                type: AT.SET_PLAYER,
+                payload: (currentPlayer: Player) => ({
+                    settings: { ...(currentPlayer.settings || {}), timedGuard: val === true },
                 }),
             }),
             // 2026-11 디자인 고도화 A5: 전투 연출 속도(보통 · 빠르게) — 판정은 같다.
@@ -410,5 +433,6 @@ export const useGameEngine = () => {
         // 2026-11 오늘의 시련: 지금 판(없으면 null)과 시작 · 포기 · 끝
         dailyTrial,
         dailyTrialControls,
+        duel,
     };
 };

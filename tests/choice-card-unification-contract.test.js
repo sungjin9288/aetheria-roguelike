@@ -4,8 +4,9 @@
  * 유물 선택 · 이벤트 선택지(정찰 포함) · 회차 규칙 카드 · 기술 분기가 같은 카드를 그린다:
  *   아이콘 · 계열 빛 · 이름 · 효과 한 줄 · 덧붙는 줄 · 대가 한 줄. 줄 카드(`row`)는 세로 목록, 칸 카드(`tile`)는 2 ~ 3열이다.
  *
- * 이벤트 영향 점(소유자 결정 Q3)은 무엇이 걸렸는지만 말한다 — 방향 · 크기 · 색은 말하지 않고,
- * 결과를 숨기는 폴백 이벤트에서는 점도 숨긴다(이기는 칸만 골드 점을 들면 숨긴 결과가 드러난다).
+ * 이벤트에 걸린 것(소유자 결정 Q3)은 무엇이 걸렸는지만 말한다 — 방향 · 크기 · 색은 말하지 않고,
+ * 결과를 숨기는 폴백 이벤트에서는 그것도 숨긴다(이기는 칸만 골드를 들면 숨긴 결과가 드러난다).
+ * 2026-12 화면 정리 C: 점 대신 이름 있는 칩이고, 결과 글이 이미 말한 자원은 되풀이하지 않는다.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -74,7 +75,7 @@ test('네 화면의 선택지가 모두 선택 카드이고, 목록 화면은 �
     for (const tag of branchButtons) assert.match(tag, /\bae-choice-card\b[\s\S]*data-choice-layout="tile"|data-choice-layout="tile"[\s\S]*\bae-choice-card\b/u);
 });
 
-test('영향 점은 방향 · 크기를 말하지 않는다 — 회복과 손실이 같은 점이고 순서는 하나다', () => {
+test('걸린 것 칩은 방향 · 크기를 말하지 않는다 — 회복과 손실이 같은 칩이고 순서는 하나다', () => {
     const heal = { desc: 'a', choices: ['x'], outcomes: [{ choiceIndex: 0, hp: 40 }] };
     const hurt = { desc: 'a', choices: ['x'], outcomes: [{ choiceIndex: 0, hp: -3 }] };
     assert.deepEqual(getEventChoiceStakes(heal, 0), ['hp']);
@@ -87,23 +88,31 @@ test('영향 점은 방향 · 크기를 말하지 않는다 — 회복과 손실
 
     const chain = { _chainId: 'c', desc: 'a', choices: ['x', 'y'], outcomes: [{ reward: { type: 'combat_bonus' } }, { reward: null, type: 'nothing' }] };
     assert.deepEqual(getEventChoiceStakes(chain, 0), ['buff']);
-    assert.deepEqual(getEventChoiceStakes(chain, 1), [], '걸린 것이 없으면 점도 없다');
+    assert.deepEqual(getEventChoiceStakes(chain, 1), [], '걸린 것이 없으면 칩도 없다');
 
     const html = renderEvent({ desc: 'b', choices: ['x', 'y'], outcomes: [{ choiceIndex: 0, hp: 40, gold: 120 }, { choiceIndex: 1 }] });
-    const dots = sliceElementByTestId(html, 'event-choice-stakes-0');
-    assert.ok(dots.includes(MSG.EVENT_STAKE_LABELS.hp) && dots.includes(MSG.EVENT_STAKE_LABELS.gold));
-    assert.ok(!/\d/u.test(dots.replace(/<[^>]+>/gu, '')), '점에는 숫자(크기)가 없다');
-    assert.ok(!/text-ae-(good|threat|gold)/u.test(dots), '점은 득실 색을 쓰지 않는다');
-    assert.ok(!html.includes('event-choice-stakes-1'), '걸린 것이 없는 선택지는 점 줄이 없다');
+    const card = sliceElementByTestId(html, 'event-choice-0').replace(/<[^>]+>/gu, '|');
+    for (const stake of getEventChoiceStakes({ choices: ['x'], outcomes: [{ choiceIndex: 0, hp: 40, gold: 120 }] }, 0)) {
+        const label = MSG.EVENT_STAKE_LABELS[stake];
+        assert.ok(card.includes(label), `걸린 것은 결과 글이나 칩이 말한다: ${label}`);
+    }
+    const stakesHtml = sliceElementByTestId(html, 'event-choice-stakes-0');
+    const previewText = sliceElementByTestId(html, 'event-choice-preview-0').replace(/<[^>]+>/gu, '');
+    const stakeNames = stakesHtml.replace(/<[^>]+>/gu, '|').split('|').filter(Boolean);
+    assert.ok(stakeNames.length > 0, '결과 글이 말하지 않은 자원이 칩으로 남는다');
+    for (const name of stakeNames) assert.ok(!previewText.includes(name), `결과 글과 같은 말을 되풀이하지 않는다: ${name}`);
+    assert.ok(!/\d/u.test(stakeNames.join('')), '칩에는 숫자(크기)가 없다');
+    assert.ok(!/is-(good|threat|gold)|text-ae-(good|threat|gold)/u.test(stakesHtml), '걸린 것 칩은 득실 색을 쓰지 않는다');
+    assert.ok(!html.includes('event-choice-stakes-1'), '걸린 것이 없는 선택지는 칩이 없다');
 });
 
-test('결과를 숨기는 폴백 이벤트는 점도 숨긴다 — 모든 선택지가 같은 모양이다', () => {
+test('결과를 숨기는 폴백 이벤트는 걸린 것도 숨긴다 — 모든 선택지가 같은 모양이다', () => {
     assert.ok(STRUCTURED_FALLBACK_HIDDEN_EVENTS.length > 0);
     for (const hidden of STRUCTURED_FALLBACK_HIDDEN_EVENTS) {
         const event = { ...hidden.event, source: 'fallback', choices: [...hidden.event.choices], outcomes: [...hidden.event.outcomes] };
         hidden.event.choices.forEach((_choice, index) => {
             assert.deepEqual(getEventChoiceStakes(event, index), [], `${hidden.id}: 선택 ${index}`);
         });
-        assert.ok(!renderEvent(event).includes('event-choice-stakes-'), `${hidden.id}: 점 줄이 그려지지 않는다`);
+        assert.ok(!renderEvent(event).includes('event-choice-stakes-'), `${hidden.id}: 칩이 그려지지 않는다`);
     }
 });

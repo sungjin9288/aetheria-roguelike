@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 
 declare global {
     interface Window {
@@ -10,6 +11,7 @@ const SNAPSHOT_KEY = 'aetheria.device-qa.item-investment.snapshot.v1';
 
 test('저장된 생명은 첫 화면부터 피격으로 표시하지 않고 epoch를 저장하지 않는다', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    await stayOnClassicScreen(page);
     await page.goto('/?deviceQa=item-investment');
     await expect(page.getByTestId('persistent-status-bar')).toBeVisible();
     await expect.poll(() => page.evaluate((key) => Boolean(localStorage.getItem(key)), SNAPSHOT_KEY)).toBe(true);

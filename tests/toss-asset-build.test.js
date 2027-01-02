@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { getSpriteSheetSrcs, getStillSrcs } from '../src/utils/spriteArt.ts';
 
 import {
     buildTossAssetCatalog,
@@ -33,10 +36,16 @@ test('Toss asset catalog includes every canonical player surface and excludes le
     });
     assert.equal(catalog.missing.length, 0);
     // 2026-12 V5: 전투 표식 아이콘 16장(public/assets/combat-marks), V4: 사건 화면 삽화 79장(public/assets/scenes)이 더해졌다. 화면 고도화 2차: 마을 전경 6장(scenes/town).
-    assert.equal(catalog.files.length, 810);
-    assert.equal(catalog.filesSha256, '48d489fee77486c5de4cc586bef27d637453db599b70f08bf721c0ca197cc3c2');
+    // 2026-12 조우 무대: 전투용 주인공 18장(public/assets/avatars/combat)이 더해졌다.
+    // 2026-12-25 동작 시트 · 정지 그림(public/assets/sprites) — 표에 적힌 만큼 더해진다(표 = 파일은 sprite-sheet-contract).
+    const sheets = [...getSpriteSheetSrcs(), ...getStillSrcs()].map((src) => `public${src}`);
+    assert.deepEqual(catalog.files.filter((file) => file.startsWith('public/assets/sprites/')).sort(), [...sheets].sort());
+    const others = catalog.files.filter((file) => !file.startsWith('public/assets/sprites/'));
+    assert.equal(others.length, 828);
+    assert.equal(createHash('sha256').update(others.join('\n')).digest('hex'), '7c16eab1ef84684023883c03993657590b7cf8b9fa3bcaac078edb01cf243f7d');
     assert.ok(catalog.files.includes('public/assets/scenes/story/lost_wizard-1.webp'));
     assert.ok(catalog.files.includes('public/assets/combat-marks/relic.png'));
+    assert.ok(catalog.files.includes('public/assets/avatars/combat/warrior.png'));
     assert.equal(new Set(catalog.files).size, catalog.files.length);
     assert.ok(catalog.files.includes('public/assets/avatars/canonical/adventurer.png'));
     assert.ok(catalog.files.includes('public/assets/equipment-exact/signature-weapon-ragnarok.png'));

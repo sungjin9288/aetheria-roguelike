@@ -288,6 +288,23 @@ export const MSG = {
         if (stat === 'mpPct') return `최대 기력 +${pct}`;
         return `행동마다 최대 생명의 ${pct} 회복`;
     },
+    // 새 전투가 서는 자리에서 수치 대신 듣는 갈래의 행동 규칙(2026-12-28, BUILD_RULES_SPEC §3 — 판정 `systems/branchRules.ts`)
+    ENHANCE_BRANCH_RULES: {
+        stagger_cleave: { name: '몰아 치기', effect: '받아냄이 실린 일격은 동료 하나를 더 쓰러뜨린다' },
+        whiff_fell: { name: '빈틈 베기', effect: '반격 자세가 헛돌 때마다 동료 하나가 쓰러진다' },
+        stagger_stun: { name: '무릎 꿇리기', effect: '받아냄이 실린 일격을 맞은 적은 다음 행동을 잃는다' },
+        guard_ready: { name: '숨 고르기', effect: '방어 자세인 적 앞에서 막으면 받아냄을 얻는다' },
+        guard_screen: { name: '등지기', effect: '막는 동안 동료에게는 피해를 받지 않는다' },
+        stagger_heal: { name: '버텨 낸 숨', effect: '받아냄을 얻을 때마다 최대 생명의 8%를 되찾는다' },
+        fell_heal: { name: '거두는 손', effect: '동료를 쓰러뜨릴 때마다 최대 생명의 0.5%를 되찾는다' },
+        stagger_ease: { name: '받아 흘리기', effect: '받아냄을 얻은 뒤 적의 차례 한 번은 받는 피해가 절반이다' },
+    } as Record<'stagger_cleave' | 'whiff_fell' | 'stagger_stun' | 'guard_ready' | 'guard_screen' | 'stagger_heal' | 'fell_heal' | 'stagger_ease', { name: string; effect: string }>,
+    ENHANCE_BRANCH_ELSEWHERE: (effect: string) => `그 밖의 싸움 · ${effect}`,
+    BRANCH_RULE_STAGGER: (name: string, mult: number) => `[${name}] 다음 피해 행동의 피해가 ${mult}배입니다`,
+    BRANCH_RULE_STUN: (name: string, enemyName: string | undefined) => `[${name}] ${withJosa(enemyName, '이/가')} 다음 행동을 잃습니다`,
+    BRANCH_RULE_FELL: (name: string, companion: string, left: number) => `[${name}] ${withJosa(companion, '이/가')} 쓰러졌습니다(남은 수 ${left})`,
+    BRANCH_RULE_SCREEN: (name: string, companion: string) => `[${name}] ${withJosa(companion, '이/가')} 치지 못했습니다`,
+    BRANCH_RULE_HEAL: (name: string, amount: number) => `[${name}] 생명 ${amount} 회복`,
     ENHANCE_BRANCH_EYEBROW: (level: number) => `+${level} 갈래 — 하나를 고릅니다`,
     ENHANCE_BRANCH_STAT_LABELS: {
         atkPct: '공격력',
@@ -369,19 +386,18 @@ export const MSG = {
     DIMENSION_GRAVE_UNKNOWN_NAME: '이름 없는 모험가',
     DIMENSION_GRAVE_UNKNOWN_PLACE: '알 수 없는 곳',
     DIMENSION_GRAVE_TITLE: '다른 차원의 묘비',
-    DIMENSION_GRAVE_DESC: (name: string, level: number, place: string, item: string) =>
-        `차원의 틈 너머로 묘비 하나가 비칩니다. 다른 차원에서 쓰러진 모험가 ${name}(레벨 ${level}) · ${place}. 묘비 곁을 망령이 지키고 있습니다. 놓인 유품: [${item}]`,
-    DIMENSION_GRAVE_CHOICE_INVADE: '침공 — 망령과 싸워 유품을 차지한다',
+    DIMENSION_GRAVE_DESC: (name: string, level: number, place: string) =>
+        `차원의 틈 너머로 묘비 하나가 비칩니다. 다른 차원에서 쓰러진 모험가 ${name}(레벨 ${level}) · ${place}.`,
     DIMENSION_GRAVE_CHOICE_PRAY: '기도 — 잠든 모험가의 명복을 빈다',
     DIMENSION_GRAVE_CHOICE_LEAVE: '지나친다 — 차원의 틈을 닫는다',
-    DIMENSION_GRAVE_INVADE_LOG: (name: string) => `${name}의 망령이 차원의 틈을 넘어 덤벼듭니다!`,
-    DIMENSION_GRAVE_PRAY_LOG: (name: string, heal: number) => `${name}의 망령이 고요히 잠듭니다. 생명 ${heal} 회복.`,
+    DIMENSION_GRAVE_PRAY_LOG: (name: string, got: string, heal: string) => `${name}의 묘비 앞에서 기도했습니다. ${got}${heal}`,
+    DIMENSION_GRAVE_PRAY_GOLD: (gold: number) => `골드 ${gold} 획득.`,
+    DIMENSION_GRAVE_PRAY_ITEMS: (names: string[]) => `${names.map((name) => `[${name}]`).join(' · ')} 획득.`,
+    DIMENSION_GRAVE_PRAY_RELIC: (relic: string) => ` [${relic}]${josa(relic, '은/는')} 이 모험가가 남긴 유품입니다.`,
+    DIMENSION_GRAVE_PRAY_HEAL: (heal: number) => ` 생명 ${heal} 회복.`,
     DIMENSION_GRAVE_LEAVE_LOG: '차원의 틈이 닫히고 묘비가 사라졌습니다.',
-    DIMENSION_GRAVE_SHADE_NAME: (name: string) => `${name}의 망령`,
-    DIMENSION_GRAVE_SIGNATURE_ITEM: (item: string) => `전설 · ${item}`,
-    DIMENSION_GRAVE_VICTORY: (name: string, item: string) => `${name}의 망령이 흩어졌습니다. 다른 차원의 유품 [${item}] 획득.`,
-    DIMENSION_GRAVE_PREVIEW_INVADE: (item: string) => `이 지역 정예급 망령과 전투 · 이기면 [${item}]`,
-    DIMENSION_GRAVE_PREVIEW_PRAY: (percent: number) => `최대 생명의 ${percent}% 회복 · 전투 없음`,
+    DIMENSION_GRAVE_PREVIEW_PRAY: (gold: number, supplies: number, gear: number, fineGear: number, heal: number) =>
+        `골드 ${gold}% · 재료와 소모품 ${supplies}% · 장비 ${gear}% · 고급 장비 ${fineGear}% · 생명 ${heal}% 회복`,
     DIMENSION_GRAVE_PREVIEW_LEAVE: '아무 일도 일어나지 않음',
 
     // --- 떠돌이 행상인 (2026-10 Wave 75) — 사냥 지역에서 드물게 만나는 상인. 물품은 만날 때마다 바뀌고 판매도 된다 ---
@@ -401,8 +417,6 @@ export const MSG = {
     MERCHANT_RARE_BADGE: '희귀',
     MERCHANT_SOLD_OUT: '모두 팔렸습니다',
     MERCHANT_BUY_UNAVAILABLE: '행상인에게 그 물건이 없습니다.',
-    MERCHANT_BUY_ACTION: '구매',
-    MERCHANT_BUY_BLOCKED: '불가',
 
     // --- 신규 직업 스킬 (Sprint 16) ---
     SKILL_EXTRA_TURN: (name: string) => `[${name}] 시간이 멈춘 사이 한 번 더 행동합니다!`,
@@ -508,6 +522,11 @@ export const MSG = {
     CRAFT_MAT_INSUFFICIENT: (name: string) => `재료 부족: ${name}`,
     CRAFT_DONE: (name: string) => `${name} 제작 완료`,
     // 2026-10 Wave 62 (원장 §61.4 C8): 같은 이름의 사본 중 강화된 것이 있을 때, 제작에 쓰일 사본의 강화 수치(낮은 강화부터 쓴다).
+    // 2026-12 묶음 B: 만들 수 없는 이유는 단추 자리에서 한 번만 말한다(모자란 재료 · 골드는 재료 줄의 가진 수/필요한 수가 보인다).
+    CRAFT_ACTION: '제작',
+    CRAFT_BLOCK_INPUT: '재료 부족',
+    CRAFT_BLOCK_GOLD: '골드 부족',
+    CRAFT_COST_GOLD: '골드',
     CRAFT_INPUT_ENHANCE_USED: (levels: readonly number[]) => `${levels.map((level) => `+${level}`).join(' · ')} 사용`,
     // 합성 재료 목록 · 칸의 강화 수치 표시(+N) — 강화된 사본을 고르면 강화가 함께 사라진다.
     SYNTHESIS_INPUT_ENHANCE: (level: number) => `+${level}`,
@@ -521,10 +540,7 @@ export const MSG = {
     BAG_SLOTS: (slots: number) => `+${slots}칸`,
     BAG_STATE_DONE: '제작 완료',
     BAG_STATE_LOCKED: '이전 가방을 먼저 만드세요',
-    BAG_ACTION_CRAFT: '제작',
-    BAG_ACTION_CHECK: '재료 확인',
     BAG_ALL_DONE: '모든 가방을 만들었습니다.',
-    BAG_GOLD: (gold: number) => `골드 ${gold.toLocaleString('ko-KR')}`,
     // 2026-10 Wave 61: 누적 처치 임무(`kills`)의 다음 단계 — 보스 처치도 함께 센다(CombatEngine.handleVictory).
     QUEST_NEXT_STEP_KILLS: (remaining: number) => `몬스터 ${remaining}회 더 처치 (보스 포함)`,
     // 2026-10 Wave 64: 누적 골드 임무(`gold_earned`) — 경로 · 다음 단계 · 귀환 · 작전 목표 문구.
@@ -606,12 +622,29 @@ export const MSG = {
     SHOP_MODE_GROUP_ARIA: '구매 · 판매 전환',
     SHOP_MODE_BUY: '구매',
     SHOP_MODE_SELL: '판매',
+    // 2026-12 묶음 B: 살 수 없는 이유는 단추 자리에서 한 번만 말한다.
+    SHOP_BLOCK_BAG_FULL: '가방 가득',
+    SHOP_BLOCK_GOLD: '골드 부족',
+    SHOP_BLOCK_JOB: '직업 제한',
+    SHOP_SELL_TIER: (tier: number, summary: string) => `${tier}단계 · ${summary}`,
+    SHOP_SELL_CONFIRM_HINT: '한 번 더 누르면 판매됩니다.',
+    INVENTORY_EQUIP_ACTION: '장착',
+    INVENTORY_USE_ACTION: '사용',
+    INVENTORY_ENHANCE_ACTION: '강화',
+    INVENTORY_ENHANCE_ARIA: (name: string | undefined) => `${name} 강화 결과와 비용 보기`,
     // 빠른 칸 배치 단추의 이름 — 숫자만 읽히던 단추가 무엇을 하는지 말한다(A11Y-05). 이 물건이 든 칸은 aria-pressed가 알린다.
-    //   화면 이름은 옆 라벨 '빠른 칸:'과 같다(가방 화면 · 빈 칸 라벨 QUICK_SLOT_EMPTY_LABEL).
+    //   화면 이름은 여는 단추 '빠른 칸'과 같다(가방 화면 · 빈 칸 라벨 QUICK_SLOT_EMPTY_LABEL).
+    QUICK_SLOT_LABEL: '빠른 칸',
+    QUICK_SLOT_CHOOSE_ARIA: (itemName: string) => `${itemName} — 빠른 칸 고르기`,
+    QUICK_SLOT_CHANGE_ARIA: (itemName: string, slot: number) => `${itemName} — 빠른 칸 ${slot}에 있음 · 바꾸기`,
     QUICK_SLOT_ASSIGN_ARIA: (slot: number, itemName?: string) => (
         itemName ? `빠른 칸 ${slot}: ${itemName}` : `빠른 칸 ${slot}에 넣기`
     ),
     QUICK_SLOT_UNASSIGN: '빠른 칸에서 빼기',
+    // 빠른 칸은 그림과 남은 개수만 그린다 — 이름 · 효과 · 칸 번호는 이 이름이 말한다.
+    QUICK_SLOT_USE_ARIA: (itemName: string | undefined, effect: string, slot: number, left?: number) => (
+        [`${itemName ?? ''} — ${effect}`, left === undefined ? null : `${left}개 남음`, `칸 ${slot}`].filter(Boolean).join(' · ')
+    ),
     ARCHIVE_RAIL_MORE_ARIA: '다음 기록 탭 보기',
     ARCHIVE_RAIL_START_ARIA: '처음 기록 탭 보기',
     MAP_UNKNOWN: '알 수 없는 위치입니다. 시작 마을로 이동하세요.',
@@ -688,6 +721,7 @@ export const MSG = {
         level: '레벨',
         gear: '장비와 가방',
         relics: '유물',
+        companions: '길동무',
         questsStory: '임무와 이야기',
         journeyTitles: '이번 여정의 칭호와 업적',
         activeExpedition: '현재 원정',
@@ -705,6 +739,8 @@ export const MSG = {
     // 2026-10 Wave 134: 진 엔딩 화면은 계승 화면과 같은 단추 이름 · 같은 표(JOURNEY_RESET_SURFACE)를 쓴다 — 'True Ending' ·
     //   'New Game+'(= 계승) 영어 이름과 손으로 쓴 보존 목록("…도감 · 계승 기록만 이어 갑니다" — 각인 수집 · 직업 여정 · 시즌이 빠졌다)이 있었다.
     TRUE_ENDING_TITLE: '진 엔딩',
+    // 2026-12 WORLD_MOOD_PLAN §3-B: 계승하면 왜 마왕이 다시 있는가 — 왕좌 곁의 돌기둥이 마왕도 되살린다.
+    ASCENSION_LEAD: '왕좌 곁의 돌기둥이 다시 빛납니다. 마왕은 돌아오고, 봉인이 마른 만큼 세계는 거칠어집니다.',
     ASCENSION_CONFIRM: '계승하고 새 여정',
     ASCENSION_CONFIRMING: '계승 중…',
     ASCENSION_CONTINUE: '현재 여정 계속',
@@ -721,6 +757,27 @@ export const MSG = {
     MOVE_AREA_DESC_BLIND: '짙은 안개에 가려 이곳이 어디인지 알 수 없습니다.',
     BLIND_MAP_ROUTE_DESC: '어디로 이어지는지 알 수 없는 길입니다.',
     BLIND_MAP_ROUTE_NAME: '미확인 경로',
+    BLIND_MAP_ROUTE_CHOICE: (index: number) => `미확인 경로 ${index}`,
+    BLIND_MAP_ROUTE_UNKNOWN: '정보 없음',
+    // 갈림길 고르기(이동 판 · 지도 탭 공용) — 길마다 표식 하나, 이유는 한 줄이다.
+    ROUTE_BOARD_ARIA: '갈림길 고르기',
+    ROUTE_MARKER: { locked: '잠김', mission: '임무 경로', boss: '보스', recommended: '추천' },
+    ROUTE_GUIDE_TITLE: (name: string) => `추천 · ${name}`,
+    ROUTE_RETURN_LABEL: '귀환',
+    ROUTE_REASON: {
+        clear: '지금 전력으로 무난한 길',
+        safeHeal: '생명을 회복할 수 있는 안전지대',
+        safeBag: '가방을 비우고 보급할 수 있는 안전지대',
+        safeClass: '전직할 수 있는 안전지대',
+        safe: '휴식 · 상점 · 게시판이 있는 안전지대',
+        bossReady: '보스와 싸울 만한 생명 · 기력',
+        bossRisk: '보스가 나오는 곳 · 회복이 먼저',
+        unvisited: '아직 가 보지 않은 지역',
+        higher: '지금 레벨보다 높은 지역 · 강한 적',
+        easy: '수월한 사냥터',
+        hpLow: '생명이 낮아 더 들어가기엔 위험',
+    },
+    ROUTE_REASON_LOCKED: (level: number | string) => `레벨 ${level}부터 들어갈 수 있는 지역`,
     // 첫 방문 보상의 실제 지급 로그 — 길 잃은 여행(이름 숨김)이나 빈손의 시작(골드 절반)으로 데이터 문구와 달라질 때 쓴다.
     FIRST_VISIT_REWARD: (loc: string, gold: number, exp: number) => `${loc}에 처음 발을 들였습니다. 골드 ${gold} · 경험 ${exp}`,
     MOVE_ARRIVED: (loc: string) => `${loc}에 도착했습니다.`,
@@ -859,7 +916,7 @@ export const MSG = {
     RETURN_BRIEFING_OPEN_REWARDS: '임무 보상 확인',
     RETURN_BRIEFING_CONTINUE: '여정 이어 가기',
     RETURN_BRIEFING_RESUME_LABEL: '멈춘 자리',
-    RETURN_BRIEFING_RESUME_STORY: (title: string, progress: number, goal: number) => `${title} ${Math.min(progress, goal)}/${goal}`,
+    RETURN_BRIEFING_RESUME_STORY: (title: string, progress: number, goal: number) => `이야기 · ${title} ${Math.min(progress, goal)}/${goal}`,
     RETURN_BRIEFING_RESUME_HUNT: (map: string, status: string) => `토벌 의뢰 · ${map} — ${status}`,
     RETURN_BRIEFING_RESUME_BOSS: (label: string) => `구역 보스 · ${label}`,
     RETURN_BRIEFING_RESUME_BAG: (name: string, owned: number, total: number) => `다음 가방 · ${name} 재료 ${owned}/${total}`,
@@ -1113,7 +1170,16 @@ export const MSG = {
     EVENT_PREVIEW_BUFF_KEPT: '지금 걸린 강화가 더 강해 이 강화는 붙지 않음',
     // 2026-10: 일반 사건 미리보기 — 기력만 잃는 결과를 '생명 손실'로 말하던 결함.
     EVENT_PREVIEW_MP_LOSS: '기력 손실 위험',
-    // 2026-11 디자인 고도화 A6(Q3): 이벤트 선택지의 영향 점 — 무엇이 걸렸는지만, 방향 · 크기는 말하지 않는다.
+    // 결과 문구의 조각 가운데 대가 · 위험을 말하는 끝말 — 선택지 카드의 칩 색을 정한다(`getEventPreviewPieces`).
+    // 조건이 붙은 결과('이기면 …' · '틀리면 …')는 도박이다 — 조각마다 떼어 놓으면 조건을 잃으므로 문장 그대로 보인다.
+    EVENT_PREVIEW_CONDITION_MARK: '면 ',
+    EVENT_PREVIEW_COST_ENDINGS: ['위험', '소모', '전투', '전투 시작', '전투 확정', '전투로 이어짐'],
+    // 2026-12 화면 정리 C: '선택 N' · '예상 결과' 이름표는 화면에 없다 — 보조 기술이 읽는 카드 이름이 말한다.
+    EVENT_CHOICE_ARIA: (index: number, title: string, preview: string, stakes: readonly string[]) => (
+        `선택 ${index} · ${title} · 예상 결과 · ${preview}${stakes.length > 0 ? ` · 걸린 것 · ${stakes.join(' · ')}` : ''}`
+    ),
+    EVENT_CHOICES_ARIA: '어떤 길을 택하시겠습니까?',
+    // 2026-11 디자인 고도화 A6(Q3): 이벤트 선택지에 걸린 것 — 무엇이 걸렸는지만, 방향 · 크기는 말하지 않는다.
     EVENT_STAKE_LABELS: {
         combat: '전투', hp: '생명', mp: '기력', gold: '골드', exp: '경험',
         item: '아이템', relic: '유물', buff: '강화', stat: '능력치', status: '상태이상',
@@ -1143,6 +1209,7 @@ export const MSG = {
         def: (pct: number) => `방어력 ${pct}% 감소`,
         atk: (pct: number) => `공격력 ${pct}% 감소`,
     },
+    RELIC_SYNERGY_SLICE_LINE: (text: string) => `새 전투 · ${text}`,
     RELIC_SYNERGY_DRAWBACK_LINE: (text: string) => `대가 · ${text}`,
 
     // 2026-10 보상 · 성장 순간(감사 GF-08 · GF-09 · GF-10 · UX-10 · CL-05): 고른 순간 · 오른 순간이 조용히 지나가지 않게 한다.
@@ -1150,10 +1217,13 @@ export const MSG = {
     //   유물을 받은 순간의 띠: 받은 유물, 그 유물로 켜진 조합은 이름과 대가를 함께(고르는 카드 · 능력치 화면이 이미 보이는 값이다).
     RELIC_ACQUIRED_LABEL: '유물 획득',
     // 2026-12 V1 무대 알림층 — 표식 머리의 종류 이름과 여러 개를 얻었을 때의 수.
-    STAGE_TOAST_LABELS: { item: '획득', quest: '임무 완료', title: '칭호', achievement: '업적 달성', story: '이야기' },
+    STAGE_TOAST_LABELS: { item: '획득', quest: '임무 완료', title: '칭호', achievement: '업적 달성', story: '이야기', guest: '함께 돌아갑니다', companion: '새 길동무' },
     STAGE_TOAST_COUNT: (count: number) => `×${count}`,
     // 보스 · 토벌 의뢰 우두머리가 처음 나타나는 순간의 띠 — 위협 수치는 기록 줄(BOSS_THREAT)에 두고 권고는 붙이지 않는다(Wave 88 · 111).
     BOSS_ENTRY_BANNER: '보스 등장',
+    // 2026-12-28 고도화 L4: 전직의 큰 연출 · 축복을 받은 띠
+    CLASS_CHANGE_SPLASH_LABEL: '전직',
+    BLESSING_GAINED_LABEL: '축복',
     HUNT_CHAMPION_ENTRY_BANNER: '우두머리 등장',
     // 전투 결과 카드: 보스를 쓰러뜨린 카드의 머리말, 탐험할 수 없는 곳(조작판에 탐험 단추가 없는 곳)에서 '계속 탐험' 대신 쓰는 이름.
     POST_COMBAT_BOSS_LABEL: '보스 처치',
@@ -1304,6 +1374,109 @@ export const MSG = {
     ),
     ENEMY_SUMMON_HIT: (summonName: string, count: number, dmg: number) => `[${summonName} ${count}체] 함께 공격! ${dmg} 피해를 받았습니다.`,
     ENEMY_SUMMON_SLAIN: (summonName: string, left: number) => `${summonName} 하나가 쓰러졌습니다. (남은 ${left}체)`,
+    // 2026-12-28 숲 조각 싸움(FOREST_SLICE_SPEC §3 ~ §6) — 확정 예고 · 끊기 · 막기 · 무리 · 축복. 규칙과 정확한 숫자만 말한다(권하지
+    //   않는다, Wave 88). 적의 자세는 '방어 자세', 플레이어의 행동은 '막기'다. 축복의 이름 · 설명은 data/climbBlessings.ts.
+    SLICE_TELEGRAPH_HEAVY: (need: number) => `강타 — 기술 한 번에 피해 ${need} 이상이면 끊김`,
+    SLICE_TELEGRAPH_GUARD: '방어 자세',
+    SLICE_TELEGRAPH_COUNTER: '반격 자세 — 피해를 주면 되받아침',
+    SLICE_TELEGRAPH_BROKEN: '강타 끊김 — 다음 행동 없음',
+    SLICE_HEAVY_BROKEN: (enemyName: string | undefined) => `강타가 끊겼습니다! ${enemyName}의 다음 행동이 사라집니다.`,
+    SLICE_GUARD_REJECTED: '이 싸움에서는 막기를 쓸 수 없습니다.',
+    SLICE_GUARD_STANCE: (mp: number) => (mp > 0 ? `[막기] 자세를 낮춰 적의 공격에 대비합니다. 기력 ${mp} 회복.` : '[막기] 자세를 낮춰 적의 공격에 대비합니다.'),
+    SLICE_GUARD_STANCE_REPEAT: '[막기] 이어서 막습니다. 자세가 흔들려 막는 힘이 약해졌습니다.',
+    SLICE_GUARD_BLOCKED: (before: number, after: number) => `[막기] 받는 피해 ${before} → ${after}`,
+    SLICE_GUARD_HEAVY: (mult: number) => `[받아냄] 강타를 막아 냈습니다! 다음 피해 행동의 피해가 ${mult}배입니다.`,
+    SLICE_COUNTER_HIT: (enemyName: string | undefined, dmg: number) => `${withJosa(enemyName, '이/가')} 되받아쳤습니다! ${dmg} 피해를 받았습니다.`,
+    SLICE_COUNTER_WHIFFED: (enemyName: string | undefined, mult: number) => (
+        `[받아냄] ${enemyName}의 반격 자세가 헛돌았습니다! 다음 피해 행동의 피해가 ${mult}배입니다.`
+    ),
+    SLICE_STAGGER_PROC: (mult: number) => `[받아냄] 흐트러진 적에게 피해 ${mult}배!`,
+    SLICE_COMPANION_NAME: (speciesName: string) => `${speciesName} 동료`,
+    SLICE_COMPANIONS_FELLED: (companionName: string, felled: number, left: number) => (
+        `${companionName} ${felled}체가 쓰러졌습니다. (남은 ${left}체)`
+    ),
+    SLICE_LEADER_HELD: (enemyName: string | undefined) => `동료가 감싸 ${withJosa(enemyName, '이/가')} 쓰러지지 않았습니다.`,
+    SLICE_BLESSING_SWEEP: (blessing: string) => `「${blessing}」 막은 힘으로 동료를 모두 쓸어 냈습니다!`,
+    SLICE_BLESSING_FELLS: (blessing: string, companionName: string, left: number) => `「${blessing}」 ${withJosa(companionName, '이/가')} 쓰러졌습니다. (남은 ${left}체)`,
+    SLICE_BLESSING_REFILL: (blessing: string, mp: number) => `「${blessing}」 기력을 ${mp} 되찾았습니다.`,
+    SLICE_BLESSING_DOUBLE_EDGE: (blessing: string) => `「${blessing}」 기술이 한 번 더 쳤습니다.`,
+    SLICE_BLESSING_RIPOSTE: (blessing: string, enemyName: string | undefined, dmg: number) => (
+        `「${blessing}」 막은 피해를 ${enemyName}에게 돌려주었습니다. ${dmg} 피해!`
+    ),
+    SLICE_BLESSING_FIRST_MOVE: (blessing: string, enemyName: string | undefined) => (
+        `「${blessing}」 ${withJosa(enemyName, '이/가')} 아직 움직이지 못했습니다.`
+    ),
+    SLICE_BLESSING_TOPPLE: (blessing: string, enemyName: string | undefined) => (
+        `「${blessing}」 ${enemyName}의 방어 자세가 무너졌습니다. 다음 행동을 잃습니다.`
+    ),
+    // 계승이 여는 축복(FOREST_SLICE_SPEC §6 "계승이 여는 축복").
+    SLICE_BLESSING_LOSES_TURN: (blessing: string, enemyName: string | undefined) => `「${blessing}」 ${withJosa(enemyName, '이/가')} 다음 행동을 잃습니다.`,
+    SLICE_BLESSING_ROUT: (blessing: string, companionName: string) => `「${blessing}」 마지막 ${withJosa(companionName, '이/가')} 달아났습니다.`,
+    SLICE_BLESSING_FLOW: (blessing: string, companionName: string) => `「${blessing}」 ${withJosa(companionName, '이/가')} 움직임을 따라오지 못했습니다.`,
+    SLICE_BLESSING_PARRY: (blessing: string) => `「${blessing}」 공격을 맞받아쳤습니다. 이번에 받는 피해가 줄어듭니다.`,
+    SLICE_BLESSING_BRACE: (blessing: string) => `「${blessing}」 몸을 낮춰 막습니다.`,
+    SLICE_BLESSING_OPENING: (blessing: string) => `「${blessing}」 빈틈을 찔러 동료를 모두 쓰러뜨렸습니다!`,
+    CLIMB_BLESSINGS_OPENED: (names: readonly string[]) => `돌기둥에 새 축복이 새겨졌습니다: ${names.join(' · ')}`,
+    ASCEND_BLESSINGS_TITLE: '이번 계승이 여는 축복',
+    ASCEND_BLESSINGS_HINT: '돌기둥의 빛 앞에서 고를 수 있게 됩니다',
+    // 숲 조각의 등반(FOREST_SLICE_SPEC §6) — 제단 · 꼭대기 지킴이 · 결산. 결산은 0이 아닌 줄만 그린다(utils/climbSummary.ts).
+    SLICE_ALTAR_FOUND: '오래된 돌기둥이 푸르게 빛납니다.',
+    SLICE_ALTAR_CHOSEN: (blessing: string) => `「${blessing}」 돌기둥의 축복을 받았습니다. 이번 등반 동안 이어집니다.`,
+    SLICE_ALTAR_PASSED: '돌기둥의 빛이 가라앉았습니다.',
+    SLICE_GUARDIAN_NAME: (speciesName: string) => `꼭대기 지킴이 ${speciesName}`,
+    SLICE_GUARDIAN_THREAT: (hit: number, maxHp: number, pct: number, hits: number) => (
+        `🩸 지킴이의 가장 센 한 방 예상 최대 ${hit} — 최대 생명 ${maxHp}의 ${pct}% (${hits}번에 쓰러짐)`
+    ),
+    SLICE_GUARDIAN_ESCAPE: '지킴이는 마당을 벗어나 쫓지 않습니다.',
+    CLIMB_SUMMARY_BLESSINGS: (names: readonly string[]) => `고른 축복 · ${names.join(' · ')}`,
+    CLIMB_SUMMARY_WORST: (hpPct: number, foe: string) => `가장 위험했던 순간 · ${foe} 앞에서 생명 ${hpPct}%`,
+    CLIMB_SUMMARY_BROKEN: (count: number) => `끊은 강타 · ${count}번`,
+    CLIMB_SUMMARY_GUARDED: (count: number) => `막은 강타 · ${count}번`,
+    CLIMB_SUMMARY_FIGHTS: (count: number) => `치른 싸움 · ${count}번`,
+    CLIMB_SUMMARY_SLASHES: (count: number) => `걸으며 벤 싸움 · ${count}번`,
+    CLIMB_SUMMARY_GUARDIAN: { won: '꼭대기 지킴이 · 쓰러뜨림', fled: '꼭대기 지킴이 · 물러남' },
+    // 숲 조각의 화면(FOREST_SLICE_SPEC §7) — 예고 · 막기 · 축복을 짧은 이름과 숫자로만 말한다(권하지 않는다, Wave 88).
+    SLICE_INTENT_NAME: { attack: '공격', heavy: '강타', guard: '방어 자세', counter: '반격 자세', stunned: '기절', broken: '강타 끊김' },
+    /** 반격 자세의 숫자 앞에 붙는다 — 내가 피해를 줄 때만 받는 피해다 */
+    SLICE_INTENT_IF_STRUCK: '때리면',
+    SLICE_BREAK_NEED: (need: number) => `끊기 ${need}`,
+    /** 우두머리는 치지 않고 남은 동료만 치는 차례 — 숫자가 누구의 것인지 말한다 */
+    SLICE_INTENT_FROM_PACK: '동료',
+    SLICE_INTENT_ARIA: (name: string, hit: number | null, need: number | null, status: string | null, { fromPack = false, ifStruck = false } = {}) => [
+        `다음 행동: ${name}`,
+        hit === null ? null : `${ifStruck ? '피해를 주면 ' : fromPack ? '동료에게 ' : ''}받을 피해 ${hit}`,
+        need === null ? null : `기술 한 번에 피해 ${need} 이상이면 끊김`,
+        status === null ? null : `맞으면 ${status}`,
+    ].filter(Boolean).join(', '),
+    SLICE_ACTION_GUARD: '막기',
+    SLICE_ACTION_ITEM: '소모품',
+    SLICE_GUARD_PREVIEW: (before: number, after: number) => `${before} → ${after}`,
+    SLICE_GUARD_PREVIEW_ARIA: (before: number, after: number) => `막으면 받을 피해 ${before}에서 ${after}`,
+    SLICE_GUARD_MP: (mp: number) => `기력 +${mp}`,
+    SLICE_SKILL_BREAKS: (dealt: number) => `끊음 ${dealt}`,
+    SLICE_SKILL_BREAKS_BY_STUN: '끊음',
+    SLICE_SKILL_SHORT: (dealt: number, need: number) => `${dealt}/${need}`,
+    SLICE_SKILL_BREAK_ARIA: (dealt: number, need: number, breaks: boolean) => (
+        breaks ? `강타를 끊음 · 가장 약하게 맞아도 피해 ${dealt}` : `강타를 끊지 못할 수 있음 · 가장 약한 피해 ${dealt}, 끊기 ${need}`
+    ),
+    SLICE_COVER: (companions: number) => `동료 ${companions}`,
+    SLICE_COVER_ARIA: (companions: number) => `남은 동료 ${companions}체가 우두머리를 감싸고 있습니다`,
+    SLICE_STAGGER_READY: (mult: number) => `받아냄 · 다음 피해 ${mult}배`,
+    SLICE_CALLOUT: { broken: '강타 끊음', guarded: '받아냄', whiffed: '반격 헛돎', countered: '반격당함' },
+    SLICE_CALLOUT_FELLED: (felled: number) => (felled > 1 ? `동료 ${felled}체 쓰러짐` : '동료 쓰러짐'),
+    SLICE_BLESSINGS_ARIA: (names: readonly string[]) => `이번 등반의 축복: ${names.join(', ')}`,
+    SLICE_ALTAR_TITLE: '돌기둥의 축복',
+    SLICE_ALTAR_DESC: '하나를 고르면 이번 등반 동안 이어집니다.',
+    SLICE_ALTAR_PASS: '지나친다',
+    SLICE_ALTAR_CLOSE_ARIA: '돌기둥 닫기',
+    SLICE_ALTAR_REOPEN: '돌기둥의 축복',
+    SLICE_ALTAR_REOPEN_HINT: '고르기 전에는 걷지 못합니다',
+    SLICE_NODE_ROLE_NAME: { altar: '빛나는 돌기둥', pack: '무리' },
+    SLICE_NODE_ALTAR_SPENT: '빛이 꺼진 돌기둥',
+    SLICE_GUARDIAN_CHOICE: '꼭대기 지킴이와 싸우기',
+    SLICE_GUARDIAN_CHOICE_HINT: (speciesName: string) => `${speciesName} · 이번 등반에 한 번`,
+    CLIMB_SUMMARY_TITLE: '이번 등반',
+    SLICE_SLASH_ARIA: (enemyName: string, damage: number) => `${withJosa(enemyName, '을/를')} 걸으며 베었습니다. 피해 ${damage}`,
     ENEMY_LONG_FIGHT_ENRAGE: (enemyName: string | undefined, pct: number) => `[장기전] ${enemyName}의 공격력 +${pct}% — 길어질수록 강해집니다.`,
     LONG_FIGHT_REWARD: (pct: number) => `[장기전 보상] 처치 골드 · 경험 +${pct}%`,
     PLAYER_STATUS_STACKED: (label: string, stacks: number) => `[${label}] ${stacks}중첩 — 효과가 강해집니다!`,
@@ -1567,9 +1740,9 @@ export const MSG = {
     // 2026-10 Wave 111 (소유자 결정 — 1회차 초반 사망 감사 원장 §117): 정예(보스 · 의뢰 우두머리 제외)도 나타날 때 격노 강타를 포함한
     //   가장 센 한 방을 보인다. 정보만이다 — 물약 · 도주 판단은 플레이어 몫(Wave 88 원칙).
     ELITE_THREAT: (hit: number, maxHp: number, pct: number, hits: number) => `🩸 정예의 가장 센 한 방 예상 최대 ${hit} — 최대 생명 ${maxHp}의 ${pct}% (${hits}번에 쓰러짐)`,
-    ELITE_COMBAT_CHIP: (pct: number, hits: number) => `정예 · 한 방 최대 생명의 ${pct}% · ${hits}번에 쓰러짐`,
-    // 2026-10 감사 CL-06: 보스도 싸우는 동안 같은 모양의 칩 — 나타날 때의 기록 줄(BOSS_THREAT)과 같은 추정기. 정보만이다(Wave 88).
-    BOSS_COMBAT_CHIP: (pct: number, hits: number) => `보스 · 한 방 최대 생명의 ${pct}% · ${hits}번에 쓰러짐`,
+    // 2026-12 화면 다듬기 묶음 D: 싸우는 동안에는 문장 칩 대신 내 생명 막대가 깎일 구간과 이 숫자를 보인다 — 비율 · 횟수는 막대의 접근성 값이 읽는다.
+    COMBAT_THREAT_HIT: (hit: number) => `한 방 최대 ${hit}`,
+    COMBAT_THREAT_VALUE_TEXT: (value: string, hit: number, pct: number, hits: number) => `${value} · 가장 센 한 방 예상 최대 ${hit}, 최대 생명의 ${pct}%, ${hits}번에 쓰러짐`,
     // 2026-10 감사 CL-09: 보스 카드의 대응 문구는 '공략 요령'이다 — 판단 요약 칸의 '권장 대응'과 같은 이름 아래 다른 말을 하고 있었다.
     //   그 칸은 2026-11 A4가 지웠다(소유자 결정 Q2 — 권하는 말은 화면에 없다).
     COMBAT_BOSS_SIGNATURE_LABEL: '보스 기믹',
@@ -1635,6 +1808,8 @@ export const MSG = {
     DISCOVERY_JOURNEY_REWARD_GOLD: (gold: number) => `골드 ${gold}`,
     DISCOVERY_JOURNEY_REWARD_EXP: (exp: number) => `경험 ${exp}`,
     DISCOVERY_JOURNEY_REWARD_CRYSTAL: (count: number) => `크리스탈 ${count}`,
+    LAST_EXPEDITION_LABEL: '지난 원정',
+    LAST_EXPEDITION_TITLE: (destination: string) => `지난 원정 · ${destination}`,
     // 2026-10 Wave 130: 지난 원정 요약 줄 — "+N EXP"였다.
     LAST_EXPEDITION_SUMMARY_LINE: (battles: number, explores: number, expGained: number) =>
         `전투 ${battles} · 탐험 ${explores} · 경험 +${expGained.toLocaleString('ko-KR')}`,
@@ -1668,9 +1843,25 @@ export const MSG = {
     //   수락 순간 이미 채워져 있을 수 있다 — 수락 뒤부터 세는 임무처럼 읽히지 않게 목표 줄 앞에 붙인다.
     QUEST_LIFETIME_COUNTER_CHIP: '누적',
     QUEST_LIFETIME_COUNTER_HINT: '수락하기 전의 기록도 함께 셉니다.',
+    // 2026-12 묶음 B — 임무 게시판. 목적지 · 위험 · 보상은 아이콘 칩이고 이름은 화면 낭독기가 읽는다.
+    QUEST_BOARD_DESTINATION: '목적지',
+    QUEST_BOARD_RISK: '위험',
+    QUEST_BOARD_REWARD: '보상',
+    QUEST_MARK_LABELS: { story: '이야기 임무', boss: '보스 임무', abyss: '심연 임무' },
+    QUEST_BOARD_RETURN: '귀환 기준',
+    QUEST_BOARD_OBJECTIVE: '목표',
+    QUEST_BOARD_LOCKED: '잠금',
+    QUEST_BOARD_LOCKED_TITLE: '곧 열릴 임무',
+    QUEST_BOARD_ACCEPT: '수락',
+    QUEST_BOARD_ACCEPT_ARIA: (title: string) => `${title} 수락`,
+    QUEST_BOARD_FOCUS_COUNT: (count: number, limit: number) => `이번 원정 ${count}/${limit}`,
+    QUEST_BOARD_BOUNTY_REQUEST: '발급',
+    QUEST_BOARD_BOUNTY_REQUEST_ARIA: '현상수배 발급',
 
     // ── Wave 129 — 이름 뒤 조사는 받침에 맞춘다(data/koreanParticles.ts) ──
     //   utils · 컴포넌트가 이름 뒤에 고정 조사를 붙이던 문구다("도적로 전직" · "수정 동굴으로 출발").
+    TOWN_GOAL_LABEL: '목표',
+    TOWN_DESTINATION_LABEL: '목적지',
     TOWN_DEPART_FIRST: (destination: string) => `${withJosa(destination, '으로/로')} 첫 출발`,
     TOWN_DEPART: (destination: string) => `${withJosa(destination, '으로/로')} 출발`,
     MAP_MOVE_TO: (name: string) => `${withJosa(name, '으로/로')} 이동`,
@@ -1722,9 +1913,11 @@ export const MSG = {
     RUN_SUMMARY_REFLECTION_ARIA: '여정 종료 원인과 다음 여정 요약',
     // 2026-10 감사 UX-14: 사망 화면 한 장이 다음 판을 '다음 시도'와 '다음 여정에 남는 것'으로 함께 불렀고, 돌아보기 칸은
     //   "연속 처치 운영 유효" · "보스권 도달" 같은 전보체 · 은어였다. 다음 판은 '다음 여정'이고 칸은 플레이어 말이다.
-    //   어느 칸을 고르는지는 utils/outcomeAnalysis.ts(`getRunSummaryReflectionStrip`)가 판정한다.
-    RUN_SUMMARY_NEXT_JOURNEY_LABEL: '다음 여정 추천',
-    RUN_REFLECTION_LABELS: { result: '결과', lesson: '배운 점', next: '다음 여정' },
+    //   어느 문장을 고르는지는 utils/outcomeAnalysis.ts(`getRunSummaryReflectionStrip`)가 판정한다.
+    // 2026-12 화면 정리 C: '결과' · '배운 점' · '다음 여정' 세 칸을 두 줄로 줄였다 — 긴 조언 · 성장 방향 · 승률은 '자세한 기록'에 접어 둔다.
+    RUN_REFLECTION_LINE: (cause: string, lesson: string) => `${cause} · ${lesson}`,
+    RUN_REFLECTION_NEXT: (next: string) => `다음 여정 · ${next}`,
+    RUN_SUMMARY_DETAILS_LABEL: '자세한 기록',
     RUN_REFLECTION: {
         steady: { cause: '고르게 성장함', lesson: '여정을 돌아봄', next: '같은 방향으로 더 강하게' },
         escapes: { cause: '도주가 잦았음', lesson: '싸우기 전 준비가 부족함', next: '회복과 장비 점검' },
@@ -1766,7 +1959,6 @@ export const MSG = {
     RUN_SUMMARY_BEST_LEVEL: (best: number, level: number) => `이번 회차 최고 레벨 ${best} · 이번 여정 레벨 ${level}`,
     RUN_SUMMARY_BEST_LEVEL_NEW: (previous: number) => `이번 회차 최고 레벨 경신 (이전 레벨 ${previous})`,
     // 사망 화면: 이번 여정에 모은 계승 정수 · 지금 가진 계승 정수 — 에테르 거울로 바로 새길 수 있다.
-    RUN_SUMMARY_ESSENCE_TITLE: '계승 정수',
     RUN_SUMMARY_ESSENCE_GAINED: (amount: number) => `이번 여정에 모은 계승 정수 ${amount.toLocaleString('ko-KR')}`,
     RUN_SUMMARY_ESSENCE_HELD: (essence: number) => `지금 가진 계승 정수 ${essence.toLocaleString('ko-KR')}`,
     // 사망 직후의 짧은 순간 — 누르면 여정 기록으로 넘어간다(움직임 줄이기 설정이면 곧바로 기록).
@@ -1809,8 +2001,7 @@ export const MSG = {
     FIELD_DISCOVERY_BADGE: { event: '이벤트', success: '획득', legendary: '전설', system: '안내', warning: '주의', error: '오류' } as Record<string, string>,
     // --- /w3:field ---
     // --- w3:town ---
-    /** 2026-10 에테르 유리(마을 시설): 상점 세트 맞춤 칩 · 구매 영수증 · 제작 방식 묶음 이름. */
-    SHOP_SET_MATCH_CHIP: '세트',
+    /** 2026-10 에테르 유리(마을 시설): 상점 세트 칩 설명 · 구매 영수증 · 제작 방식 묶음 이름. */
     SHOP_SET_MATCH_TITLE: (job: string) => `${job} 세트 — 같은 직업 장비를 모으면 세트 효과가 켜집니다`,
     SHOP_PURCHASE_RECEIPT: (itemName: string) => `구매 완료 · ${itemName}`,
     CRAFTING_MODE_GROUP_ARIA: '제작 방식',
@@ -1825,6 +2016,9 @@ export const MSG = {
     RELIC_EFFECT_PAIR_LINE: (names: string) => `함께 쓰기 · ${names}`,
     RELIC_CHOICE_SKIP: '이번에는 고르지 않기',
     RELIC_CHOICE_CARD_LABEL: (name: string) => `${name} 선택`,
+    // 지도 위 받침돌 선택(2026-12, ONE_WORLD_PLAN §4.3)
+    RELIC_PEDESTAL_LABEL: (name: string) => `${name} 살펴보기`,
+    RELIC_CHOICE_TAKE: '이 유물 받기',
     // 전직 카드 — 이름 · 잠금 줄(문구는 그대로, 자리만 MSG로 옮겼다).
     JOB_CHANGE_OPTION_LABEL: (jobName: string, lockedLevel: number | null) => (
         `${jobName} 전직 미리보기${lockedLevel === null ? ', 지금 가능' : `, 레벨 ${lockedLevel} 필요`}`
@@ -1834,23 +2028,20 @@ export const MSG = {
     // --- /w3:choice ---
     // --- w3:moments ---
     // 순간 · 결과 카드(전투 결과 · 원정 정리 · 이야기 장)의 화면 문구 — 컴포넌트에 있던 글을 그대로 옮겼다(뜻 · 글자 불변).
-    POST_COMBAT_EYEBROW: '전투 결과',
     POST_COMBAT_TITLE: (enemy: string) => `${enemy} 처치`,
     POST_COMBAT_ENEMY_FALLBACK: '적',
     POST_COMBAT_CLOSE_ARIA: '전투 결과 닫기',
-    POST_COMBAT_STATE_LABEL: '상태',
-    POST_COMBAT_RECOMMEND_LABEL: '추천',
-    POST_COMBAT_STATE_FALLBACK: '진행 가능',
+    // 2026-12 화면 정리 C: 단추와 같은 말을 하던 추천 칸 · 개수 칩 · 등급 문장 대신 생명 · 기력을 막대로 보인다.
+    POST_COMBAT_VITAL_LABELS: { hp: '생명', mp: '기력' },
+    POST_COMBAT_VITAL_VALUE: (value: number, max: number) => `${value.toLocaleString('ko-KR')} / ${max.toLocaleString('ko-KR')}`,
     POST_COMBAT_REWARDS_ARIA: '전투 보상',
     POST_COMBAT_EXP: (n: number) => `경험 +${n}`,
     POST_COMBAT_GOLD: (n: number) => `골드 +${n}`,
-    POST_COMBAT_LOOT_COUNT: (n: number) => `전리품 ${n}개`,
     POST_COMBAT_LOOT_ARIA: '얻은 전리품',
     POST_COMBAT_LOOT_MORE: (n: number) => `외 ${n}개`,
     POST_COMBAT_CONTINUE: '계속 탐험',
     POST_COMBAT_LEVEL_UP: '레벨 상승',
     POST_COMBAT_CLASS_CHANGE_READY: '전직 가능',
-    POST_COMBAT_NOTE_FALLBACK: (enemy: string) => `${withJosa(enemy, '을/를')} 쓰러뜨렸습니다.`,
     POST_COMBAT_SIGNAL_BOSS: '보스 보상',
     POST_COMBAT_SIGNAL_BOSS_BONUS: (n: number) => `첫 토벌 골드 +${n}`,
     POST_COMBAT_SIGNAL_BOSS_LOOT: '보스 전리품',
@@ -1863,7 +2054,6 @@ export const MSG = {
     EXPEDITION_DEBRIEF_EXPLORES: '탐험',
     EXPEDITION_DEBRIEF_GOLD: '골드 변화',
     EXPEDITION_DEBRIEF_TIMES: (n: number) => `${n}회`,
-    EXPEDITION_DEBRIEF_EYEBROW: '원정 기록',
     // 2026-11 B1 장 결산(`utils/chapterRecap.ts` · `chapterRecapView.ts`): 원정 정리 시트 맨 위 칸 — 그 원정 중에 넘은 장의 기록.
     //   지역 이름을 쓰지 않는다(길 잃은 여행에서도 그대로 보인다). 구역 보스 이름은 처치한 것이라 발견 원칙 안이다.
     CHAPTER_RECAP_EYEBROW: '장 결산',
@@ -1891,14 +2081,11 @@ export const MSG = {
     EXPEDITION_DEBRIEF_TITLE: '원정 귀환',
     EXPEDITION_DEBRIEF_LOWEST_HP: '가장 위험했던 순간',
     EXPEDITION_DEBRIEF_NEW_ITEMS: '새로 챙긴 것',
-    EXPEDITION_DEBRIEF_NO_ITEMS: '새 아이템 없음',
     EXPEDITION_DEBRIEF_MORE_ITEMS: (n: number) => ` 외 ${n}종`,
     EXPEDITION_DEBRIEF_USED_ITEMS: (n: number) => `쓴 아이템 ${n}개`,
     EXPEDITION_DEBRIEF_QUESTS: '달성한 임무',
-    EXPEDITION_DEBRIEF_NO_QUESTS: '이번 원정에서 새로 달성한 임무 없음',
-    EXPEDITION_DEBRIEF_NEXT: '이어서 할 일',
+    EXPEDITION_DEBRIEF_JOURNEY_FOLD: '직업 여정',
     MILESTONE_STORY_CONTINUE: '다음 장면으로',
-    RUN_SUMMARY_ENDED_BADGE: '종료',
     RUN_SUMMARY_STAT_KILLS: '처치',
     RUN_SUMMARY_STAT_BOSSES: '보스',
     RUN_SUMMARY_STAT_RELICS: '유물',
@@ -1919,7 +2106,7 @@ export const MSG = {
     // 설정 탭(SystemTab · tabs/system/*)
     SYSTEM_PLAYER_SETTINGS_DESC: '화면과 장비 설명을 편한 방식으로 맞춥니다.',
     SYSTEM_READABILITY_DESC: '글자와 경계가 흐리게 보이면 [선명하게]를 고르세요.',
-    SYSTEM_EQUIPMENT_DETAIL_DESC: '자동은 초반에는 핵심만, 성장한 뒤에는 세부 효과까지 보여 줍니다.',
+    SYSTEM_EQUIPMENT_DETAIL_DESC: '자동은 성장한 뒤 장비 탭의 세부 효과까지 펼칩니다. 가방 · 상점 목록은 비교 한 줄만 보여 줍니다.',
     SYSTEM_READABILITY_CHANGED: (label: string) => `화면을 ${label} 표시로 바꿨습니다.`,
     SYSTEM_EQUIPMENT_DETAIL_CHANGED: (label: string) => `장비 정보를 ${label} 표시로 바꿨습니다.`,
     SYSTEM_TITLE_NONE: '선택 안 함',
@@ -2119,9 +2306,8 @@ export const MSG = {
     // 앱 셸(상태 표시줄 · 시즌 띠 · 데스크톱 배치 · 시작 · 부팅 · 오류 화면) — 2026-10 에테르 유리 3차.
     SHELL_LEVEL: (level: number | string) => `레벨 ${level}`,
     SHELL_GOLD_UNIT: '골드',
-    SHELL_IN_COMBAT: '전투 중',
     SHELL_ENEMY_HEADING: '교전 대상',
-    SHELL_BOSS: '보스',
+    SHELL_ENEMY_RANK: { boss: '보스', champion: '우두머리', elite: '정예' } as const,
     // 2026-11 적 레벨 — 접두어가 있으면 배율과 같은 강함의 레벨을 더해 보이고 그 차이를 괄호로 밝힌다(utils/enemyLevel.ts).
     SHELL_ENEMY_LEVEL: (level: number, bonus: number) => (bonus === 0
         ? `레벨 ${level}`
@@ -2143,9 +2329,13 @@ export const MSG = {
     SHELL_EQUIP_HEADING: '장착 장비',
     SHELL_EQUIP_SLOTS: { weapon: '무기', armor: '방어구', offhand: '보조 장비' } as const,
     SHELL_EQUIP_EMPTY: '비어 있음',
-    SHELL_INTRO_TAGLINE: '달빛 아래 펼쳐지는 모험',
+    // 2026-12 주제 앞세우기(WORLD_MOOD_PLAN §3-B): 게임의 주제 한 줄 — 돌기둥이 쓰러진 자를 되살리고, 그만큼 봉인이 마른다(증언 c1-f1 · c6-f2).
+    SHELL_INTRO_TAGLINE: '돌아올 때마다, 봉인은 마른다',
     SHELL_INTRO_EYEBROW: '첫 여정',
-    SHELL_INTRO_LEAD: '당신의 이름이 이곳의 첫 기록이 됩니다.',
+    SHELL_INTRO_LEAD: '돌기둥이 당신의 이름을 새깁니다.',
+    // 한 번이라도 쓰러졌거나 계승한 계정의 시작 화면 — '첫 여정'이 아니다.
+    SHELL_INTRO_EYEBROW_RETURNING: '다시 눈을 뜬 여정',
+    SHELL_INTRO_LEAD_RETURNING: '돌기둥은 당신의 이름을 기억하고 있습니다.',
     SHELL_INTRO_NAME_LABEL: '모험가의 이름',
     SHELL_INTRO_NAME_PLACEHOLDER: '이름 입력',
     SHELL_INTRO_REROLL: '이름 다시 뽑기',
@@ -2184,7 +2374,7 @@ export const MSG = {
     SYSTEM_HAPTICS_TITLE: '진동',
     SYSTEM_HAPTICS_DESC: '맞을 때 · 치명타 · 레벨 상승 · 전설 획득 · 쓰러질 때 기기를 짧게 울립니다. 진동을 지원하지 않는 기기에서는 울리지 않습니다.',
     SYSTEM_SHORTCUTS_TITLE: '한 글자 단축키',
-    SYSTEM_SHORTCUTS_DESC: '전투 중 1 · 2 · 3(공격 · 기술 · 도주)과 빠른 칸 Q · W · E. 끄면 이 키를 눌러도 아무 일도 일어나지 않습니다.',
+    SYSTEM_SHORTCUTS_DESC: '전투 중 1 · 2 · 3(공격 · 기술 · 도주)과 빠른 칸 Q · W · E. 길 지도에서는 W · A · S · D로 걷습니다. 끄면 이 키를 눌러도 아무 일도 일어나지 않습니다.',
     SYSTEM_TOGGLE_ON: '켜기',
     SYSTEM_TOGGLE_OFF: '끄기',
     SYSTEM_TOGGLE_STATE: (enabled: boolean) => (enabled ? '켜짐' : '꺼짐'),
@@ -2194,6 +2384,12 @@ export const MSG = {
     SYSTEM_FIELD_ROAD_TITLE: '길 지도',
     SYSTEM_FIELD_ROAD_DESC: '사냥 지역의 지도를 걸어 다니는 길로 그립니다. 끄면 점과 선으로 이은 지도로 그립니다. 오르는 규칙 · 조우 · 상자는 같습니다.',
     SYSTEM_FIELD_ROAD_CHANGED: (enabled: boolean) => (enabled ? '길 지도를 켰습니다.' : '길 지도를 껐습니다.'),
+    SYSTEM_WORLD_SHELL_TITLE: '넓은 지도 화면',
+    SYSTEM_WORLD_SHELL_DESC: '지역과 마을을 화면 가득 걸어 다니고, 상태와 행동은 그 위의 작은 그림으로 씁니다. 끄면 기록과 단추가 중심인 화면입니다. 조우 · 상자 · 시설의 규칙은 같습니다.',
+    SYSTEM_WORLD_SHELL_CHANGED: (enabled: boolean) => (enabled ? '넓은 지도 화면을 켰습니다.' : '넓은 지도 화면을 껐습니다.'),
+    SYSTEM_FOREST_SLICE_TITLE: '새 전투',
+    SYSTEM_FOREST_SLICE_DESC: '사냥 지역의 지도에서 새 싸움과 등반을 씁니다. 적의 다음 행동이 정해져 보이고, 막기 · 돌기둥의 축복 · 꼭대기 지킴이가 생깁니다.',
+    SYSTEM_FOREST_SLICE_CHANGED: (enabled: boolean) => (enabled ? '새 전투를 켰습니다. 사냥 지역의 지도에서 시작합니다.' : '새 전투를 껐습니다.'),
     // 2026-11 디자인 고도화 A5: 전투 속도 — 연출 시간만 바뀐다(판정 · 확률은 같다).
     SYSTEM_COMBAT_SPEED_TITLE: '전투 속도',
     SYSTEM_COMBAT_SPEED_DESC: '[빠르게]를 고르면 피해 숫자 · 반격 · 처치 · 보상 공개 연출이 두 배 빨라집니다. 전투 결과와 확률은 같습니다.',
@@ -2281,7 +2477,7 @@ export const MSG = {
         [gold > 0 || items.length + converted.length === 0 ? `보물상자를 열었습니다 — 골드 ${gold}` : '보물상자를 열었습니다', ...items, ...converted.map((name) => `${name}(골드로 바꿈)`)].join(' · ')
     ),
     FIELD_CHEST_BAG_FULL: (items: string[]) => `가방이 가득 차 ${withJosa(items.join(' · '), '을/를')} 두고 왔습니다.`,
-    FIELD_MIMIC_AWAKE: '보물상자가 이빨을 드러냈습니다 — 미믹이다!',
+    FIELD_MIMIC_AWAKE: '보물상자가 이빨을 드러냈습니다 — 미믹이다! 쫓아오지는 않습니다.',
     FIELD_MIMIC_REWARD: (gold: number, items: string[], converted: string[] = []) => (
         [`미믹이 품고 있던 보물 — 골드 ${gold}`, ...items, ...converted.map((name) => `${name}(골드로 바꿈)`)].join(' · ')
     ),
@@ -2324,6 +2520,7 @@ export const MSG = {
     FIELD_TRAIT_CHOSEN: (name: string) => `${withJosa(name, '으로/로')} 들어섰습니다.`,
     FIELD_CHESTS_LEFT: (opened: number, total: number) => `보물상자 ${opened}/${total}`,
     FIELD_AUTO_BUTTON: (left: number, total: number) => `자동 탐험 ${left}/${total}`,
+    FIELD_AUTO_LOCKED_ARIA: (label: string) => `${label}, 잠김`,
     FIELD_AUTO_STOP: '자동 탐험 멈추기',
     FIELD_AUTO_LOCKED_UNCLEARED: '이 지역의 꼭대기 마당에 한 번 오르면 쓸 수 있습니다.',
     FIELD_AUTO_LOCKED_NO_RUNS: '오늘의 자동 탐험을 모두 썼습니다.',
@@ -2365,10 +2562,18 @@ export const MSG = {
     FIELD_WALK_START: '자동 걷기',
     FIELD_WALK_STOP: '자동 걷기 멈추기',
     FIELD_WALK_STOP_REASON: {
-        chest: '보물상자 앞이라',
         stuck: '더 걸을 곳이 없어',
-        summit: '꼭대기에 닿아',
+        summit: '지도를 다 돌고 꼭대기에 닿아',
     },
+    // 2026-12-29 자동 걷기 · 자동 탐험이 싸움을 넘긴다(WILD_WALK_PLAN §2) — 꺼지지 않고 기다렸다가 이어 걷는다.
+    FIELD_AUTO_HELD_REASON: {
+        boss: '보스가 나타났습니다',
+        elite: '정예가 나타났습니다',
+        champion: '토벌 우두머리가 나타났습니다',
+        not_one_shot: '만만치 않은 적입니다',
+        status: '상태이상에 걸려 있습니다',
+    } as Readonly<Record<string, string>>,
+    FIELD_AUTO_HELD: (why: string) => `${why} — 싸움이 끝나면 이어 걷습니다.`,
     FIELD_WALK_STOPPED: (why: string) => `${why} 자동 걷기를 멈췄습니다.`,
     FIELD_WALK_STOPPED_MANUAL: '자동 걷기를 멈췄습니다.',
 
@@ -2380,25 +2585,29 @@ export const MSG = {
         path: '오솔길',
         summit: '꼭대기',
         fog: '안개 속',
-    } as Record<'entrance' | 'encounter' | 'chest' | 'path' | 'summit' | 'fog', string>,
+        wild: '풀숲',
+    } as Record<'entrance' | 'encounter' | 'chest' | 'path' | 'summit' | 'fog' | 'wild', string>,
     // 2026-12 랜드마크(원장 §204) — 기척이 붙은 조우 노드의 이름. 결과를 약속하지 않는다(그 쪽으로 기운다).
     FIELD_NODE_OMEN_NAME: {
         elite: '정예의 기척',
         campfire: '모닥불의 기척',
         event: '사건의 기척',
     } as Record<'elite' | 'campfire' | 'event', string>,
+    FIELD_NODE_DARK: '어둠 속',
     FIELD_NODE_ROW_LABEL: (row: number, name: string) => `${row}층 ${name}`,
     FIELD_NODE_STATE_LABEL: {
         current: '지금 자리',
         visited: '지나온 곳',
         next: '바로 갈 수 있음',
         ahead: '위로 이어짐',
-        closed: '닿을 수 없음',
+        closed: '위로 이어지지 않음',
     } as Record<'current' | 'visited' | 'next' | 'ahead' | 'closed', string>,
     FIELD_NODE_ARIA: (place: string, state: string) => `${place} · ${state}`,
     FIELD_NODE_MAP_ARIA: '지역 지도 — 아래 입구에서 위로 오릅니다',
     FIELD_ROAD_MORE_ARIA: (side: 'left' | 'right') => (side === 'left' ? '왼쪽에 갈 수 있는 곳 보기' : '오른쪽에 갈 수 있는 곳 보기'),
     FIELD_NODE_TAP_HINT: '위로 이어진 곳을 누르면 그곳까지 오릅니다',
+    // 2026-12-26 길은 모두 걷는다(FREE_WALK_PLAN §3) — 누른 곳까지 걷거나, 누른 채 밀어 조이스틱처럼 걷는다(노드 지도는 위 문구 그대로).
+    FIELD_ROAD_WALK_HINT: '가려는 곳을 누르거나, 누른 채 밀어서 걷습니다',
     FIELD_SUMMIT_TITLE: '꼭대기',
     FIELD_SUMMIT_DESC: '어디로 갈지 고릅니다.',
     FIELD_SUMMIT_DOOR_OPEN: (bossName: string) => `${bossName}의 문 열기`,
@@ -2407,7 +2616,7 @@ export const MSG = {
     FIELD_SUMMIT_TRIAL_NEXT: '다음 지도',
     FIELD_SUMMIT_RECLIMB: '이 지역 다시 오르기',
     FIELD_SUMMIT_RECLIMB_HINT: '같은 지역의 새 지도를 입구부터 오릅니다.',
-    FIELD_AUTO_DONE_NODE: '자동 탐험을 마쳤습니다 — 꼭대기에 닿았습니다.',
+    FIELD_AUTO_DONE_NODE: '자동 탐험을 마쳤습니다 — 지도를 다 돌고 꼭대기에 닿았습니다.',
 
     // === 2026-11 오늘의 시련 (docs/PRE_PLAYTEST_FEATURES_2026-11.md §3) — 하루에 하나, 누구나 같은 조건의 짧은 판. 보상은 없고 기록만 남는다 ===
     DAILY_TRIAL_TITLE: '오늘의 시련',
@@ -2462,4 +2671,51 @@ export const MSG = {
             : `오늘의 시련 기록: ${result.cleared ? '완주' : `지도 ${result.maps}장`} · 행동 ${result.actions}번`
     ),
     DAILY_TRIAL_BLOCKED: '오늘의 시련에서는 할 수 없는 일입니다.',
+
+    // === w4:world — 넓은 지도 화면(docs/design/overhaul-2026-12/ONE_WORLD_PLAN.md 1단계) ===
+    WORLD_EXP: '경험',
+    WORLD_VITAL_VALUE: (value: number, max: number) => `${value}/${max}`,
+    WORLD_VITALS_ARIA: '생명 · 기력 · 경험 수치 보기',
+    WORLD_GOAL_ARIA: '지금 목표',
+    WORLD_COUNT: (now: number, total: number) => `${now}/${total}`,
+    WORLD_ACTION_GRAVE: '묘비 회수',
+    WORLD_MAP_MENU_ARIA: '지도 묶음',
+    WORLD_MAP_VIEW: '지도 보기',
+    WORLD_LEAVE: '이웃 지역으로 떠나기',
+    WORLD_AUTO_ARIA: '자동 탐험 · 자동 걷기',
+    WORLD_SUMMIT_HINT: '길 끝까지 걸어 나가면 그 지역으로 떠납니다',
+    WORLD_SUMMIT_TRIAL_HINT: '길 끝까지 걸어 나가면 다음 지도입니다',
+    // 세계 지도(§4.6)
+    WORLD_MAP_ARIA: '세계 지도',
+    WORLD_MAP_HERE: '지금 여기',
+    WORLD_MAP_OPEN: '걸어갈 수 있음',
+    WORLD_MAP_LOCKED: '아직 들어갈 수 없음',
+    WORLD_MAP_MARK_MISSION: '받은 임무',
+    WORLD_MAP_MARK_DAILY: '오늘의 원정지',
+    WORLD_MAP_MARK_GRAVE: '남겨진 유해',
+    WORLD_PICKUP_ARIA: (kind: 'battle' | 'chest' | 'prayer', gains: readonly string[]) => [{ battle: '승리', chest: '상자', prayer: '기도' }[kind], gains.join(' · ')].filter(Boolean).join(' — '),
+    WORLD_PICKUP_REST: (count: number) => `외 ${count}개`,
+    WORLD_TOWN_ACTIONS_ARIA: '마을 행동',
+    WORLD_TOWN_MAP_ARIA: '시설 바로 가기 · 지도',
+    WORLD_TOWN_SHORTCUTS: '시설 바로 가기',
+    WORLD_TOWN_REST_COST: (cost: number) => (cost > 0 ? `골드 ${cost}` : '무료'),
+    WORLD_TOWN_CLAIM: '임무 보상 받기',
+    WORLD_TOWN_HINT: '마을을 눌러 걸어 다니세요. 남쪽 길로 나가면 고요한 숲입니다.',
+    // 혼돈의 심연(§4.9)
+    WORLD_ABYSS_FLOOR: (floor: number) => `심연 ${floor}층`,
+    // 영웅 화면(§4.7)
+    HERO_GROUP_LABELS: { gear: '가방 · 장비', growth: '기술 · 성장', quest: '임무', codex: '도감', record: '기록 · 설정' } as Record<'gear' | 'growth' | 'quest' | 'codex' | 'record', string>,
+    HERO_CLAIMABLE: '받을 보상 있음',
+    HERO_SLOT_WEAPON: '주무기',
+    HERO_SLOT_ARMOR: '방어구',
+    HERO_SLOT_OFFHAND: '보조 장비',
+    HERO_SLOT_ARIA: (slot: string, name: string | null) => `${slot}: ${name ?? '비어 있음'} — 장비 보기`,
+    HERO_CRYSTAL_UNIT: '크리스탈',
+    // 2026-12-28 L5: 몸 둘레의 칸 — 유물 · 이번 등반의 축복. 누르면 하는 일 한 줄이 무대 아래 돌판에 뜬다
+    HERO_ORBIT_EQUIP_ARIA: '끼운 장비',
+    HERO_ORBIT_RELIC_ARIA: (count: number, capacity: number) => `가진 유물 ${count}/${capacity}`,
+    HERO_ORBIT_BLESSING_ARIA: '이번 등반의 축복',
+    HERO_ORBIT_BLESSING_TAG: '이번 등반',
+    HERO_ORBIT_COMBO: (names: readonly string[]) => `켜진 조합 · ${names.join(' · ')}`,
+    // === /w4:world ===
 };

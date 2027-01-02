@@ -17,9 +17,9 @@ import { isShield, isTwoHandWeapon, isWeapon } from '../utils/equipmentUtils.js'
 import { findItemByName, makeItem } from '../utils/gameUtils.js';
 import { createDomainRandom, deriveSeed, type RandomSource } from '../utils/seededRandom.js';
 import { calculateFullStats } from '../utils/statsCalculator.js';
-import { getJobGearPool, getUsableGearTier } from '../utils/wanderingMerchant.js';
-import { CombatEngine } from './CombatEngine.js';
+import { getUsableGearTier } from '../utils/wanderingMerchant.js';
 import { createFieldNodeState } from './fieldNodeState.js';
+import { pickGear, raiseToLevel } from './syntheticPlayer.js';
 
 /**
  * 2026-11 오늘의 시련 — 같은 날 누구나 같은 직업 · 레벨 · 장비 · 유물 · 지역 · 지도로 시작하는 짧은 판(명세 §3).
@@ -115,18 +115,6 @@ export const advanceDailyTrialMap = (player: Player): Player => {
     return { ...player, trialRun: { ...run, map }, fieldMap: createDailyTrialField(run.dayKey, map) };
 };
 
-const byScore = (left: Item, right: Item) => (Number(right.val) || 0) - (Number(left.val) || 0)
-    || (String(left.name) < String(right.name) ? -1 : 1);
-
-/** 그 등급에 쓸 장비가 없는 직업은 한 등급씩 내려 찾는다(성직자 · 무당은 4등급 상점 장비가 없다). */
-const pickGear = (job: string, tier: number, accepts: (item: Item) => boolean, rng: RandomSource): Item | null => {
-    for (let current = tier; current >= 1; current -= 1) {
-        const pool = getJobGearPool(job, current).filter(accepts).sort(byScore);
-        if (pool.length > 0) return makeItem(pool[Math.floor(rng() * pool.length)], rng, () => 0);
-    }
-    return null;
-};
-
 const buildGear = (plan: DailyTrialPlan): NonNullable<Player['equip']> => {
     const rng = trialRandom(plan.dayKey, 'gear');
     const tier = getUsableGearTier(plan.level);
@@ -153,18 +141,6 @@ const buildBag = (plan: DailyTrialPlan, maxHp: number, maxMp: number): Item[] =>
         ...fill(pickPotion('hp', maxHp), plan.start.hpPotions),
         ...fill(pickPotion('mp', maxMp), plan.start.mpPotions),
     ];
-};
-
-/** 레벨 1부터 실제 레벨업 규칙으로 올린다 — 공격력 · 방어력 · 경험 요구량이 본편 성장과 같다. */
-const raiseToLevel = (player: Player, level: number): Player => {
-    let current = player;
-    while ((current.level || 1) < level) {
-        const needed = Math.max(1, (current.nextExp || 1) - (current.exp || 0));
-        const next = CombatEngine.applyExpGain(current, needed).updatedPlayer;
-        if ((next.level || 1) <= (current.level || 1)) break;
-        current = next;
-    }
-    return current;
 };
 
 const clone = <T>(value: T): T => structuredClone(value);

@@ -167,13 +167,19 @@ test.describe('Item investment preview', () => {
         const output = page.getByTestId('crafting-output-r1');
         await expect(recipe).toBeVisible();
         await expect(output).toContainText('강철 롱소드');
-        await expect(output).toContainText('2단계 · 무기');
+        await expect(output).toContainText('2단계 · 한손 무기');
         await expect(output).toContainText('공격력');
-        await expect(output).toContainText('레벨 10 필요');
-        await expect(output).toContainText('가정 비교');
+        // 2026-12 묶음 B: 못 쓰는 이유 하나와 지금 장비와의 증감이 가방 · 상점과 같은 한 줄이다.
+        const comparison = page.getByTestId('crafting-comparison-r1');
+        await expect(comparison).toContainText('레벨 10 필요');
+        await expect(comparison).toContainText(/공격력 [+-]\d+/);
         await expect(output).not.toContainText('직업 제한');
         await expect(recipe.getByTestId('crafting-recipe-action')).toBeEnabled();
-        await expect(recipe.locator('[data-item-icon-style]')).toHaveCount(1);
+        // 만들 물건 하나 + 재료마다 그림 하나, 재료는 가진 수/필요한 수를 말한다.
+        const materials = recipe.getByTestId('craft-cost').filter({ has: page.locator('[data-item-icon-style]') });
+        await expect(materials).not.toHaveCount(0);
+        for (const material of await materials.all()) await expect(material).toContainText(/\d+\/\d+/);
+        await expect(recipe.locator('[data-item-icon-style]')).toHaveCount(1 + await materials.count());
         expect(await findUndersizedText(recipe)).toEqual([]);
         await expect(page.getByTestId('damage-number')).toBeHidden({ timeout: 2_500 });
         await recipe.scrollIntoViewIfNeeded();
@@ -206,7 +212,7 @@ test.describe('Item investment preview', () => {
         await expect(firstCandidate.locator('[data-item-icon-style]')).toHaveCount(1);
         await expect(firstCandidate).toContainText(/공격력|방어력/);
         await expect(firstCandidate).toContainText(/레벨 \d+ 필요/);
-        await expect(firstCandidate).toContainText('가정 비교');
+        await expect(firstCandidate.locator('[data-testid^="synthesis-comparison-"]')).toContainText(/(공격력|방어력) [+-]\d+|변화 없음/);
         expect(await findUndersizedText(synthesisPreview)).toEqual([]);
 
         const geometry = await page.evaluate(() => ({

@@ -2,6 +2,7 @@ import { BALANCE } from '../data/constants';
 import { DB } from '../data/db';
 import { createDomainRandom } from '../utils/seededRandom';
 import { isTrialPlayer } from '../utils/trialPlayer';
+import { withoutClimbRoleOmens } from './fieldClimb';
 import { getFieldNodeLayout } from './fieldNodeState';
 import type { FieldNodeLayout, FieldNodeOmen } from '../types/fieldNodeMap';
 import type { GameMap } from '../types/map';
@@ -91,14 +92,16 @@ export const getFieldNodeOmens = (
     return omens;
 };
 
-/** 지금 지도의 기척 — 화면이 읽는다. 지금 지역의 지도가 아니면 빈 표다. */
+type OmenPlayer = Pick<Player, 'loc' | 'fieldMap' | 'challengeModifiers' | 'trialRun' | 'settings'> | null | undefined;
+
+/** 지금 지도의 기척 — 화면이 읽는다. 지금 지역의 지도가 아니면 빈 표다. 숲 조각의 제단에는 달지 않는다(제단은 탐험하지 않는다). */
 export const getFieldMapOmens = (
-    player: Pick<Player, 'loc' | 'fieldMap' | 'challengeModifiers' | 'trialRun'> | null | undefined,
+    player: OmenPlayer,
 ): ReadonlyMap<number, FieldNodeOmen> => {
     const field = player?.fieldMap;
     const mapData = field ? DB.MAPS[field.loc] : undefined;
     if (!field || !mapData || field.loc !== player?.loc) return new Map();
-    return getFieldNodeOmens(getFieldNodeLayout(field, mapData), getAvailableFieldNodeOmens(player, mapData));
+    return withoutClimbRoleOmens(player, getFieldNodeOmens(getFieldNodeLayout(field, mapData), getAvailableFieldNodeOmens(player, mapData)));
 };
 
 /**
@@ -106,7 +109,7 @@ export const getFieldMapOmens = (
  * (`fieldActions`가 처리할 일을 비운 뒤 `explore()`를 부르고, 위치는 그대로다).
  */
 export const getActiveFieldNodeOmen = (
-    player: Pick<Player, 'loc' | 'fieldMap' | 'challengeModifiers' | 'trialRun'> | null | undefined,
+    player: OmenPlayer,
 ): FieldNodeOmen | null => {
     const field = player?.fieldMap;
     if (!field) return null;
@@ -114,5 +117,5 @@ export const getActiveFieldNodeOmen = (
 };
 
 export const getActiveFieldNodeOmenEffects = (
-    player: Pick<Player, 'loc' | 'fieldMap' | 'challengeModifiers' | 'trialRun'> | null | undefined,
+    player: OmenPlayer,
 ): FieldNodeOmenEffects => getFieldNodeOmenEffects(getActiveFieldNodeOmen(player));

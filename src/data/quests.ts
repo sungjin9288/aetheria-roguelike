@@ -142,18 +142,18 @@ const RAW_QUESTS: Quest[] = [
     // 신규 지역 — 세계수 숲 / 고대 신전 도시 / 차원의 균열 전초기지 (Lv 38-62)
     { id: 140, title: '세계수 수호자 사냥',     desc: '세계수 숲의 세계수 수호자 8명을 처치하세요',       target: '세계수 수호자', location: '세계수 숲', goal: 8, reward: { exp: 3000, gold: 5000 }, minLv: 38 },
     { id: 141, title: '자연의 정령 정화',       desc: '세계수 숲의 자연의 정령 12명을 정화하세요',        target: '자연의 정령', location: '세계수 숲', goal: 12, reward: { exp: 4500, gold: 7500 }, minLv: 38 },
-    { id: 142, title: '[보스] 타락한 세계수 영혼 토벌', desc: '세계수 숲을 오염시킨 타락한 세계수 영혼을 토벌하세요', target: '타락한 세계수 영혼', location: '세계수 숲', goal: 1, reward: { exp: 10000, gold: 15000, item: '세계수의 지팡이' }, minLv: 38 },
+    { id: 142, title: '타락한 세계수 영혼 토벌', mark: 'boss', desc: '세계수 숲을 오염시킨 타락한 세계수 영혼을 토벌하세요', target: '타락한 세계수 영혼', location: '세계수 숲', goal: 1, reward: { exp: 10000, gold: 15000, item: '세계수의 지팡이' }, minLv: 38 },
     { id: 143, title: '신전 경비병 소탕',       desc: '고대 신전 도시의 신전 경비병 10명을 처치하세요',  target: '신전 경비병', location: '고대 신전 도시', goal: 10, reward: { exp: 5000, gold: 9000 }, minLv: 50 },
     { id: 144, title: '시간 파편체 분쇄',       desc: '고대 신전 도시의 시간 파편체 8개를 분쇄하세요',     target: '시간 파편체', location: '고대 신전 도시', goal: 8, reward: { exp: 5500, gold: 10000 }, minLv: 50 },
-    { id: 145, title: '[보스] 수호신의 사도 처치', desc: '고대 신전 도시를 지배하는 수호신의 사도를 처치하세요', target: '수호신의 사도', location: '고대 신전 도시', goal: 1, reward: { exp: 15000, gold: 22000, item: '성스러운 창' }, minLv: 50 },
+    { id: 145, title: '수호신의 사도 처치', mark: 'boss', desc: '고대 신전 도시를 지배하는 수호신의 사도를 처치하세요', target: '수호신의 사도', location: '고대 신전 도시', goal: 1, reward: { exp: 15000, gold: 22000, item: '성스러운 창' }, minLv: 50 },
     { id: 146, title: '차원 보병 격멸',         desc: '차원의 균열 전초기지의 차원 보병 8명을 격멸하세요', target: '차원 보병', location: '차원의 균열 전초기지', goal: 8, reward: { exp: 9000, gold: 15000 }, minLv: 62 },
     { id: 147, title: '에테르 돌격대 소탕',     desc: '차원의 균열 전초기지의 에테르 돌격대 10명을 소탕하세요', target: '에테르 돌격대', location: '차원의 균열 전초기지', goal: 10, reward: { exp: 11000, gold: 18000 }, minLv: 62 },
-    { id: 148, title: '[보스] 균열의 사령관 격파', desc: '차원의 균열 전초기지에서 균열의 사령관을 격파하세요', target: '균열의 사령관', location: '차원의 균열 전초기지', goal: 1, reward: { exp: 20000, gold: 30000, item: '균열 차단 방패' }, minLv: 62 },
+    { id: 148, title: '균열의 사령관 격파', mark: 'boss', desc: '차원의 균열 전초기지에서 균열의 사령관을 격파하세요', target: '균열의 사령관', location: '차원의 균열 전초기지', goal: 1, reward: { exp: 20000, gold: 30000, item: '균열 차단 방패' }, minLv: 62 },
 
     // 보스 챌린지
-    { id: 132, title: '[보스] 하수도 여왕 처치',      desc: '하수도의 여왕을 처치하세요',       target: '하수도의 여왕',     goal: 1, reward: { exp: 2000,  gold: 3000 },                         minLv: 10 },
-    { id: 133, title: '[보스] 전초기지 사령관 격파',  desc: '전초기지 사령관을 격파하세요',     target: '전초기지 사령관',   goal: 1, reward: { exp: 3000,  gold: 5000 },                         minLv: 18 },
-    { id: 134, title: '[보스] 기계 장군 파괴', desc: '기계 폐도의 기계 장군을 파괴하세요', target: '기계 장군', location: '기계 폐도', goal: 1, reward: { exp: 6000, gold: 12000, item: '기계 코어' }, minLv: 35 },
+    { id: 132, title: '하수도 여왕 처치', mark: 'boss',      desc: '하수도의 여왕을 처치하세요',       target: '하수도의 여왕',     goal: 1, reward: { exp: 2000,  gold: 3000 },                         minLv: 10 },
+    { id: 133, title: '전초기지 사령관 격파', mark: 'boss',  desc: '전초기지 사령관을 격파하세요',     target: '전초기지 사령관',   goal: 1, reward: { exp: 3000,  gold: 5000 },                         minLv: 18 },
+    { id: 134, title: '기계 장군 파괴', mark: 'boss', desc: '기계 폐도의 기계 장군을 파괴하세요', target: '기계 장군', location: '기계 폐도', goal: 1, reward: { exp: 6000, gold: 12000, item: '기계 코어' }, minLv: 35 },
 
     // ── 직업/빌드 특화 퀘스트 ────────────────────────────────────────────────
     { id: 60, title: '대장장이의 의뢰',      type: 'craft',           desc: '아이템 3개 제작',              target: 'crafts',             goal: 3,  reward: { exp: 3000,  gold: 5000,  item: '강화 재료' }, minLv: 10 },
@@ -186,37 +186,37 @@ const RAW_QUESTS: Quest[] = [
     //   그 구간의 보스로 끝난다: 용의 둥지 → 저주받은 묘지 → 기계 폐도 → 빙하 심연 → 용암 지대 → 폭풍의 고원 →
     //   천공 정원 → 암흑 성 → 마왕성. 구역 보스(여정당 한 번)를 노리는 장은 임무를 받기 전에 그 보스를 잡았어도
     //   다시 도전할 수 있다(`isAreaBossChallengeable`) — 그렇지 않으면 본편 사슬이 그 여정 안에서 막힌다.
-    { id: FIRST_STORY_QUEST_ID, title: '[이야기] 첫 번째 여정', desc: '고요한 숲을 처음 탐험한다', type: 'explore_count', target: 'explores', location: '고요한 숲', goal: 1, reward: { exp: 150, gold: 200 }, minLv: 1 },
-    { id: 81, title: '[이야기] 폐허의 진실',  desc: '잊혀진 폐허에서 10번 탐험',      type: 'explore_count', target: 'explores', location: '잊혀진 폐허', goal: 10, reward: { exp: 2000, gold: 2000 },           minLv: 5,  prerequisiteQuestId: 80 },
-    { id: 82, title: '[이야기] 불꽃의 시험',  desc: '화염의 협곡에서 화염 정령 5마리를 처치한다', target: '화염 정령', location: '화염의 협곡', goal: 5, reward: { exp: 3000, gold: 3000, item: '화염의 결정' }, minLv: 15, prerequisiteQuestId: 81 },
-    { id: 207, title: '[이야기] 용족의 경고',  desc: '용의 둥지에서 화염의 군주를 쓰러뜨려 용족 문자가 경고한 것을 확인한다', target: '화염의 군주', location: '용의 둥지', goal: 1, reward: { exp: 4000, gold: 4000 }, minLv: 26, prerequisiteQuestId: 82 },
-    { id: 208, title: '[이야기] 둥지의 주인',  desc: '용의 둥지에서 레드 드래곤 3마리를 쓰러뜨려 둥지가 지키던 것을 찾는다', target: '레드 드래곤', location: '용의 둥지', goal: 3, reward: { exp: 5000, gold: 5000 }, minLv: 31, prerequisiteQuestId: 207 },
-    { id: 209, title: '[이야기] 망자의 봉인',  desc: '저주받은 묘지에서 묘지기 네크론을 쓰러뜨려 제국이 묻은 봉인을 확인한다', target: '묘지기 네크론', location: '저주받은 묘지', goal: 1, reward: { exp: 6000, gold: 7000 }, minLv: 35, prerequisiteQuestId: 208 },
-    { id: 83, title: '[이야기] 얼음의 저주',  desc: '빙하 심연에서 빙결의 마녀를 처치해 저주의 정체를 밝힌다', target: '빙결의 마녀', location: '빙하 심연', goal: 1, reward: { exp: 8000, gold: 8000, item: '냉기의 결정' }, minLv: 35, prerequisiteQuestId: 84 },
+    { id: FIRST_STORY_QUEST_ID, title: '첫 번째 여정', desc: '고요한 숲을 처음 탐험한다', type: 'explore_count', target: 'explores', location: '고요한 숲', goal: 1, reward: { exp: 150, gold: 200 }, minLv: 1 },
+    { id: 81, title: '폐허의 진실',  desc: '잊혀진 폐허에서 10번 탐험',      type: 'explore_count', target: 'explores', location: '잊혀진 폐허', goal: 10, reward: { exp: 2000, gold: 2000 },           minLv: 5,  prerequisiteQuestId: 80 },
+    { id: 82, title: '불꽃의 시험',  desc: '화염의 협곡에서 화염 정령 5마리를 처치한다', target: '화염 정령', location: '화염의 협곡', goal: 5, reward: { exp: 3000, gold: 3000, item: '화염의 결정' }, minLv: 15, prerequisiteQuestId: 81 },
+    { id: 207, title: '용족의 경고',  desc: '용의 둥지에서 화염의 군주를 쓰러뜨려 용족 문자가 경고한 것을 확인한다', target: '화염의 군주', location: '용의 둥지', goal: 1, reward: { exp: 4000, gold: 4000 }, minLv: 26, prerequisiteQuestId: 82 },
+    { id: 208, title: '둥지의 주인',  desc: '용의 둥지에서 레드 드래곤 3마리를 쓰러뜨려 둥지가 지키던 것을 찾는다', target: '레드 드래곤', location: '용의 둥지', goal: 3, reward: { exp: 5000, gold: 5000 }, minLv: 31, prerequisiteQuestId: 207 },
+    { id: 209, title: '망자의 봉인',  desc: '저주받은 묘지에서 묘지기 네크론을 쓰러뜨려 제국이 묻은 봉인을 확인한다', target: '묘지기 네크론', location: '저주받은 묘지', goal: 1, reward: { exp: 6000, gold: 7000 }, minLv: 35, prerequisiteQuestId: 208 },
+    { id: 83, title: '얼음의 저주',  desc: '빙하 심연에서 빙결의 마녀를 처치해 저주의 정체를 밝힌다', target: '빙결의 마녀', location: '빙하 심연', goal: 1, reward: { exp: 8000, gold: 8000, item: '냉기의 결정' }, minLv: 35, prerequisiteQuestId: 84 },
     // Wave 74: minLv 28 → 35 — 선행이 209(저주받은 묘지 Lv35)가 되어 실제 수락은 35부터다(87이 Wave 28에 맞춘 것과 같은 정렬).
-    { id: 84, title: '[이야기] 기계의 심장',  desc: '기계 폐도에서 증기 골렘 10기를 쓰러뜨리고 진실을 밝힌다', target: '증기 골렘', location: '기계 폐도', goal: 10, reward: { exp: 12000, gold: 15000, item: '기계 코어' }, minLv: 35, prerequisiteQuestId: 209 },
-    { id: 210, title: '[이야기] 빙하의 심장',  desc: '빙하 심연 깊은 곳에서 아이스 드래곤을 쓰러뜨려 남은 기척의 정체를 밝힌다', target: '아이스 드래곤', location: '빙하 심연', goal: 1, reward: { exp: 9000, gold: 10000 }, minLv: 41, prerequisiteQuestId: 83 },
-    { id: 211, title: '[이야기] 꺼지지 않는 불', desc: '용암 지대에서 화염 군주 이프리트를 쓰러뜨려 봉인을 녹이는 불씨를 끈다', target: '화염 군주 이프리트', location: '용암 지대', goal: 1, reward: { exp: 10000, gold: 11000 }, minLv: 43, prerequisiteQuestId: 210 },
-    { id: 212, title: '[이야기] 폭풍의 날개',  desc: '폭풍의 고원에서 천둥새 제피로스를 쓰러뜨려 폭풍 속에 숨은 길을 찾는다', target: '천둥새 제피로스', location: '폭풍의 고원', goal: 1, reward: { exp: 11000, gold: 12000 }, minLv: 45, prerequisiteQuestId: 211 },
-    { id: 213, title: '[이야기] 물든 정원',    desc: '천공 정원에서 타락한 세계수 수호자를 쓰러뜨려 정원을 정화한다', target: '타락한 세계수 수호자', location: '천공 정원', goal: 1, reward: { exp: 12000, gold: 13000 }, minLv: 46, prerequisiteQuestId: 212 },
-    { id: 214, title: '[이야기] 혈월의 문',    desc: '암흑 성에서 혈월의 뱀파이어 로드를 쓰러뜨려 결전으로 가는 길을 연다', target: '혈월의 뱀파이어 로드', location: '암흑 성', goal: 1, reward: { exp: 13000, gold: 15000 }, minLv: 47, prerequisiteQuestId: 213 },
-    { id: 85, title: '[이야기] 어둠의 근원',  desc: '마왕성에서 마왕의 사도 5명을 처치해 마왕의 계획을 알아낸다', target: '마왕의 사도', location: '마왕성', goal: 5, reward: { exp: 15000, gold: 18000 }, minLv: 48, prerequisiteQuestId: 214 },
+    { id: 84, title: '기계의 심장',  desc: '기계 폐도에서 증기 골렘 10기를 쓰러뜨리고 진실을 밝힌다', target: '증기 골렘', location: '기계 폐도', goal: 10, reward: { exp: 12000, gold: 15000, item: '기계 코어' }, minLv: 35, prerequisiteQuestId: 209 },
+    { id: 210, title: '빙하의 심장',  desc: '빙하 심연 깊은 곳에서 아이스 드래곤을 쓰러뜨려 남은 기척의 정체를 밝힌다', target: '아이스 드래곤', location: '빙하 심연', goal: 1, reward: { exp: 9000, gold: 10000 }, minLv: 41, prerequisiteQuestId: 83 },
+    { id: 211, title: '꺼지지 않는 불', desc: '용암 지대에서 화염 군주 이프리트를 쓰러뜨려 봉인을 녹이는 불씨를 끈다', target: '화염 군주 이프리트', location: '용암 지대', goal: 1, reward: { exp: 10000, gold: 11000 }, minLv: 43, prerequisiteQuestId: 210 },
+    { id: 212, title: '폭풍의 날개',  desc: '폭풍의 고원에서 천둥새 제피로스를 쓰러뜨려 폭풍 속에 숨은 길을 찾는다', target: '천둥새 제피로스', location: '폭풍의 고원', goal: 1, reward: { exp: 11000, gold: 12000 }, minLv: 45, prerequisiteQuestId: 211 },
+    { id: 213, title: '물든 정원',    desc: '천공 정원에서 타락한 세계수 수호자를 쓰러뜨려 정원을 정화한다', target: '타락한 세계수 수호자', location: '천공 정원', goal: 1, reward: { exp: 12000, gold: 13000 }, minLv: 46, prerequisiteQuestId: 212 },
+    { id: 214, title: '혈월의 문',    desc: '암흑 성에서 혈월의 뱀파이어 로드를 쓰러뜨려 결전으로 가는 길을 연다', target: '혈월의 뱀파이어 로드', location: '암흑 성', goal: 1, reward: { exp: 13000, gold: 15000 }, minLv: 47, prerequisiteQuestId: 213 },
+    { id: 85, title: '어둠의 근원',  desc: '마왕성에서 마왕의 사도 5명을 처치해 마왕의 계획을 알아낸다', target: '마왕의 사도', location: '마왕성', goal: 5, reward: { exp: 15000, gold: 18000 }, minLv: 48, prerequisiteQuestId: 214 },
     // 2026-09 Wave 28 (D6): 86은 에테르 관문(경로 게이트 68 = 170.23h)이었다 — 본편이 승천 지점(마왕성 48)을
     //   걸쳐 87을 끝내기 전에 마왕 처치마다 계승 제안이 떴다. 체인에 적용한 Wave 15 G1과 같은 기준으로
     //   마왕성(48)의 `지옥의 문지기`(다른 임무 목표와 겹치지 않는 비보스)로 옮겼다. 에테르 관문은 후일담으로 남는다.
-    { id: 86, title: '[이야기] 에테르의 균열', desc: '마왕성 깊은 곳에서 균열을 지키는 지옥의 문지기 10기를 쓰러뜨려 균열을 조사한다', target: '지옥의 문지기', location: '마왕성', goal: 10, reward: { exp: 20000, gold: 25000, item: '마나 결정' }, minLv: 48, prerequisiteQuestId: 85 },
+    { id: 86, title: '에테르의 균열', desc: '마왕성 깊은 곳에서 균열을 지키는 지옥의 문지기 10기를 쓰러뜨려 균열을 조사한다', target: '지옥의 문지기', location: '마왕성', goal: 10, reward: { exp: 20000, gold: 25000, item: '마나 결정' }, minLv: 48, prerequisiteQuestId: 85 },
     // Wave 28 (D6): minLv 50 → 48 — 마왕성 경로 게이트(= 첫 마왕 처치·계승 제안 지점)와 같은 레벨. 50이던 동안에는
     //   Lv48~49에 마왕을 잡아도 종장 크레딧 없이 계승 제안만 떴다.
-    { id: 87, title: '[이야기] 세계의 끝',    desc: '마왕성에서 마왕을 쓰러뜨리고 세계를 구한다', target: '마왕', location: '마왕성', goal: 1, reward: { exp: 100000, gold: 100000, item: '성검 에테르니아' }, minLv: 48, prerequisiteQuestId: 86 },
+    { id: 87, title: '세계의 끝',    desc: '마왕성에서 마왕을 쓰러뜨리고 세계를 구한다', target: '마왕', location: '마왕성', goal: 1, reward: { exp: 100000, gold: 100000, item: '성검 에테르니아' }, minLv: 48, prerequisiteQuestId: 86 },
 
     // ── 심연 퀘스트 라인 ─────────────────────────────────────────────────────
-    { id: 88, title: '[심연] 심연으로의 첫 발걸음', desc: '혼돈의 심연에서 혼돈의 화신을 처치한다', target: '혼돈의 화신', location: '혼돈의 심연', goal: 1, reward: { exp: 30000, gold: 30000, item: '마나 결정' }, minLv: 55 },
-    { id: 89, title: '[심연] 혼돈의 문지기',        desc: '혼돈의 수호자(10층)를 처치하세요', target: '혼돈의 수호자', goal: 1, reward: { exp: 60000, gold: 60000, item: '영웅의 물약' }, minLv: 60 },
-    { id: 95, title: '[심연] 심연의 절반',          desc: '심연의 파수꾼(20층)을 쓰러뜨리세요', target: '심연의 파수꾼', goal: 1, reward: { exp: 100000, gold: 100000, item: '수호의 물약' }, minLv: 65 },
-    { id: 96, title: '[심연] 공허의 문턱',          desc: '무한의 화신(50층)을 정복하세요', target: '무한의 화신', goal: 1, reward: { exp: 200000, gold: 200000, item: '마나 결정' }, minLv: 70 },
-    { id: 97, title: '[심연] 공허의 신 토벌',       desc: '심연 100층의 최종 보스 공허의 신을 처치하세요', target: '공허의 신', goal: 1, reward: { exp: 500000, gold: 500000, item: '어둠의 정수' }, minLv: 75 },
-    { id: 98, title: '[심연] 심연의 사냥꾼',        desc: '심연에서 공허의 짐승 20마리 처치', target: '공허의 짐승', goal: 20, reward: { exp: 80000, gold: 80000 }, minLv: 55 },
-    { id: 205, title: '[심연] 혼돈 속의 생존자',     desc: '심연에서 심연의 수호자 10마리 처치', target: '심연의 수호자', goal: 10, reward: { exp: 50000, gold: 50000, item: '기계 코어' }, minLv: 55 },
+    { id: 88, title: '심연으로의 첫 발걸음', mark: 'abyss', desc: '혼돈의 심연에서 혼돈의 화신을 처치한다', target: '혼돈의 화신', location: '혼돈의 심연', goal: 1, reward: { exp: 30000, gold: 30000, item: '마나 결정' }, minLv: 55 },
+    { id: 89, title: '혼돈의 문지기', mark: 'abyss',        desc: '혼돈의 수호자(10층)를 처치하세요', target: '혼돈의 수호자', goal: 1, reward: { exp: 60000, gold: 60000, item: '영웅의 물약' }, minLv: 60 },
+    { id: 95, title: '심연의 절반', mark: 'abyss',          desc: '심연의 파수꾼(20층)을 쓰러뜨리세요', target: '심연의 파수꾼', goal: 1, reward: { exp: 100000, gold: 100000, item: '수호의 물약' }, minLv: 65 },
+    { id: 96, title: '공허의 문턱', mark: 'abyss',          desc: '무한의 화신(50층)을 정복하세요', target: '무한의 화신', goal: 1, reward: { exp: 200000, gold: 200000, item: '마나 결정' }, minLv: 70 },
+    { id: 97, title: '공허의 신 토벌', mark: 'abyss',       desc: '심연 100층의 최종 보스 공허의 신을 처치하세요', target: '공허의 신', goal: 1, reward: { exp: 500000, gold: 500000, item: '어둠의 정수' }, minLv: 75 },
+    { id: 98, title: '심연의 사냥꾼', mark: 'abyss',        desc: '심연에서 공허의 짐승 20마리 처치', target: '공허의 짐승', goal: 20, reward: { exp: 80000, gold: 80000 }, minLv: 55 },
+    { id: 205, title: '혼돈 속의 생존자', mark: 'abyss',     desc: '심연에서 심연의 수호자 10마리 처치', target: '심연의 수호자', goal: 10, reward: { exp: 50000, gold: 50000, item: '기계 코어' }, minLv: 55 },
 
     // ── 반복/수집 퀘스트 ─────────────────────────────────────────────────────
     { id: 90, title: '몬스터 100격파',   desc: '누적 몬스터 100마리 처치', type: 'combat_count', target: 'kills',  goal: 100,  reward: { exp: 5000,  gold: 10000 },           minLv: 10 },

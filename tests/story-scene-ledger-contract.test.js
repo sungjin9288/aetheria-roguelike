@@ -21,7 +21,7 @@ import { makePlayerFixture, renderStatic, sliceElementByTestId } from './helpers
 
 /**
  * 2026-11 재미 분석 G2 (소유자 결정 Q4 "예"): 이야기 체인은 Wave 108부터 사망 · 계승마다 처음부터라 같은 장면의 글을 다시 읽는다.
- * 지난 여정에서 지나간 단계는 이벤트 화면의 '지금 상황'을 첫 문장으로 접고 '다시 읽기'로 편다 — 표시만(선택지 · 결과 · 진행 범위 그대로).
+ * 지난 여정에서 지나간 단계는 이벤트 화면의 상황 글을 첫 문장으로 접고 '다시 읽기'로 편다 — 표시만(선택지 · 결과 · 진행 범위 그대로).
  * 장부 `stats.storySceneLedger`는 `pickPermanentPlayerState` 한 곳이 이번 여정의 체인 진행을 합친다.
  */
 

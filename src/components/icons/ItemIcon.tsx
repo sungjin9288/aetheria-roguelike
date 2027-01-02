@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { BALANCE } from '../../data/constants';
 import { getItemRarity } from '../../utils/gameUtils';
 import { getEquipmentVisualKey, getItemIconAssetSrc, shouldUseAvatarPreviewItemIcon } from '../../utils/itemVisuals';
@@ -11,15 +12,15 @@ import type { Item } from '../../types/index.js';
 //   frost/holy/nature/rust/shadow)만 emit. SIGNATURE_TONE_RING.steel lookup 절대
 //   hit 안 됨 (cycle 358 LegendaryDropOverlay/LegendaryCodex paired completion).
 // 2026-10 에테르 유리(VD-06): 각인 계열 고리는 별칭 토큰(--aether-sig-*-rgb, index.css w3:archive-a)이다 — 원시 hex 없음.
-const SIGNATURE_TONE_RING: Record<string, { border: string; ring: string; glow: string }> = Object.freeze({
-    holy: { border: 'rgb(var(--aether-sig-holy-rgb))', ring: 'rgb(var(--aether-sig-holy-rgb) / 0.14)', glow: 'rgb(var(--aether-sig-holy-rgb) / 0.42)' },
-    fire: { border: 'rgb(var(--aether-sig-fire-rgb))', ring: 'rgb(var(--aether-sig-fire-rgb) / 0.14)', glow: 'rgb(var(--aether-sig-fire-rgb) / 0.42)' },
-    frost: { border: 'rgb(var(--aether-sig-frost-rgb))', ring: 'rgb(var(--aether-sig-frost-rgb) / 0.14)', glow: 'rgb(var(--aether-sig-frost-rgb) / 0.42)' },
-    shadow: { border: 'rgb(var(--aether-sig-shadow-rgb))', ring: 'rgb(var(--aether-sig-shadow-rgb) / 0.14)', glow: 'rgb(var(--aether-sig-shadow-rgb) / 0.42)' },
-    arcane: { border: 'rgb(var(--aether-sig-arcane-rgb))', ring: 'rgb(var(--aether-sig-arcane-rgb) / 0.14)', glow: 'rgb(var(--aether-sig-arcane-rgb) / 0.42)' },
-    nature: { border: 'rgb(var(--aether-sig-nature-rgb))', ring: 'rgb(var(--aether-sig-nature-rgb) / 0.14)', glow: 'rgb(var(--aether-sig-nature-rgb) / 0.42)' },
-    earth: { border: 'rgb(var(--aether-sig-earth-rgb))', ring: 'rgb(var(--aether-sig-earth-rgb) / 0.14)', glow: 'rgb(var(--aether-sig-earth-rgb) / 0.42)' },
-    rust: { border: 'rgb(var(--aether-sig-rust-rgb))', ring: 'rgb(var(--aether-sig-rust-rgb) / 0.14)', glow: 'rgb(var(--aether-sig-rust-rgb) / 0.42)' },
+const SIGNATURE_TONE_RING: Record<string, string> = Object.freeze({
+    holy: 'rgb(var(--aether-sig-holy-rgb))',
+    fire: 'rgb(var(--aether-sig-fire-rgb))',
+    frost: 'rgb(var(--aether-sig-frost-rgb))',
+    shadow: 'rgb(var(--aether-sig-shadow-rgb))',
+    arcane: 'rgb(var(--aether-sig-arcane-rgb))',
+    nature: 'rgb(var(--aether-sig-nature-rgb))',
+    earth: 'rgb(var(--aether-sig-earth-rgb))',
+    rust: 'rgb(var(--aether-sig-rust-rgb))',
 });
 
 /**
@@ -83,38 +84,21 @@ const ItemIcon = ({ item, size, showBorder = false, className = '', hideSignatur
         ? SIGNATURE_TONE_RING[getSignatureMetadata(item)?.tone ?? ''] || SIGNATURE_TONE_RING.holy
         : null;
 
-    // slice 25: 레어리티 플레이트 강화 — 보더/래디얼/글로우를 한 단계 올려
-    //   등급이 타일에서 즉시 읽히게 (모던 수집형 게임 아이템 타일 문법).
-    const baseShell = showBorder ? {
-        border: `1.5px solid ${color}66`,
-        borderRadius: 10,
-        background: `radial-gradient(circle at 30% 22%, ${color}2e, transparent 52%), linear-gradient(180deg, var(--aether-s3) 0%, var(--aether-sunk) 100%)`,
-        boxShadow: `inset 0 1px 0 var(--aether-rim), 0 6px 14px ${color}24`,
-    } : {
-        // 2026-10 에테르 유리: 테두리 없는 톤 상자 — s3 → sunk + 위쪽 림.
-        border: '1px solid transparent',
-        borderRadius: 8,
-        background: 'linear-gradient(180deg, var(--aether-s3) 0%, var(--aether-sunk) 100%)',
-        boxShadow: 'inset 0 1px 0 var(--aether-rim)',
-    };
-    const shellStyle = signatureRing ? {
-        ...baseShell,
-        border: `1.5px solid ${signatureRing.border}`,
-        boxShadow: `${baseShell.boxShadow}, 0 0 0 1px ${signatureRing.ring}, 0 0 12px ${signatureRing.glow}`,
-    } : baseShell;
+    // 돌에 판 홈(`.ae-item-icon`) — 등급이나 전설 각인의 색은 홈의 윤곽이 말한다.
+    const frameColor = signatureRing ?? (showBorder ? color : null);
 
     const badgeSize = Math.max(8, Math.round(size * 0.32));
 
     return (
         <div
-            className={`relative inline-flex items-center justify-center shrink-0 ${className}`}
+            className={`ae-item-icon relative inline-flex items-center justify-center shrink-0 ${className}`}
             data-item-icon-style={isEquipmentItem ? 'equipment-asset' : 'asset'}
             data-signature-item={isDedicatedSignature ? 'true' : undefined}
             style={{
                 width: size,
                 height: size,
-                ...shellStyle,
-            }}
+                ...(frameColor ? { '--ae-item-tone': frameColor } : {}),
+            } as CSSProperties}
         >
             {useAvatarPreviewFirst ? (
                 <EquipmentAvatarPreview item={item} size={size} variant={previewVariant} className="h-full w-full" />
@@ -127,7 +111,6 @@ const ItemIcon = ({ item, size, showBorder = false, className = '', hideSignatur
                     style={{
                         width: isEquipmentItem ? size * 0.92 : size * 0.78,
                         height: isEquipmentItem ? size * 0.92 : size * 0.78,
-                        filter: `drop-shadow(0 0 6px ${color}35)`,
                     }}
                     onError={() => setAssetState({ key: iconKey, failed: true })}
                 />

@@ -1,7 +1,7 @@
 // cycle 321: unused MSG import 제거 — CodexDiscoveryOverlay 어디에서도 MSG 참조 0건.
 import { useEffect } from 'react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 
 /**
  * 도감 신규 항목 발견 알림 1건 — 소비 지점(name/category 렌더)만 좁힌다.
@@ -38,20 +38,12 @@ const CodexDiscoveryOverlay = ({ entry, onDismiss }: CodexDiscoveryOverlayProps)
                     className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none"
                     onClick={onDismiss}
                 >
-                    {/* 배경 글로우 */}
-                    <Motion.div
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: [0, 0.4, 0.2, 0], scale: [0.8, 1.2, 1.4, 1.6] }}
-                        transition={{ duration: 2, ease: 'easeOut' }}
-                        className="absolute size-64 rounded-full bg-gradient-to-br from-ae-ether/40 to-ae-exp/30 blur-3xl"
-                    />
-
                     {/* 콘텐츠 */}
                     <Motion.div
                         initial={{ opacity: 0, scale: 0.5, y: 20 }}
                         animate={{ opacity: [0, 1, 1, 0], scale: [0.5, 1, 1, 0.95], y: [20, 0, 0, -10] }}
                         transition={{ duration: 2.2, times: [0, 0.2, 0.75, 1] }}
-                        className="relative flex flex-col items-center gap-2"
+                        className="ae-stone-tag relative flex flex-col items-center gap-2 px-5 py-3"
                     >
                         {/* 스파클 파티클 */}
                         {[...Array(4)].map((_, i) => (
@@ -65,21 +57,21 @@ const CodexDiscoveryOverlay = ({ entry, onDismiss }: CodexDiscoveryOverlayProps)
                                     scale: [0, 1.2, 0],
                                 }}
                                 transition={{ duration: 1.2, delay: 0.2 + i * 0.12 }}
-                                className="absolute size-1.5 rounded-full bg-ae-ether"
+                                className="absolute size-1.5 bg-ae-ether"
                             />
                         ))}
 
                         <Motion.div
-                            animate={{ rotate: [0, 10, -10, 0] }}
+                            animate={{ y: [0, -4, 0] }}
                             transition={{ duration: 0.6, delay: 0.15 }}
                         >
-                            <Sparkles size={28} className="text-ae-ether drop-shadow-[0_0_8px_rgb(var(--aether-ether-rgb)/0.8)]" />
+                            <PixelIcon name="sparkle" scale={2} className="text-ae-ether" />
                         </Motion.div>
 
                         <div className="aether-type-label font-semibold text-ae-ether-hi">
                             새 기록 발견
                         </div>
-                        <div className="aether-type-heading font-display font-bold text-ae-ink drop-shadow-[0_0_12px_rgb(var(--aether-ether-rgb)/0.5)]">
+                        <div className="aether-type-heading font-display font-bold text-ae-ink">
                             {entry.name}
                         </div>
                         {entry.category && (

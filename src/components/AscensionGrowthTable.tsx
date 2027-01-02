@@ -29,12 +29,12 @@ const AscensionGrowthTable = ({ rows }: AscensionGrowthTableProps) => (
             {rows.map((row) => (
                 <tr key={row.stat} data-testid={`ascension-growth-${row.stat}`} className="ae-growth-row">
                     <th scope="row" className="py-2 pl-2.5 pr-1 text-left font-normal text-ae-ink-2">{MSG.ASCEND_GROWTH_STAT_LABELS[row.stat]}</th>
-                    <td data-growth-cell="before" className="px-1 py-2 text-right font-fira tabular-nums text-ae-ink-2">{formatValue(row, row.before)}</td>
-                    <td data-growth-cell="dropped" className={`px-1 py-2 text-right font-fira tabular-nums ${row.dropped > 0 ? 'text-ae-threat' : 'text-ae-ink-3'}`}>
+                    <td data-growth-cell="before" className="px-1 py-2 text-right tabular-nums text-ae-ink-2">{formatValue(row, row.before)}</td>
+                    <td data-growth-cell="dropped" className={`px-1 py-2 text-right tabular-nums ${row.dropped > 0 ? 'text-ae-threat' : 'text-ae-ink-3'}`}>
                         {row.dropped > 0 ? `−${row.dropped}` : '—'}
                     </td>
-                    <td data-growth-cell="reward" className="px-1 py-2 text-right font-fira tabular-nums text-ae-good">+{row.reward}</td>
-                    <td data-growth-cell="after" className="aether-type-body py-2 pl-1 pr-2.5 text-right font-fira font-bold tabular-nums text-ae-ink">{formatValue(row, row.after)}</td>
+                    <td data-growth-cell="reward" className="px-1 py-2 text-right tabular-nums text-ae-good">+{row.reward}</td>
+                    <td data-growth-cell="after" className="aether-type-body py-2 pl-1 pr-2.5 text-right font-bold tabular-nums text-ae-ink">{formatValue(row, row.after)}</td>
                 </tr>
             ))}
         </tbody>

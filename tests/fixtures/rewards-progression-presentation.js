@@ -92,6 +92,7 @@ const readDom = () => {
     const card = last('[data-testid="post-combat-card"]');
     const relicMoment = last('[data-testid="relic-moment-banner"]');
     const encounter = last('[data-testid="encounter-banner"]');
+    const splash = last('[data-testid="moment-splash"]');
     const levelUp = last('[data-testid="level-up-banner"]');
     return {
         card: card ? readCard(card) : null,
@@ -106,6 +107,8 @@ const readDom = () => {
             kind: encounter.getAttribute('data-encounter-kind'),
             text: encounter.textContent,
         } : null,
+        splash: splash ? { kind: splash.getAttribute('data-splash-kind'), text: splash.textContent } : null,
+        announced: textIn(document, '[data-testid="moment-banners"] > .sr-only'),
         momentTop: last('[data-testid="moment-banners"]')?.className.match(/top-\[[^\]]+\]/)?.[0] ?? null,
         levelUp: levelUp ? {
             text: levelUp.textContent,

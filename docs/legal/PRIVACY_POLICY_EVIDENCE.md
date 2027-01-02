@@ -17,7 +17,7 @@
 | 제2조 ④ 기기 안 기록 | 활동 기록(최근 200건 · 128KiB)은 localStorage에만 둔다. 네트워크 전송 구현이 없다(싱크는 NOOP · LOCAL 두 가지). 오류 기록(최근 20건)도 localStorage에 남고, 같은 리포트가 아래 '오류 보고'로도 간다. 설정 화면에서 지우고 내보낸다 | `src/platform/localProductEventStore.ts`, `src/platform/localErrorReportStore.ts`, `src/platform/productEventSink.ts`, `src/components/tabs/SystemTab.tsx` |
 | 제2조 오류 보고 · 제5조 Sentry | 빌드에 `VITE_SENTRY_DSN`이 있고 릴리스(토스 SDK 배포 id)가 있을 때만 보낸다 — 웹 빌드에는 릴리스가 없어 보내지 않는다. 항목은 정해진 코드 · 출처 · 릴리스 · 실행 환경 · OS · 알려진 스크립트의 파일 · 줄 · 칸뿐이고, 세션 id · 메시지 원문 · 계정 식별자 · 캐릭터 이름은 없다. 페이지 세션당 같은 리포트 1번, 최대 10건. IP는 전송 과정에서 Sentry에 닿으므로 프로젝트 설정에서 저장을 끈다 | `src/platform/sentryErrorReporter.ts`, `src/main.tsx`, `tests/sentry-error-reporter.test.js` |
 | 제2조 ② 수집하지 않는 것 | Android 권한은 앱 매니페스트의 INTERNET과 진동 플러그인(`@capacitor/haptics`)이 병합하는 VIBRATE 둘이다. src에 위치 · 카메라 · 주소록 API가 없고, 클립보드는 이용자가 누를 때 쓰기만 한다(공유 문구 · 기록 복사). 공유 문구에 캐릭터 이름은 없다 | `android/app/src/main/AndroidManifest.xml`, `src/utils/runShareText.ts` |
-| 제5조 외부 글꼴 | 없다. 2026-10 디자인 기반에서 Rajdhani(`fonts.googleapis.com`)를 지웠다 — 글꼴은 저장소의 Fira Code와 기기 글꼴뿐이다 | `index.html`, `src/index.css`, `tests/design-token-absence-contract.test.js` |
+| 제5조 외부 글꼴 | 없다. 2026-10 디자인 기반에서 Rajdhani(`fonts.googleapis.com`)를 지웠다 — 글꼴은 기기 글꼴뿐이다(2026-12-26 Fira Code도 걷었다) | `index.html`, `src/index.css`, `tests/design-token-absence-contract.test.js` |
 | 제8조 접근 통제 | 위 보안 규칙. 공개 문서의 필드 · 크기 상한은 rules가 검사한다 | `firestore.rules`, `tests/firestore-rules-semantics.test.js` |
 | 제9조 쿠키 | src · `index.html`에 `document.cookie`가 없다 | — |
 | 삭제 기능 | src에 `deleteDoc` · `deleteUser`가 없다. Firestore TTL 설정도 없다 | `firebase.json`(rules만) |

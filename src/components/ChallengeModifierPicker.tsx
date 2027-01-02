@@ -1,4 +1,4 @@
-import { ChevronDown, LockKeyhole, ScrollText } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { BALANCE } from '../data/constants';
 import { MSG } from '../data/messages';
 import { getChallengeRewardPercent } from '../utils/challengeRules';
@@ -61,7 +61,7 @@ const ChallengeModifierPicker = ({ testIdPrefix, selected, slots, onToggle, rule
                                     onClick={() => onSelectRule?.(card.id)}
                                     toneRgb={card.optional ? 'var(--aether-gold-rgb)' : 'var(--aether-ether-rgb)'}
                                     emphasis={isPicked ? 'selected' : null}
-                                    icon={<span className="ae-choice-card-well"><ScrollText size={15} strokeWidth={2} /></span>}
+                                    icon={<span className="ae-choice-card-well"><PixelIcon name="scroll" /></span>}
                                     head={card.optional ? <Chip tone="gold">{MSG.ASCENSION_RULE_CARD_OPTIONAL}</Chip> : null}
                                     title={card.name}
                                     effect={card.twist}
@@ -94,7 +94,7 @@ const ChallengeModifierPicker = ({ testIdPrefix, selected, slots, onToggle, rule
                     {lockedLabels.length > 0 && (
                         <div data-testid={`${testIdPrefix}-ascension-rule-locked`} className="mt-2 flex flex-wrap gap-1.5">
                             {lockedLabels.map((label) => (
-                                <Chip key={label} tone="gold" icon={<LockKeyhole size={11} />}>{label}</Chip>
+                                <Chip key={label} tone="gold" icon={<PixelIcon name="lockSmall" />}>{label}</Chip>
                             ))}
                         </div>
                     )}
@@ -116,10 +116,10 @@ const ChallengeModifierPicker = ({ testIdPrefix, selected, slots, onToggle, rule
                     {rule.outlook && (
                         // 2026-10 Wave 92: 두 선택의 측정 차이를 숫자로만 보인다 — 지금 고른 쪽을 밝게, 판단은 플레이어 몫(Wave 88 위협 줄과 같은 원칙).
                         <div data-testid={`${testIdPrefix}-ascension-rule-outlook`} className="ae-choice-outlook aether-type-label mt-2 pt-2 leading-snug">
-                            <span data-testid={`${testIdPrefix}-ascension-rule-outlook-accepted`} data-selected={declined ? 'false' : 'true'} className={`block font-fira tabular-nums ${declined ? 'text-ae-ink-3' : 'font-semibold text-ae-ink'}`}>
+                            <span data-testid={`${testIdPrefix}-ascension-rule-outlook-accepted`} data-selected={declined ? 'false' : 'true'} className={`block tabular-nums ${declined ? 'text-ae-ink-3' : 'font-semibold text-ae-ink'}`}>
                                 {rule.outlook.accepted}
                             </span>
-                            <span data-testid={`${testIdPrefix}-ascension-rule-outlook-declined`} data-selected={declined ? 'true' : 'false'} className={`block font-fira tabular-nums ${declined ? 'font-semibold text-ae-ink' : 'text-ae-ink-3'}`}>
+                            <span data-testid={`${testIdPrefix}-ascension-rule-outlook-declined`} data-selected={declined ? 'true' : 'false'} className={`block tabular-nums ${declined ? 'font-semibold text-ae-ink' : 'text-ae-ink-3'}`}>
                                 {rule.outlook.declined}
                             </span>
                             <span className="mt-0.5 block text-ae-ink-3">{rule.outlook.source}</span>
@@ -136,8 +136,8 @@ const ChallengeModifierPicker = ({ testIdPrefix, selected, slots, onToggle, rule
                         {MSG.CHALLENGE_PICKER_TITLE} <span className="text-ae-ink-3">{MSG.CHALLENGE_PICKER_SELECT}</span>
                     </span>
                     <span className="aether-type-meta flex items-center gap-2 text-ae-ink-2">
-                        <span aria-live="polite" className="font-fira tabular-nums">{picked.length}/{slots}</span>
-                        <ChevronDown size={16} className="ae-choice-settings-caret" aria-hidden="true" />
+                        <span aria-live="polite" className="tabular-nums">{picked.length}/{slots}</span>
+                        <PixelIcon name="chevronSmall" className="ae-choice-settings-caret" />
                     </span>
                 </summary>
                 <div className="pb-2.5 pt-1">
@@ -172,7 +172,7 @@ const ChallengeModifierPicker = ({ testIdPrefix, selected, slots, onToggle, rule
                                         {modifier.label}
                                     </span>
                                     {isLocked && (
-                                        <Chip tone="gold" icon={<LockKeyhole size={11} />} className="mt-1">{MSG.ASCENSION_RULE_LOCKED}</Chip>
+                                        <Chip tone="gold" icon={<PixelIcon name="lockSmall" />} className="mt-1">{MSG.ASCENSION_RULE_LOCKED}</Chip>
                                     )}
                                     <span className="aether-type-meta mt-1 block font-readable leading-snug text-ae-ink-2">
                                         {modifier.desc}

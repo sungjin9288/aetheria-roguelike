@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { getCombatAnnouncement, getCombatBeatTiming, getCritPulseEndMs, isCounterStaggered } from '../utils/combatPresentation';
-import type { CombatFeedback, DefeatedEnemySnapshot } from '../types/index.js';
-import { COMBAT_MARK_HOLD_MS, HERO_ATTACK_STEP_MS, type CombatMark } from '../data/combatMarks';
+import type { CombatFeedback, DefeatedEnemySnapshot, SlashSignal, SliceTurnEvents } from '../types/index.js';
+import { COMBAT_MARK_HOLD_MS, HERO_ATTACK_STEP_MS, SLASH_MOMENT_MS, type CombatMark } from '../data/combatMarks';
 
 const NO_COMBAT_MARKS: readonly CombatMark[] = [];
 
@@ -36,6 +36,15 @@ export interface CombatFeedbackBeats {
     marks: readonly CombatMark[];
     /** 2026-12 V5: 내 행동이 적에게 피해를 준 차례의 주인공 공격 동작(앞으로 한 걸음). 모션 감소면 없다. */
     heroAttack: boolean;
+    /** 숲 조각 싸움의 이 차례(강타 끊음 · 막음 · 쓰러진 동료) — 표식과 같은 시간 동안 무대에 뜬다. 다른 싸움이면 null. */
+    slice: SliceTurnEvents | null;
+    /** 걸으며 벤 싸움(FOREST_SLICE_SPEC §2) — 지도가 베는 모습을 그린다. 전투 무대 · 처치 순간 · 비네트는 뜨지 않는다. */
+    slash: SlashMoment | null;
+}
+
+/** `key`는 그 차례의 영수증 키다 — 이어서 베어도 그림이 새로 뜬다. */
+export interface SlashMoment extends SlashSignal {
+    readonly key: string;
 }
 
 interface BeatMarks {
@@ -47,6 +56,7 @@ interface BeatMarks {
     killOver: boolean;
     marksOver: boolean;
     attackOver: boolean;
+    slashOver: boolean;
 }
 
 const NO_MARKS: BeatMarks = {
@@ -58,6 +68,7 @@ const NO_MARKS: BeatMarks = {
     killOver: false,
     marksOver: false,
     attackOver: false,
+    slashOver: false,
 };
 
 interface Baseline {
@@ -87,6 +98,7 @@ export const useCombatFeedbackBeats = (
     const critEndMs = getCritPulseEndMs(timing, counterDelay);
     const markHoldMs = Math.round(COMBAT_MARK_HOLD_MS * timeScale);
     const attackStepMs = Math.round(HERO_ATTACK_STEP_MS * timeScale);
+    const slashMs = Math.round(SLASH_MOMENT_MS * timeScale);
 
     useEffect(() => {
         if (!freshKey) return undefined;
@@ -102,21 +114,26 @@ export const useCombatFeedbackBeats = (
             setTimeout(() => mark({ killOver: true }), killBeatMs),
             setTimeout(() => mark({ marksOver: true }), markHoldMs),
             setTimeout(() => mark({ attackOver: true }), attackStepMs),
+            setTimeout(() => mark({ slashOver: true }), slashMs),
         ];
         return () => timers.forEach(clearTimeout);
-    }, [freshKey, counterDelay, critEndMs, pulseMs, shakeMs, killBeatMs, markHoldMs, attackStepMs]);
+    }, [freshKey, counterDelay, critEndMs, pulseMs, shakeMs, killBeatMs, markHoldMs, attackStepMs, slashMs]);
 
     const current = marks.key === freshKey ? marks : NO_MARKS;
-    const heavyActive = Boolean(fresh?.enemyHeavy) && (counterDelay === 0 || current.heavyOn);
+    // 걸으며 벤 싸움은 전투 화면을 열지 않는다 — 전투의 연출은 모두 접고 지도가 베는 모습만 그린다.
+    const fought = fresh?.slash ? null : fresh;
+    const heavyActive = Boolean(fought?.enemyHeavy) && (counterDelay === 0 || current.heavyOn);
     return {
-        critPulse: Boolean(fresh?.playerCrit) && !current.critOver,
+        critPulse: Boolean(fought?.playerCrit) && !current.critOver,
         heavyPulse: heavyActive && !current.heavyOver,
         shake: heavyActive && !current.shakeOver,
-        hitCrit: Boolean(fresh?.playerCrit),
-        defeatedEnemy: fresh?.defeatedEnemy && !current.killOver ? fresh.defeatedEnemy : null,
+        hitCrit: Boolean(fought?.playerCrit),
+        defeatedEnemy: fought?.defeatedEnemy && !current.killOver ? fought.defeatedEnemy : null,
         announcement: getCombatAnnouncement(fresh),
         announcementKey: freshKey,
-        marks: fresh?.marks?.length && !current.marksOver ? fresh.marks : NO_COMBAT_MARKS,
-        heroAttack: !reducedMotion && Boolean(fresh && fresh.enemyDamage > 0) && !current.attackOver,
+        marks: fought?.marks?.length && !current.marksOver ? fought.marks : NO_COMBAT_MARKS,
+        heroAttack: !reducedMotion && Boolean(fought && fought.strikeDamage > 0) && !current.attackOver,
+        slice: fought?.slice && !current.marksOver ? fought.slice : null,
+        slash: fresh?.slash && !current.slashOver ? { ...fresh.slash, key: fresh.key } : null,
     };
 };

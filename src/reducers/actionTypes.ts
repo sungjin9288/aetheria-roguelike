@@ -15,7 +15,10 @@ import type { buildRunSummary } from '../utils/gameUtils.js';
 import type { DeathLoreView } from '../utils/deathLore.js';
 import type { DailyTrialSave } from './dailyTrial';
 import type { GameMode } from './gameStates';
+import type { DuelFoe } from '../types/duel';
 import type { FieldMapTrait, FieldPending, FieldSummitChoice } from '../types/fieldMap';
+import type { ClimbBlessingId } from '../data/climbBlessings';
+import type { TownMealId } from '../data/townLife';
 
 export type UseCombatItemPayload = {
     itemId: string;
@@ -165,6 +168,18 @@ export const AT = Object.freeze({
     FIELD_CHOOSE_TRAIT: 'FIELD_CHOOSE_TRAIT',
     // 2026-12 노드 지도의 꼭대기 마당 — 출구 · 보스 문 · 다시 오르기(`systems/fieldNodeState.ts`, 설정으로만 켠다).
     FIELD_SUMMIT: 'FIELD_SUMMIT',
+    // 2026-12-28 숲 조각(docs/design/overhaul-2026-12/FOREST_SLICE_SPEC.md) — 제단의 축복 고르기 · 걸으며 베기.
+    FIELD_CHOOSE_BLESSING: 'FIELD_CHOOSE_BLESSING',
+    FIELD_SLASH: 'FIELD_SLASH',
+    // 2026-12-30 다른 차원의 묘비 앞의 기도 — 닫기 · 보상 · 회복을 한 번에(`systems/gravePrayer.ts`)
+    PRAY_DIMENSION_GRAVE: 'PRAY_DIMENSION_GRAVE',
+    // 2026-12-29 여관의 한 끼(docs/design/overhaul-2026-12/LIVING_LOOP_SPEC.md §3)
+    CHOOSE_TOWN_MEAL: 'CHOOSE_TOWN_MEAL',
+    /** 광장에서 함께 걸을 길동무를 고른다(`null`이면 모두 두고 간다) */
+    CHOOSE_COMPANION: 'CHOOSE_COMPANION',
+    /** 길동무가 연 샛길 끝의 것을 찾는다 */
+    FIELD_OPEN_CACHE: 'FIELD_OPEN_CACHE',
+    FIELD_TURN_SLUICE: 'FIELD_TURN_SLUICE',
 
     // v4.0 — Relic / Prestige / Title / Daily
     SET_PENDING_RELICS: 'SET_PENDING_RELICS',
@@ -212,6 +227,9 @@ export const AT = Object.freeze({
     BEGIN_DAILY_TRIAL: 'BEGIN_DAILY_TRIAL',
     ABANDON_DAILY_TRIAL: 'ABANDON_DAILY_TRIAL',
     END_DAILY_TRIAL: 'END_DAILY_TRIAL',
+    // 2026-12-31 비무: 시작과 끝만 본편을 바꿔 낀다(`reducers/duel.ts`)
+    BEGIN_DUEL: 'BEGIN_DUEL',
+    END_DUEL: 'END_DUEL',
 } as const);
 
 // cycle 301: ActionType type alias 제거 — 외부 import 0건. AT const literal types로 충분.
@@ -262,9 +280,11 @@ export interface LoadDataPayload {
     lastActive?: number | { toMillis?: () => number } | null;
 }
 
-/** `RESOLVE_COMBAT_ACTION` — 공격/기술/도주 1턴 (`systems/combatActionTurn.ts`). */
+/** `RESOLVE_COMBAT_ACTION` — 공격/기술/도주/막기/손 내밀기 1턴 (`systems/combatActionTurn.ts`). 막기는 숲 조각 싸움에서만 받는다. */
 export interface ResolveCombatActionPayload {
-    kind: 'attack' | 'skill' | 'escape';
+    kind: 'attack' | 'skill' | 'escape' | 'guard' | 'reach';
+    /** 맞춰 막기(고요한 숲) — 막기에서만 읽고, 고리가 뜨지 않는 차례면 턴 해석기가 버린다 */
+    timing?: 'slip' | 'clean';
     expectedTurn: number;
     seed: number;
     now: number;
@@ -436,6 +456,17 @@ export interface ActionPayloadMap {
     [AT.FIELD_CHOOSE_TRAIT]: { seq: number; trait: FieldMapTrait; now: number };
     /** 노드 지도의 꼭대기 마당에서 고르기 — `seq`는 화면이 본 지도 순번(그 사이 지도가 바뀌었으면 무시한다). */
     [AT.FIELD_SUMMIT]: { seq: number; choice: FieldSummitChoice; now: number };
+    /** 제단의 축복 하나를 고른다 — `null`은 지나치기다. 지금 보인 축복(`getAltarOffer`) 안의 것만 받는다. */
+    [AT.FIELD_CHOOSE_BLESSING]: { blessingId: ClimbBlessingId | null; now: number };
+    /** 열려 있는 다른 차원의 묘비 앞에서 기도한다 — 그 이벤트가 아니면 무시한다. `now`는 아이템 id · 기록의 시각. */
+    [AT.PRAY_DIMENSION_GRAVE]: { now: number };
+    /** 여관의 한 끼 하나를 고른다 — 여관이 지금 내는 것(`getMealMenu`)만 받는다. */
+    [AT.CHOOSE_TOWN_MEAL]: { mealId: TownMealId; now: number };
+    [AT.CHOOSE_COMPANION]: { name: string | null; now: number };
+    [AT.FIELD_OPEN_CACHE]: { nodeId: number; now: number };
+    [AT.FIELD_TURN_SLUICE]: { seq: number; now: number };
+    /** 막 나타난 적을 걸으며 벤다 — 벨 수 있는 싸움인지는 리듀서가 정한다(`systems/sliceSlash.ts`). 아니면 싸움이 그대로 열린다. */
+    [AT.FIELD_SLASH]: { seed: number; now: number; /** 자동 걷기 · 자동 탐험 — 안전한 싸움을 지도 위에서 끝낸다 */ auto?: boolean };
 
     // ── v4.0 — Relic / Prestige / Title / Daily ──────────────────────────
     [AT.SET_PENDING_RELICS]: Relic[] | null;
@@ -483,6 +514,8 @@ export interface ActionPayloadMap {
     [AT.BEGIN_DAILY_TRIAL]: BeginDailyTrialPayload;
     [AT.ABANDON_DAILY_TRIAL]: undefined;
     [AT.END_DAILY_TRIAL]: { now: number };
+    [AT.BEGIN_DUEL]: { foe: DuelFoe; now: number };
+    [AT.END_DUEL]: { now: number };
 }
 
 /** 모든 action type 리터럴의 유니온 — `AT`의 값 집합과 같다. */

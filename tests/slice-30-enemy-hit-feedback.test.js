@@ -32,7 +32,7 @@ test('slice 30: 적 패널은 마운트 때 가짜 피격(숫자 · 플래시)�
     assert.ok(!html.includes('data-defeated'), '싸우는 적은 쓰러진 모습이 아니다');
 });
 
-test('slice 30 → GF-02: 처치 순간의 적 패널 — 막대 0 · 처치 도장 · 전투 중 배지 없음', () => {
+test('slice 30 → GF-02: 처치 순간의 적 패널 — 막대 0 · 처치 도장 · 내 생명 · 기력', () => {
     const before = {
         ...structuredClone(INITIAL_STATE),
         player: { ...player, atk: 40, loc: '고요한 숲' },
@@ -58,7 +58,7 @@ test('slice 30 → GF-02: 처치 순간의 적 패널 — 막대 0 · 처치 도
     assert.ok(html.includes('정예 숲의 정령'), '쓰러진 적의 이름을 그린다');
     assert.match(html, /data-testid="enemy-health-value"[^>]*>0\/60</, '생명은 0에서 멈춘다');
     assert.match(html, /style="width:0%"/, '막대는 0까지 줄어든다');
-    assert.ok(!html.includes('전투 중'), '끝난 전투는 전투 중이 아니다');
+    assert.ok(html.includes('data-testid="status-combat-vitals"'), '조작판이 내려간 뒤에는 상태 표시줄이 내 생명 · 기력을 보인다');
     const stampClass = html.match(/data-testid="enemy-defeated-stamp" class="([^"]*)"/)?.[1] ?? '';
     const stampPx = Number(stampClass.match(/(?:^|\s)text-\[(\d+)px\]/)?.[1] ?? 0);
     assert.ok(stampPx >= 11, `도장 글자는 11px 이상 (지금 ${stampPx}px)`);

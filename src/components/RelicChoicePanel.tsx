@@ -1,14 +1,11 @@
-import { useEffect, useState, type Dispatch } from 'react';
-import { useReducedMotion } from 'framer-motion';
-import { Link2, Sparkles } from 'lucide-react';
+import { useState, type Dispatch } from 'react';
+import PixelIcon from './ui/PixelIcon';
 import { AT } from '../reducers/actionTypes';
 import type { GameAction } from '../reducers/gameReducer';
 import { RARITY_CLASSES } from '../data/constants';
 import { MSG } from '../data/messages';
-import { getPrestigeUnlocks } from '../systems/prestigeUnlocks';
-import { getRelicChoiceDecisionStrip } from '../utils/relicChoiceDecision';
-import { getRelicSynergyScore } from '../utils/relicSynergyHint';
-import { getRunBuildProfile } from '../utils/runProfile';
+import { getRelicOffer } from '../utils/relicOffer';
+import type { getRelicSynergyScore } from '../utils/relicSynergyHint';
 import { formatRelicText, getRelicDisplayName } from '../utils/relicPresentation';
 import { getRelicVisual } from '../utils/relicVisuals';
 import RelicIcon from './icons/RelicIcon';
@@ -16,6 +13,7 @@ import ActionButton from './ui/ActionButton';
 import ChoiceCard, { ChoiceCardLine } from './ui/ChoiceCard';
 import Chip from './ui/Chip';
 import { useOverlayDialog } from '../hooks/useOverlayDialog';
+import { useRelicConfirm } from '../hooks/useRelicConfirm';
 import type { FullStats, Player, Relic } from '../types/index.js';
 
 interface RelicChoicePanelProps {
@@ -40,11 +38,96 @@ const RARITY_CHIP_WASH: Readonly<Record<string, string>> = Object.freeze({
 /** 칸 표시 상한 — 표시만 줄인다(보유 수 · 상한 숫자는 그대로 보인다). */
 const MAX_SLOT_PIPS = 8;
 
-/**
- * 고른 카드가 확정되기 전 빛나는 시간 — 표시 연출 값(밸런스가 아니다). 2026-10 (감사 GF-08): 카드를 누르면 패널이 그대로
- *   사라져 무엇을 받았는지 보이는 순간이 없었다. 모션 감소 설정에서는 기다리지 않고 바로 받는다.
- */
-const RELIC_CONFIRM_BEAT_MS = 200;
+interface RelicOfferCardProps {
+    relic: Relic;
+    index: number;
+    synergy: ReturnType<typeof getRelicSynergyScore>;
+    recommended: boolean;
+    /** 고른 뒤 받기까지의 짧은 빛 */
+    confirming: boolean;
+    /** 바꿔 받을 유물로 고른 카드(칸이 가득 찼을 때) */
+    replaceTarget?: boolean;
+    dimmed?: boolean;
+    pressed?: boolean;
+    onSelect: () => void;
+}
+
+/** 유물 카드 한 장 — 이 화면과 지도 위 받침돌 선택(`world/WorldRelicSheet`)이 같은 카드를 쓴다. */
+export const RelicOfferCard = ({
+    relic, index, synergy, recommended, confirming, replaceTarget = false, dimmed = false, pressed, onSelect,
+}: RelicOfferCardProps) => {
+    const hasSynergy = synergy.score > 0;
+    const isLegendaryComplete = synergy.legendaryHint != null;
+    const completesPair = synergy.completesPair ?? null;
+    const hasNearLegendary = synergy.nearLegendary != null;
+    const startsCombo = synergy.startsCombo ?? null;
+    const rarity = relic.rarity ?? 'common';
+    const emphasis = confirming ? 'confirming' : replaceTarget ? 'target' : recommended ? 'recommended' : null;
+    const synergyLine = isLegendaryComplete ? (
+        <ChoiceCardLine icon={<PixelIcon name="sparkle" />} className="text-ae-rarity-legendary">
+            {MSG.RELIC_SYNERGY_COMPLETE_LINE(synergy.legendaryHint!)}
+        </ChoiceCardLine>
+    ) : completesPair ? (
+        <ChoiceCardLine data-testid={`relic-choice-${index}-pair`} icon={<PixelIcon name="link" />} className="text-ae-good">
+            {MSG.RELIC_SYNERGY_COMPLETE_LINE(completesPair)}
+        </ChoiceCardLine>
+    ) : hasNearLegendary ? (
+        <ChoiceCardLine icon={<PixelIcon name="link" />} className="text-ae-gold-text">
+            {MSG.RELIC_NEAR_LEGENDARY_LINE(synergy.nearLegendary!)}
+        </ChoiceCardLine>
+    ) : startsCombo ? (
+        <ChoiceCardLine data-testid={`relic-choice-${index}-start`} icon={<PixelIcon name="link" />} className="text-ae-ether-hi">
+            {MSG.RELIC_COMBO_START_LINE(startsCombo)}
+        </ChoiceCardLine>
+    ) : hasSynergy ? (
+        <ChoiceCardLine icon={<PixelIcon name="link" className="text-ae-ether" />}>
+            {MSG.RELIC_EFFECT_PAIR_LINE(synergy.synergies.map(getRelicDisplayName).join(' · '))}
+        </ChoiceCardLine>
+    ) : null;
+    return (
+        <ChoiceCard
+            data-testid={`relic-choice-${index}`}
+            data-relic-recommended={recommended ? 'true' : 'false'}
+            data-relic-confirming={confirming ? 'true' : undefined}
+            data-relic-replace-target={replaceTarget ? 'true' : undefined}
+            onClick={onSelect}
+            aria-label={MSG.RELIC_CHOICE_CARD_LABEL(getRelicDisplayName(relic.name))}
+            aria-pressed={pressed}
+            stackOnDesktop
+            toneRgb={getRelicVisual(relic, isLegendaryComplete).tone}
+            emphasis={emphasis}
+            dimmed={dimmed}
+            icon={<RelicIcon relic={relic} size={56} completesLegendary={isLegendaryComplete} />}
+            head={(
+                <>
+                    {recommended && (
+                        <Chip tone="ether" icon={<PixelIcon name="star" />}>
+                            {MSG.RELIC_CHOICE_RECOMMENDED}
+                        </Chip>
+                    )}
+                    <span className={`ae-chip ${RARITY_CLASSES[rarity] || ''} ${RARITY_CHIP_WASH[rarity] || ''}`}>
+                        {MSG.RARITY_LABEL[rarity] || rarity}
+                    </span>
+                    {isLegendaryComplete && (
+                        <span className="ae-chip bg-ae-rarity-legendary/14 text-ae-rarity-legendary">
+                            {MSG.RELIC_LEGENDARY_COMBO_BADGE}
+                        </span>
+                    )}
+                    {!isLegendaryComplete && completesPair && <Chip tone="good">{MSG.RELIC_PAIR_COMPLETE_BADGE}</Chip>}
+                    {!isLegendaryComplete && !completesPair && hasSynergy && <Chip>{synergy.label}</Chip>}
+                </>
+            )}
+            title={getRelicDisplayName(relic.name)}
+            titleClassName={RARITY_CLASSES[rarity] || 'text-ae-ink'}
+            effect={formatRelicText(relic.desc)}
+            lines={synergyLine}
+            cost={(synergy.drawbacks?.length ?? 0) > 0
+                ? MSG.RELIC_SYNERGY_DRAWBACK_LINE(synergy.drawbacks!.join(' · '))
+                : null}
+            costTestId={`relic-choice-${index}-drawback`}
+        />
+    );
+};
 
 /**
  * RelicChoicePanel — 유물 3지선다 선택 오버레이
@@ -54,37 +137,14 @@ const RELIC_CONFIRM_BEAT_MS = 200;
  *   카드는 유리 표면(`.ae-card`), 추천 카드는 에테르 림, 유물 그림은 육각 메달이다. 카드를 누르면 받는다(확정 단추 없음 — UX-11).
  */
 const RelicChoicePanel = ({ pendingRelics, dispatch, player, stats }: RelicChoicePanelProps) => {
-    // 2026-10 (감사 GF-08): 확정 중인 카드 — 고른 그 제안 객체가 그대로일 때만 유효하다. 제안이 바뀌거나 패널이 내려가면
-    //   타이머가 함께 지워져 지난 제안의 유물을 받지 않는다. 받는 유물은 지금 제안에서 다시 찾는다.
-    const [confirming, setConfirming] = useState<{ id: string; offer: readonly Relic[] } | null>(null);
-    const prefersReducedMotion = useReducedMotion() === true;
-    useEffect(() => {
-        if (!confirming || confirming.offer !== pendingRelics) return undefined;
-        const relic = pendingRelics.find((candidate) => candidate.id === confirming.id);
-        if (!relic) return undefined;
-        const timer = window.setTimeout(() => {
-            // 리듀서가 거부해 패널이 남아도 다시 고를 수 있게 확정 표시를 먼저 내린다.
-            setConfirming(null);
-            dispatch({ type: AT.ADD_RELIC, payload: relic });
-        }, RELIC_CONFIRM_BEAT_MS);
-        return () => window.clearTimeout(timer);
-    }, [confirming, pendingRelics, dispatch]);
+    const { confirmingId, take, decline } = useRelicConfirm(pendingRelics, dispatch);
     // 2026-09 Wave 27 N2 (D3): 보유 상한에서 제안이 여러 개면 먼저 하나를 고른 뒤 교체 대상을 고른다.
     const [selectedReplacementId, setSelectedReplacementId] = useState<string | null>(null);
     // 감사 A11Y-01: 고르거나 넘겨야 닫히는 선택이라 Escape로 닫지 않는다.
     const dialog = useOverlayDialog({ label: MSG.RELIC_CHOICE_TITLE });
     if (!pendingRelics || pendingRelics.length === 0) return null;
-    const confirmingId = confirming && confirming.offer === pendingRelics ? confirming.id : null;
 
-    const ownedRelics = player?.relics || [];
-    const relicCards = pendingRelics.map((relic, index) => ({
-        relic,
-        index,
-        synergy: getRelicSynergyScore(relic, ownedRelics),
-    }));
-    const buildId = (stats?.buildProfile || getRunBuildProfile(player || {}, stats || {})).primary.id;
-    const relicDecision = getRelicChoiceDecisionStrip(relicCards, buildId);
-    const relicCapacity = getPrestigeUnlocks(player?.meta?.prestigeRank).maxRelics;
+    const { owned: ownedRelics, cards: relicCards, decision: relicDecision, capacity: relicCapacity } = getRelicOffer(pendingRelics, player, stats);
     // 2026-09 Wave 27 N2 (D3): 상한에서는 추가(ADD_RELIC)가 거부되므로 "보유 유물 하나와 교체"를
     //   준다 — 체인 완주 보상 · 심연 마일스톤 선택지가 상한에서 열려도 보상이 사라지지 않는다.
     //   상한 미만의 화면과 동작은 그대로다.
@@ -105,12 +165,7 @@ const RelicChoicePanel = ({ pendingRelics, dispatch, player, stats }: RelicChoic
             setSelectedReplacementId(relic.id ?? null);
             return;
         }
-        // 고른 카드가 짧게 빛난 뒤 받는다(확정 중 다른 카드 · 넘기기는 받지 않는다). 받는 판정은 그대로 리듀서(ADD_RELIC)다.
-        if (prefersReducedMotion || !relic.id) {
-            dispatch({ type: AT.ADD_RELIC, payload: relic });
-            return;
-        }
-        setConfirming({ id: relic.id, offer: pendingRelics });
+        take(relic);
     };
 
     const handleReplace = (released: Relic) => {
@@ -119,11 +174,6 @@ const RelicChoicePanel = ({ pendingRelics, dispatch, player, stats }: RelicChoic
             type: AT.REPLACE_RELIC,
             payload: { relicId: replacementRelic.id, replaceRelicId: released.id },
         });
-    };
-
-    const handleDecline = () => {
-        if (confirmingId) return;
-        dispatch({ type: AT.DECLINE_RELIC });
     };
 
     return (
@@ -146,7 +196,7 @@ const RelicChoicePanel = ({ pendingRelics, dispatch, player, stats }: RelicChoic
                                 <span key={slot} className={`ae-relic-slot-pip${filled ? ' is-filled' : ''}`} />
                             ))}
                         </div>
-                        <div className="aether-type-meta font-fira font-semibold tabular-nums text-ae-ink-2">
+                        <div className="aether-type-meta font-semibold tabular-nums text-ae-ink-2">
                             <span className="sr-only">{MSG.RELIC_CHOICE_SLOTS_SR} </span>
                             {ownedRelics.length}/{relicCapacity}
                         </div>
@@ -182,80 +232,19 @@ const RelicChoicePanel = ({ pendingRelics, dispatch, player, stats }: RelicChoic
                         </div>
                     )}
                     <div className="grid gap-2 lg:grid-cols-3">
-                        {relicCards.map(({ relic, index, synergy }) => {
-                            const hasSynergy = synergy.score > 0;
-                            const isLegendaryComplete = synergy.legendaryHint != null;
-                            const completesPair = synergy.completesPair ?? null;
-                            const hasNearLegendary = synergy.nearLegendary != null;
-                            const startsCombo = synergy.startsCombo ?? null;
-                            const isRecommended = relicDecision.recommendedIndex === index;
-                            const isConfirming = confirmingId !== null && confirmingId === relic.id;
-                            const isReplaceTarget = replacementRelic != null && replacementRelic.id === relic.id;
-                            const rarity = relic.rarity ?? 'common';
-                            const emphasis = isConfirming ? 'confirming' : isReplaceTarget ? 'target' : isRecommended ? 'recommended' : null;
-                            const synergyLine = isLegendaryComplete ? (
-                                <ChoiceCardLine icon={<Sparkles size={13} />} className="text-ae-rarity-legendary">
-                                    {MSG.RELIC_SYNERGY_COMPLETE_LINE(synergy.legendaryHint!)}
-                                </ChoiceCardLine>
-                            ) : completesPair ? (
-                                <ChoiceCardLine data-testid={`relic-choice-${index}-pair`} icon={<Link2 size={13} />} className="text-ae-good">
-                                    {MSG.RELIC_SYNERGY_COMPLETE_LINE(completesPair)}
-                                </ChoiceCardLine>
-                            ) : hasNearLegendary ? (
-                                <ChoiceCardLine icon={<Link2 size={13} />} className="text-ae-gold-text">
-                                    {MSG.RELIC_NEAR_LEGENDARY_LINE(synergy.nearLegendary!)}
-                                </ChoiceCardLine>
-                            ) : startsCombo ? (
-                                <ChoiceCardLine data-testid={`relic-choice-${index}-start`} icon={<Link2 size={13} />} className="text-ae-ether-hi">
-                                    {MSG.RELIC_COMBO_START_LINE(startsCombo)}
-                                </ChoiceCardLine>
-                            ) : hasSynergy ? (
-                                <ChoiceCardLine icon={<Link2 size={13} className="text-ae-ether" />}>
-                                    {MSG.RELIC_EFFECT_PAIR_LINE(synergy.synergies.map(getRelicDisplayName).join(' · '))}
-                                </ChoiceCardLine>
-                            ) : null;
+                        {relicCards.map((card) => {
+                            const isReplaceTarget = replacementRelic != null && replacementRelic.id === card.relic.id;
+                            const isConfirming = confirmingId !== null && confirmingId === card.relic.id;
                             return (
-                                <ChoiceCard
-                                    key={relic.id}
-                                    data-testid={`relic-choice-${index}`}
-                                    data-relic-recommended={isRecommended ? 'true' : 'false'}
-                                    data-relic-confirming={isConfirming ? 'true' : undefined}
-                                    data-relic-replace-target={isReplaceTarget ? 'true' : undefined}
-                                    onClick={() => handleSelect(relic)}
-                                    aria-label={MSG.RELIC_CHOICE_CARD_LABEL(getRelicDisplayName(relic.name))}
-                                    aria-pressed={isAtCapacity && pendingRelics.length > 1 ? isReplaceTarget : undefined}
-                                    stackOnDesktop
-                                    toneRgb={getRelicVisual(relic, isLegendaryComplete).tone}
-                                    emphasis={emphasis}
+                                <RelicOfferCard
+                                    key={card.relic.id}
+                                    {...card}
+                                    recommended={relicDecision.recommendedIndex === card.index}
+                                    confirming={isConfirming}
+                                    replaceTarget={isReplaceTarget}
                                     dimmed={confirmingId !== null && !isConfirming}
-                                    icon={<RelicIcon relic={relic} size={56} completesLegendary={isLegendaryComplete} />}
-                                    head={(
-                                        <>
-                                            {isRecommended && (
-                                                <Chip tone="ether" icon={<Sparkles size={12} strokeWidth={2.2} />}>
-                                                    {MSG.RELIC_CHOICE_RECOMMENDED}
-                                                </Chip>
-                                            )}
-                                            <span className={`ae-chip ${RARITY_CLASSES[rarity] || ''} ${RARITY_CHIP_WASH[rarity] || ''}`}>
-                                                {MSG.RARITY_LABEL[rarity] || rarity}
-                                            </span>
-                                            {isLegendaryComplete && (
-                                                <span className="ae-chip bg-ae-rarity-legendary/14 text-ae-rarity-legendary">
-                                                    {MSG.RELIC_LEGENDARY_COMBO_BADGE}
-                                                </span>
-                                            )}
-                                            {!isLegendaryComplete && completesPair && <Chip tone="good">{MSG.RELIC_PAIR_COMPLETE_BADGE}</Chip>}
-                                            {!isLegendaryComplete && !completesPair && hasSynergy && <Chip>{synergy.label}</Chip>}
-                                        </>
-                                    )}
-                                    title={getRelicDisplayName(relic.name)}
-                                    titleClassName={RARITY_CLASSES[rarity] || 'text-ae-ink'}
-                                    effect={formatRelicText(relic.desc)}
-                                    lines={synergyLine}
-                                    cost={(synergy.drawbacks?.length ?? 0) > 0
-                                        ? MSG.RELIC_SYNERGY_DRAWBACK_LINE(synergy.drawbacks!.join(' · '))
-                                        : null}
-                                    costTestId={`relic-choice-${index}-drawback`}
+                                    pressed={isAtCapacity && pendingRelics.length > 1 ? isReplaceTarget : undefined}
+                                    onSelect={() => handleSelect(card.relic)}
                                 />
                             );
                         })}
@@ -305,7 +294,7 @@ const RelicChoicePanel = ({ pendingRelics, dispatch, player, stats }: RelicChoic
                     <ActionButton
                         variant="ghost"
                         data-testid="relic-choice-skip"
-                        onClick={handleDecline}
+                        onClick={decline}
                         label={MSG.RELIC_CHOICE_SKIP}
                         className="w-full"
                     />

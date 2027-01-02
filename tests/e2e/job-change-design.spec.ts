@@ -128,11 +128,11 @@ test.describe('전직 선택 흐름', () => {
         const identitySentence = page.getByTestId('job-change-selected-identity');
 
         await expect(portrait).toBeVisible();
-        await expect(portraitImage).toHaveAttribute('src', /\/assets\/avatars\/canonical\/warrior\.png$/);
+        await expect(portraitImage).toHaveAttribute('src', /\/assets\/sprites\/still\/hero\/warrior\.png$/);
         await expect(identitySentence).toHaveText('전선을 지키는 용사');
 
         await page.getByTestId('job-change-option').filter({ hasText: '마법사' }).click();
-        await expect(portraitImage).toHaveAttribute('src', /\/assets\/avatars\/canonical\/mage\.png$/);
+        await expect(portraitImage).toHaveAttribute('src', /\/assets\/sprites\/still\/hero\/mage\.png$/);
         await expect(identitySentence).toHaveText('원소의 학도');
 
         const geometry = await portrait.evaluate((node) => {

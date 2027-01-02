@@ -250,7 +250,7 @@ export const BALANCE = {
     LOG_MAX_SIZE: 50,
     ENEMY_TURN_DELAY_MS: 300,       // 적 반격 딜레이 (ms) — 게임 필 GF-06(소유자 결정 D20 2026-10-26: 450 → 300): 내 타격 뒤 적 반격 연출(내 피격 숫자 · 붉은 테두리 · 강타 흔들림)의 박자(표시 전용)
     // 게임 필 감사(GF-01 · 02): 전투 연출 박자 — 표시 전용이고 리듀서 판정 · 입력과 무관하다.
-    KILL_BEAT_MS: 600,              // 처치 순간 — 쓰러진 적과 마지막 일격을 그리고 결과 카드 · 유물 선택은 그 뒤에 띄운다
+    KILL_BEAT_MS: 660,              // 처치 순간 — 쓰러진 적과 마지막 일격을 그리고 결과 카드 · 유물 선택은 그 뒤에 띄운다
     KILL_BEAT_REDUCED_MS: 150,      // 모션 감소 설정의 처치 순간 — 이동 없이 마지막 숫자만 정지 표시
     COMBAT_PULSE_MS: 320,           // 내 치명타(금색) · 적 강타(붉은색) 가장자리 비네트
     COMBAT_SHAKE_MS: 500,           // 적 강타 흔들림 — index.css `.animate-shake`(0.5s)와 같은 길이
@@ -310,6 +310,51 @@ export const BALANCE = {
     CHAPTER_RULE_SKILL_MP_MULT: 2,
     CHAPTER_RULE_BUFF_TURN_MULT: 0.5,
     CHAPTER_RULE_ITEM_LIMIT: 1,
+    // 2026-12-31 맞춰 막기(docs/design/overhaul-2026-12/TIMED_GUARD_SPEC.md, 소유자 결정 "고요한 숲 한 곳에서 먼저") — 시간은 제안값이고 실기기에서 정한다.
+    TIMED_GUARD: Object.freeze({
+        REGIONS: Object.freeze(['고요한 숲']) as readonly string[],
+        LEAD_MS: Object.freeze({ attack: 640, heavy: 900 }), // 막기를 누른 뒤 고리가 닫힐 때까지
+        CLEAN_MS: 70,                 // 닫히는 순간의 앞뒤 — 쳐 냄(피해 0)
+        SLIP_MS: 170,                 // 비껴 냄(보통 막기 × SLIP_RATIO)
+        SLIP_RATIO: 0.5,
+    }),
+    // 2026-12-28 숲 조각(docs/design/overhaul-2026-12/FOREST_SLICE_SPEC.md, 소유자 결정 "숲부터 만들기" · "전부 다 진행") — 설정 '새 전투 시험'을
+    //   켠 플레이어의 사냥 지역(REGIONS — 지역마다 쟀다, 명세 §11)에서만 쓴다. §8 · §11의 자동 플레이로 맞춘 값이다. 적의 생명 · 공격력을 올려서 맞추지 않는다.
+    FOREST_SLICE: Object.freeze({
+        REGIONS: Object.freeze([
+            '고요한 숲', '서쪽 평원', '호수의 신전', '신성한 호수', '잊혀진 폐허', '버려진 광산', '수정 동굴', '고대 하수도', '바람의 고원', '몰락한 전초기지', '어둠의 동굴', '화염의 협곡', '화염의 사원', '용의 둥지',
+            '피라미드', '얼음 성채', '북부 설원', '빙하 심연', '고대 마법 탑', '기계 폐도', '천공 정원', '심해 회랑', '붕괴된 마법 요새', '에테르 관문', '차원의 틈새', '암흑 성', '어둠의 지하 감옥', '마왕성',
+            '지하 미궁', '공중 신전', '영혼의 강', '금지된 도서관', '세계수 숲', '고대 신전 도시', '차원의 균열 전초기지', '폐기된 연구소', '저주받은 묘지', '용암 지대', '폭풍의 고원', '에테르 폐허', '공허의 회랑',
+            '종말의 전장', '고대 보물고', '봄의 정원', '서리 폭풍 유적',
+        ]) as readonly string[],
+        OUTLEVEL_GAP: 10,             // 지역 레벨보다 이만큼 높은 플레이어가 만난 무리는 걸으며 벤다(§2)
+        HEAVY_WITHIN: 3,              // 이 수의 예고 안에 강타가 한 번은 나온다(§3)
+        BREAK_RATIO: 0.18,            // 끊기 — 기술 한 번이 최대 생명의 이 비율 이상을 깎으면 예고된 강타가 사라진다
+        GUARD_MULT: 0.3,              // 막기 — 이번 적 행동(동료 포함)의 피해 배율(§4)
+        GUARD_REPEAT_MULT: 0.6,       // 이어서 막으면 두 번째부터 이 배율이고 기력을 돌려받지 못한다
+        GUARD_MP_RATIO: 0.2,          // 첫 막기가 돌려주는 기력(실효 최대 기력의 비율)
+        GUARD_MP_MIN: 3,
+        STAGGER_MULT: 1.75,           // 받아냄 — 강타를 막은 뒤(또는 반격 자세를 헛돌린 뒤) 다음 피해 행동 한 번의 피해 배율
+        COUNTER_MIN_LEVEL: 8,         // 반격 자세를 섞는 지역의 레벨(§11) — 그 아래 지역은 세 예고만 쓴다
+        COUNTER_CHANCE: 0.25,         // 반격 자세를 예고할 확률(강타 · 방어 자세가 아닌 몫에서 가져온다)
+        COUNTER_MULT: 2,              // 되받아치는 한 방의 배율(일반 공격 기준) — 피해를 주지 않으면 치지 않는다
+        PACK_SIZE: 3,                 // 무리 — 우두머리에 붙는 동료 수(§5)
+        PACK_HIT_MULT: 0.25,          // 동료 한 명의 타격 — 방어력을 뺀 우두머리 일반 공격의 비율(최소 1)
+        PACK_FLOORS: 3,               // 지도마다 무리가 서는 층 수 — 그 층의 상자가 아닌 노드는 모두 무리다
+        ALTAR_OFFER_COUNT: 3,         // 제단이 보이는 축복 수(§6) — 아직 없는 것이 모자라면 남은 만큼
+        EXTRA_OFFERS: 1, // 한 끼 '맑은 차' · 빛의 길동무 — 제단이 더 보이는 축복 수(LIVING_LOOP_SPEC §3 · COMPANION_LOOP_SPEC §3)
+        REFILL_RATIO: 0.3,            // 축복 '끊는 숨' — 강타를 끊으면 돌려받는 기력(실효 최대 기력의 비율)
+        DOUBLE_EDGE_HP_RATIO: 0.4,    // 축복 '벼랑 끝' — 생명이 실효 최대의 이 비율 아래일 때(§6)
+        STAGGER_HEAL_RATIO: 0.08,     // 갈래 '버텨 낸 숨' — 받아냄을 얻을 때마다 되찾는 실효 최대 생명의 비율(BUILD_RULES_SPEC §3)
+        FELL_HEAL_RATIO: 0.005,       // 갈래 '거두는 손' — 쓰러뜨린 동료 하나마다 되찾는 실효 최대 생명의 비율
+        STAGGER_EASE_MULT: 0.5,       // 갈래 '받아 흘리기' — 받아냄을 얻은 뒤 적 차례 한 번에 받는 피해의 배율
+        DOUBLE_EDGE_TAKEN_MULT: 2,  // 축복 '벼랑 끝' — 한 번 더 친 바로 뒤 적 차례에 받는 피해 배율
+        RIPOSTE_RATIO: 1,             // 축복 '돌기둥의 몸' — 막아서 줄인 피해 가운데 돌려주는 비율
+        SWEEP_MULT: 1.3,              // 축복 '되받아 쓸기' · '빈틈 찌르기' — 막은(적이 행동을 잃은) 바로 다음 피해 행동의 피해 배율(동료도 모두 쓰러뜨린다)
+        PARRY_TAKEN_MULT: 0.7,        // 축복 '맞받아치기' — 공격을 예고한 적을 일반 공격으로 친 차례에 받는 피해 배율
+        GUARDIAN_HP_MULT: 1.6,        // 꼭대기 지킴이의 생명 배율(공격력은 그대로)
+        GUARDIAN_REWARD_MULT: 2.5,    // 꼭대기 지킴이의 경험 · 골드 배율
+    }),
     // 적의 강타 · 맹공 배율(이전에는 enemyAI의 리터럴 1.4) — 충전 강타의 배율 도출(`getChargeReleaseMult`)도 같은 값을 읽는다.
     ENEMY_HEAVY_HIT_MULT: 1.4,
     HUNT_CHAMPION_READY_MP_PCT: 0.3,
@@ -666,10 +711,13 @@ export const BALANCE = {
         { id: 'blindMap', label: '길 잃은 여행', desc: '현재 위치와 지도 정보가 숨겨집니다.' },
     ],
 
-    // 다른 차원의 묘비(2026-10 Wave 70, 소유자 결정 "이벤트식으로 발생 · 망령과 실제 전투 · 실제 플레이어 묘비만") —
-    //   다른 플레이어의 공개 묘비가 탐험 이벤트로 나타난다. 하루에 만나는 묘비 수가 DAILY_INVADE_LIMIT다.
-    DAILY_INVADE_LIMIT: 5,
-    DIMENSION_GRAVE_EVENT_CHANCE: 0.04,      // 자격이 있는 탐험 1회당(풀이 비면 난수를 쓰지 않는다)
+    // 다른 차원의 묘비(2026-10 Wave 70, 소유자 결정 "이벤트식으로 발생 · 실제 플레이어 묘비만" → 2026-12-30 "싸우지 말고 기도로 ·
+    //   확률 현저히 낮춰") — 다른 플레이어의 공개 묘비가 탐험 이벤트로 나타난다. 하루에 만나는 묘비 수가 DAILY_INVADE_LIMIT다.
+    DAILY_INVADE_LIMIT: 2,
+    DIMENSION_GRAVE_EVENT_CHANCE: 0.005,     // 자격이 있는 탐험 1회당(풀이 비면 난수를 쓰지 않는다)
+    // 기도로 받는 것 하나 — 골드 > 재료 · 소모품 > 일반 장비 > 고급 장비(합 1). 고르기는 `systems/gravePrayer.ts`
+    DIMENSION_GRAVE_PRAYER_CHANCES: { gold: 0.7, supplies: 0.25, gear: 0.04, fineGear: 0.01 },
+    DIMENSION_GRAVE_PRAYER_GOLD_MULT: 10,    // 골드 = 내 레벨 일반 적 한 마리의 기본 골드 × 이 값
     DIMENSION_GRAVE_PRAYER_HEAL_RATIO: 0.1,  // "기도" — 실효 최대 생명의 10% 회복
     DIMENSION_GRAVE_POOL_LIMIT: 20,          // 최근 공개 묘비 몇 개를 불러올지
     DIMENSION_GRAVE_REFRESH_MS: 10 * 60 * 1000,
@@ -778,9 +826,52 @@ export const BALANCE = {
     // 2026-12 길 필드 시제품(docs/recon/FIELD_ADVENTURE_BENCHMARK_2026-12.md, 소유자 결정 "C안 숲 시제품") — 설정에서 켠 플레이어의
     //   이 지역 지도만 노드 그래프를 숲길로 그린다(`systems/fieldRoad.ts`). 표시만 — 걷는 규칙 · 판정은 노드 지도 그대로(조우 = `explore()` 한 번).
     FIELD_ROAD_WIDTH_BY_BAND: [12, 12, 14, 14, 16, 16, 18, 18], // 가로 칸 수(레벨 10구간마다) — 화면(8칸 남짓)보다 넓어 옆으로도 굴린다. 2026-12 소유자 결정 "세로로만 길지 않게, 가로로도 크게 — 모험하는 느낌"
-    FIELD_ROAD_ROW_STRIDE: 3,              // 노드 층 사이의 칸 수 — 고요한 숲(중간 7층)이 27칸, 가장 높은 지도(13층)는 45칸
-    FIELD_ROAD_STEP_MS: 140,               // 한 칸 걷는 시간(전투 속도 배율을 곱한다)
-    FIELD_ROAD_GRASS_RADIUS: 2,            // 그림자(조우) 둘레 이 거리 안의 길은 풀숲으로 그린다(표시만)
+    FIELD_ROAD_ROW_STRIDE: 4,              // 노드 층 사이의 칸 수 — 고요한 숲(중간 7층)이 35칸, 가장 높은 지도(13층)는 59칸
+    FIELD_ROAD_FOCUS_ROWS: 3,              // 다음 층까지 담지 못하는 낮은 칸에서 주인공 위로 비워 두는 높이(칸)
+    FIELD_ROAD_STEP_MS: 180,               // 한 칸 걷는 시간(전투 속도 배율을 곱한다)
+    // 풀숲(2026-12-29, docs/design/overhaul-2026-12/WILD_WALK_PLAN.md §1) — 조우와 무관하게 얼룩으로 자란다(표시만)
+    FIELD_ROAD_GRASS_PATCH: 2.6,           // 얼룩 하나의 크기(칸)
+    FIELD_ROAD_GRASS_SHARE: 0.46,          // 이 값보다 낮은 잡음이면 풀숲이다
+    // 2026-12-26 조이스틱 걷기(docs/design/overhaul-2026-12/FREE_WALK_PLAN.md §3, `systems/fieldTileWalk.ts` · `systems/fieldSteer.ts`) —
+    //   길로 그린 칸은 모두 걷고, 누른 곳까지 이어 걷거나 민 쪽으로 몬다. 표시 · 입력만 정한다(판정은 노드 칸을 밟는 순간의 `AT.FIELD_STEP` 그대로).
+    FIELD_ROAD_PRESS_MS: 180,              // 밀지 않고 이만큼 대고 있으면 손가락을 따라 걷는다 — 그 전에 떼면 누른 곳까지 끝까지 간다
+    FIELD_ROAD_PRESS_SLOP_PX: 8,           // 이만큼 움직이면 미는 것이다(조이스틱)
+    FIELD_ROAD_STICK_RADIUS_PX: 44,        // 조이스틱의 반지름 — 이보다 멀리 밀면 고리가 손가락을 따라온다
+    FIELD_ROAD_STICK_DEAD_PX: 6,           // 고리 한가운데 — 이 안이면 미는 쪽이 없다
+    FIELD_ROAD_STEER_ALIGN: 0.7,           // 민 쪽과 이만큼(코사인, 45도) 나란한 길이 열려 있으면 그쪽이다. 정반대로 이만큼인 길은 고르지 않는다
+    FIELD_ROAD_STEER_GAIN_TILES: 0.5,      // 막혔을 때 민 쪽으로 이만큼(칸) 나아가는 길을 찾는다
+    FIELD_ROAD_STEER_LOOKAHEAD: 20,        // 그 길을 이만큼(칸) 앞까지 내다본다 — 넓은 지도에서 옆으로 길게 꺾인 길도 넘는다
+    FIELD_ROAD_STEER_PEEK: 4,              // 비스듬히 밀어 두 쪽이 다 열렸을 때 견줘 보는 거리(칸)
+    FIELD_ROAD_STEER_SAME: 0.96,           // 민 쪽이 이만큼(코사인, 약 16도) 그대로면 돌아가던 길을 마저 걷는다
+    FIELD_ROAD_STEP_LEAD_MS: 34,           // 칸의 절반보다 이만큼(그림 두 장) 먼저 다음 칸을 정한다 — 모퉁이를 돌기 시작하기 전에 갈 쪽을 안다
+    FIELD_ROAD_AUTO_STEP_MS: 110,          // 자동 걷기의 한 칸
+    FIELD_ROAD_AUTO_RUN_STEP_MS: 70,       // 자동 탐험의 한 칸
+    FIELD_ROAD_PRESS_DEAD_TILES: 0.75,     // 주인공에게서 이 안(칸 단위)을 누르면 선다 — 더 먼데도 갈 칸이 없으면 그쪽으로 부딪힌다
+    FIELD_ROAD_STEP_SETTLE_MS: 60,         // 다 걸은 뒤 걷는 동작을 거두기까지
+    FIELD_ROAD_BUMP_MS: 160,               // 막힌 쪽에 부딪히는 동작
+    // 걷는 모습(2026-12-25, `systems/fieldRoadMotion.ts`) — 주인공 · 화면 · 발이 한 시계로 움직인다
+    FIELD_ROAD_EASE_MS: 90,                // 걷기 시작하고 설 때 빠르기를 올리고 내리는 시간(빠른 걸음은 한 칸 시간의 절반까지)
+    FIELD_ROAD_LONG_STRIDE_MS: 150,        // 한 칸이 이보다 짧으면(자동 진행) 한 걸음이 두 칸이다 — 발이 떨리지 않는다
+    FIELD_ROAD_LIFT_PX: 2,                 // 걸음마다 몸이 솟는 높이
+    FIELD_ROAD_SWAY_PX: 1,                 // 앞 · 뒤로 걸을 때 디딘 발 쪽으로 기우는 폭
+    FIELD_ROAD_FOLLOW_EDGE_TILES: 2,       // 옆으로 걸을 때 화면 가장자리에서 이만큼 남으면 화면이 함께 간다
+    FIELD_ROAD_CAMERA_EASE_MS: 90,         // 노드에 올라 다음 갈 곳을 비추러 화면이 옮겨 가는 느긋함(시간 상수) — 걷는 동안의 화면은 주인공에 붙어 있다
+    // 굴의 어둠과 횃불(2026-12-29, docs/design/overhaul-2026-12/LIVING_LOOP_SPEC.md §2, `systems/caveTorch.ts`) — 표시만이다. 거리는 칸 단위
+    FIELD_CAVE: Object.freeze({
+        REGIONS: Object.freeze(['버려진 광산', '어둠의 동굴'] as readonly string[]), // 바닥이 굴인 지역
+        TORCH_FLOORS: 2,       // 이만큼의 층마다 횃불대 하나
+        HERO_SIGHT: 1.9,       // 주인공 둘레에서 다 보이는 거리
+        LANTERN_SIGHT: 3.1,    // 한 끼 '등불씨 볶음'을 든 주인공 둘레
+        TORCH_SIGHT: 2.6,      // 켠 횃불 둘레
+        ENTRANCE_SIGHT: 3,     // 입구는 언제나 밝다
+        FADE: 1.5,             // 다 보이는 곳에서 완전한 어둠까지
+    }),
+    // 실내(2026-12-30, docs/design/overhaul-2026-12/LAND_RULES_SPEC.md §5) — 풀밭이 아니라 돌바닥 · 벽으로 칠하는 지역. 표시만이고 어둠은 없다
+    FIELD_HALL: Object.freeze({
+        REGIONS: Object.freeze(['고대 하수도', '고대 보물고', '폐기된 연구소', '어둠의 지하 감옥', '지하 미궁', '금지된 도서관'] as readonly string[]),
+    }),
+    // 길동무(COMPANION_LOOP_SPEC §3) — 샛길 끝의 골드는 그 지역 일반 적 한 마리의 몫이고, 지역 재료 하나가 함께 있다
+    COMPANION: Object.freeze({ CACHE_GOLD_MULT: 1 }),
     FIELD_CHEST_BASE: 3,
     FIELD_CHEST_EXTRA_MAX: 1,
     FIELD_CHEST_GOLD_MULT: 1.5,
@@ -806,9 +897,13 @@ export const BALANCE = {
     FIELD_AUTO_EXTRA_GOLD_PER_LEVEL: 200,
     FIELD_AUTO_EXTRA_CRYSTAL_COSTS: [10, 20, 40],
     FIELD_AUTO_STEP_MS: 200,           // 자동 탐험 걸음 박자(전투 속도 ×2면 절반) — 걷는 모습을 빠르게 보인다(설계 §7)
+    // 자동 걷기 · 자동 탐험이 지도 위에서 끝내는 싸움(2026-12-29, WILD_WALK_PLAN §2) — 이 안에서 끝나지 않으면 전투 화면을 연다
+    FIELD_AUTO_FIGHT_MAX_ACTIONS: 6,   // 행동 수
+    FIELD_AUTO_FIGHT_MAX_LOSS: 0.2,    // 잃어도 되는 생명(실효 최대의 몫)
+    FIELD_AUTO_CARD_MS: 1600,          // 그 싸움의 결과 카드를 보이는 시간 — 지나면 이어 걷는다(직접 싸운 결과는 닫을 때까지 기다린다)
     FIELD_WALK_REPEAT_MS: 170,         // 누른 노드까지 오를 때 다음 걸음까지(`planNodeRouteTo`)
-    // 2026-11 오버월드 3단계(소유자 결정 2026-11-16) — 자동 걷기(첫 전직 뒤, 하루 횟수 없음)의 걸음 박자. 2026-12부터 노드 지도의
-    //   자동 오르기다 — 상자를 열지 않고 상자 앞 · 꼭대기 마당에서 멈춘다(`planNodeAutoClimb`).
+    // 2026-11 오버월드 3단계(소유자 결정 2026-11-16) — 자동 걷기(첫 전직 뒤, 하루 횟수 없음)의 걸음 박자. 2026-12-29부터 지도
+    //   전체를 돈다(`planFieldSweep`).
     FIELD_AUTO_WALK_STEP_MS: 200,
     // 2026-11 지도 갈래(docs/PRE_PLAYTEST_FEATURES_2026-11.md §1, `systems/fieldTrait.ts`) — 이번 여정에서 클리어한 지역의 다음 지도에서
     //   보통 지도 1장 + 다른 성격 1 ~ 2장 중 하나를 고른다. 새 추첨 없이 이미 있는 문턱 · 지도 상자 수만 바꾼다.
@@ -826,6 +921,21 @@ export const BALANCE = {
     },
     // 2026-11 첫 여정의 첫 상자(같은 명세 §2, `systems/firstChestRelic.ts`) — 계정의 첫 여정에서 처음 여는 상자가 유물 고르기를 연다.
     FIRST_CHEST_RELIC_CHOICES: 3,
+
+    // 2026-12-31 비무(명세 docs/design/overhaul-2026-12/DUEL_SPEC.md) — 대결 측정으로 맞춘다. 상대는 내 레벨로 서고, 둘 다 유물 · 영구 능력치 없이 겨룬다.
+    DUEL: {
+        TURNS: 7,                       // 같은 레벨의 보통 직업이 상대를 쓰러뜨리는 데 걸리는 차례(상대 생명의 기준)
+        PEAK_TURNS: 2,                  // 가장 큰 한 차례 피해로도 버티는 횟수(상대 생명의 바닥)
+        FOE_TURNS: 8,                   // 상대가 나를 쓰러뜨리는 데 걸리는 보통 공격 수(상대 공격력의 기준)
+        GUARD_BASE: 0.16,
+        HEAVY_BASE: 0.2,
+        STYLE_STEP: 0.1,                // 직업의 강점이 막기 · 강타 비율에 더하는 몫
+        HEAL_PER_GUARD: 0.05,           // 회복이 강점인 직업이 막을 때 되찾는 생명
+        CHARGE_EVERY: 4,
+        PROBE_ROUNDS: 3,                // 화력을 잴 때 치는 판 수와 차례 수
+        PROBE_TURNS: 6,
+        PROBE_HP_MULT: 10,              // 재는 상대의 생명 = 그 사람 최대 생명의 몇 배(한 차례에 쓰러지지 않을 만큼)
+    },
 
     // 2026-11 오늘의 시련(명세 docs/PRE_PLAYTEST_FEATURES_2026-11.md §3) — 시작 조건의 크기. 지역별 시작 레벨 · 강화 · 물약은
     //   `data/dailyTrial.ts`의 표가 소유한다(몬스터 수치는 바꾸지 않는다 — 완주율은 시작 조건으로만 맞춘다).

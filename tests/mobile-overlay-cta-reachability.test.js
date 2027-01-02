@@ -16,6 +16,7 @@ import CraftingPanel from '../src/components/tabs/CraftingPanel.tsx';
 import EventPanel from '../src/components/EventPanel.tsx';
 import MobileGameLayout from '../src/components/app/MobileGameLayout.tsx';
 import { GS } from '../src/reducers/gameStates.ts';
+import { getQuestBoardRecommendations } from '../src/utils/questOperations.ts';
 import { renderStatic, makePlayerFixture } from './helpers/render.ts';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -252,15 +253,21 @@ test('Dashboard: 아카이브 탭 스크롤 중앙 정렬 로직은 실제 DOM �
     assert.match(archiveTab, /min-h-\[44px\]/);
 });
 
-// 구조 불변식(소스 텍스트) — 내부 useState로만 열리는 확인 다이얼로그(클릭
-// 이후에만 존재)와, 진행한 플레이어에게만 나타나는 backlog 임무 수락 버튼은
-// 정적 렌더로 재현할 수 없다.
-test('클릭으로만 열리는 CTA는 소스 텍스트로 계약을 보존한다 (menu-reset-confirm/cancel, quest-board-accept-mission)', async () => {
+// 구조 불변식(소스 텍스트) — 내부 useState로만 열리는 확인 다이얼로그(클릭 이후에만 존재)는 정적 렌더로 재현할 수 없다.
+test('클릭으로만 열리는 CTA는 소스 텍스트로 계약을 보존한다 (menu-reset-confirm/cancel)', async () => {
     const dashboard = await readSrc('src/components/Dashboard.tsx');
-    const quest = await readSrc('src/components/tabs/QuestBoardPanel.tsx');
 
     assert.match(dashboard, /data-testid="menu-reset-confirm"[\s\S]*min-h-\[44px\]/);
     assert.match(dashboard, /data-testid="menu-reset-cancel"[\s\S]*min-h-\[44px\]/);
-    assert.match(quest, /data-testid="quest-board-accept-mission"/);
-    assert.match(quest, /backlogQuestEntries\.length > 0 &&/);
+});
+
+test('QuestBoardPanel: 다른 임무의 수락 단추는 남은 임무가 있을 때만 그려지고 44px이다', () => {
+    const render = (level) => renderStatic(createElement(QuestBoardPanel, { player: makePlayerFixture({ level }), actions: {}, setGameState: () => {} }));
+    const html = render(20);
+    const accepts = html.match(/<button[^>]*data-testid="quest-board-accept-mission"[^>]*>/g) || [];
+    assert.ok(accepts.length > 0, '진행한 플레이어에게는 다른 임무가 남아 있다');
+    assert.ok(accepts.every((tag) => tag.includes('min-h-11')), '수락 44px');
+    assert.ok(html.includes('data-testid="quest-board-backlog"'));
+    const { backlog } = getQuestBoardRecommendations(makePlayerFixture({ level: 1 }));
+    assert.equal(render(1).includes('data-testid="quest-board-backlog"'), backlog.length > 0, '남은 임무가 없으면 구역도 없다');
 });

@@ -11,6 +11,7 @@ import PremiumShop from '../src/components/PremiumShop.tsx';
 import MirrorPanel from '../src/components/MirrorPanel.tsx';
 import OverlayCloseButton from '../src/components/OverlayCloseButton.tsx';
 import FocusPanelHeader from '../src/components/FocusPanelHeader.tsx';
+import { BAG_RECIPES } from '../src/data/bagRecipes.ts';
 import { MSG } from '../src/data/messages.ts';
 import { makePlayerFixture, renderStatic } from './helpers/render.ts';
 
@@ -39,14 +40,16 @@ const renderQuestBoard = (player = makePlayerFixture()) => renderStatic(createEl
 test('임무 게시판: 금빛 주 행동은 첫 번째로 받을 수 있는 추천 임무 하나뿐이다', () => {
     const html = renderQuestBoard();
     const starts = tagsWithTestId(html, 'quest-board-start-operation');
-    assert.ok(starts.length >= 2, '추천 임무가 여럿 그려진다(픽스처 전제)');
+    const lockedRows = openingTags(html).filter((tag) => tag.includes('data-quest-row-kind="locked-preview"'));
+    assert.ok(starts.length >= 1 && starts.length + lockedRows.length >= 3, '추천 세 줄이 그려진다(픽스처 전제)');
 
     const primaries = primaryTags(html);
     assert.equal(primaries.length, 1, '금빛 단추는 하나');
-    assert.ok(primaries[0].includes('data-testid="quest-board-start-operation"'), '그 하나는 추천 임무 수락');
-    assert.ok(primaries[0].includes('data-quest-action-state="ready"'), '잠긴 미리보기는 주 행동이 아니다');
-    assert.ok(starts.slice(1).every((tag) => tag.includes('data-variant="glass"') || tag.includes('data-quest-action-state="locked"')),
-        '나머지 추천 임무 수락은 유리 단추');
+    assert.equal(primaries[0], starts[0], '그 하나는 첫 번째로 받을 수 있는 추천 임무의 수락');
+    assert.ok(starts.slice(1).every((tag) => tag.includes('data-variant="glass"')), '나머지 추천 임무 수락은 유리 단추');
+    // 2026-12 묶음 B: 잠긴 미리보기는 누를 수 없는 단추 대신 이유 하나만 보인다.
+    assert.equal(tagsWithTestId(html, 'quest-lock-reason').length >= lockedRows.length, true, '잠긴 줄마다 이유');
+    assert.ok(openingTags(html).filter((tag) => tag.startsWith('<button')).every((tag) => !/\sdisabled(=|\s|>)/.test(tag)), '비활성 단추 0');
 });
 
 test('임무 게시판: 임무 카드는 호박빛 유리이고 루트는 마을 유리 한 장이다', () => {
@@ -87,11 +90,18 @@ test('제작소: 제작 방식은 이름 있는 묶음의 44px 눌림 단추이�
     assert.equal(primaryTags(html).length, 0, '제작 화면에는 금빛 단추가 없다(합성 시작이 제작소의 주 행동)');
 });
 
-test('제작소 가방 탭: 만들기는 유리 단추, 재료는 칩이다', () => {
+test('제작소 가방 탭: 만들기는 유리 단추, 재료는 그림과 가진 수/필요한 수다', () => {
     const html = renderStatic(createElement(BagCraftingSection, { player: makePlayerFixture(), onCraftBag: () => {} }));
     const [action] = tagsWithTestId(html, 'bag-craft-action');
     assert.ok(action.includes('data-variant="glass"'));
-    assert.ok(html.includes('class="ae-chip'), '재료는 칩');
+    const next = BAG_RECIPES[0];
+    const costs = html.slice(html.indexOf('data-testid="bag-recipe-1"'), html.indexOf('data-testid="bag-recipe-2"')).split('<li').slice(1);
+    assert.equal(costs.length, next.inputs.length + 1, '재료 + 골드');
+    next.inputs.forEach((input, index) => {
+        assert.ok(costs[index].includes('data-item-icon-style='), `${input.name}: 그림`);
+        assert.ok(costs[index].includes(input.name) && costs[index].includes(`>0/${input.qty}<`), `${input.name}: 가진 수/필요한 수`);
+        assert.ok(costs[index].includes('data-enough="false"'), `${input.name}: 모자람`);
+    });
     assert.ok(!/orange-|red-\d/.test(html), '옛 주황 · 빨강 팔레트 0');
 });
 

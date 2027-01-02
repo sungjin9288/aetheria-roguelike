@@ -12,6 +12,11 @@ import {
 } from './relicBehaviorCombos.js';
 import { healWithinMax } from './vitals.js';
 import { getChapterRuleBlockedLog, getRuleBuffTurns, getRuleSkillCooldown, getRuleSkillMpCost, isRuleCritSealed, isRuleDotSealed, isRuleEscapeSealed, isRuleLifestealSealed } from './chapterBossRule.js';
+import { getClimbBlessingName } from './climbBlessing.js';
+import { exposeToEnemy, getExtraSkillHits, getPackCompanions, getPackStrike, getSweepMult, holdPackLeader, takePackStrike, type PackStrike } from './forestSlice.js';
+import { rewardFelled } from './branchRules.js';
+import { getStaggerMult } from './sliceGuard.js';
+import { getExtraFells } from './packCleave.js';
 import type { CalculateDamageOptions } from './CombatEngine.js';
 
 export function getStrongestNumericRelicValue(
@@ -56,6 +61,16 @@ export const getStrongestSynergyLifeSteal = (synergies: readonly RelicSynergy[] 
     (synergies || [])
         .filter((s) => s.bonus.effect === 'vampire_lord' || s.bonus.effect === 'blood_immortal' || s.bonus.lifeSteal)
         .reduce((best: number, s) => Math.max(best, s.bonus.lifeSteal || 0), 0);
+
+/** 숲 조각(2026-12-28) — 내 행동이 무리에 한 일의 기록 줄. `prevented`는 이 피해라면 우두머리가 쓰러졌을 것이라는 뜻이다. */
+const getPackStrikeLogs = (enemy: Monster, strike: PackStrike | null, prevented: boolean): LootLog[] => {
+    if (!strike) return [];
+    const logs: LootLog[] = [];
+    if (strike.swept) logs.push({ type: 'event', text: (strike.swept === 'sweep' ? MSG.SLICE_BLESSING_SWEEP : MSG.SLICE_BLESSING_OPENING)(getClimbBlessingName(strike.swept)) });
+    if (strike.felled > 0) logs.push({ type: 'success', text: MSG.SLICE_COMPANIONS_FELLED(enemy.mechanics?.summon?.name ?? '', strike.felled, strike.left) });
+    if (strike.held && prevented) logs.push({ type: 'info', text: MSG.SLICE_LEADER_HELD(enemy.name) });
+    return logs;
+};
 
 /**
  * 이 mixin의 메서드가 `this`로 교차호출하는 CombatEngine 멤버.
@@ -276,6 +291,14 @@ export const actionMethods = {
             }
         }
 
+        // 숲 조각 받아냄 — 막은 강타 뒤의 피해 행동 한 번(쓰면 사라진다). 없으면 1.
+        const staggerMult = getStaggerMult(flags);
+        if (staggerMult > 1) {
+            finalDamage = Math.floor(finalDamage * staggerMult);
+            flags.guardStagger = false;
+        }
+        finalDamage = Math.floor(finalDamage * getSweepMult(player, enemy));
+
         // H4 교차 리듬 — 기술 바로 다음 일반 공격.
         if (crossRhythm) finalDamage = Math.floor(finalDamage * crossRhythm.attackMult);
         // H4 마무리(보스) — 문턱 이하 보스에게 피해 배율.
@@ -283,10 +306,15 @@ export const actionMethods = {
 
         // PR #3: 적 DEF 비율 경감 — 모든 공격 배율 적용 후 최종 1회. armor_pen은 effDef 감소.
         finalDamage = this.mitigateByEnemyDef(finalDamage, enemy.def ?? 0, relics);
+        // 숲 조각 무리 — 이 공격이 쓰러뜨리는 동료와 우두머리 감싸기(무리가 아니면 null이고 아래 식은 지금까지와 같다).
+        //   절멸자의 마무리는 남은 동료가 감싸도 막지 못한다 — 우두머리와 함께 모두 쓰러진다(BUILD_RULES_SPEC §4).
+        const finisherKills = Boolean(finisher?.kill);
+        const packStrike = getPackStrike(player, enemy, finisherKills ? getPackCompanions(enemy) : finalDamage > 0 ? 1 : 0, getExtraFells(player, enemy, { synergies: activeSynergies, stagger: staggerMult > 1, byAttack: true }));
         // H4 마무리(일반 적) — 문턱 이하 적은 이 공격으로 쓰러진다.
-        if (finisher?.kill) finalDamage = Math.max(finalDamage, enemy.hp ?? 0);
+        if (finisherKills) finalDamage = Math.max(finalDamage, enemy.hp ?? 0);
 
-        const newEnemyHp = (enemy.hp ?? 0) - finalDamage;
+        const struckEnemy = takePackStrike(enemy, finalDamage, packStrike);
+        const newEnemyHp = struckEnemy.hp ?? 0;
         // slice 19: 치명타/약점/저항/연격을 본문 태그로 통합 — 기존엔 같은 정보가
         //   별도 로그 4건으로 중복 출력되어 한 턴 로그 burst의 주범이었음.
         const tags = [];
@@ -339,12 +367,15 @@ export const actionMethods = {
         if (strikeMult > 1) logs.push({ type: 'event', text: MSG.NEXT_ATTACK_MULT_PROC(strikeMult) });
         if (pursuitCrit) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.BEHAVIOR_COMBO_PURSUIT_PROC(getBehaviorComboLabel(activeSynergies, 'void_pursuit'), enemy.name) });
         if (crossRhythm) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.BEHAVIOR_COMBO_CROSS_RHYTHM_PROC(getBehaviorComboLabel(activeSynergies, 'cross_rhythm'), Math.round(crossRhythm.guard * 100)) });
-        if (finisher) logs.push({ type: 'critical', text: finisher.kill
+        if (staggerMult > 1) logs.push({ type: 'event', text: MSG.SLICE_STAGGER_PROC(staggerMult) });
+        logs.push(...getPackStrikeLogs(enemy, packStrike, finalDamage >= (enemy.hp ?? 0)));
+        updatedPlayer = rewardFelled(updatedPlayer, enemy, packStrike?.felled ?? 0, stats.maxHp, logs);
+        if (finisher && (finisherKills || !finisher.kill)) logs.push({ type: 'critical', text: finisher.kill
             ? MSG.BEHAVIOR_COMBO_FINISHER_KILL(getBehaviorComboLabel(activeSynergies, 'finisher'), enemy.name)
             : MSG.BEHAVIOR_COMBO_FINISHER_BOSS(getBehaviorComboLabel(activeSynergies, 'finisher'), finisher.mult) });
 
         // cycle 152: 'on_hit_freeze' (frost_anchor) — val 확률로 적 1턴 빙결.
-        let postHitEnemy: Monster = { ...enemy, hp: newEnemyHp, guarding: false };
+        let postHitEnemy: Monster = { ...struckEnemy, guarding: false };
         const freezeRelic = relics.find((r) => r.effect === 'on_hit_freeze');
         if (freezeRelic && newEnemyHp > 0 && random() < (freezeRelic.val || 0)) {
             postHitEnemy = this.applyStatusEffectToEnemy(postHitEnemy, 'freeze');
@@ -353,8 +384,9 @@ export const actionMethods = {
 
         // cycle 159: entropy_tick / entropy_brand — 매 N턴 적 maxHp 비율 고정 피해.
         const entropyResult = this.applyEntropyTick(updatedPlayer, postHitEnemy, stats.activeSynergies || []);
+        const entropyDamage = (postHitEnemy.hp ?? 0) - (entropyResult.enemy.hp ?? 0);
         updatedPlayer = entropyResult.player;
-        postHitEnemy = entropyResult.enemy;
+        postHitEnemy = holdPackLeader(entropyResult.enemy);
         entropyResult.logs.forEach((l) => logs.push(l));
 
         return {
@@ -362,7 +394,9 @@ export const actionMethods = {
             updatedEnemy: postHitEnemy,
             logs,
             isCrit,
-            isVictory: (postHitEnemy.hp ?? 0) <= 0
+            isVictory: (postHitEnemy.hp ?? 0) <= 0,
+            // 숲 조각 싸움만 — 이 행동이 준 피해(감싸기로 막힌 몫 포함). 턴 해석기의 끊기 판정이 읽는다.
+            ...(enemy.slice ? { damageDealt: finalDamage + entropyDamage } : {}),
         };
     },
 
@@ -519,7 +553,7 @@ export const actionMethods = {
         const dealsDamage = isDamagingSkill(skill);
         // H4 추격 · 셋째 박자 — 위력 있는 기술만. 추격은 행동 전 적 기절 상태로 판정하고 치명 판정 난수는 그대로 쓴다.
         const pursuitCritSkill = dealsDamage && isPursuitCrit(behaviorSyns, enemy);
-        const thirdBeat = dealsDamage ? getThirdBeat(behaviorSyns, player.combatFlags) : null;
+        const thirdBeat = dealsDamage ? getThirdBeat(behaviorSyns, player.combatFlags, Boolean(enemy.slice)) : null;
         const beatMult = thirdBeat?.ready ? thirdBeat.mult : 1;
         // 유물: 드래곤 발톱 (crit_dmg) — 크리티컬 피해 배율 상승
         const critDmgRelicSkill = relics.find((r) => r.effect === 'crit_dmg');
@@ -527,7 +561,9 @@ export const actionMethods = {
         const synCritDmgSkill = getStrongestSynergyCritDmg(stats.activeSynergies);
         // 2026-10 Wave 54: 연속 타격(`hits`) — 타격마다 피해 · 치명을 따로 굴린다(이중 자상 "두 번 연속 공격, 각 70% 치명타").
         //   한 번 타격은 이전과 같은 난수 순서다. 적의 방어 자세는 `ignoreGuard`(파워배시)가 무시한다.
-        const hits = dealsDamage ? Math.max(1, Math.floor(skill.hits ?? 1)) : 0;
+        //   숲 조각 축복 '벼랑 끝'은 한 번 더 친다(없으면 0). 그 타격도 따로 굴린다.
+        const extraHits = dealsDamage ? getExtraSkillHits(player, enemy, stats.maxHp) : 0;
+        const hits = dealsDamage ? Math.max(1, Math.floor(skill.hits ?? 1)) + extraHits : 0;
         let damage = 0;
         let isCrit = false;
         for (let hit = 0; hit < hits; hit += 1) {
@@ -604,9 +640,15 @@ export const actionMethods = {
                 skillProphecyTriggered = true;
             }
         }
-        const rawTotalDamage = Math.floor((damage + extraDamage) * smMult * lowHpMultSkill * strikeMult * relicSkillMult * skillDamageSynMult * beatMult);
+        // 숲 조각 받아냄 — 막은 강타 뒤의 피해 행동 한 번. 없으면 1이라 곱은 그대로다.
+        const staggerMult = dealsDamage ? getStaggerMult(player.combatFlags) : 1;
+        const sweepMult = getSweepMult(player, enemy);
+        const rawTotalDamage = Math.floor((damage + extraDamage) * smMult * lowHpMultSkill * strikeMult * relicSkillMult * skillDamageSynMult * beatMult * staggerMult * sweepMult);
         const totalDamage = dealsDamage ? this.mitigateByEnemyDef(rawTotalDamage, enemy.def ?? 0, relics) : 0;
-        const newEnemyHp = (enemy.hp ?? 0) - totalDamage;
+        // 숲 조각 무리 — 친 수만큼 동료가 쓰러진다(무리가 아니면 null).
+        const packStrike = getPackStrike(player, enemy, totalDamage > 0 ? hits : 0, getExtraFells(player, enemy, { synergies: behaviorSyns, stagger: staggerMult > 1, bySkill: true }));
+        const struckEnemy = exposeToEnemy(takePackStrike(enemy, totalDamage, packStrike), extraHits);
+        const newEnemyHp = struckEnemy.hp ?? 0;
 
         // logs 선언을 status effect 검사 이전으로 이동 (use-before-declaration 버그 수정).
         // slice 19: 치명타/약점/저항을 본문 태그로 통합 (attack 경로와 동일 패턴) —
@@ -621,11 +663,14 @@ export const actionMethods = {
             type: isCrit ? 'critical' : 'combat',
             text: MSG.SKILL_USE(skill.name, totalDamage, enemy.name, Math.max(0, newEnemyHp), enemy.maxHp, skillTags)
         } : { type: 'combat', text: MSG.SKILL_USE_SUPPORT(skill.name) }];
+        if (extraHits > 0) logs.push({ type: 'event', text: MSG.SLICE_BLESSING_DOUBLE_EDGE(getClimbBlessingName('double_edge')) });
+        if (staggerMult > 1) logs.push({ type: 'event', text: MSG.SLICE_STAGGER_PROC(staggerMult) });
+        if (totalDamage > 0) logs.push(...getPackStrikeLogs(enemy, packStrike, totalDamage >= (enemy.hp ?? 0)));
 
         // 적에게 상태이상 부여 (#5)
         // stun/freeze/poison/burn/bleed/blind/fear/curse/taunt 통합 처리
         const STATUS_EFFECTS_TO_ENEMY = ['stun', 'freeze', 'poison', 'burn', 'bleed', 'blind', 'fear', 'curse', 'taunt'];
-        let postEffectEnemy: Monster = { ...enemy, hp: newEnemyHp, guarding: false };
+        let postEffectEnemy: Monster = { ...struckEnemy, guarding: false };
         // 2026-09 Wave 6 X2: DOT_LABELS(8종 StatusId)에 taunt('도발', StatusId 밖 전용 효과)만 더한다.
         const effectLabels: Record<string, string> = { ...MSG.DOT_LABELS, taunt: '도발' };
         // cycle 239: skill.effectChance 게이트 — branch override의 확률적 status proc 처리.
@@ -730,6 +775,7 @@ export const actionMethods = {
                     ? Math.min((player.combatFlags?.spellStackCount || 0) + 1, 999)
                     : (player.combatFlags?.spellStackCount || 0),
                 ...(strikeMult > 1 ? { nextAttackMult: 0 } : {}),
+                ...(staggerMult > 1 ? { guardStagger: false } : {}),
                 ...(skillVoidHeartTriggered ? { voidHeartArmed: false } : {}),
                 // H4: 교차 리듬은 기술 뒤를 기억하고, 셋째 박자는 위력 기술을 센다. 전투 물약술의 준비는 이 기술이 쓴다.
                 ...(behaviorSyns.some((s) => s.bonus.effect === 'cross_rhythm') ? { afterSkill: true } : {}),
@@ -985,12 +1031,16 @@ export const actionMethods = {
         if (hasDotMultRelic && extraDamage > 0) logs.push({ type: 'event', mark: MARK.heroRelic, text: MSG.RELIC_DOT_MULT_PROC });
 
         // cycle 159: entropy_tick / entropy_brand — 매 N턴 적 maxHp 비율 고정 피해 (스킬 사용 턴에도 적용).
+        //   숲 조각 무리: 신성 피해도 피해를 준 행동이다 — 위력 없는 회복 기술이면 동료 하나가 쓰러진다.
+        const smiteStrike = holySmiteDamage > 0 ? getPackStrike(player, updatedEnemy, totalDamage > 0 ? 0 : 1) : null;
         const smitedEnemy: Monster = holySmiteDamage > 0
-            ? { ...updatedEnemy, hp: (updatedEnemy.hp ?? 0) - holySmiteDamage }
+            ? takePackStrike(updatedEnemy, holySmiteDamage, smiteStrike)
             : updatedEnemy;
+        logs.push(...getPackStrikeLogs(updatedEnemy, smiteStrike, holySmiteDamage >= (updatedEnemy.hp ?? 0)));
         const entropyResult = this.applyEntropyTick(updatedPlayer, smitedEnemy, stats.activeSynergies || []);
-        const finalPlayer = entropyResult.player;
-        const finalEnemy = entropyResult.enemy;
+        const entropyDamage = (smitedEnemy.hp ?? 0) - (entropyResult.enemy.hp ?? 0);
+        const finalPlayer = rewardFelled(entropyResult.player, enemy, (packStrike?.felled ?? 0) + (smiteStrike?.felled ?? 0), stats.maxHp, logs);
+        const finalEnemy = holdPackLeader(entropyResult.enemy);
         entropyResult.logs.forEach((l) => logs.push(l));
 
         return {
@@ -999,7 +1049,8 @@ export const actionMethods = {
             updatedEnemy: finalEnemy,
             logs,
             isCrit,
-            isVictory: (finalEnemy.hp ?? 0) <= 0
+            isVictory: (finalEnemy.hp ?? 0) <= 0,
+            ...(enemy.slice ? { damageDealt: totalDamage + holySmiteDamage + entropyDamage } : {}),
         };
     },
 } satisfies ThisType<ActionsMixinContext>;

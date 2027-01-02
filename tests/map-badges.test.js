@@ -146,8 +146,9 @@ test('getExitBadges: 다른 지역의 게이지 값은 영향 없음 (지역 이
 // 진입선이 더 위에 있다(Wave 27 N3: 실제 이동 규칙으로 걸으면 북부 권역 8곳이 Lv35라 10 → 16). 값은 `utils/mapRouteGate.ts`(증빙 리포트와 같은 authority),
 // 문구는 MSG — 여기서는 실제로 렌더해서 그 값이 화면에 나오는지 본다.
 
-const renderMap = (overrides = {}) => renderStatic(createElement(MapNavigator, {
-    player: makePlayerFixture({ level: 20, ...overrides }),
+// 지역 목록의 행은 넓은 지도 화면을 끈 지도 탭의 것이고, 선택 카드는 두 화면이 같이 쓴다(세계 지도는 `world-map-contract.test.js`)
+const renderMap = (overrides = {}, worldShell = false) => renderStatic(createElement(MapNavigator, {
+    player: makePlayerFixture({ level: 20, settings: { worldShell }, ...overrides }),
     grave: undefined,
     stats: null,
 }));
@@ -186,22 +187,28 @@ test('지도 목록: 혼돈의 심연은 숫자 없는 라벨 옆에 실제 진�
 });
 
 test('선택 카드: 갈라지는 지역은 진입 레벨과 그 이유를 함께 말한다', () => {
-    const html = renderMap({ loc: '공중 신전', level: 52 });
-    assert.ok(html.includes('data-testid="map-route-gate-level"'));
-    assert.ok(html.includes(MSG.MAP_ROUTE_GATE_LEVEL(52)));
-    assert.ok(html.includes(MSG.MAP_ROUTE_GATE_NOTE(48, 52)), '선언 48과 진입 52를 한 문장에서 구분해 말한다');
+    for (const worldShell of [false, true]) {
+        const html = renderMap({ loc: '공중 신전', level: 52 }, worldShell);
+        assert.ok(html.includes('data-testid="map-route-gate-level"'));
+        assert.ok(html.includes(MSG.MAP_ROUTE_GATE_LEVEL(52)));
+        assert.ok(html.includes(MSG.MAP_ROUTE_GATE_NOTE(48, 52)), '선언 48과 진입 52를 한 문장에서 구분해 말한다');
+    }
 });
 
 test('선택 카드: 잠금이 없는 혼돈의 심연은 "잠금 없음" 문구를 쓴다', () => {
-    const html = renderMap({ loc: '혼돈의 심연', level: 48 });
-    assert.ok(html.includes(MSG.MAP_ROUTE_GATE_NOTE_UNGATED(48)));
-    assert.ok(!html.includes(MSG.MAP_ROUTE_GATE_NOTE(1, 48)), "선언 레벨 1을 잠금인 것처럼 말하지 않는다");
+    for (const worldShell of [false, true]) {
+        const html = renderMap({ loc: '혼돈의 심연', level: 48 }, worldShell);
+        assert.ok(html.includes(MSG.MAP_ROUTE_GATE_NOTE_UNGATED(48)));
+        assert.ok(!html.includes(MSG.MAP_ROUTE_GATE_NOTE(1, 48)), "선언 레벨 1을 잠금인 것처럼 말하지 않는다");
+    }
 });
 
 test('선택 카드: 갈라지지 않는 지역에는 진입 레벨 줄이 아예 없다', () => {
-    const html = renderMap({ loc: '시작의 마을', level: 1 });
-    assert.ok(!html.includes('data-testid="map-route-gate-note"'));
-    assert.ok(!html.includes('data-testid="map-route-gate-level"'));
+    for (const worldShell of [false, true]) {
+        const html = renderMap({ loc: '시작의 마을', level: 1 }, worldShell);
+        assert.ok(!html.includes('data-testid="map-route-gate-note"'));
+        assert.ok(!html.includes('data-testid="map-route-gate-level"'));
+    }
 });
 
 test('표시만 고친다: 행의 레벨 칩은 선언 레벨 그대로이고 진입 레벨은 별도 배지다', () => {

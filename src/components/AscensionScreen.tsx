@@ -2,21 +2,14 @@ import { useState } from 'react';
 import MomentStage from './moments/MomentStage';
 import { ASCENSION_STAGE_FOE } from '../data/momentStage';
 import { getVisibleLocationName } from '../utils/challengeRules';
-import {
-    ArrowRight,
-    BookOpenCheck,
-    Crown,
-    Gem,
-    RotateCcw,
-    ShieldAlert,
-    Sparkles,
-    Swords,
-} from 'lucide-react';
+import { getVisibleSky } from '../utils/visibleSky';
+import PixelIcon from './ui/PixelIcon';
 import { getSignatureDiscoveryProgress } from '../utils/signatureDiscovery';
 import { MSG } from '../data/messages.js';
 import { BALANCE } from '../data/constants';
 import type { Player } from '../types/index.js';
 import { getAscensionOutcome, isNewAscensionTitle } from '../utils/ascensionPreview';
+import AscensionBlessings from './AscensionBlessings';
 import AscensionCycleSummary from './AscensionCycleSummary';
 import LeaderboardRankLine from './LeaderboardRankLine';
 import { useMyLeaderboardRank } from '../hooks/useMyLeaderboardRank';
@@ -81,6 +74,7 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                         heroJob={player.job}
                         foeName={ASCENSION_STAGE_FOE}
                         fallen="foe"
+                        weather={getVisibleSky(player).weather}
                         className="ae-moment-stage-compact mb-3"
                     />
                     <div className="flex items-start justify-between gap-3">
@@ -88,14 +82,14 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                             <div className="ae-eyebrow">마왕을 쓰러뜨린 뒤</div>
                             <h1 className="aether-type-display mt-1 break-keep font-readable font-bold text-ae-ink">다음 여정으로 계승</h1>
                             <p className="aether-type-meta mt-1 font-readable leading-relaxed text-ae-ink-2">
-                                이번 여정을 마치고 더 강한 세계에서 다시 시작합니다.
+                                {MSG.ASCENSION_LEAD}
                             </p>
                             <LeaderboardRankLine rank={leaderboardRank} testId="ascension-leaderboard-rank" className="mt-1" />
                         </div>
                         <div className="ae-well shrink-0 px-3 py-2 text-center">
                             <div className="aether-type-label font-readable text-ae-ink-3">계승 단계</div>
-                            <div className="aether-type-heading mt-0.5 flex items-center justify-center gap-1 font-fira font-bold tabular-nums text-ae-ether-hi">
-                                {outcome.currentRank} <ArrowRight aria-hidden="true" size={13} className="text-ae-ink-3" /> {outcome.nextRank}
+                            <div className="aether-type-heading mt-0.5 flex items-center justify-center gap-1 font-bold tabular-nums text-ae-ether-hi">
+                                {outcome.currentRank} <PixelIcon name="downSmall" className="-rotate-90 text-ae-ink-3" /> {outcome.nextRank}
                             </div>
                         </div>
                     </div>
@@ -119,7 +113,7 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                     >
                         <div className="flex items-start gap-3">
                             <div className="ae-well flex h-10 w-10 shrink-0 items-center justify-center text-ae-gold-hi">
-                                <Crown size={18} aria-hidden="true" />
+                                <PixelIcon name="crown" />
                             </div>
                             <div className="min-w-0 flex-1">
                                 <div data-testid="ascension-title-label" className="aether-type-label font-readable text-ae-gold-text">
@@ -131,7 +125,7 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                                 {outcome.milestone && (
                                     <div data-testid="ascension-current-unlock" className="ae-choice-divided mt-2 pt-2">
                                         <div className="aether-type-meta flex items-center gap-1.5 font-readable font-bold text-ae-ink">
-                                            <Sparkles size={13} aria-hidden="true" className="shrink-0 text-ae-gold-text" />
+                                            <PixelIcon name="sparkle" className="shrink-0 text-ae-gold-text" />
                                             {outcome.milestone.name}
                                         </div>
                                         <p className="aether-type-label mt-1 font-readable leading-relaxed text-ae-ink-2">
@@ -159,11 +153,13 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                         onToggle={(id) => setSelectedChallenges((current) => toggleChallengeSelection(current, id, challengeSlots))}
                     />
 
+                    <AscensionBlessings player={player} nextRank={outcome.nextRank} testIdPrefix="ascension" />
+
                     <AscensionCycleSummary player={player} testIdPrefix="ascension" />
 
                     <section data-testid="ascension-permanent-growth" className="ae-card p-3">
                         <h2 className="aether-type-meta flex items-center gap-1.5 font-readable font-bold text-ae-ink">
-                            <Sparkles size={13} aria-hidden="true" className="shrink-0 text-ae-ether" />
+                            <PixelIcon name="rise" className="shrink-0 text-ae-ether" />
                             {MSG.ASCEND_GROWTH_TITLE}
                         </h2>
                         <p className="aether-type-label mt-1 font-readable leading-relaxed text-ae-ink-3">{MSG.ASCEND_GROWTH_HINT}</p>
@@ -203,7 +199,7 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                                 variant="ghost"
                                 data-testid="ascension-open-mirror"
                                 onClick={onOpenMirror}
-                                icon={<Sparkles size={14} />}
+                                icon={<PixelIcon name="crystal" />}
                                 label={MSG.MIRROR_CTA_LABEL}
                                 className="mt-2 min-h-[48px] w-full font-readable"
                             />
@@ -215,20 +211,20 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                         className="ae-card p-3"
                     >
                         <div className="flex items-start gap-2.5">
-                            <Swords size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-ae-threat" />
+                            <PixelIcon name="sword" className="mt-0.5 shrink-0 text-ae-threat" />
                             <div className="min-w-0 flex-1">
                                 <h2 className="aether-type-meta font-readable font-bold text-ae-ink">다음 세계는 더 강하고 보상도 큽니다</h2>
                                 <div className="aether-type-label mt-2 grid grid-cols-2 gap-2 font-readable">
                                     <div className="ae-well px-2.5 py-2 text-ae-ink-2">
                                         적 능력치
-                                        <div className="mt-0.5 flex flex-wrap items-center gap-1 font-fira font-bold tabular-nums text-ae-ink">
-                                            +{outcome.currentEnemyStatPercent}% <ArrowRight aria-hidden="true" size={11} className="text-ae-ink-3" /> +{outcome.nextEnemyStatPercent}%
+                                        <div className="mt-0.5 flex flex-wrap items-center gap-1 font-bold tabular-nums text-ae-ink">
+                                            +{outcome.currentEnemyStatPercent}% <PixelIcon name="downSmall" className="-rotate-90 text-ae-ink-3" /> +{outcome.nextEnemyStatPercent}%
                                         </div>
                                     </div>
                                     <div className="ae-well px-2.5 py-2 text-ae-ink-2">
                                         처치 보상
-                                        <div className="mt-0.5 flex flex-wrap items-center gap-1 font-fira font-bold tabular-nums text-ae-good">
-                                            +{outcome.currentEnemyRewardPercent}% <ArrowRight aria-hidden="true" size={11} className="text-ae-ink-3" /> +{outcome.nextEnemyRewardPercent}%
+                                        <div className="mt-0.5 flex flex-wrap items-center gap-1 font-bold tabular-nums text-ae-good">
+                                            +{outcome.currentEnemyRewardPercent}% <PixelIcon name="downSmall" className="-rotate-90 text-ae-ink-3" /> +{outcome.nextEnemyRewardPercent}%
                                         </div>
                                     </div>
                                 </div>
@@ -245,7 +241,7 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                     <section className="grid gap-2 sm:grid-cols-2">
                         <div data-testid="ascension-preserved-summary" className="ae-well ae-choice-kept p-3">
                             <h2 className="aether-type-meta flex items-center gap-1.5 font-readable font-bold text-ae-good">
-                                <BookOpenCheck size={14} aria-hidden="true" /> {MSG.JOURNEY_KEPT_HEADING}
+                                <PixelIcon name="book" /> {MSG.JOURNEY_KEPT_HEADING}
                             </h2>
                             <p className="aether-type-label mt-1.5 font-readable leading-relaxed text-ae-ink-2">
                                 {getJourneySurfaceText('ascension', 'kept')}
@@ -255,15 +251,15 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                                     data-testid="ascension-signature-preserve"
                                     className="ae-choice-divided aether-type-label mt-2 flex items-center gap-1.5 pt-2 font-readable text-ae-gold-text"
                                 >
-                                    <Gem size={12} aria-hidden="true" className="shrink-0" />
-                                    <span className="font-fira tabular-nums">전설 각인 도감 {signatureProgress.discovered}/{signatureProgress.total} 보존</span>
+                                    <PixelIcon name="sparkle" className="shrink-0" />
+                                    <span className="tabular-nums">전설 각인 도감 {signatureProgress.discovered}/{signatureProgress.total} 보존</span>
                                 </p>
                             )}
                         </div>
 
                         <div data-testid="ascension-reset-summary" className="ae-well ae-choice-reset p-3">
                             <h2 className="aether-type-meta flex items-center gap-1.5 font-readable font-bold text-ae-threat">
-                                <ShieldAlert size={14} aria-hidden="true" /> {MSG.JOURNEY_RESET_HEADING}
+                                <PixelIcon name="warning" /> {MSG.JOURNEY_RESET_HEADING}
                             </h2>
                             <p className="aether-type-label mt-1.5 font-readable leading-relaxed text-ae-ink-2">
                                 {getJourneySurfaceText('ascension', 'reset')}
@@ -288,7 +284,7 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                             variant="glass"
                             data-testid="ascension-cancel"
                             onClick={() => actions?.cancelAscension?.()}
-                            icon={<RotateCcw size={15} />}
+                            icon={<PixelIcon name="again" />}
                             label={MSG.ASCENSION_CONTINUE}
                             className="ae-choice-pair min-h-[48px] min-w-0 px-3 font-readable"
                         />
@@ -298,7 +294,7 @@ const AscensionScreen = ({ player, actions, onOpenMirror }: AscensionScreenProps
                             onClick={() => actions?.confirmAscension?.(selectedChallenges, ruleDeclined, selectedRule?.id ?? null)}
                             disabled={hasPendingQuestRewards}
                             aria-describedby={hasPendingQuestRewards ? 'ascension-pending-quests-title' : undefined}
-                            icon={<Crown size={15} />}
+                            icon={<PixelIcon name="crown" />}
                             label={MSG.ASCENSION_CONFIRM}
                             className="ae-choice-pair min-h-[48px] min-w-0 px-3 font-readable"
                         />

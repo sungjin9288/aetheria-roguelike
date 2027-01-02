@@ -96,13 +96,16 @@ test('A2: 강화를 반영하므로 강화 무시 계산보다 델타가 작다 
 
 test('A2: 세 표면 모두 BALANCE 가중치 기반 동일 점수식을 쓴다 (inline 복제 금지)', async () => {
     const helpers = await readSrc('src/hooks/combatActions/_helpers.ts');
-    const shop = await readSrc('src/components/ShopPanel.tsx');
 
     assert.match(helpers, /getEquipmentComparison\(player, item\)/);
     assert.doesNotMatch(helpers, /critDelta \* 2/, '점수식 inline 복제 금지');
     assert.doesNotMatch(helpers, /Math\.floor\(mpDelta \/ 5\)/, '점수식 inline 복제 금지');
-    assert.match(shop, /getEquipmentComparison\(player, item\)/);
-    assert.doesNotMatch(shop, /const signedDelta/, '델타 포맷 헬퍼 재도입 금지');
+    // 2026-12 묶음 B: 상점의 구매 · 판매 줄과 가방 줄이 공용 비교를 공용 한 줄로 그린다.
+    for (const file of ['src/components/shop/ShopOfferRow.tsx', 'src/components/shop/ShopSellList.tsx', 'src/components/inventory/InventoryItemRow.tsx']) {
+        const surface = await readSrc(file);
+        assert.match(surface, /getEquipmentComparison\(player, item\)/, file);
+        assert.doesNotMatch(surface, /const signedDelta/, `${file}: 델타 포맷 헬퍼 재도입 금지`);
+    }
 
     assert.equal(typeof BALANCE.EQUIP_SCORE_CRIT_WEIGHT, 'number');
     assert.equal(typeof BALANCE.EQUIP_SCORE_MP_DIVISOR, 'number');
@@ -138,7 +141,7 @@ test('A2: getSellPrice가 BALANCE.SELL_PRICE_RATIO 단일 원천을 쓴다', asy
     // 4 판매 지점(상점 목록 · 개별 판매 · 재료 일괄 판매 · 장비 일괄 판매 — 2026-11 G4)이 전부 헬퍼를 쓴다.
     // 2026-10 Wave 62 (원장 §61.4 C16): 상점 목록은 받는 판매가(`getSellIncome` = 수입 규칙 × `getSellPrice`)를 그린다 —
     //   판매 로그와 같은 헬퍼다(행동은 tests/no-gold-log-amount-contract.test.js). 규칙 없는 플레이어에게는 판매가 그대로다.
-    const shop = await readSrc('src/components/ShopPanel.tsx');
+    const shop = await readSrc('src/components/shop/ShopSellList.tsx');
     const economy = await readSrc('src/reducers/handlers/economyHandlers.ts');
     assert.match(shop, /getSellIncome\(player, item\)/);
     assert.equal(getSellIncome(null, { price: 401 }), getSellPrice({ price: 401 }));

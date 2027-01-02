@@ -1,4 +1,5 @@
 import { test, expect, type Locator } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { startE2ERun, exploreOnce } from './testHelpers';
 
 // 이야기 카드의 줄은 카드 본문(스크롤 칸) 안에서 온전히 보여야 한다. chromium DPR3 에뮬레이션은 분수 레이아웃을 만들어
@@ -69,6 +70,7 @@ test.describe('Event choice location continuity', () => {
     });
 
     test('저장된 이야기 기록은 재실행 후에도 유지되고 좁은 화면에서 읽을 수 있다', async ({ page }) => {
+        await stayOnClassicScreen(page);
         await page.goto('/?e2e=1&deviceQa=system-settings');
         await expect.poll(() => page.evaluate(() => JSON.parse(window.render_game_to_text?.() || '{}').player?.level), { timeout: 20_000 }).toBe(18);
         await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedPostFirstStoryScenario());
@@ -111,6 +113,10 @@ test.describe('Event choice location continuity', () => {
             const firstChoice = page.getByTestId('event-choice-0');
 
             await expect(panel).toBeVisible({ timeout: 8_000 });
+            // 2026-12 화면 정리 C: 이름표는 화면에 없고 카드의 읽기 이름이 말한다. 결과는 칩으로 보인다.
+            await expect(panel).not.toContainText(/지금 상황|예상 결과|선택 \d|탐험 중 마주친 일/);
+            await expect(firstChoice).toHaveAccessibleName(/^선택 1 · 봉인을 조사한다 · 예상 결과 · /);
+            await expect(page.getByTestId('event-choice-preview-0')).toBeVisible();
             await expect(art).toHaveAttribute('data-scene-kind', 'region');
             await expect(art).toHaveAttribute('data-scene-key', 'quiet-forest');
             await expect.poll(() => art.locator('img').evaluate((image) => (

@@ -16,12 +16,9 @@
  *      (`tests/cycle-500-599.test.js` cycle 557이 그 분기를 고정한다). 실제 승리 흐름은
  *      `playerHp`/`playerMaxHp`(수치)를 쏘므로 프로덕션 경로에는 나타나지 않는다.
  *
- * 타입에 **넣지 않은** 별칭 2개(생산자 0건 — 기록만 한다):
+ * 타입에 **넣지 않은** 별칭(생산자 0건 — 기록만 한다):
  *   - `loot`: 어떤 생산자도 쏘지 않는 dead read였다. 카드(`PostCombatCard`)에서 제거했고,
  *     `utils/outcomeAnalysis.ts`의 같은 분기는 Z3 소유라 그 트랙에서 함께 지운다.
- *   - `difficultyLabel`: `utils/gameUtils.buildRunSummary`(귀환 요약)의 필드다.
- *     `getPostCombatAnalysis`가 같은 이름을 읽지만 전투 결과 생산자는 쏘지 않는다
- *     (테스트 픽스처만 넘긴다 — `tests/outcome-analysis.test.js`).
  */
 
 import type { Item } from './item.js';

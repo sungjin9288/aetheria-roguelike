@@ -32,8 +32,9 @@ export interface EquipmentPassiveSummary {
 /**
  * 장착한 방어구 · 보조 방패의 상시 효과를 모은다(무기는 상시 효과가 없다).
  * 2026-11 H6: 강화 갈래의 재생(`regen`)도 같은 틱 · 같은 기준이라 여기서 더한다 — 엔진의 재생 틱은 이 요약 하나를 읽는다.
+ *   `asRules`(새 전투가 서는 자리)면 규칙이 된 재생 갈래는 빠진다(`getEquipEnhanceBranchRatios`).
  */
-export const getEquipmentPassives = (equip: EquipSlots | null | undefined): EquipmentPassiveSummary => {
+export const getEquipmentPassives = (equip: EquipSlots | null | undefined, asRules = false): EquipmentPassiveSummary => {
     const resist = new Set<ResistElement>();
     let regenPerTurn = 0;
     let regenSource: string | null = null;
@@ -46,7 +47,7 @@ export const getEquipmentPassives = (equip: EquipSlots | null | undefined): Equi
             regenSource ??= item?.name ?? null;
         }
     }
-    const branch = getEquipEnhanceBranchRatios(equip);
+    const branch = getEquipEnhanceBranchRatios(equip, asRules);
     return {
         resist: ALL_RESIST_ELEMENTS.filter((element) => resist.has(element)),
         regenPerTurn: regenPerTurn + branch.regen,

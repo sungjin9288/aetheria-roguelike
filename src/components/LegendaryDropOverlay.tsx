@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import ItemIcon from './icons/ItemIcon.jsx';
 import { getSignatureMetadata } from '../data/signatureItems.js';
 import { MSG } from '../data/messages';
@@ -46,14 +46,17 @@ const PARTICLE_RADIUS_PX = 110;
 interface LegendaryDropOverlayProps {
     item?: Item | null;
     onDismiss?: () => void;
+    /** 전투 속도 설정의 배율 — 빠르게면 절반 동안 머문다 */
+    timeScale?: number;
 }
 
-const LegendaryDropOverlay = ({ item, onDismiss }: LegendaryDropOverlayProps) => {
+const LegendaryDropOverlay = ({ item, onDismiss, timeScale = 1 }: LegendaryDropOverlayProps) => {
+    const durationMs = DROP_DURATION_MS * timeScale;
     useEffect(() => {
         if (!item) return undefined;
-        const timer = setTimeout(() => onDismiss?.(), DROP_DURATION_MS);
+        const timer = setTimeout(() => onDismiss?.(), durationMs);
         return () => clearTimeout(timer);
-    }, [item, onDismiss]);
+    }, [item, onDismiss, durationMs]);
 
     const meta = item ? getSignatureMetadata(item) : null;
     const glow = TONE_GLOW[meta?.tone ?? ''] || DEFAULT_GLOW;
@@ -82,8 +85,8 @@ const LegendaryDropOverlay = ({ item, onDismiss }: LegendaryDropOverlayProps) =>
                         aria-hidden="true"
                         initial={{ opacity: 0, scale: 0.7 }}
                         animate={{ opacity: [0, 0.65, 0.35, 0], scale: [0.7, 1.2, 1.4, 1.6] }}
-                        transition={{ duration: 2.4, ease: 'easeOut' }}
-                        className="absolute h-80 w-80 rounded-full blur-3xl"
+                        transition={{ duration: 2.4 * timeScale, ease: 'easeOut' }}
+                        className="absolute h-80 w-80"
                         style={{ background: `radial-gradient(circle, ${glowColor(0.35)}, transparent 72%)` }}
                     />
 
@@ -98,9 +101,9 @@ const LegendaryDropOverlay = ({ item, onDismiss }: LegendaryDropOverlayProps) =>
                                 aria-hidden="true"
                                 initial={{ opacity: 0, x: 0, y: 0, scale: 0 }}
                                 animate={{ opacity: [0, 1, 0], x: [0, dx], y: [0, dy], scale: [0, 1.4, 0] }}
-                                transition={{ duration: 1.4, delay: 0.18 + i * 0.04, ease: 'easeOut' }}
-                                className="absolute h-1.5 w-1.5 rounded-full"
-                                style={{ backgroundColor: glowColor(1), boxShadow: `0 0 8px ${glowColor(0.6)}` }}
+                                transition={{ duration: 1.4 * timeScale, delay: (0.18 + i * 0.04) * timeScale, ease: 'easeOut' }}
+                                className="absolute h-1.5 w-1.5"
+                                style={{ backgroundColor: glowColor(1) }}
                             />
                         );
                     })}
@@ -110,11 +113,11 @@ const LegendaryDropOverlay = ({ item, onDismiss }: LegendaryDropOverlayProps) =>
                         initial={{ opacity: 0, scale: 0.92, y: 16 }}
                         animate={{ opacity: [0, 1, 1, 0], scale: [0.92, 1, 1, 0.98], y: [16, 0, 0, -6] }}
                         // 여러 키프레임에 3차 곡선 배열을 주면 구간별 곡선 목록으로 읽혀 일찍 사라진다 — 기본 곡선을 쓴다.
-                        transition={{ duration: DROP_DURATION_MS / 1000, times: [0, 0.12, 0.84, 1] }}
+                        transition={{ duration: durationMs / 1000, times: [0, 0.12, 0.84, 1] }}
                         className="ae-ornate ae-moment-ornate-legendary relative flex w-full max-w-[20rem] flex-col items-center gap-2.5 px-6 pb-6 pt-5 text-center lg:max-w-[24rem]"
                     >
                         <div className="flex items-center gap-1.5 font-readable text-[12px] font-bold text-ae-rarity-legendary">
-                            <Sparkles size={14} aria-hidden="true" />
+                            <PixelIcon name="sparkle" />
                             {MSG.SIGNATURE_DROP_LABEL}
                         </div>
 
@@ -122,7 +125,6 @@ const LegendaryDropOverlay = ({ item, onDismiss }: LegendaryDropOverlayProps) =>
                             initial={{ scale: 0.6 }}
                             animate={{ scale: 1 }}
                             transition={{ duration: MOMENT_DUR_PANEL, ease: MOMENT_EASE, delay: 0.08 }}
-                            style={{ filter: `drop-shadow(0 0 14px ${glowColor(0.45)})` }}
                         >
                             <ItemIcon item={item} size={96} showBorder />
                         </Motion.div>

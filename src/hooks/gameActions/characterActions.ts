@@ -96,6 +96,10 @@ export const createCharacterActions = (deps: GameActionDeps, { emitUnlockedTitle
                 // 2026-11 지역 지도: 지도 · 클리어 기록은 여정 범위다 — 이전 여정의 처리할 일(미믹 · 조우)이 새 여정에서 다시 처리되지 않는다.
                 fieldMap: null,
                 fieldClearedRegions: [],
+                // 한 끼 · 데려온 사람도 여정 범위다(LIVING_LOOP_SPEC §3)
+                meal: null,
+                townGuests: [],
+                companions: undefined,
                 stats: { ...(player.stats || {}), visitedMaps: [CONSTANTS.START_LOCATION] }
             }});
             const cls = CLASSES[jobId] || CLASSES[CONSTANTS.DEFAULT_JOB];

@@ -20,7 +20,7 @@ const CombatMarkStack = ({ marks, target }: CombatMarkStackProps) => {
                 <li
                     key={mark.id}
                     data-combat-mark={mark.id}
-                    className="ae-combat-mark"
+                    className="ae-stone-tag ae-combat-mark"
                     style={{ '--ae-mark-i': index } as CSSProperties}
                 >
                     <img src={getCombatMarkIconSrc(mark.id)} alt="" width={24} height={24} className="ae-combat-mark-icon" />

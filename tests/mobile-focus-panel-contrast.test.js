@@ -47,12 +47,15 @@ test('mobile focus panels expose a shared contrast contract (index.css declarati
 
     assert.match(css, /\.aether-focus-panel\s*\{/);
     assert.match(css, /\.ae-card\.ae-choice-card\s*\{/);
-    assert.match(css, /\[data-readability-mode="high"\]\s+\.ae-choice-card/);
-    assert.match(css, /\.aether-craft-row\s*\{/);
-    assert.match(css, /\.aether-locked-row\s*\{/);
     assert.match(css, /\.aether-lock-note\s*\{/);
     assert.match(css, /\.aether-disabled-action:disabled[\s\S]*opacity:\s*1/);
-    assert.match(css, /\[data-readability-mode="high"\]\s+\.aether-focus-panel/);
+    // 2026-12-29 돌 재질: 부품마다 어두운 바탕을 덮던 규칙 대신, 선명하게 모드는 글자 색 토큰을 올리고 물든 색을 걷는다.
+    const high = css.slice(css.indexOf('[data-readability-mode="high"] {'));
+    const block = high.slice(0, high.indexOf('}'));
+    for (const token of ['--aether-ink-2-rgb', '--aether-ink-3-rgb', '--aether-ink-2', '--aether-ink-3', '--aether-groove']) assert.ok(block.includes(`${token}:`), token);
+    const channel = (source, token) => source.match(new RegExp(`${token}: (\\d+) `))[1];
+    for (const token of ['--aether-ink-2-rgb', '--aether-ink-3-rgb']) assert.ok(Number(channel(block, token)) > Number(channel(css, token)), `${token}가 표준보다 밝다`);
+    assert.match(css, /\[data-readability-mode="high"\] :is\([^)]*\.ae-choice-card[^)]*\) \{\s*--ae-tint: transparent;/);
     assert.match(css, /\[data-readability-mode="high"\]\s+\.aether-lock-note/);
 });
 

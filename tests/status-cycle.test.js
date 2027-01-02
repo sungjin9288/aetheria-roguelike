@@ -131,14 +131,14 @@ test('characterActions.rest: 안전지대가 아니면 아무것도 바꾸지 �
 });
 
 // ─── cycle 459/492: EnemyStatus 시각 결과 (compact/mobile prop 제거 후에도 동일 출력) ───
-test('StatusBar(EnemyStatus): 전투 중 적 카드는 "교전 대상" 라벨 + 컴팩트 padding으로 고정 렌더된다', () => {
+test('StatusBar(EnemyStatus): 전투 중 적 카드는 "교전 대상" 제목(화면 낭독기) + 컴팩트 padding으로 고정 렌더된다', () => {
     const player = makePlayerFixture({ name: '테스트' });
     const enemy = { name: '슬라임', hp: 30, maxHp: 60, isBoss: false };
     const html = renderStatic(createElement(StatusBar, { player, enemy, stats: { maxHp: 150, maxMp: 40 } }));
 
     assert.ok(html.includes('data-testid="enemy-status"'), '적 상태 카드가 렌더된다');
     assert.ok(html.includes('교전 대상'), '"교전 대상" 라벨(구 "Combat Target"에서 정리)');
-    assert.ok(html.includes('px-2.5 py-2'), '컴팩트 인카운터 padding 고정 사용');
+    assert.ok(html.includes('px-2 py-1.5'), '컴팩트 인카운터 padding 고정 사용');
     assert.ok(!html.includes('Combat Target'), '영문 라벨은 남아있지 않다');
 });
 
@@ -302,7 +302,7 @@ test('구조 불변식(cycle 586): StatusBar 시그니처에 5 defaults가 없�
 
     const gameRoot = await readSrc('src/components/app/GameRoot.tsx');
     // 게임 필 감사 GF-02: 처치 순간에는 쓰러진 적을 잠깐 더 그린다 — 싸우는 적은 그대로 전투 중일 때만 넘긴다.
-    assert.ok(/const combatStage = getCombatStageView\(engine\.gameState === GS\.COMBAT \? engine\.enemy : null, beats\.defeatedEnemy, beats\.marks, beats\.heroAttack\)/.test(gameRoot),
+    assert.ok(/const combatStage = getCombatStageView\(engine\.gameState === GS\.COMBAT \? engine\.enemy : null, beats\.defeatedEnemy, beats\.marks, beats\.heroAttack, beats\.slice\)/.test(gameRoot),
         'GameRoot가 전투 중 적을 처치 순간 보기에 넘긴다');
     assert.ok(/<StatusBar[\s\S]*?enemy=\{combatStage\.enemy\}/.test(gameRoot),
         'GameRoot가 enemy를 명시 전달한다');

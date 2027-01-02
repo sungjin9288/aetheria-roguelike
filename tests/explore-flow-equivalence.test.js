@@ -117,6 +117,8 @@ const basePlayer = (overrides = {}) => ({
     exp: 0,
     nextExp: 1000,
     gold: 500,
+    // 새 전투가 없던 게임의 계약이다 — 새 전투(기본 켬)의 계약은 forest-slice-* 시험이 맡는다
+    settings: { forestSlice: false },
     loc: '고요한 숲',
     inv: [],
     equip: { weapon: null, armor: null, offhand: null },

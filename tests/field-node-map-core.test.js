@@ -17,10 +17,9 @@ import {
     canReachFieldNode,
     canStepToFieldNode,
     isFieldNodeKindVisible,
-    planNodeAutoClimb,
+    planFieldSweep,
     planNodeChestRoute,
     planNodeRouteTo,
-    walkNodeAutoClimb,
 } from '../src/systems/fieldNodeWalk.ts';
 import { deriveSeed } from '../src/utils/seededRandom.ts';
 
@@ -165,19 +164,29 @@ test('[성격] 층 수가 같은 성격끼리는 모양(열 · 연결)이 같고
     assert.ok(same >= compared * 0.85, `같은 모양 ${same}/${compared}`);
 });
 
-test('[걷기] 다음 층의 이어진 노드만 밟는다 · 되돌아가기 · 층 건너뛰기 없음(§3)', () => {
-    const [layout] = sampleLayouts('plain');
-    const first = layout.nodes[layout.entrance].next[0];
-    assert.equal(canStepToFieldNode(layout, layout.entrance, first), true);
-    assert.equal(canStepToFieldNode(layout, first, layout.entrance), false, '되돌아가지 않는다');
-    const twoUp = layout.nodes[layout.nodes[first].next[0]].next[0];
-    assert.equal(canStepToFieldNode(layout, layout.entrance, twoUp), false, '층을 건너뛰지 않는다');
-    assert.equal(canStepToFieldNode(layout, layout.entrance, layout.nodes.length + 5), false);
-    assert.equal(canReachFieldNode(layout, layout.entrance, layout.summit), true);
-    assert.equal(canReachFieldNode(layout, layout.summit, layout.entrance), false);
+/** 자동 걸음 · 노드 단추가 고르는 걸음은 언제나 이어진 바로 위 층 노드다 */
+const isLinkedStep = (layout, from, to) => layout.nodes[from].next.includes(to);
+
+test('[걷기] 밟은 노드와 밟은 가장 높은 층 + 1 이하의 노드를 밟는다 · 층 건너뛰기 없음(FREE_WALK_PLAN §2)', () => {
+    for (const layout of sampleLayouts('plain').slice(0, 60)) {
+        const first = layout.nodes[layout.entrance].next[0];
+        const second = layout.nodes[first].next[0];
+        for (const visited of [[layout.entrance], [layout.entrance, first], [layout.entrance, first, second]]) {
+            const highest = Math.max(...visited.map((id) => layout.nodes[id].row));
+            for (const pos of visited) {
+                for (const node of layout.nodes) {
+                    const allowed = node.id !== pos && node.row <= highest + 1;
+                    assert.equal(canStepToFieldNode(layout, { pos, visited }, node.id), allowed, `${pos}에서 ${node.id}(${node.row}층, 밟은 층 ${highest})`);
+                }
+            }
+        }
+        assert.equal(canStepToFieldNode(layout, { pos: layout.entrance, visited: [layout.entrance] }, layout.nodes.length + 5), false);
+        assert.equal(canReachFieldNode(layout, layout.entrance, layout.summit), true);
+        assert.equal(canReachFieldNode(layout, layout.summit, layout.entrance), false);
+    }
 });
 
-test('[안개] 종류는 지금 층 + 안개 층까지 · 밟은 노드 · 입구 · 꼭대기 마당만 보인다', () => {
+test('[안개] 종류는 밟은 가장 높은 층 + 안개 층까지 · 밟은 노드 · 입구 · 꼭대기 마당만 보인다', () => {
     const [layout] = sampleLayouts('plain');
     const far = middleNodes(layout).find((node) => node.row > BALANCE.FIELD_NODE_FOG_ROWS);
     assert.ok(far, '안개 밖 노드가 있는 지도');
@@ -187,81 +196,48 @@ test('[안개] 종류는 지금 층 + 안개 층까지 · 밟은 노드 · 입�
     for (const node of middleNodes(layout).filter((item) => item.row <= BALANCE.FIELD_NODE_FOG_ROWS)) {
         assert.equal(isFieldNodeKindVisible(layout, layout.entrance, node.id), true);
     }
+    // 올랐다가 입구로 내려와도 본 것이 다시 가려지지 않는다
+    const near = middleNodes(layout).find((node) => node.row === far.row - BALANCE.FIELD_NODE_FOG_ROWS);
+    assert.equal(isFieldNodeKindVisible(layout, layout.entrance, far.id, [layout.entrance, near.id]), true);
 });
 
-/** 독립 오라클 — 노드에서 꼭대기까지 모든 길을 펼쳐 조우가 가장 많은 길 중 열 순서가 사전순으로 가장 왼쪽인 길(시작 노드 제외) */
-const bestEncounterRoute = (layout, from) => {
-    const memo = new Map();
-    const walk = (id) => {
-        if (memo.has(id)) return memo.get(id);
-        const node = layout.nodes[id];
-        const own = node.kind === 'encounter' ? 1 : 0;
-        let best = { encounters: own, cols: [], ids: [] };
-        for (const nextId of node.next) {
-            const sub = walk(nextId);
-            const cand = { encounters: own + sub.encounters, cols: [layout.nodes[nextId].col, ...sub.cols], ids: [nextId, ...sub.ids] };
-            const better = best.ids.length === 0 || cand.encounters > best.encounters
-                || (cand.encounters === best.encounters && cand.cols.join(',') < best.cols.join(','));
-            if (better) best = cand;
-        }
-        memo.set(id, best);
-        return best;
-    };
-    return walk(from).ids;
-};
-
-test('[자동 오르기] 조우가 가장 많은 길(같으면 왼쪽)을 오르고, 그 길의 다음 노드가 상자면 멈추며, 꼭대기에서 멈춘다(원장 §196)', () => {
-    for (const trait of ['plain', 'chest']) {
+test('[자동 걷기] 지도 전체를 돈다 — 밟을 수 있는 노드만 골라 모든 노드를 한 번씩, 아래층부터 밟고 꼭대기에서 끝난다(WILD_WALK_PLAN §2)', () => {
+    for (const trait of TRAITS) {
         for (const layout of sampleLayouts(trait)) {
-            const { path, stop } = walkNodeAutoClimb(layout, layout.entrance);
-            assert.ok(path.every((id) => layout.nodes[id].kind !== 'chest'), '자동 오르기는 상자를 밟지 않는다');
-            let pos = layout.entrance;
-            for (const id of path) { assert.ok(canStepToFieldNode(layout, pos, id)); pos = id; }
-            const route = bestEncounterRoute(layout, layout.entrance);
-            assert.deepEqual(path, route.slice(0, path.length), '걸은 길은 조우 최다 · 왼쪽 길의 앞부분이다');
-            if (stop === 'summit') assert.equal(pos, layout.summit);
-            else {
-                assert.equal(stop, 'chest');
-                assert.equal(layout.nodes[route[path.length]].kind, 'chest', '그 길의 다음 노드가 상자일 때만 멈춘다');
+            const field = { pos: layout.entrance, visited: [layout.entrance] };
+            const path = [];
+            for (let next = planFieldSweep(layout, field); next !== null; next = planFieldSweep(layout, field)) {
+                assert.ok(canStepToFieldNode(layout, field, next), `밟을 수 없는 노드 ${next}`);
+                assert.ok(!field.visited.includes(next), `노드 ${next}를 다시 밟는다`);
+                path.push(next);
+                field.pos = next;
+                field.visited = [...field.visited, next];
             }
-            assert.deepEqual(planNodeAutoClimb(layout, layout.summit), { kind: 'stop', reason: 'summit' });
+            assert.equal(path.length, layout.nodes.length - 1, '입구를 뺀 모든 노드');
+            assert.equal(path.at(-1), layout.summit);
+            const rows = path.map((id) => layout.nodes[id].row);
+            assert.deepEqual(rows, [...rows].sort((a, b) => a - b), '낮은 층부터');
         }
     }
 });
 
-test('[자동 오르기] 지금 층만 보는 규칙과 다르다 — 다음 층에 조우가 있어도 길 전체의 조우가 많은 쪽을 오른다', () => {
-    // 노드 id는 층 순서다. 입구(0) → 조우(1) · 오솔길(2), 1 → 오솔길(3) → 꼭대기(6), 2 → 조우(4) → 조우(5) → 꼭대기(6)
-    const node = (id, kind, row, col, next) => ({ id, kind, row, col, next });
-    const layout = {
-        entrance: 0,
-        summit: 6,
-        nodes: [
-            node(0, 'entrance', 0, 1, [1, 2]),
-            node(1, 'encounter', 1, 0, [3]),
-            node(2, 'path', 1, 2, [4]),
-            node(3, 'path', 2, 0, [6]),
-            node(4, 'encounter', 2, 2, [5]),
-            node(5, 'encounter', 3, 2, [6]),
-            node(6, 'summit', 4, 1, []),
-        ],
-    };
-    assert.deepEqual(planNodeAutoClimb(layout, 0), { kind: 'step', nodeId: 2 });
-    assert.deepEqual(walkNodeAutoClimb(layout, 0), { path: [2, 4, 5, 6], stop: 'summit' });
-    // 조우 수가 같으면 왼쪽 — 왼쪽 길 1(조우) → 3(조우) = 2, 오른쪽 길 2 → 4 → 5 = 2
-    const tied = { ...layout, nodes: layout.nodes.map((n) => (n.id === 3 ? { ...n, kind: 'encounter' } : n)) };
-    assert.deepEqual(planNodeAutoClimb(tied, 0), { kind: 'step', nodeId: 1 });
-    const chestAhead = { ...layout, nodes: layout.nodes.map((n) => (n.id === 2 ? { ...n, kind: 'chest' } : n)) };
-    // 오른쪽 길(상자 → 조우 → 조우)이 조우 2로 가장 많고 그 다음 노드가 상자다
-    assert.deepEqual(planNodeAutoClimb(chestAhead, 0), { kind: 'stop', reason: 'chest' });
+test('[자동 걷기] 이미 위로 올라갔어도 남긴 노드를 되돌아가 밟는다', () => {
+    const [layout] = sampleLayouts('plain');
+    const climbed = planNodeChestRoute(layout, layout.entrance).slice(0, -1);
+    const visited = [layout.entrance, ...climbed];
+    const next = planFieldSweep(layout, { pos: climbed.at(-1), visited });
+    assert.equal(layout.nodes[next].row, Math.min(...layout.nodes.filter((node) => !visited.includes(node.id)).map((node) => node.row)));
+    assert.equal(planFieldSweep(layout, { pos: layout.summit, visited: layout.nodes.map((node) => node.id) }), null);
+    assert.equal(planFieldSweep(layout, { pos: climbed.at(-1), visited: layout.nodes.filter((node) => node.kind !== 'summit').map((node) => node.id) }), layout.summit);
 });
 
-test('[하루 자동 탐험] 상자 최대 경로는 목표 상자 수를 열고 꼭대기에 닿는다(§6)', () => {
+test('[상자 길] 상자 최대 경로는 목표 상자 수를 열고 꼭대기에 닿는다(§6)', () => {
     for (const trait of TRAITS) {
         for (const layout of sampleLayouts(trait)) {
             const route = planNodeChestRoute(layout, layout.entrance);
             assert.equal(route.at(-1), layout.summit);
             let pos = layout.entrance;
-            for (const id of route) { assert.ok(canStepToFieldNode(layout, pos, id)); pos = id; }
+            for (const id of route) { assert.ok(isLinkedStep(layout, pos, id)); pos = id; }
             assert.equal(route.filter((id) => layout.nodes[id].kind === 'chest').length, layout.targets.chests);
         }
     }
@@ -275,7 +251,7 @@ test('[눌러 걷기] 목표 노드까지 오르고, 목표가 아닌 상자는 
             for (let guard = 0; guard < layout.nodes.length; guard += 1) {
                 const step = planNodeRouteTo(layout, pos, target);
                 if (step.kind === 'stop') { assert.notEqual(step.reason, 'unreachable'); break; }
-                assert.ok(canStepToFieldNode(layout, pos, step.nodeId));
+                assert.ok(isLinkedStep(layout, pos, step.nodeId));
                 walked.push(step.nodeId);
                 pos = step.nodeId;
             }

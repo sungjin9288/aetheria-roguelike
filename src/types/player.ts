@@ -13,7 +13,9 @@ import type { ProgressionProfile } from './progression.js';
 //   단일 진실 원천을 중복 선언하지 않기 위해 계산/정규화 모듈의 타입을 그대로 쓴다.
 import type { BattleRecord } from '../systems/DifficultyManager.js';
 import type { DailyTrialLedger, DailyTrialRun } from './dailyTrial.js';
+import type { DuelLedger } from './duel.js';
 import type { FieldMapState } from './fieldMap.js';
+import type { TownGuestId, TownMealId } from '../data/townLife.js';
 import type { CurrentRunProgress } from '../utils/runProgress.js';
 
 /**
@@ -75,6 +77,8 @@ interface PlayerStats {
      * (`pickPermanentPlayerState`가 운반한다). 쓰는 곳은 시련을 끝내는 전이(`AT.END_DAILY_TRIAL`) 하나다.
      */
     dailyTrial?: DailyTrialLedger;
+    /** 2026-12-31 비무 기록(`systems/duel.ts`) — 계정 범위다. 쓰는 곳은 비무를 끝내는 전이(`AT.END_DUEL`) 하나다. */
+    duel?: DuelLedger;
     /**
      * 2026-10 Wave 58: 달성했지만 아직 수령하지 않은 업적 — 계승 · 사망 재시작 직전에 남긴다(`pickPermanentPlayerState`).
      * 레벨 · 방문 지역처럼 런마다 줄어드는 값이 수령 전 업적을 다시 잠그지 않게 한다.
@@ -90,6 +94,8 @@ interface PlayerStats {
      * 규칙을 정하지 않는다. 없으면(이전 세이브) 정복한 단계를 고정 순서로 읽고, 처음 쓸 때 그 값으로 채운다(`getRuleConquestLedger`).
      */
     ruleConquestRuleIds?: string[];
+    /** 2026-12-29 길동무로 데려온 적 있는 종(계정 단위) — 도감이 읽는다. 게임 판정은 읽지 않는다. */
+    companionLedger?: string[];
     /**
      * 2026-10 Wave 107 (소유자 결정 §111.7 (b)): 거절하고 지나간 회차 규칙 id(거절한 단계를 계승할 때마다 한 줄). 덱은 정복과 이 기록을 함께
      * 세어 "이번 순환에서 지나간 규칙"을 뺀다 — 거절한 카드가 정복되지 않아 덱에 남아 다음 계승부터 그 카드만 나오던 것을 막는다.
@@ -172,6 +178,8 @@ interface PlayerStats {
     dailyInvadeCount?: number;
     /** 그날 이미 만난 묘비 주인의 uid — 같은 묘비가 하루에 두 번 나오지 않는다(날짜가 바뀌면 비운다). */
     invadedGraveUids?: string[];
+    /** 다른 차원의 묘비 앞에서 기도한 수(이번 여정) — 화면이 직전 · 지금 비교로 기도하는 모습을 띄운다. */
+    gravePrayers?: number;
     /** 마지막 플레이(저장) 시각(ms). 복귀 브리핑 카드가 경과 시간 판정에 사용. */
     lastSeenAt?: number | null;
     /** 혼돈의 심연 일일 첫 다이브 — 오늘 날짜 문자열과 사용 여부. */
@@ -412,6 +420,18 @@ interface CombatFlags {
     crossGuard?: number;
     potionReady?: boolean;
     beatCount?: number;
+    /**
+     * 막기(2026-12-28 숲 조각, `systems/sliceGuard.ts`) — 막기를 쓴 싸움에서만 세운다. 전투 범위다(`endCombatScope`가 비운다).
+     * - `guardMult`: 이번 적 행동의 피해 배율. 적 차례 한 번이 쓰고 지운다.
+     * - `guardStreak`: 이어서 막은 수 — 두 번째부터 약해진다. 다른 행동이 지운다.
+     * - `guardStagger`: 막은 강타로 다음 피해 행동 한 번이 강해진다(받아냄). 피해 행동이 쓴다.
+     * - `staggerEase` · `easeNow`: 갈래 '받아 흘리기' — 받아냄을 얻은 뒤의 적 차례 한 번(`easeNow`)에 받는 피해가 준다(`systems/branchRules.ts`).
+     */
+    guardMult?: number;
+    guardStreak?: number;
+    guardStagger?: boolean;
+    staggerEase?: boolean;
+    easeNow?: boolean;
 }
 
 /**
@@ -472,6 +492,12 @@ interface PlayerSettings {
     autoExploreHpStop?: number;
     /** 길 지도(2026-12): 노드 지도 지역의 지도를 걸어 다니는 길로 그린다(색은 바이옴 팔레트) — 없으면 켬, `false`만 끔(원장 §202). 판정은 노드 지도 그대로(`systems/fieldRoad.ts`). 키 이름은 시제품 때 그대로다. */
     fieldRoadPrototype?: boolean;
+    /** 넓은 지도 화면(2026-12, ONE_WORLD_PLAN): 길 지도 · 마을 · 심연이 화면 전체를 쓴다 — 없으면 켬, `false`만 끔. 표시만 바꾼다. */
+    worldShell?: boolean;
+    /** 새 전투(2026-12-28, FOREST_SLICE_SPEC §1) — 없으면 켬, `false`만 끔(2026-12-29, LIVING_LOOP_SPEC §1). 판정은 `isForestSliceActive`(`systems/forestSlice.ts`). */
+    forestSlice?: boolean;
+    /** 맞춰 막기(고요한 숲) — 없으면 켬 */
+    timedGuard?: boolean;
 }
 
 export interface ExpeditionInventoryCheckpoint {
@@ -826,6 +852,18 @@ export interface Player {
     fieldMap?: FieldMapState | null;
     /** 2026-11 지역 지도: 이번 여정에서 클리어한 지역(2026-12부터 노드 지도의 꼭대기 마당에 처음 닿음) — 자동 탐험 자격. 여정 범위. */
     fieldClearedRegions?: string[];
+    /**
+     * 2026-12-29 여관의 한 끼(LIVING_LOOP_SPEC §3): 고른 한 끼와 그것을 쓴 지도의 순번(`fieldMap.seq`) — 순번이 없으면 아직 들고 있다. `met`은 대추야자 절임이 부른 행상인이 이미 왔다는 표시다. 읽는 곳은
+     * `systems/townMeal.ts` 하나다. 런 범위라 `pickPermanentPlayerState`에 넣지 않는다.
+     */
+    meal?: { id: TownMealId; seq?: number; met?: true } | null;
+    /** 2026-12-29 데려온 사람 — 시작의 마을에 자리를 잡는다(`systems/townGuest.ts`). 런 범위라 사망 · 계승에서 비워진다. */
+    townGuests?: TownGuestId[];
+    /**
+     * 2026-12-29 길동무(COMPANION_LOOP_SPEC) — 이번 여정에 데려온 종과 지금 함께 걷는 종, 종마다 함께 꼭대기에 닿은 지도의 수(`climbs`, §7.2 자람), 색이 다른 종(`tinted`, §7.3) — `systems/companionGrowth.ts`. 읽는 곳은 `systems/companion.ts` 하나다. 런 범위라
+     * `pickPermanentPlayerState`에 넣지 않는다(사망 · 계승에서 비워진다).
+     */
+    companions?: { active: string | null; met: string[]; climbs?: Record<string, number>; tinted?: string[] };
     /**
      * 2026-11 오늘의 시련을 걷는 플레이어의 표시 — 시련 플레이어에만 있고 본편 플레이어에는 없다(`isTrialPlayer`).
      * 런 범위라 `pickPermanentPlayerState`에 넣지 않는다.

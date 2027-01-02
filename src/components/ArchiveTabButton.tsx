@@ -1,5 +1,6 @@
 import { motion as Motion } from 'framer-motion';
-import type { LucideIcon } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
+import type { PixelIconName } from './ui/pixelIconMaps';
 
 /**
  * ArchiveTabButton — Dashboard 탭 선택 버튼 (모바일 레일 · 데스크톱 타일 공용)
@@ -11,7 +12,7 @@ import type { LucideIcon } from 'lucide-react';
  *   나머지는 바탕 없이 ink-3. 레일의 배지는 줄 안에(레일은 세로로 잘리므로), 타일의 배지는 모서리에 둔다.
  */
 interface ArchiveTabButtonProps {
-    icon: LucideIcon;
+    icon: PixelIconName;
     label: string;
     active?: boolean;
     onClick?: () => void;
@@ -23,9 +24,8 @@ interface ArchiveTabButtonProps {
 }
 
 const ArchiveTabButton = ({ icon, label, active = false, onClick, compact = false, rail = false, testId = null, badge = null, badgeTitle = null }: ArchiveTabButtonProps) => {
-    const Icon = icon;
     const frameClass = rail
-        ? 'flex min-h-[44px] shrink-0 scroll-mx-3 items-center justify-center gap-1.5 rounded-full px-3'
+        ? 'flex min-h-[44px] shrink-0 scroll-mx-3 items-center justify-center gap-1.5 rounded-ae-sm px-3'
         : 'is-tile flex flex-col items-center justify-center gap-1 rounded-ae-sm px-2 py-1.5';
     const heightClass = rail ? '' : compact ? 'min-h-[44px]' : 'min-h-[56px]';
 
@@ -42,7 +42,7 @@ const ArchiveTabButton = ({ icon, label, active = false, onClick, compact = fals
             title={label}
             className={`ae-archive-tab ${frameClass} ${heightClass}`}
         >
-            <Icon size={rail ? 15 : 18} aria-hidden="true" />
+            <PixelIcon name={icon} />
             <span className={`whitespace-nowrap font-readable ${rail ? 'text-[12px] font-semibold' : 'text-[11px] font-semibold'}`}>
                 {label}
             </span>
@@ -50,7 +50,7 @@ const ArchiveTabButton = ({ icon, label, active = false, onClick, compact = fals
                 <span
                     title={badgeTitle || undefined}
                     data-testid={testId ? `${testId}-badge` : undefined}
-                    className={`ae-archive-badge pointer-events-none font-fira tabular-nums ${rail ? 'ml-0.5' : 'absolute right-1 top-1'}`}
+                    className={`ae-archive-badge pointer-events-none tabular-nums ${rail ? 'ml-0.5' : 'absolute right-1 top-1'}`}
                 >
                     {badge}
                 </span>

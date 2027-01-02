@@ -1,6 +1,8 @@
 import type { QuestReward } from '../types/index.js';
 import type { getClaimableQuestEntries } from '../utils/questProgress';
 import { getGoldIncome, type ChallengeHolder } from '../utils/challengeRules';
+import { getQuestMark } from '../utils/questVisual';
+import QuestMark from './QuestMark';
 import ActionButton from './ui/ActionButton';
 
 interface PendingQuestRewardListProps {
@@ -31,7 +33,7 @@ const PendingQuestRewardList = ({ entries, testIdPrefix, onClaim, player }: Pend
             >
                 <div className="min-w-0 flex-1">
                     <p className="aether-type-meta break-words font-readable font-bold text-ae-ink">
-                        {entry.quest?.title || `임무 ${String(entry.id)}`}
+                        <QuestMark mark={getQuestMark(entry.quest)} />{entry.quest?.title || `임무 ${String(entry.id)}`}
                     </p>
                     <p className="aether-type-label mt-1 break-words font-readable text-ae-ink-2">
                         {formatQuestReward(entry.quest?.reward, player)}

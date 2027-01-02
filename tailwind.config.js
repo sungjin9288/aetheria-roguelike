@@ -23,8 +23,6 @@ export default {
         readable: ['var(--aether-readable-font)'],
         // 표제 글꼴 — 지금은 본문 한글 묶음(굵기는 쓰는 곳이 정한다). 표제 전용 글꼴을 들일 때 변수 하나만 바꾼다.
         display: ['var(--aether-display-font)'],
-        // Wave 69: 숫자 · 영문 · 기호만 Fira Code, 공백 · 한글은 본문 글꼴(src/index.css의 @font-face)
-        fira: ['var(--aether-code-font)'],
       },
       colors: {
         ae: {
@@ -61,19 +59,13 @@ export default {
           },
         },
       },
-      // 기본 rounded-* · shadow-* 키는 덮지 않는다 — 새 이름(ae-*)만 더한다.
+      // 기본 rounded-* 키는 덮지 않는다 — 새 이름(ae-*)만 더한다.
       borderRadius: {
         'ae-xs': 'var(--aether-r-xs)',
         'ae-sm': 'var(--aether-r-sm)',
         'ae-md': 'var(--aether-r-md)',
         'ae-lg': 'var(--aether-r-lg)',
         'ae-xl': 'var(--aether-r-xl)',
-      },
-      boxShadow: {
-        'ae-e1': 'var(--aether-e1)',
-        'ae-e2': 'var(--aether-e2)',
-        'ae-e3': 'var(--aether-e3)',
-        'ae-gold': 'var(--aether-shadow-gold)',
       },
       animation: {
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',

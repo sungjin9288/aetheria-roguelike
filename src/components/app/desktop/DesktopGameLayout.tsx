@@ -1,15 +1,19 @@
 import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
-import { Lock } from 'lucide-react';
+import PixelIcon from '../../ui/PixelIcon';
 import { GS } from '../../../reducers/gameStates';
 import { MSG } from '../../../data/messages';
 import TerminalView from '../../TerminalView';
 import ControlPanel from '../../ControlPanel';
 import NodeMapView from '../../field/NodeMapView';
+import FieldAltarOverlay from '../../field/FieldAltarOverlay';
 import FieldRoadView from '../../field/FieldRoadView';
 import { useFieldMapControl } from '../../field/fieldMapContext';
 import { DashboardFallback } from '../MobileGameLayout';
 import { usePreloadPostCombatCard, useStageEnterClass } from '../stageLayoutHooks';
+import { isFieldStageMode } from '../../../utils/fieldStage';
 import DesktopCharacterSheet from './DesktopCharacterSheet';
+import type { SlashMoment } from '../../../hooks/useCombatFeedbackBeats';
+import type { WorldPickupMoment } from '../../../hooks/useWorldPickup';
 import type { FullStats, Item } from '../../../types/index.js';
 import type { useGameEngine } from '../../../hooks/useGameEngine';
 import type { VitalsFloatAmount } from '../../combat/CombatVitalsStrip';
@@ -42,11 +46,15 @@ interface DesktopGameLayoutProps {
     onOpenDailyTrial: () => void;
     /** 가방을 이 분류로 열어 달라는 마지막 요청(결과 카드 · 원정 정리의 '회복 아이템 확인'). */
     inventoryFilterRequest?: InventoryFilterRequest | null;
+    /** 방금 걸으며 벤 적(숲 조각) — 지도 위에서 튀었다 사라진다 */
+    slash?: SlashMoment | null;
+    /** 그 싸움에서 주운 것 — 결과 카드 대신 지도 위에 뜬다 */
+    pickup?: WorldPickupMoment | null;
 }
 
 const DesktopArchiveLocked = () => (
     <div data-testid="desktop-archive-locked" className="ae-card is-quiet flex flex-col items-center justify-center gap-2 rounded-ae-lg px-5 py-10 text-center">
-        <Lock size={18} aria-hidden="true" className="text-ae-ink-3" />
+        <PixelIcon name="lock" className="text-ae-ink-3" />
         <h2 className="font-display text-[15px] font-bold text-ae-ink">{MSG.SHELL_DESKTOP_ARCHIVE_LOCKED_TITLE}</h2>
         <p className="max-w-[16rem] text-[12px] leading-relaxed text-ae-ink-2">{MSG.SHELL_DESKTOP_ARCHIVE_LOCKED_BODY}</p>
     </div>
@@ -67,11 +75,12 @@ const DesktopGameLayout = ({
     mobileConsoleMode, setMobileConsoleMode,
     onOpenMirror, onOpenCrystalExchange, onOpenDailyTrial,
     inventoryFilterRequest = null,
+    slash = null, pickup = null,
 }: DesktopGameLayoutProps) => {
     const isCombat = engine.gameState === GS.COMBAT;
-    // 2026-11 지역 지도 걷기: 지도 지역의 대기 화면은 기록 위에 지도를 둔다(전투 · 집중 화면 동안은 그리지 않는다).
+    // 2026-11 지역 지도 걷기: 지도 지역의 대기 · 이동 화면은 기록 위에 지도를 둔다(전투 · 집중 화면 동안은 그리지 않는다). 이동 중에는 보기만 한다.
     const fieldMap = useFieldMapControl();
-    const showFieldMap = !isPanelFocusState && engine.gameState === GS.IDLE && Boolean(fieldMap?.active);
+    const showFieldMap = !isPanelFocusState && isFieldStageMode(engine.player, engine.gameState) && Boolean(fieldMap?.active);
     const archiveAvailable = !isPanelFocusState && mobileArchiveDockVisible;
     const modeEnterClass = useStageEnterClass(engine.gameState);
     usePreloadPostCombatCard(isCombat);
@@ -138,10 +147,11 @@ const DesktopGameLayout = ({
                 ) : (
                     <>
                         {showFieldMap && fieldMap?.node && engine.player && (
-                            <div className="ae-field-map-slot is-desktop flex min-w-0">
+                            <div inert={engine.gameState === GS.MOVING} className="ae-field-map-slot is-desktop flex min-w-0">
                                 {fieldMap.node.road
-                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} stepping={fieldMap.node.stepping} />
-                                    : <NodeMapView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} />}
+                                    ? <FieldRoadView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} road={fieldMap.node.road} canWalk={fieldMap.canWalk} interrupted={fieldMap.interrupted} choosingRoute={engine.gameState === GS.MOVING} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} tile={fieldMap.node.tile} onDrive={fieldMap.node.drive} onRelease={fieldMap.node.release} stepMs={fieldMap.node.stepMs} moment={fieldMap.node.moment} slash={slash} pickup={pickup} />
+                                    : <NodeMapView player={engine.player} field={fieldMap.node.field} layout={fieldMap.node.layout} canWalk={fieldMap.canWalk} seasonActive={fieldMap.node.seasonActive} onNodeTap={fieldMap.node.walkTo} onSummitChoose={fieldMap.node.chooseSummit} target={fieldMap.node.target} slash={slash} pickup={pickup} />}
+                                <FieldAltarOverlay player={engine.player} actions={engine.actions} />
                             </div>
                         )}
                         <div className={showFieldMap ? 'ae-desktop-field-log flex min-w-0' : 'flex min-h-[200px] min-w-0 flex-1'}>

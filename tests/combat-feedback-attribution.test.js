@@ -93,6 +93,7 @@ test('GF-01: 이어지는 차례의 치명타는 내 행동 줄에서, 강타는
             assert.equal(feedback.enemyHeavy, turn.enemyHeavyOracle, `seed ${turn.seed}: 적 강타`);
             assert.equal(feedback.enemyActed, true);
             assert.equal(feedback.enemyDamage, state.enemy.hp - turn.next.enemy.hp);
+            assert.equal(feedback.strikeDamage, feedback.enemyDamage, '지속 피해가 없으면 모두 내가 직접 준 피해다');
             assert.equal(feedback.playerHpDelta, turn.next.player.hp - state.player.hp);
             assert.equal(feedback.defeatedEnemy, null);
         }
@@ -167,6 +168,19 @@ test('GF-01: 쓰러진 차례 · 소모품 차례도 같은 기록을 남긴다'
     assert.equal(drank.combatFeedback.enemyHeavy, drankLogs.some((entry) => entry.type === 'enemy-heavy'));
     assert.equal(drank.combatFeedback.playerHpDelta, drank.player.hp - hurt.player.hp);
     assert.equal(drank.combatFeedback.enemyDamage, 0);
+});
+
+test('내가 직접 준 피해는 지속 피해와 따로 센다 — 물약을 쓴 차례의 독은 내 타격이 아니다', () => {
+    const poisoned = makeState({ player: { hp: 300 }, enemy: { dots: ['poison'] } });
+    const drank = gameReducer(poisoned, {
+        type: AT.USE_COMBAT_ITEM,
+        payload: { itemId: potion.id, expectedTurn: 0, seed: 5, now: NOW },
+    }).combatFeedback;
+    assert.ok(drank.enemyDamage > 0, '독이 들어가지 않았다(검사가 비었다)');
+    assert.equal(drank.strikeDamage, 0);
+    const struck = attack(poisoned, 7).combatFeedback;
+    assert.ok(struck.strikeDamage > 0);
+    assert.ok(struck.enemyDamage > struck.strikeDamage, '공격한 차례의 독은 타격에 섞이지 않는다');
 });
 
 test('GF-13: 연출 기록은 저장 봉투 밖이다 — 복원(LOAD_DATA)이 비우고 presentationEpoch를 올린다', () => {

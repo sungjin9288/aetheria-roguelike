@@ -1,5 +1,6 @@
 
 import { getMonsterVisual } from '../../utils/monsterVisuals';
+import { getStillSrc } from '../../utils/spriteArt';
 
 /** 발견한 canonical 몬스터는 name-exact art를, 손상된 legacy 이름만 안전 실루엣을 사용한다. */
 
@@ -76,7 +77,7 @@ const MonsterIcon = ({ name, discovered, isBoss, size }: MonsterIconProps) => {
         >
             {visual ? (
                 <img
-                    src={visual.src}
+                    src={getStillSrc('monster', visual.src)}
                     alt=""
                     draggable={false}
                     className="h-full w-full object-contain"

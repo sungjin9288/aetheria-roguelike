@@ -14,6 +14,7 @@ import { DB } from '../src/data/db.ts';
 import { QUESTS } from '../src/data/quests.ts';
 import { getQuestVisual } from '../src/utils/questVisual.ts';
 import { getMonsterVisual } from '../src/utils/monsterVisuals.ts';
+import { getStillSrc } from '../src/utils/spriteArt.ts';
 import QuestTargetThumb from '../src/components/tabs/QuestTargetThumb.tsx';
 import GravePanel from '../src/components/GravePanel.tsx';
 
@@ -26,7 +27,7 @@ test('모든 임무의 목표 그림은 실제 파일이다 — 몬스터 목표
         const visual = getQuestVisual(quest);
         if (quest.target && Object.hasOwn(DB.MONSTERS, quest.target)) {
             assert.equal(visual?.kind, 'monster', `${quest.id} ${quest.target}`);
-            assert.equal(visual.src, getMonsterVisual(quest.target).src);
+            assert.equal(visual.src, getStillSrc('monster', getMonsterVisual(quest.target).src));
             monster += 1;
         } else if (visual) {
             assert.equal(visual.kind, 'region', `${quest.id}`);

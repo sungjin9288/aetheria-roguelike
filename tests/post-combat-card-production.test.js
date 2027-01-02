@@ -8,12 +8,15 @@ import { CONSTANTS } from '../src/data/constants.js';
 import { INITIAL_STATE, gameReducer } from '../src/reducers/gameReducer.js';
 import { makeCombatActionMap } from '../src/reducers/handlers/combatHandlers.js';
 import {
-    getPostCombatAnalysis,
-    getPostCombatDecisionStrip,
     getPostCombatRecommendation,
+    getPostCombatVitalsLow,
     isSwiftPostCombat,
 } from '../src/utils/outcomeAnalysis.js';
 import { getEffectiveMaxHp } from '../src/systems/vitals.js';
+import { createElement } from 'react';
+import PostCombatCard from '../src/components/PostCombatCard.tsx';
+import { MSG } from '../src/data/messages.js';
+import { renderStatic } from './helpers/render.ts';
 
 /**
  * 2026-09 D3 — 전투 결과 카드(PostCombatCard)를 실제 승리 흐름에 연결.
@@ -113,29 +116,22 @@ test('① 일반 승리는 카드가 읽는 필드를 갖춘 결과를 남긴다
     assert.ok('traitHint' in result);
 });
 
-test('① 카드가 쓰는 파생 요약이 실제 결과에서 빈 값 없이 계산된다', () => {
+test('① 카드가 쓰는 막대 · 추천이 실제 결과에서 빈 값 없이 계산된다', () => {
     const result = attack(makeState()).postCombatResult;
     const context = {
         signatureLootCount: 0,
         nonSignatureLootCount: result.items.length,
     };
-    const analysis = getPostCombatAnalysis(result);
-    const strip = getPostCombatDecisionStrip(result, context);
-    const recommendation = getPostCombatRecommendation(result, context);
-
-    assert.ok(analysis.grade.length > 0);
-    assert.ok(analysis.notes.length > 0);
-    assert.ok(analysis.notes[0].includes('훈련용 정령'));
-    assert.ok(analysis.notes.some((note) => note.includes(result.primaryBuild)));
-    assert.ok(['pressure', 'advantage', 'reward', 'steady'].includes(strip.tone));
-    strip.cells.forEach((cell) => {
-        assert.ok(cell.value && cell.value.length > 0, `판단 요약에 빈 칸이 있으면 안 된다: ${JSON.stringify(cell)}`);
-        assert.ok(!/undefined|NaN/.test(cell.value), `판단 요약에 내부 값이 새면 안 된다: ${cell.value}`);
-    });
-    assert.ok(recommendation.label.length > 0);
+    assert.ok(getPostCombatRecommendation(result, context).label.length > 0);
+    // 원래 카드(판단할 거리가 있는 결과)로 그려 막대가 실제 정산 값을 말하는지 본다.
+    const html = renderStatic(createElement(PostCombatCard, { result: { ...result, swift: false }, onClose: () => {}, onExplore: () => {} }));
+    assert.ok(html.includes(MSG.POST_COMBAT_TITLE('훈련용 정령')));
+    assert.ok(html.includes(MSG.POST_COMBAT_VITAL_VALUE(result.playerHp, result.playerMaxHp)));
+    assert.ok(html.includes(MSG.POST_COMBAT_VITAL_VALUE(result.playerMp, result.playerMaxMp)));
+    assert.doesNotMatch(html.replace(/<[^>]*>/gu, ' '), /undefined|NaN/, '내부 값이 새지 않는다');
 });
 
-test('① 생명 비율이 등급을 나눈다 — 불리언 플래그로 뭉개지지 않는다', () => {
+test('① 생명 비율이 위험 표시를 나눈다 — 실제 승리가 넘긴 수치로 판정한다', () => {
     // 가득 찬 생명은 실효 최대 생명이다(전사는 직업 패시브로 저장값보다 크다 — 결과 카드의 분모도 실효 최대치다).
     const fullHp = getEffectiveMaxHp({ ...makeState().player, maxHp: 100 });
     const healthy = attack(makeState({
@@ -145,8 +141,8 @@ test('① 생명 비율이 등급을 나눈다 — 불리언 플래그로 뭉개
         player: { ...makeState().player, hp: 12, maxHp: 100 },
     })).postCombatResult;
 
-    assert.equal(getPostCombatAnalysis(healthy).grade, '완승');
-    assert.equal(getPostCombatAnalysis(battered).grade, '붕괴 직전');
+    assert.equal(getPostCombatVitalsLow(healthy).hpLow, false);
+    assert.equal(getPostCombatVitalsLow(battered).hpLow, true);
 });
 
 // ── ② 보스 / 정예 승리 ───────────────────────────────────────────────────
@@ -162,13 +158,13 @@ test('② 구역 보스 첫 토벌은 보스 등급과 첫 토벌 보상을 카�
     assert.ok(typeof result.bossRewardHint === 'string' && result.bossRewardHint.length > 0);
 });
 
-test('② 정예 승리는 정예 등급으로 표시된다', () => {
+test('② 정예 승리는 정예로 정산되고 소모품 확인을 권하는 갈래를 탄다', () => {
     const state = makeState();
     state.enemy = { ...state.enemy, name: '정예 숲의 정령', isElite: true };
     const result = attack(state).postCombatResult;
 
     assert.equal(result.enemyTier, 'ELITE');
-    assert.equal(getPostCombatAnalysis(result).rewardMood, '강적 제압');
+    assert.equal(getPostCombatRecommendation({ ...result, items: [], upgradeHint: null, traitHint: null, playerHp: result.playerMaxHp, playerMp: result.playerMaxMp }).label, '소모품 확인');
 });
 
 // ── ③ 게이팅 — 다음 판단이 대기 중이면 카드를 띄우지 않는다 ───────────────

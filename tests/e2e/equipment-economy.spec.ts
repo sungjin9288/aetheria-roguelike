@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { releaseEvidenceScreenshot } from './releaseEvidenceScreenshot';
 import { openTownFacilities } from './testHelpers';
 
@@ -112,6 +113,7 @@ test.describe('Equipment economy at 390x844', () => {
 
         // The device-QA scenario is intentionally selected before boot.  This never
         // touches the production save key and exercises the production boot reducer.
+        await stayOnClassicScreen(page);
         await page.goto('/?deviceQa=item-investment', { waitUntil: 'domcontentloaded' });
         await expect(page.getByTestId('persistent-status-bar')).toBeVisible({ timeout: 20_000 });
 
@@ -190,6 +192,7 @@ test.describe('Equipment economy at 390x844', () => {
         await page.addInitScript(({ key, snapshot }) => {
             localStorage.setItem(key, JSON.stringify(snapshot));
         }, { key: DEVICE_QA_SNAPSHOT_KEY, snapshot: legacySnapshot });
+        await stayOnClassicScreen(page);
         await page.goto('/?deviceQa=item-investment', { waitUntil: 'domcontentloaded' });
         await expect(page.getByTestId('persistent-status-bar')).toBeVisible({ timeout: 20_000 });
 

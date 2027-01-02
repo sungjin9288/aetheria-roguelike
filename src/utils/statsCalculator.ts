@@ -12,6 +12,7 @@ import { getJobOutfitAffinity } from './jobOutfitAffinity.js';
 import { resolveHpDrainAtkRelic } from './hpDrainAtkRelic.js';
 import { getEquipmentPassives } from './equipmentPassives.js';
 import { getEquipEnhanceBranchRatios } from './enhanceBranch.js';
+import { isForestSliceActive } from '../systems/sliceRegion.js';
 import { getRampedEliteTitleBonus } from './eliteTitles.js';
 import { getRampedStoryFlat } from './permanentStatSources.js';
 
@@ -368,12 +369,14 @@ export const calculateFullStats = (player: Player) => {
     const abyssBonus = computeAbyssRelicBonuses(relics, player.stats?.abyssFloor || 0);
     const killStackAtkBonus = computeKillStackAtkBonus(relics);
     const chaosGemBonus = computeChaosGemBonus(player, relics);
-    const equipmentPassives = getEquipmentPassives(player.equip);
+    // 2026-12-28: 새 전투가 서는 자리에서는 규칙이 있는 강화 갈래의 수치를 세지 않는다(BUILD_RULES_SPEC §2).
+    const branchesAsRules = isForestSliceActive(player);
+    const equipmentPassives = getEquipmentPassives(player.equip, branchesAsRules);
 
     const passiveBonus = getPassiveSkillBonuses(player);
     const enhanceBonus = computeEnhanceBonus(player.equip || {});
     // 2026-11 H6: 강화 갈래 — 장비 몫이라 배율 안이다(강화 보너스와 같은 자리). 생명 · 기력은 장비 생명 · 기력 보너스 자리.
-    const branchRatios = getEquipEnhanceBranchRatios(player.equip);
+    const branchRatios = getEquipEnhanceBranchRatios(player.equip, branchesAsRules);
     const branchAtk = Math.floor(mainAttack * branchRatios.weaponAtkPct) + Math.floor(offhandAttack * branchRatios.offhandAtkPct);
     const branchDef = Math.floor(armorVal * branchRatios.armorDefPct);
     const branchHp = Math.floor((player.maxHp ?? 0) * branchRatios.hpPct);

@@ -15,7 +15,7 @@ const StatRow = ({ label, value, compareValue }: { label: string; value: number;
     return (
         <div className="aether-type-meta flex items-center justify-between">
             <span className="text-ae-ink-3">{label}</span>
-            <div className="flex items-center gap-1.5 font-fira tabular-nums">
+            <div className="flex items-center gap-1.5 tabular-nums">
                 <span className="text-ae-ink">{value}</span>
                 {diff != null && diff !== 0 && (
                     <span className={diff > 0 ? 'text-ae-good' : 'text-ae-threat'}>
@@ -104,7 +104,7 @@ const EquipmentCodexCard = ({ item, player }: EquipmentCodexCardProps) => {
             </div>
 
             {/* 가격 */}
-            <div className="aether-type-meta text-right font-fira tabular-nums text-ae-ink-3">
+            <div className="aether-type-meta text-right tabular-nums text-ae-ink-3">
                 {MSG.CODEX_EQUIP_CARD_PRICE(item.price ?? 0)}
             </div>
         </div>

@@ -10,6 +10,7 @@ import { RELICS, RELIC_SYNERGIES } from '../src/data/relics.ts';
 import { AT } from '../src/reducers/actionTypes.ts';
 import { INITIAL_STATE } from '../src/reducers/gameReducer.ts';
 import { getPrestigeUnlocks } from '../src/systems/prestigeUnlocks.ts';
+import { LARGE_MOMENT_MS } from '../src/utils/momentScale.ts';
 import { ENCOUNTER_BANNER_MS } from '../src/hooks/useEncounterBanner.ts';
 import { RELIC_ACQUIRED_BANNER_MS, RELIC_SYNERGY_BANNER_MS } from '../src/hooks/useRelicAcquisitionMoment.ts';
 import { CLASS_CHANGE_READY_HOLD_MS } from '../src/hooks/useClassChangeReadyLevel.ts';
@@ -125,19 +126,37 @@ test('GF-09 등장 띠: 복원은 띠를 내리고 알리지 않는다 — 지�
     assert.equal((await h.read()).snapshot.banner, null);
 });
 
-test('GF-09 등장 띠 화면: 누가 나타났는지만 말한다 — 보스 · 우두머리 구분, 권고 없음', async (t) => {
+test('GF-09 등장 화면: 등반의 첫 보스는 화면 전체, 그다음은 띠다 — 누가 나타났는지만 말하고 권고가 없다', async (t) => {
     const h = await openHarness(t);
     await h.render('moments', { enemy: null, relics: [], epoch: 0 });
-    const boss = (await h.render('moments', { enemy: BOSS, relics: [], epoch: 0 })).dom.encounter;
-    assert.equal(boss.kind, 'boss');
-    assert.equal(boss.text, `${MSG.BOSS_ENTRY_BANNER}${BOSS.name}`);
-    for (const advice of ['도주', '물약', '추천', '권장']) assert.ok(!boss.text.includes(advice), `권고(${advice})가 없다`);
+    const first = (await h.render('moments', { enemy: BOSS, relics: [], epoch: 0 })).dom;
+    assert.deepEqual(first.splash, { kind: 'boss', text: `${MSG.BOSS_ENTRY_BANNER}${BOSS.name}` });
+    assert.equal(first.announced, `${MSG.BOSS_ENTRY_BANNER} ${BOSS.name}`, '그림은 숨기고 알림 칸이 읽는다');
+    assert.equal(first.encounter, null, '같은 등장을 띠로 또 말하지 않는다');
+    for (const advice of ['도주', '물약', '추천', '권장']) assert.ok(!first.splash.text.includes(advice), `권고(${advice})가 없다`);
+    await h.tick(LARGE_MOMENT_MS);
+    const after = (await h.read()).dom;
+    assert.deepEqual([after.splash, after.encounter, after.announced], [null, null, null], '걷힌 뒤에 띠가 이어지지 않는다');
 
     await h.render('moments', { enemy: null, relics: [], epoch: 0 });
     await h.tick(600);
-    const champion = (await h.render('moments', { enemy: CHAMPION, relics: [], epoch: 0 })).dom.encounter;
-    assert.equal(champion.kind, 'champion');
-    assert.equal(champion.text, `${MSG.HUNT_CHAMPION_ENTRY_BANNER}${CHAMPION.name}`);
+    const second = (await h.render('moments', { enemy: CHAMPION, relics: [], epoch: 0 })).dom;
+    assert.equal(second.splash, null, '한 등반에 한 번이다');
+    assert.deepEqual(second.encounter, { kind: 'champion', text: `${MSG.HUNT_CHAMPION_ENTRY_BANNER}${CHAMPION.name}` });
+});
+
+test('GF-09 등장 화면: 누르면 곧바로 걷히고, 움직임 줄이기에서는 첫 보스도 띠다', async (t) => {
+    const h = await openHarness(t);
+    await h.render('moments', { enemy: null, relics: [], epoch: 0 });
+    assert.equal((await h.render('moments', { enemy: CHAMPION, relics: [], epoch: 0 })).dom.splash?.kind, 'champion');
+    const tapped = (await h.click('[data-testid="moment-splash"]')).dom;
+    assert.deepEqual([tapped.splash, tapped.encounter], [null, null]);
+
+    const still = await openHarness(t, { reducedMotion: 'reduce' });
+    await still.render('moments', { enemy: null, relics: [], epoch: 0 });
+    const calm = (await still.render('moments', { enemy: BOSS, relics: [], epoch: 0 })).dom;
+    assert.equal(calm.splash, null);
+    assert.deepEqual(calm.encounter, { kind: 'boss', text: `${MSG.BOSS_ENTRY_BANNER}${BOSS.name}` });
 });
 
 /* ───────────────────────── GF-08 · 유물을 받은 순간 ───────────────────────── */

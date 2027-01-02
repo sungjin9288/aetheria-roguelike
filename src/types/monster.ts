@@ -42,6 +42,56 @@ export interface MonsterPattern {
     heavyChance: number;
 }
 
+/** 숲 조각(2026-12-28, FOREST_SLICE_SPEC §3)의 확정 예고 — 적의 다음 행동. */
+export type SliceIntent = 'attack' | 'heavy' | 'guard' | 'counter';
+
+/** 새 전투에서 내가 고른 행동의 종류 — 축복 '물 흐르듯' · '세 갈래 손'이 센다. */
+export type SliceActionKind = 'attack' | 'skill' | 'guard' | 'item';
+
+/**
+ * 숲 조각 규칙을 따르는 싸움의 표시이자 상태 — 나타날 때 `prepareSliceEnemy`(`systems/forestSlice.ts`)가 한 번 찍는다. 이 값이 없는
+ * 적은 지금까지의 싸움 그대로다(전투 코드는 지역 · 설정을 다시 읽지 않는다).
+ */
+export interface SliceState {
+    /** 다음 적 차례에 그대로 할 행동(기절 · 끊김만 예외). 보스 기믹 차례(충전 · 브레스)에는 미뤄 둔다. */
+    readonly next: SliceIntent;
+    /** 바로 앞에 예고했던 행동 — 강타 · 방어 자세는 연속하지 않는다. */
+    readonly last?: SliceIntent;
+    /** 강타가 아닌 예고가 이어진 수 — 세 행동 안에 강타가 한 번은 나온다. */
+    readonly sinceHeavy: number;
+    /** 예고한 강타가 피해로 끊겼다 — 다음 적 차례는 비고 이 표시는 사라진다. */
+    readonly broken?: boolean;
+    /** 이 싸움의 막기는 맞춰 막을 수 있다(TIMED_GUARD_SPEC) — 서는 지역에서 나타났다. */
+    readonly timed?: boolean;
+    /** 이 적은 반격 자세를 섞는다 — `COUNTER_MIN_LEVEL` 이상 지역에서 나타났다. */
+    readonly counters?: boolean;
+    /** 예고한 반격 자세 앞에서 내가 피해를 줬다 — 다음 적 차례에 되받아친다. */
+    readonly provoked?: boolean;
+    /** 축복 '벼랑 끝'으로 한 번 더 쳤다 — 바로 뒤 적 차례에 받는 피해가 커진다. */
+    readonly exposed?: boolean;
+    /** 싸움의 첫 행동이 지나갔다(축복 '먼저 베기'가 읽는다). */
+    readonly opened?: boolean;
+    /** 동료를 거느린 무리의 우두머리 — 남은 동료 수는 `summons`다. */
+    readonly pack?: boolean;
+    // 계승이 여는 축복의 표시(`systems/blessingTurn.ts`) — 그 축복을 가진 싸움에서만 생긴다.
+    /** '물 흐르듯' · '거듭 베기' — 바로 앞에 한 행동. */
+    readonly lastKind?: SliceActionKind;
+    /** '물 흐르듯' — 바로 앞과 다른 행동을 했다: 이번 적 차례에 동료가 피해를 주지 못한다. */
+    readonly flowing?: boolean;
+    /** '맞받아치기' — 공격을 예고한 적을 일반 공격으로 쳤다: 이번 적 차례에 받는 피해가 준다. */
+    readonly parried?: boolean;
+    /** '세 갈래 손' — 지금까지 쓴 행동(앞 싸움에서 이어진 것 포함). 셋을 채우면 비운다. */
+    readonly usedKinds?: readonly SliceActionKind[];
+    /** '빈틈 찌르기' — 바로 앞 적 차례가 비었다(끊김 · 헛돎 · 기절). */
+    readonly idled?: boolean;
+    /** '이어지는 기세' — 막지 않은 강타 · 되받아치기를 맞았다. */
+    readonly scarred?: boolean;
+    /** 한 끼 '매운 꼬치' — 이 싸움에서 이미 한 번 막았다(LIVING_LOOP_SPEC §3). */
+    readonly bitten?: boolean;
+    /** 길동무 — 이 싸움에서 이미 한 번 도왔다(COMPANION_LOOP_SPEC §2). */
+    readonly aided?: boolean;
+}
+
 /**
  * 몬스터 계열(2026-09 Wave 51, 소유자 결정 "성직자의 컨셉 — 언데드 · 마족에게 힐로 공격").
  * 이름 문자열로 추론하지 않고 데이터(`monsters.ts`)가 선언한다. 애매한 종(아누비스 수호자 · 강의 요괴 ·
@@ -91,6 +141,13 @@ export interface BossMechanics {
     lootTheme?: { elems?: readonly ElementKey[]; nameIncludes?: readonly string[]; jobs?: readonly string[]; minTier?: number };
 }
 
+/** 미믹 전투의 출처 — 이기면 `settleFieldMimicVictory`가 이 상자의 미믹 보상을 다시 계산해 준다(전투 난수와 무관). */
+export interface FieldMimicRef {
+    loc: string;
+    seed: number;
+    chestId: number;
+}
+
 export interface MonsterBase {
     name?: string;
     baseName?: string;
@@ -117,6 +174,14 @@ export interface MonsterBase {
     isElite?: boolean;
     /** 2026-10 Wave 80: 토벌 의뢰 우두머리 인스턴스면 그 지역 이름(`applyHuntChampion`이 붙인다 — 데이터 템플릿에는 없다). */
     huntChampion?: string;
+    /** 흔들리는 풀숲에서 만난 개체(COMPANION_LOOP_SPEC §7.3) — 그림의 색만 다르다 */
+    tinted?: boolean;
+    /** 숲 조각의 꼭대기 지킴이(2026-12-28, `systems/fieldGuardian.ts`) — 언제나 물러날 수 있다. 보스 · 정예가 아니다. */
+    climbGuardian?: boolean;
+    /** 숲 조각의 무리 노드가 세운 우두머리(2026-12-28, `systems/fieldGuardian.ts`) — 나타날 때 동료가 붙는다(`stampSliceEnemy`). */
+    climbPack?: boolean;
+    /** 상자에서 깨어난 미믹의 출처(`systems/fieldChest.ts`의 `buildFieldMimic`) — 언제나 물러날 수 있고 이기면 이 상자의 미믹 보상을 준다. */
+    fieldMimic?: FieldMimicRef;
     dropMod?: number;
     /**
      * 강타(heavy hit) 적중 시 플레이어에게 부여하는 상태이상 키.
@@ -182,10 +247,14 @@ export interface MonsterBase {
     summons?: number;
     /** 충전 강타를 모은 상태(2026-11 H5) — 다음 행동이 강타다(끊기면 그 행동이 사라진다). */
     chargeArmed?: boolean;
+    /** 비무 상대의 직업 — 무대가 몬스터 대신 그 직업의 모습을 그린다(`systems/duel.ts`). 몬스터에는 없다. */
+    duelJob?: string;
     /** 충전을 마친 순간의 생명 — 강타 차례에 그 사이 깎인 양을 잰다. */
     chargeHpMark?: number;
     /** 장 보스 규칙 '전투 중 소모품 한 번'(2026-11 B5) — 이 보스와의 전투에서 쓴 소모품 수. 적 인스턴스와 함께 끝난다. */
     ruleItemUses?: number;
+    /** 숲 조각(2026-12-28) — 확정 예고 · 끊기 · 막기 · 무리 규칙을 따르는 싸움. 없으면 지금까지의 싸움이다. */
+    slice?: SliceState;
 }
 
 // cycle 328: BossPhase export 제거 — phase2/phase3 필드 타입으로만 사용, 외부 import 0건.

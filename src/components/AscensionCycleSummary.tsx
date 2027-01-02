@@ -1,4 +1,4 @@
-import { ScrollText } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { MSG } from '../data/messages.js';
 import type { Player } from '../types/index.js';
 import { getCycleSummary, getCycleSummaryLines } from '../utils/cycleSummary';
@@ -18,7 +18,7 @@ const AscensionCycleSummary = ({ player, testIdPrefix }: AscensionCycleSummaryPr
             className="ae-well w-full min-w-0 p-3 text-left"
         >
             <h2 className="aether-type-meta flex items-center gap-1.5 font-readable font-bold text-ae-ink">
-                <ScrollText size={13} aria-hidden="true" className="shrink-0 text-ae-ether" />
+                <PixelIcon name="scroll" className="shrink-0 text-ae-ether" />
                 {MSG.CYCLE_SUMMARY_TITLE}
             </h2>
             <ul className="mt-2 space-y-1.5">

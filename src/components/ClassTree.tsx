@@ -1,5 +1,5 @@
 import { motion as Motion } from 'framer-motion';
-import { Check, ChevronRight, LockKeyhole, Sparkles } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { DB } from '../data/db';
 import { getActiveClassSkillNames, getClassIdentity } from '../utils/classPresentation';
 import type { Player } from '../types/index.js';
@@ -17,7 +17,7 @@ const ClassTree = ({ player }: ClassTreeProps) => {
     return (
         <section data-testid="class-growth-path" aria-labelledby="class-growth-path-title" className="ae-card is-quiet p-3.5">
             <div className="flex items-start gap-2">
-                <Sparkles size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-ae-gold" />
+                <PixelIcon name="star" className="mt-0.5 shrink-0 text-ae-gold" />
                 <div>
                     <h3 id="class-growth-path-title" className="aether-type-title font-readable font-semibold text-ae-ink">전직 계보</h3>
                     <p className="aether-type-meta mt-0.5 font-readable text-ae-ink-3">다음 전직 기술 미리보기</p>
@@ -30,7 +30,7 @@ const ClassTree = ({ player }: ClassTreeProps) => {
                     <div className="ae-eyebrow">현재 직업</div>
                     <div className="font-readable text-base font-semibold text-ae-ink">{currentName}</div>
                 </div>
-                <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-ae-ink-3" />
+                <PixelIcon name="back" className="-scale-x-100 shrink-0 text-ae-ink-3" />
                 <div className="aether-type-body shrink-0 font-readable text-ae-ink-2">
                     {nextJobs.length > 0 ? `${nextJobs.length}가지 성장` : '최종 전직'}
                 </div>
@@ -62,7 +62,7 @@ const ClassTree = ({ player }: ClassTreeProps) => {
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="font-readable text-[15px] font-semibold text-ae-ink">{jobName}</span>
                                             <span className={`flex items-center gap-1 font-readable text-[11px] font-semibold ${available ? 'text-ae-good' : 'aether-lock-note'}`}>
-                                                {available ? <Check size={12} aria-hidden="true" /> : <LockKeyhole size={12} aria-hidden="true" />}
+                                                {available ? <PixelIcon name="check" /> : <PixelIcon name="lockSmall" />}
                                                 {available ? '전직 가능' : `레벨 ${requirement}`}
                                             </span>
                                         </div>

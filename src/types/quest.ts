@@ -38,9 +38,13 @@ export type QuestType =
 /** 빌드 지향 퀘스트의 성향 태그 (questOperations.ts getQuestLane/scoreQuest). */
 export type QuestBuildTag = 'arcane' | 'crusher' | 'dual' | 'explorer' | 'fortress';
 
+/** 제목 앞 아이콘의 종류. 본편 장은 장 id로 정해지고(`getQuestMark`) 데이터에는 나머지 둘만 적는다. */
+export type QuestMarkKind = 'story' | 'boss' | 'abyss';
+
 export interface Quest {
     id?: number | string;
     title?: string;
+    mark?: Exclude<QuestMarkKind, 'story'>;
     desc?: string;
     /**
      * 진행 카운터 키. 몬스터 처치 퀘스트는 몬스터 이름(개방 집합)이고,

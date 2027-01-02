@@ -62,8 +62,9 @@ const expectTouchTarget = async (target: Locator, minimum = 44) => {
     await expect(target).toBeVisible();
     const bounds = await target.boundingBox();
     expect(bounds).not.toBeNull();
-    expect(bounds!.height).toBeGreaterThanOrEqual(minimum);
-    expect(bounds!.width).toBeGreaterThanOrEqual(minimum);
+    // 등장 움직임 중에는 소수 자리로 잰다(44px 단추가 43.99994) — 0.01px은 계산 오차다
+    expect(bounds!.height).toBeGreaterThanOrEqual(minimum - 0.01);
+    expect(bounds!.width).toBeGreaterThanOrEqual(minimum - 0.01);
 };
 
 const columnCount = (grid: Locator) => grid.evaluate((element) => (
@@ -116,16 +117,14 @@ for (const viewport of VIEWPORTS) {
             const questBoard = page.getByTestId('quest-board-panel');
             await expectReadableSurface(page, questBoard);
             await expectTouchTarget(page.getByTestId('quest-board-start-operation').first());
-            const emptyActiveMissions = questBoard.getByTestId('quest-board-empty-active');
-            await expect(emptyActiveMissions).toBeVisible();
-            const emptyActiveBounds = await emptyActiveMissions.boundingBox();
-            expect(emptyActiveBounds).not.toBeNull();
-            expect(emptyActiveBounds!.height).toBeLessThanOrEqual(56);
+            // 2026-12 묶음 B: 받은 임무가 없으면 구역을 그리지 않는다. 곧 열릴 임무는 접혀 있고 누르면 펼쳐진다.
+            await expect(questBoard.getByTestId('quest-board-active')).toHaveCount(0);
             const bountySection = questBoard.getByTestId('quest-board-bounty');
             await expect(bountySection).toBeVisible();
             await expect(questBoard.getByTestId('quest-board-backlog')).toHaveCount(0);
             const lockedMissions = questBoard.getByTestId('quest-board-locked');
             await expect(lockedMissions).toBeVisible();
+            await expect(lockedMissions.getByTestId('quest-locked-row').first()).toBeHidden();
             if (viewport.width === 390) {
                 const bountyBounds = await bountySection.boundingBox();
                 const lockedBounds = await lockedMissions.boundingBox();
@@ -138,6 +137,12 @@ for (const viewport of VIEWPORTS) {
             if (viewport.width === 390) {
                 await page.screenshot({ path: 'playtest-artifacts/mobile-legibility/quest-board-390x844.png' });
             }
+
+            const lockedToggle = lockedMissions.getByTestId('quest-board-locked-toggle');
+            await expectTouchTarget(lockedToggle);
+            await lockedToggle.click();
+            await expect(lockedMissions.getByTestId('quest-locked-row').first()).toBeVisible();
+            await expectReadableSurface(page, questBoard);
 
             const firstMission = page.getByTestId('quest-featured-list').getByTestId('quest-decision-row').first();
             await firstMission.getByTestId('quest-board-start-operation').click();
@@ -188,8 +193,11 @@ for (const viewport of VIEWPORTS) {
             await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedCombatFocusScenario?.(false));
             const combat = page.getByTestId('combat-focus-panel');
             await expectReadableSurface(page, combat);
-            // Wave 133: 전투 중 상태 표시줄(교전 대상 · 생명 이름표)도 11px 하한 안이다.
-            await expectReadableSurface(page, page.getByTestId('persistent-status-bar'));
+            // Wave 133: 전투 중 상태 표시줄도 11px 하한 안이다. 2026-12 화면 다듬기 묶음 D: 이름 · 레벨 한 줄이라 무대가 그만큼 크다(이전 60px 카드).
+            const combatBar = page.getByTestId('persistent-status-bar');
+            await expectReadableSurface(page, combatBar);
+            await expect(combatBar).not.toContainText('전투 중');
+            expect((await combatBar.boundingBox())!.height).toBeLessThanOrEqual(30);
             // 2026-11: 적 레벨 배지(시드 장면의 적은 레벨 2 · 접두어 레벨 없음)도 상태 표시줄 안에서 같은 하한을 지킨다.
             await expect(page.getByTestId('enemy-level-badge')).toHaveText('레벨 2');
             for (const action of ['attack', 'skill', 'item', 'escape']) {
@@ -254,7 +262,11 @@ for (const viewport of VIEWPORTS) {
 
             await page.evaluate(() => window.__AETHERIA_TEST_API__?.injectRunSummary?.());
             const summary = page.getByTestId('run-summary-card');
-            await expect(page.getByTestId('run-summary-notes')).toBeVisible({ timeout: 8_000 });
+            await expect(summary).toBeVisible({ timeout: 8_000 });
+            // 2026-12 화면 정리 C: 결과 분석 · 메모는 접혀 있다 — 펼친 글까지 함께 잰다.
+            await expectTouchTarget(page.getByTestId('run-summary-details').locator('summary'));
+            await page.getByTestId('run-summary-details').locator('summary').click();
+            await expect(page.getByTestId('run-summary-notes')).toBeVisible();
             await expect(page.getByTestId('run-summary-unrecorded-branches')).toBeVisible();
             await expect(summary).toHaveCSS('opacity', '1');
             await expectReadableSurface(page, summary);
@@ -335,6 +347,14 @@ for (const viewport of VIEWPORTS) {
             if (viewport.width === 375) {
                 await page.screenshot({ path: 'playtest-artifacts/mobile-legibility/return-briefing-375x667.png' });
             }
+
+            // 2026-12 화면 다듬기 묶음 D: 전투 중 한 줄 상태 표시줄도 열여섯 글자 이름을 줄이지 않고, 보스의 한 방 숫자가 내 생명 칸을 넘치지 않는다.
+            await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedCombatFocusScenario?.(true));
+            await expect(page.getByTestId('combat-player-hp-threat')).toBeVisible({ timeout: 8_000 });
+            await expectReadableSurface(page, bar);
+            await expect(bar).toHaveAttribute('data-status-surface', 'line');
+            await expect(bar.getByText(LONG_NAME, { exact: true })).toBeVisible();
+            await expectReadableSurface(page, page.getByTestId('combat-player-vitals'));
         } finally {
             await context.close();
         }

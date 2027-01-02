@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
-// cycle 417: Sword / Shield import 제거 — SLOT_CONFIG.icon 출력 dead 정리 cascade.
-import { Sparkles, Target, ChevronDown, ChevronUp, ListTree } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { CONSTANTS } from '../data/constants';
 import { MSG } from '../data/messages';
 import { countInventoryItemByName, getEnhancePreview, type EnhanceItemSlot } from '../utils/enhancementUtils';
@@ -28,6 +27,8 @@ interface EquipmentPanelProps {
     player: Player;
     stats?: FullStats | null;
     actions?: EquipmentPanelActions;
+    /** 영웅 화면(ONE_WORLD_PLAN §4.7)은 위 무대에 주인공이 이미 서 있다 — 같은 그림을 다시 그리지 않는다 */
+    figure?: boolean;
 }
 
 // cycle 417: icon 출력 dead 정리 — slot.icon read 0건. render는 key/label만 사용.
@@ -55,13 +56,13 @@ const SIG_SET_TONE: Record<string, SignatureSetTone> = Object.freeze({
 
 // 직업 세트 맞춤 단계 — 단계마다 토큰 하나(금 → 에테르 → 무채).
 const AFFINITY_TONE_CLASS: Record<string, string> = Object.freeze({
-    full: 'bg-ae-gold-hi/10 text-ae-gold-hi ring-ae-gold-hi/30',
-    partial2: 'bg-ae-gold/10 text-ae-gold-text ring-ae-gold/30',
-    partial1: 'bg-ae-ether/10 text-ae-ether-hi ring-ae-ether/30',
+    full: 'text-ae-gold-hi',
+    partial2: 'text-ae-gold-text',
+    partial1: 'text-ae-ether-hi',
 });
 
 // cycle 452: 컴팩트 default 제거 — Dashboard 호출자가 명시 전달이라 도달 불가.
-const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
+const EquipmentPanel = ({ player, stats, actions, figure = true }: EquipmentPanelProps) => {
     const [showSetCatalog, setShowSetCatalog] = useState(false);
     const [detailOverride, setDetailOverride] = useState<boolean | null>(null);
     const [enhanceTarget, setEnhanceTarget] = useState<{ item: Item; slot: EnhanceItemSlot; itemId: string } | null>(null);
@@ -144,14 +145,14 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                     aria-expanded={showDetails}
                     onClick={() => setDetailOverride(!showDetails)}
                     className="min-h-11 shrink-0 px-3 text-[12px]"
-                    icon={<ListTree size={14} />}
+                    icon={<PixelIcon name="notes" />}
                     label={showDetails ? '간단히 보기' : '상세 보기'}
                 />
             </div>
             {/* 2026-10 에테르 유리: 캐릭터 진열대(바닥 광채 위 정수배 그림) + 능력치 · 착용 줄. 상자 안 상자는 두 층까지만. */}
             <div className="ae-card p-3">
                 <div className="flex items-start gap-3">
-                    <div className="ae-showcase flex shrink-0 items-center justify-center p-1.5">
+                    {figure && <div className="ae-showcase flex shrink-0 items-center justify-center p-1.5">
                         <PixelCharacterAvatar
                             player={player}
                             appearance={appearance}
@@ -161,21 +162,21 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                             className="shrink-0"
                             showEnhanceBadge={false}
                         />
-                    </div>
+                    </div>}
                     <div className="min-w-0 flex-1">
                         <div className="grid grid-cols-2 gap-2">
                             <div className="ae-well px-2.5 py-2">
                                 <div className="ae-eyebrow">공격력</div>
-                                <div className="mt-0.5 font-fira text-[17px] font-bold tabular-nums text-ae-ink">{stats?.atk || 0}</div>
+                                <div className="mt-0.5 text-[17px] font-bold tabular-nums text-ae-ink">{stats?.atk || 0}</div>
                             </div>
                             <div className="ae-well px-2.5 py-2">
                                 <div className="ae-eyebrow">방어력</div>
-                                <div className="mt-0.5 font-fira text-[17px] font-bold tabular-nums text-ae-ink">{stats?.def || 0}</div>
+                                <div className="mt-0.5 text-[17px] font-bold tabular-nums text-ae-ink">{stats?.def || 0}</div>
                             </div>
                         </div>
                         <div className="mt-2 flex items-center justify-between px-1">
                             <span className="text-[12px] font-readable text-ae-ink-3">강화 재료</span>
-                            <span className="text-[13px] font-readable font-bold text-ae-exp"><span className="font-fira tabular-nums">{enhanceMaterialCount}</span>개</span>
+                            <span className="text-[13px] font-readable font-bold text-ae-exp"><span className="tabular-nums">{enhanceMaterialCount}</span>개</span>
                         </div>
                     </div>
                 </div>
@@ -205,7 +206,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                                 <span className="block text-[11px] text-ae-ink-3">{s.label}</span>
                                 <span className={`block text-[14px] font-semibold leading-snug ${s.slot ? 'text-ae-gold-text' : 'text-ae-ink'}`}>
                                     {s.name}
-                                    {(s.item?.enhance || 0) > 0 && <span className="ml-1 font-fira tabular-nums">+{s.item?.enhance}</span>}
+                                    {(s.item?.enhance || 0) > 0 && <span className="ml-1 tabular-nums">+{s.item?.enhance}</span>}
                                 </span>
                                 {!showDetails && s.item && (
                                     <span className="mt-0.5 block text-[12px] leading-snug text-ae-ink-2">
@@ -213,7 +214,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                                     </span>
                                 )}
                             </span>
-                            {s.slot && <Sparkles size={13} aria-label="세트 매치" className="shrink-0 text-ae-gold" />}
+                            {s.slot && <span className="relative shrink-0"><PixelIcon name="sparkle" className="text-ae-gold" /><span className="sr-only">세트 매치</span></span>}
                         </div>
                     ))}
                 </div>
@@ -222,7 +223,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                     const aff = stats?.jobAffinity;
                     if (!aff) return null;
                     const matchCount = aff.matchCount || 0;
-                    const toneClass = AFFINITY_TONE_CLASS[aff.tier ?? ''] || 'bg-ae-ink/5 text-ae-ink-2 ring-ae-ink/10';
+                    const toneClass = AFFINITY_TONE_CLASS[aff.tier ?? ''] || 'text-ae-ink-2';
                     const dots = [0, 1, 2].map((i) => i < matchCount ? '●' : '○').join('');
                     const nextHint = getJobOutfitNextHint(aff, player.job);
                     return (
@@ -230,11 +231,11 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                             data-testid="job-outfit-affinity"
                             data-affinity-tier={aff.tier}
                             data-match-count={matchCount}
-                            className={`mt-2 rounded-ae-md px-3 py-2 text-[12px] font-readable ring-1 ring-inset ${toneClass}`}
+                            className={`ae-well mt-2 px-2.5 py-1.5 text-[12px] font-readable ${toneClass}`}
                         >
                             <div className="flex flex-wrap items-center gap-1.5 font-bold">
                                 <span className="tracking-[0.18em]" aria-hidden="true">{dots}</span>
-                                <span>{aff.label || `${player?.job} 세트`} (<span className="font-fira tabular-nums">{matchCount}/3</span>)</span>
+                                <span>{aff.label || `${player?.job} 세트`} (<span className="tabular-nums">{matchCount}/3</span>)</span>
                                 {showDetails && (aff.bonus?.atkMult || 0) > 1 && <span className="text-ae-ink">공격력 +{Math.round(((aff.bonus.atkMult || 0) - 1) * 100)}%</span>}
                                 {showDetails && (aff.bonus?.defMult || 0) > 1 && <span className="text-ae-ink">방어력 +{Math.round(((aff.bonus.defMult || 0) - 1) * 100)}%</span>}
                                 {showDetails && (aff.bonus?.hpBonus || 0) > 0 && <span className="text-ae-ink">생명 +{Math.round((aff.bonus.hpBonus || 0) * 100)}%</span>}
@@ -272,8 +273,8 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                             </div>
                         </div>
                         <span className="shrink-0 inline-flex items-center gap-1 text-[12px] font-readable text-ae-ink-3">
-                            <span className="font-fira tabular-nums">{setCatalog.weapon.length + setCatalog.armor.length + setCatalog.offhand.length}</span>개
-                            {showSetCatalog ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
+                            <span className="tabular-nums">{setCatalog.weapon.length + setCatalog.armor.length + setCatalog.offhand.length}</span>개
+                            {showSetCatalog ? <PixelIcon name="chevronSmall" className="rotate-180" /> : <PixelIcon name="chevronSmall" />}
                         </span>
                     </button>
                     {showSetCatalog && (
@@ -289,7 +290,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                                     <div key={group.key} className="py-2.5">
                                         <div className="mb-1.5 flex items-center justify-between gap-2">
                                             <span className="ae-eyebrow">{group.label}</span>
-                                            <span className="text-[11px] font-readable text-ae-ink-3"><span className="font-fira tabular-nums">{ownedCount}/{group.list.length}</span> 보유</span>
+                                            <span className="text-[11px] font-readable text-ae-ink-3"><span className="tabular-nums">{ownedCount}/{group.list.length}</span> 보유</span>
                                         </div>
                                         <div className="flex flex-wrap gap-1.5">
                                             {group.list.map((it) => {
@@ -314,7 +315,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                                                     >
                                                         <span>{isEquipped ? '장착' : isOwned ? '보유' : isKnown ? MSG.JOB_OUTFIT_SEEN : '미발견'}</span>
                                                         <span className={isKnown ? 'text-ae-ink' : undefined}>{isKnown ? it.name : MSG.JOB_OUTFIT_UNKNOWN_ITEM}</span>
-                                                        <span className="font-normal text-ae-ink-3">등급 <span className="font-fira tabular-nums">{it.tier || 1}</span></span>
+                                                        <span className="font-normal text-ae-ink-3">등급 <span className="tabular-nums">{it.tier || 1}</span></span>
                                                     </span>
                                                 );
                                             })}
@@ -334,15 +335,12 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                 <div
                     data-testid="active-signature-set-badge"
                     data-signature-set-key={activeSignatureSet.key}
-                    className="relative overflow-hidden rounded-ae-md px-3 py-2.5"
-                    style={{
-                        boxShadow: `inset 0 0 0 1px ${sigSetTone.border}`,
-                        background: `radial-gradient(circle at 18% 42%, ${sigSetTone.glow}, transparent 54%), linear-gradient(180deg, var(--aether-s2) 0%, var(--aether-s1) 100%)`,
-                    }}
+                    className="ae-card relative px-2.5 py-2"
+                    style={{ boxShadow: `0 0 0 2px ${sigSetTone.border}` }}
                 >
                     <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-1.5">
-                            <Sparkles size={14} aria-hidden="true" className="shrink-0" style={{ color: sigSetTone.text }} />
+                            <PixelIcon name="sparkle" className="shrink-0" style={{ color: sigSetTone.text }} />
                             <span
                                 className="font-display text-[13px] font-bold"
                                 style={{ color: sigSetTone.text }}
@@ -351,7 +349,7 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                             </span>
                         </div>
                         <span className="shrink-0 text-[12px] font-readable" style={{ color: sigSetTone.text }}>
-                            <span className="font-fira tabular-nums">{activeSignatureSet.tier}</span>세트 활성
+                            <span className="tabular-nums">{activeSignatureSet.tier}</span>세트 활성
                         </span>
                     </div>
                     {showDetails && activeSignatureSet.desc && (
@@ -372,17 +370,17 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                 >
                     <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                            <Target size={13} aria-hidden="true" className="shrink-0" style={{ color: progressTone.text }} />
+                            <PixelIcon name="target" className="shrink-0" style={{ color: progressTone.text }} />
                             <span className="font-display text-[13px] font-bold" style={{ color: progressTone.text }}>
                                 {setProgress.name}
                             </span>
                             <span className="shrink-0 text-[12px] font-readable text-ae-ink-3">
-                                <span className="font-fira tabular-nums">{setProgress.equippedCount}</span>피스 적용
+                                <span className="tabular-nums">{setProgress.equippedCount}</span>피스 적용
                             </span>
                         </div>
                         <span
                             className="ae-chip shrink-0"
-                            style={{ color: progressTone.text, boxShadow: `inset 0 0 0 1px ${progressTone.border}` }}
+                            style={{ color: progressTone.text }}
                         >
                             {setProgress.nextItems.length > 0 ? `${setProgress.nextTier}세트 후보` : '조합 확인'}
                         </span>
@@ -454,14 +452,14 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                                                     {item.name}
                                                 </span>
                                                 {(item.enhance || 0) > 0 && (
-                                                    <span className="font-fira text-[13px] font-bold tabular-nums text-ae-gold-text">+{item.enhance}</span>
+                                                    <span className="text-[13px] font-bold tabular-nums text-ae-gold-text">+{item.enhance}</span>
                                                 )}
                                                 {isSignature && (
                                                     <span
                                                         data-testid={`equipment-signature-chip-${slot.key}`}
                                                         className="ae-chip ae-chip-gold"
                                                     >
-                                                        <Sparkles size={11} aria-hidden="true" />
+                                                        <PixelIcon name="sparkle" />
                                                         전설 각인
                                                     </span>
                                                 )}
@@ -473,13 +471,13 @@ const EquipmentPanel = ({ player, stats, actions }: EquipmentPanelProps) => {
                                     {item && (
                                         <>
                                             <div className="mt-1.5 text-[12px] font-readable leading-relaxed text-ae-ink-2">{getItemStatText(item, slot.key === 'offhand' ? 'offhand' : undefined)}</div>
-                                            {getEnhanceBranchSummary(item) && (
-                                                <div data-testid={`equipment-enhance-branches-${slot.key}`} className="mt-1 text-[12px] font-readable leading-relaxed text-ae-gold-text">{getEnhanceBranchSummary(item)}</div>
+                                            {getEnhanceBranchSummary(item, player) && (
+                                                <div data-testid={`equipment-enhance-branches-${slot.key}`} className="mt-1 text-[12px] font-readable leading-relaxed text-ae-gold-text">{getEnhanceBranchSummary(item, player)}</div>
                                             )}
                                             {slot.canEnhance && slot.requirement && (
                                                 <div className="ae-sunk mt-2 space-y-0.5 rounded-ae-sm px-2.5 py-2 text-[12px] font-readable">
                                                     <div className="text-ae-ink-2">
-                                                        골드 <span className="font-fira tabular-nums">{slot.requirement.gold.toLocaleString()}</span> · {slot.requirement.materialName} <span className="font-fira tabular-nums">{slot.requirement.materials}</span>개
+                                                        골드 <span className="tabular-nums">{slot.requirement.gold.toLocaleString()}</span> · {slot.requirement.materialName} <span className="tabular-nums">{slot.requirement.materials}</span>개
                                                     </div>
                                                     <div className={slot.affordable ? 'text-ae-good' : 'text-ae-gold-text'}>
                                                         {slot.enhanceHint}

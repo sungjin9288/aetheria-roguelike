@@ -180,6 +180,15 @@ test('resolveGlobalShortcut: 전투 1 · 2 · 3과 빠른 칸 Q · W · E는 키
     assert.deepEqual(resolveGlobalShortcut({ key: '1', code: '' }, COMBAT), { kind: 'combat', command: 'attack' });
 });
 
+test('resolveGlobalShortcut: 빠른 칸은 누르고 있는 키의 반복 입력을 받지 않는다 — W로 걷다가 조우해도 물약이 이어서 쓰이지 않는다', () => {
+    for (const code of ['KeyQ', 'KeyW', 'KeyE']) {
+        for (const context of [COMBAT, IDLE]) {
+            assert.equal(resolveGlobalShortcut({ key: '', code, repeat: true }, context), null, code);
+            assert.equal(resolveGlobalShortcut({ key: '', code, repeat: false }, context)?.kind, 'quickSlot', code);
+        }
+    }
+});
+
 test('resolveGlobalShortcut: 대화상자 · 수정키 · 한글 조합 · 입력 칸에서는 멈춘다', () => {
     const q = { key: 'q', code: 'KeyQ' };
     const one = { key: '1', code: 'Digit1' };
@@ -326,7 +335,7 @@ test('전투 화면: 행동 · 내 상태 · 교전 대상 · 기록이 제목 �
     const status = renderStatic(createElement(StatusBar, { player, stats: null, enemy, enemyHitCrit: false }));
     assert.ok(status.includes(`<h2 id="combat-player-status-heading" class="sr-only">${MSG.A11Y_PLAYER_STATUS_HEADING}</h2>`), '내 상태 제목');
     assert.match(status, /role="region" aria-labelledby="combat-player-status-heading"/u);
-    assert.match(status, /<h2 id="combat-enemy-status-heading" data-testid="enemy-status-label"[^>]*>교전 대상<\/h2>/u, '교전 대상 제목(보이는 글자 그대로)');
+    assert.match(status, /<h2 id="combat-enemy-status-heading" data-testid="enemy-status-label" class="sr-only">교전 대상<\/h2>/u, '교전 대상 제목(화면 낭독기만 읽는다 — 그림이 이미 말한다)');
     assert.match(status, /role="region" aria-labelledby="combat-enemy-status-heading"/u);
 });
 

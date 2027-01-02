@@ -10,7 +10,7 @@ import { getRunBuildProfile, getTraitLootHint, getTraitProfile } from '../../uti
 import { pushBattleRecord, makeBattleRecord } from '../../systems/DifficultyManager';
 import { SEASON_XP } from '../../data/seasonPass';
 import { settleFieldMimicVictory } from '../../systems/fieldChest';
-import { addCombatDigestLogs, getLootUpgradeHint, applyScoutGuaranteedRelic, applyBossRelicReward, applyChainCombatVictory, applyDimensionGraveVictory, buildPassiveBonusWithScout } from './_helpers';
+import { addCombatDigestLogs, getLootUpgradeHint, applyScoutGuaranteedRelic, applyBossRelicReward, applyChainCombatVictory, buildPassiveBonusWithScout } from './_helpers';
 import { applyAbyssFloorAdvance } from './combatBossHandlers';
 import { getSignaturePityMultiplier } from '../../utils/signaturePity';
 import { isSignatureItem } from '../../data/signatureItems.js';
@@ -341,11 +341,11 @@ export const handleVictoryOutcome = ({
     });
     // 2026-09 D3: 전투 결과 카드(PostCombatCard)를 실제 승리 흐름에 연결한다.
     //   기존엔 payload: null을 넣어 카드가 QA 주입(useGameTestApi.injectPostCombatResult)에서만
-    //   열렸고, 카드에 붙은 판단 요약·전리품 신호가 모두
+    //   열렸고, 카드에 붙은 상태·전리품 신호가 모두
     //   프로덕션에서 보이지 않았다. 필드는 injectPostCombatResult 픽스처와 같은 스키마이며,
     //   값은 모두 위에서 이미 계산한 것만 재사용한다(신규 계산 없음).
-    //   hpLow/mpLow 불리언 대신 실제 생명/기력 수치를 넘긴다 — outcomeAnalysis가 비율로
-    //   승리 등급(완승/안정/아슬아슬/붕괴 직전)을 나누므로 불리언보다 정확하다.
+    //   hpLow/mpLow 불리언 대신 실제 생명/기력 수치를 넘긴다 — 카드가 막대로 그리고 outcomeAnalysis가
+    //   비율로 낮음 · 추천을 가른다.
     //   카드를 띄울지 말지의 최종 판단은 reducer(settleVictory)가 전투 트랜잭션이 끝난
     //   상태(유물 선택 대기 / 승천 / 진엔딩 / 진보스)를 보고 한 곳에서 결정한다.
     const inventoryCap = getInventoryCapacity(updatedPlayer);
@@ -383,8 +383,6 @@ export const handleVictoryOutcome = ({
     applyBossRelicReward(deadEnemy, updatedPlayer, { dispatch, addLog, rng: random });
     // Wave 62 C19: 이야기 전투(잃어버린 마법사의 환영)를 이기면 그 선택지의 보상과 체인 진행을 정산한다.
     applyChainCombatVictory(deadEnemy, updatedPlayer, { dispatch, addLog });
-    // Wave 70: 다른 차원의 묘비 망령을 이기면 그 묘비의 유품을 준다.
-    applyDimensionGraveVictory(deadEnemy, { dispatch, addLog });
 
     return { earlyReturn: false, lootSettlement };
 };

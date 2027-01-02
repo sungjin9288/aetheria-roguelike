@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import PixelIcon from '../../ui/PixelIcon';
 import { exportToJson } from '../../../utils/fileUtils';
 import { clearErrorReports, readErrorReports } from '../../../platform/localErrorReportStore';
 import { readProductEvents, clearProductEvents, didProductEventWriteFail } from '../../../platform/localProductEventStore';
@@ -79,7 +79,7 @@ const SystemDeviceRecords = ({ onNotice }: SystemDeviceRecordsProps) => {
                 <ActionButton
                     variant="ghost"
                     data-testid="system-clear-error-reports"
-                    icon={<Trash2 size={15} />}
+                    icon={<PixelIcon name="trash" />}
                     label={MSG.ERROR_REPORT_CLEAR_BUTTON}
                     onClick={handleClearErrorReports}
                     disabled={errorReports.length === 0}

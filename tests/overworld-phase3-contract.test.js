@@ -16,10 +16,11 @@ import { GS } from '../src/reducers/gameStates.ts';
 import { FIELD_BIOMES, getFieldBiome } from '../src/systems/fieldBiome.ts';
 import { isFieldDoorOpen } from '../src/systems/fieldDoor.ts';
 import { createFieldMapState, isFieldMapRegion } from '../src/systems/fieldMapWalk.ts';
-import { getFieldNodeLayout, planFieldNodeAutoRunStep } from '../src/systems/fieldNodeState.ts';
+import { getFieldNodeLayout } from '../src/systems/fieldNodeState.ts';
+import { planFieldSweep } from '../src/systems/fieldNodeWalk.ts';
 import { buildAreaBossChallengeCard } from '../src/utils/bossChallengeCard.ts';
 import { getAreaBossName, getBossGaugeValue, isAreaBossChallengeable, markBossGaugeEvaded } from '../src/utils/bossGauge.ts';
-import { getFieldNodeWalkStopReason, getFieldWalkStopText, isFieldAutoWalkUnlocked } from '../src/utils/fieldAuto.ts';
+import { getFieldAutoHeldText, getFieldWalkStopText, isFieldAutoHold, isFieldAutoWalkUnlocked } from '../src/utils/fieldAuto.ts';
 import { calculateFullStats } from '../src/utils/statsCalculator.ts';
 
 /**
@@ -51,6 +52,8 @@ const withThrowingRandom = (run) => {
 const doorPlayer = (statsExtra = {}, overrides = {}) => {
     const player = {
         ...structuredClone(INITIAL_STATE.player),
+        // 새 전투가 없던 게임의 계약이다 — 새 전투(기본 켬)의 계약은 forest-slice-* 시험이 맡는다
+        settings: { forestSlice: false },
         name: '문지기', job: '나이트', level: 14, hp: 5_000, maxHp: 5_000, mp: 300, maxMp: 300, loc: DOOR_LOC,
         relics: [structuredClone(HARMLESS_RELIC)],
         eventChainProgress: { ...ALL_CHAINS_DONE },
@@ -124,7 +127,7 @@ const chooseDoor = (state) => gameReducer(state, {
 
 // ── 지역 · 바이옴 ─────────────────────────────────────────────────────────────
 
-test('바이옴: 지도 지역마다 8종 중 하나이고 8종 모두 쓰인다 — 길 잃은 여행은 폐허, 첫 숲은 2단계 그대로 숲', () => {
+test('바이옴: 지도 지역마다 목록 중 하나이고 모두 쓰인다 — 길 잃은 여행은 폐허, 첫 숲은 2단계 그대로 숲', () => {
     const used = new Set();
     for (const loc of FIELD_REGIONS) {
         const biome = getFieldBiome(loc, DB.MAPS[loc]);
@@ -132,7 +135,7 @@ test('바이옴: 지도 지역마다 8종 중 하나이고 8종 모두 쓰인다
         used.add(biome);
         assert.equal(getFieldBiome(loc, DB.MAPS[loc], true), 'ruin', `${loc}: 길 잃은 여행이면 중립`);
     }
-    assert.deepEqual([...used].sort(), [...FIELD_BIOMES].sort(), '바이옴 8종이 모두 어느 지역에 쓰인다');
+    assert.deepEqual([...used].sort(), [...FIELD_BIOMES].sort(), '바이옴이 모두 어느 지역에 쓰인다');
     assert.equal(getFieldBiome('고요한 숲', DB.MAPS['고요한 숲']), 'forest');
 });
 
@@ -218,7 +221,7 @@ test('하루 자동 탐험의 걸음은 문을 고르지 않는다 — 문이 �
     assert.equal(state.player.fieldMap.autoRun, true);
     const layout = layoutOf(state.player);
     for (let guard = 0; guard < layout.nodes.length; guard += 1) {
-        const nodeId = planFieldNodeAutoRunStep(state.player.fieldMap, layout);
+        const nodeId = planFieldSweep(layout, state.player.fieldMap);
         if (nodeId === null) break;
         state = gameReducer(state, { type: AT.FIELD_STEP, payload: { nodeId, auto: true, now: NOW } });
         assert.notDeepEqual(state.player.fieldMap.pending, { kind: 'door' }, '자동 탐험은 문을 고르지 않는다');
@@ -231,18 +234,23 @@ test('하루 자동 탐험의 걸음은 문을 고르지 않는다 — 문이 �
 });
 
 // ── 자동 걷기 ─────────────────────────────────────────────────────────────────
-// 노드 지도의 자동 오르기(조우 최다 길 · 상자 앞 멈춤 · 꼭대기 멈춤 · 난수 없음)는 field-node-map-core가 지킨다.
+// 지도 전체를 도는 순서(`planFieldSweep`)는 field-node-map-core가, 기다림 · 지도 위의 싸움은 wild-walk-contract가 지킨다.
 
 test('자동 걷기: 첫 전직 뒤에만 쓰고, 멈춤 문구는 이유만 말하고 행동을 권하지 않는다', () => {
     assert.equal(isFieldAutoWalkUnlocked({ job: '모험가' }), false);
     assert.equal(isFieldAutoWalkUnlocked({ job: '전사' }), true);
     const player = doorPlayer();
-    assert.equal(getFieldNodeWalkStopReason('summit'), 'summit');
-    assert.equal(getFieldNodeWalkStopReason('chest'), 'chest');
-    for (const reason of ['chest', 'stuck', 'summit']) {
+    for (const reason of ['stuck', 'summit']) {
         assert.equal(getFieldWalkStopText(reason, player), MSG.FIELD_WALK_STOPPED(MSG.FIELD_WALK_STOP_REASON[reason]));
     }
     assert.equal(getFieldWalkStopText('manual', player), MSG.FIELD_WALK_STOPPED_MANUAL);
-    assert.equal(getFieldWalkStopText('boss', player), MSG.FIELD_WALK_STOPPED(MSG.FIELD_AUTO_STOP_REASON.boss));
+    assert.equal(getFieldWalkStopText('bag_full', player), MSG.FIELD_WALK_STOPPED(MSG.FIELD_AUTO_STOP_REASON.bag_full));
+    // 고르거나 싸울 차례는 기다리고, 돌볼 것이 생기면 꺼진다
+    for (const reason of ['boss', 'elite', 'champion', 'not_one_shot', 'status']) {
+        assert.equal(isFieldAutoHold(reason), true, reason);
+        assert.equal(getFieldAutoHeldText(reason), MSG.FIELD_AUTO_HELD(MSG.FIELD_AUTO_HELD_REASON[reason]));
+    }
+    for (const reason of ['mode', 'event', 'relic_choice', 'decision_card']) assert.equal(isFieldAutoHold(reason), true, reason);
+    for (const reason of ['hp_low', 'mp_low', 'bag_full', 'defeat', 'safe_zone', 'locked']) assert.equal(isFieldAutoHold(reason), false, reason);
     assert.ok(BALANCE.FIELD_AUTO_WALK_STEP_MS > 0);
 });

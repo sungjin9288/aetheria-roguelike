@@ -32,6 +32,7 @@ import { MIRROR_ENDLESS_NODES, MIRROR_NODES } from '../src/data/mirror.ts';
 import { TITLES } from '../src/data/titles.ts';
 import { ALL_ASCENSION_RULES } from '../src/data/ascensionRules.ts';
 import { MAIN_STORY_QUEST_IDS, STORY_CHAPTERS, isMainStoryQuest } from '../src/data/storyChapters.ts';
+import { getQuestMark } from '../src/utils/questVisual.ts';
 import { PRESTIGE_MILESTONES } from '../src/utils/ascensionPreview.ts';
 import { formatRelicText } from '../src/utils/relicPresentation.ts';
 import { calculateFullStats } from '../src/utils/statsCalculator.ts';
@@ -69,7 +70,7 @@ const VARIANTS = [
     { re: /가드|카운터|방어 태세/u, canon: '방어 자세 · 반격' },
     { re: /(?<![가-힣])런(?![던])/u, canon: '여정' },
     { re: /mid-game/u, canon: '중반' },
-    { re: /\[스토리\]/u, canon: '[이야기]' },
+    { re: /\[스토리\]|\[이야기\]/u, canon: '이야기(제목 앞 아이콘)' },
     { re: /마나/u, canon: '기력' },
     { re: /체력/u, canon: '생명' },
     // 2026-10 통합 감사(town-nav UX-09): 화면을 바꾸는 패널의 이전으로는 '뒤로'(MSG.UI_BACK), 덮는 화면은 '닫기'(MSG.UI_CLOSE)다 —
@@ -133,7 +134,7 @@ const PROPER_NAMES = (() => {
         // "체력 물약"(아이템 이름)을 가리키는 말 — 그 물약이 필요하다는 이벤트 · 안내.
         '체력 회복 물약',
         // 게임 전체의 모험을 말하는 문구와 이름(임무 · 시즌 구간 · 첫 사망 이야기 제목) — 한 판(여정)이 아니다.
-        '달빛 아래 펼쳐지는 모험', '모험을 준비하고 있습니다', '평소의 모험', '깊어지는 모험', '신중한 모험', '돌아오는 것도 모험이다',
+        '모험을 준비하고 있습니다', '평소의 모험', '깊어지는 모험', '신중한 모험', '돌아오는 것도 모험이다',
     );
     return [...new Set(names.filter((name) => typeof name === 'string' && name.trim()))].sort((a, b) => b.length - a.length);
 })();
@@ -191,8 +192,7 @@ test('[MSG 전수] 한 개념의 두 번째 이름(퀘스트 · 에센스 · 엘
     assert.equal(MSG.ENEMY_TELEGRAPH_GUARD_HIGH(40), '방어 자세 (40%)');
     assert.equal(MSG.RUN_SUMMARY_RESTART, '새 여정 시작');
     assert.equal(MSG.JOURNEY_KEPT_LINE('도감'), '다음 여정에 남는 것: 도감');
-    assert.equal(MSG.RUN_REFLECTION_LABELS.next, '다음 여정');
-    assert.equal(MSG.RUN_SUMMARY_NEXT_JOURNEY_LABEL, '다음 여정 추천');
+    assert.equal(MSG.RUN_REFLECTION_NEXT('보스에 다시 도전'), '다음 여정 · 보스에 다시 도전');
     assert.match(MSG.QUICK_SLOT_EMPTY_LABEL(1), /^빠른 칸 1 /u);
 });
 
@@ -329,17 +329,20 @@ test('[실제 경로] 자연 플레이 기록에 두 번째 이름이 없고, �
 });
 
 // ── ⑤ 본편 장은 id로 판정한다.
-test('[본편 장] 판정은 장 id이고, 머리표 [이야기]는 정확히 그 16개 임무에만 붙는다', () => {
+// 2026-12-26 소유자 결정: 제목의 대괄호 머리표([이야기] · [보스] · [심연])는 아이콘(`QuestMark`)이 대신한다 — 제목에 되살리지 말 것.
+test('[임무 표식] 제목에는 대괄호 머리표가 없고, 이야기 표식은 정확히 본편 16장이 든다', () => {
     const chapterIds = STORY_CHAPTERS.map((chapter) => chapter.questId);
     assert.equal(MAIN_STORY_QUEST_IDS.size, 16);
     assert.deepEqual([...MAIN_STORY_QUEST_IDS].sort((a, b) => a - b), [...chapterIds].sort((a, b) => a - b));
-    const tagged = QUESTS.filter((quest) => String(quest.title).includes('[이야기]')).map((quest) => quest.id);
-    assert.deepEqual(tagged.sort((a, b) => a - b), [...chapterIds].sort((a, b) => a - b));
-    for (const quest of QUESTS.filter((entry) => tagged.includes(entry.id))) assert.match(quest.title, /^\[이야기\] \S/u);
+    assert.deepEqual(QUESTS.filter((quest) => /[[\]]/u.test(quest.title)).map((quest) => quest.title), []);
+    const markedIds = (mark) => QUESTS.filter((quest) => getQuestMark(quest) === mark).map((quest) => quest.id).sort((a, b) => a - b);
+    assert.deepEqual(markedIds('story'), [...chapterIds].sort((a, b) => a - b));
+    assert.deepEqual(markedIds('boss'), [132, 133, 134, 142, 145, 148]);
+    assert.deepEqual(markedIds('abyss'), [88, 89, 95, 96, 97, 98, 205]);
     // 제목이 아니라 id를 본다.
     assert.equal(isMainStoryQuest({ id: 81, title: '머리표 없는 제목' }), true);
     assert.equal(isMainStoryQuest({ id: '81' }), true);
-    assert.equal(isMainStoryQuest({ id: 1, title: '[이야기] 가짜' }), false);
+    assert.equal(isMainStoryQuest({ id: 1, title: '이야기 가짜' }), false);
     assert.equal(isMainStoryQuest({ id: 'bounty_1', title: '현상수배' }), false);
     assert.equal(isMainStoryQuest(null), false);
 });
@@ -367,10 +370,11 @@ test('[렌더] 사망 화면은 한 판을 "여정"으로 부른다 — 머리�
     const visible = html.replace(/<[^>]+>/gu, ' ').replace(/&#x27;|&quot;|&amp;/gu, ' ');
     const aria = [...html.matchAll(/aria-label="([^"]*)"/gu)].map((match) => match[1]);
     for (const text of [visible, ...aria]) assert.equal(findVariant(text), null, text.slice(0, 120));
-    assert.ok(visible.includes('이번 여정 기록'));
+    // 2026-12 화면 정리 C: '이번 여정 기록'은 대화상자의 읽기 이름이 말한다.
+    assert.ok(aria.includes('이번 여정 기록'));
     assert.ok(visible.includes('북부 요새에서 여정 종료'));
     assert.ok(visible.includes('새 여정 시작'));
     assert.ok(html.includes(MSG.JOURNEY_KEPT_LINE(getJourneySurfaceText('death', 'kept'))));
-    assert.ok(aria.includes('이번 여정 성과'));
+    assert.ok(html.includes('run-summary-stats') === aria.includes('이번 여정 성과'), '수치가 있는 여정만 성과 묶음을 그린다');
     assert.ok(!/모험/u.test(visible.replace(/모험가|모험 기록|모험 도감/gu, '')), '사망 화면에 한 판의 두 번째 이름이 없다');
 });

@@ -175,6 +175,11 @@ export const getScoutAvailability = (
     return { ...base, available: true, reason: null };
 };
 
+/** 정찰의 값 한 줄 — 무료가 남았으면 남은 횟수, 아니면 골드. 원정 조작판과 넓은 지도 화면이 같이 읽는다. */
+export const getScoutCostText = (scout: ScoutAvailability): string => (
+    scout.available && scout.isFree ? MSG.SCOUT_ACTION_FREE_LABEL(scout.remainingFree) : MSG.SCOUT_ACTION_COST_LABEL(scout.cost)
+);
+
 /**
  * 무료 정찰 1회 사용을 기록한 새 stats 객체 (immutable). 원정이 바뀌면 카운터를 새로 시작한다.
  */

@@ -60,8 +60,8 @@ export const buildDailyTrialSave = (state: GameState): DailyTrialSave | null => 
     };
 };
 
-/** 저장 · 업로드 · 텔레메트리 · 부트가 읽는 상태 — 시련 중이면 보관한 본편이다. */
-export const getMainGameState = (state: GameState): GameState => state.dailyTrial?.main ?? state;
+/** 저장 · 업로드 · 텔레메트리 · 부트가 읽는 상태 — 시련 · 비무 중이면 보관한 본편이다. */
+export const getMainGameState = (state: GameState): GameState => state.dailyTrial?.main ?? state.duel?.main ?? state;
 
 /** 본편에서 시련을 시작할 수 있는가 — 안전지대의 대기 상태, 첫 전직 뒤, 다른 화면이 덮이지 않았을 때. */
 export const canBeginDailyTrial = (
@@ -112,6 +112,9 @@ const TRIAL_ACTION_KIND: Record<ActionType, TrialActionKind> = {
     [AT.ABANDON_DAILY_TRIAL]: 'play',
     [AT.END_DAILY_TRIAL]: 'play',
 
+    [AT.BEGIN_DUEL]: 'blocked',
+    [AT.END_DUEL]: 'blocked',
+
     [AT.BEGIN_DAILY_TRIAL]: 'blocked',
     [AT.RESET_GAME]: 'blocked',
     [AT.ACCEPT_QUEST]: 'blocked',
@@ -143,6 +146,13 @@ const TRIAL_ACTION_KIND: Record<ActionType, TrialActionKind> = {
     [AT.FIELD_AUTO_START]: 'blocked',
     [AT.FIELD_CHOOSE_TRAIT]: 'blocked',
     [AT.FIELD_SUMMIT]: 'play',
+    [AT.FIELD_CHOOSE_BLESSING]: 'blocked',
+    [AT.FIELD_SLASH]: 'blocked',
+    [AT.PRAY_DIMENSION_GRAVE]: 'blocked',
+    [AT.CHOOSE_TOWN_MEAL]: 'blocked',
+    [AT.CHOOSE_COMPANION]: 'blocked',
+    [AT.FIELD_OPEN_CACHE]: 'blocked',
+    [AT.FIELD_TURN_SLUICE]: 'blocked',
     [AT.CLAIM_CHAPTER_PICK]: 'blocked',
     [AT.ASCEND]: 'blocked',
     [AT.DEFER_ASCENSION]: 'blocked',
@@ -164,6 +174,9 @@ const TRIAL_ACTION_KIND: Record<ActionType, TrialActionKind> = {
     [AT.PURCHASE_MIRROR_NODE]: 'blocked',
 };
 
+/** 부트 · 동기화 전이인가 — 비무(`reducers/duel.ts`)도 같은 분류로 보관한 본편에 적용한다. */
+export const isSessionAction = (type: ActionType): boolean => TRIAL_ACTION_KIND[type] === 'session';
+
 /** 시련에서 설 수 있는 모드 — 화이트리스트라 새 `GS` 멤버는 자동으로 거부된다. */
 const TRIAL_MODES: ReadonlySet<GameMode> = new Set<GameMode>([GS.IDLE, GS.COMBAT, GS.EVENT, GS.DEAD]);
 
@@ -171,7 +184,7 @@ const TRIAL_MODES: ReadonlySet<GameMode> = new Set<GameMode>([GS.IDLE, GS.COMBAT
  * 세션 필드 — 보관한 본편의 값을 바깥에도 비춘다(저장 배지 · 순위표). 운영 설정(`liveConfig` — 시즌 배율 · 계절 출구)은 비추지 않는다:
  * 날짜가 같으면 누구나 같은 조건이어야 하므로 시련은 언제나 초기값으로 걷는다.
  */
-const mirrorSession = (state: GameState, main: GameState): GameState => ({
+export const mirrorSession = (state: GameState, main: GameState): GameState => ({
     ...state,
     bootStage: main.bootStage,
     uid: main.uid,

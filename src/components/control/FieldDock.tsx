@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { Binoculars, Compass, Map as MapIcon } from 'lucide-react';
+import PixelIcon from '../ui/PixelIcon';
 import ActionButton from '../ui/ActionButton';
 import { MSG } from '../../data/messages';
-import type { getScoutAvailability } from '../../utils/scoutEvents';
+import { getScoutCostText, type getScoutAvailability } from '../../utils/scoutEvents';
 import type { ControlButton } from './types';
 
 type ScoutAvailability = ReturnType<typeof getScoutAvailability>;
@@ -19,6 +19,8 @@ interface FieldDockProps {
   onScout?: () => void;
   /** 안내가 고른 행동(`ACTION_KIND_TO_BUTTON`) — 유리 단추에 에테르 림 하나를 더한다. */
   recommendedKey: string | null;
+  /** 도크 끝의 작은 칸 — 아직 쓸 수 없는 자동 탐험의 자물쇠 단추. */
+  trailing?: ReactNode;
   /** 연속 탐험 토글(2026-11 H1) — 첫 전직 뒤에만 넘어온다. */
   autoExplore?: ReactNode;
   /** 묘비 회수처럼 그 자리에서만 생기는 행동. */
@@ -26,11 +28,6 @@ interface FieldDockProps {
   /** 지도 지역인가 — 참이면 탐험 주 행동 대신 걷기 배치다(조우는 지도의 노드에서 나온다). */
   walking?: boolean;
 }
-
-const getScoutSublabel = (scout: ScoutAvailability) => {
-  if (!scout.available) return MSG.SCOUT_ACTION_COST_LABEL(scout.cost);
-  return scout.isFree ? MSG.SCOUT_ACTION_FREE_LABEL(scout.remainingFree) : MSG.SCOUT_ACTION_COST_LABEL(scout.cost);
-};
 
 /**
  * 원정 도크(2026-10 에테르 유리, 시안 mock-expedition) — 탐험 하나가 금빛 주 행동(폭 전체, 둘째 줄 = 지역 이름)이고
@@ -46,12 +43,13 @@ const FieldDock = ({
   scoutAvailability,
   onScout,
   recommendedKey,
+  trailing,
   autoExplore,
   auxiliary,
   walking = false,
 }: FieldDockProps) => {
-  const MoveIcon = move.icon;
-  const BagIcon = bag.icon;
+  const moveIcon = move.icon;
+  const bagIcon = bag.icon;
   const glassClass = (key: string) => `ae-dock-btn${recommendedKey === key ? ' is-recommended' : ''}`;
   const scoutReason = scoutAvailability.available ? null : scoutAvailability.reason;
 
@@ -64,7 +62,7 @@ const FieldDock = ({
           size="lg"
           data-testid={explore.testId}
           title={explore.label}
-          icon={<Compass size={20} />}
+          icon={<PixelIcon name="compass" />}
           // 이름은 행동(탐험)이다 — 보조 줄의 지역 이름은 보이는 설명일 뿐 단추 이름에 섞지 않는다(e2e explore: 이름 '탐험').
           aria-label={explore.label}
           label={explore.label}
@@ -77,7 +75,7 @@ const FieldDock = ({
         <ActionButton
           data-testid={move.testId}
           title={move.label}
-          icon={<MoveIcon size={18} />}
+          icon={<PixelIcon name={moveIcon} />}
           label={<span>{move.label}</span>}
           disabled={move.disabled}
           onClick={move.onClick}
@@ -88,7 +86,7 @@ const FieldDock = ({
           // 소유자 결정 2026-10-26 D12: 지도 단추는 늘 보이고, 쓸 수 없을 때는 꺼진 채 이유를 이름 · 툴팁으로 말한다.
           title={onOpenMap ? MSG.FIELD_ACTION_MAP : MSG.FIELD_ACTION_MAP_UNAVAILABLE}
           aria-label={onOpenMap ? MSG.FIELD_ACTION_MAP : MSG.FIELD_ACTION_MAP_UNAVAILABLE}
-          icon={<MapIcon size={18} />}
+          icon={<PixelIcon name="map" />}
           label={<span>{MSG.FIELD_ACTION_MAP}</span>}
           disabled={!onOpenMap}
           onClick={onOpenMap}
@@ -98,11 +96,11 @@ const FieldDock = ({
           data-testid="control-scout"
           disabled={!scoutAvailability.available || !onScout}
           title={scoutAvailability.reason || MSG.SCOUT_ACTION_HINT}
-          icon={<Binoculars size={18} />}
+          icon={<PixelIcon name="scout" />}
           label={MSG.SCOUT_ACTION_LABEL}
           sublabel={(
-            <span data-testid="control-scout-cost" className="font-fira tabular-nums">
-              {getScoutSublabel(scoutAvailability)}
+            <span data-testid="control-scout-cost" className="tabular-nums">
+              {getScoutCostText(scoutAvailability)}
             </span>
           )}
           onClick={onScout}
@@ -111,12 +109,13 @@ const FieldDock = ({
         <ActionButton
           data-testid={bag.testId}
           title={bag.label}
-          icon={<BagIcon size={18} />}
+          icon={<PixelIcon name={bagIcon} />}
           label={<span>{bag.label}</span>}
           disabled={bag.disabled}
           onClick={bag.onClick}
           className={glassClass(bag.key)}
         />
+        {trailing}
       </div>
       {scoutReason && (
         <p data-testid="control-scout-reason" className="mt-1.5 px-1 aether-type-meta text-ae-ink-3">

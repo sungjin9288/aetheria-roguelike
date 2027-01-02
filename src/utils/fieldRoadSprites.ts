@@ -9,11 +9,12 @@ import { hash01 } from './fieldRoadScene';
 
 type Key = FieldRoadColorKey;
 
-export interface FieldRoadSprite {
+/** 색 key의 그림 — 길 지도의 조각은 길 지도 팔레트의 key만, 마을의 건물(`utils/townSprites.ts`)은 마을 팔레트의 key도 쓴다 */
+export interface FieldRoadSprite<K extends string = Key> {
     w: number;
     h: number;
     /** 행 우선, null = 비침 */
-    px: (Key | null)[];
+    px: (K | null)[];
 }
 
 const LEGEND: Readonly<Record<string, Key | null>> = {
@@ -42,13 +43,13 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => 
 export const bayer = (x: number, y: number): number => BAYER[(y & 3) * 4 + (x & 3)];
 export const grain = (x: number, y: number, salt: number): number => hash01(y * 8191 + x, salt);
 
-export const blank = (w: number, h: number): FieldRoadSprite => ({ w, h, px: new Array<Key | null>(w * h).fill(null) });
+export const blank = <K extends string = Key>(w: number, h: number): FieldRoadSprite<K> => ({ w, h, px: new Array<K | null>(w * h).fill(null) });
 
-export const setPx = (s: FieldRoadSprite, x: number, y: number, key: Key): void => {
+export const setPx = <K extends string>(s: FieldRoadSprite<K>, x: number, y: number, key: NoInfer<K>): void => {
     if (x >= 0 && x < s.w && y >= 0 && y < s.h) s.px[y * s.w + x] = key;
 };
 
-export const fillRect = (s: FieldRoadSprite, x: number, y: number, w: number, h: number, key: Key): void => {
+export const fillRect = <K extends string>(s: FieldRoadSprite<K>, x: number, y: number, w: number, h: number, key: NoInfer<K>): void => {
     for (let py = y; py < y + h; py += 1) for (let px = x; px < x + w; px += 1) setPx(s, px, py, key);
 };
 
@@ -83,7 +84,7 @@ export const shadeClumps = (s: FieldRoadSprite, clumps: readonly Clump[], ramp: 
 };
 
 /** 채운 픽셀에 맞닿은 빈 픽셀을 테두리로 칠한다. */
-export const outline = (s: FieldRoadSprite): FieldRoadSprite => {
+export const outline = <K extends string>(s: FieldRoadSprite<K | 'outline'>): FieldRoadSprite<K | 'outline'> => {
     const filled = s.px.map((key) => key !== null);
     const at = (x: number, y: number) => x >= 0 && x < s.w && y >= 0 && y < s.h && filled[y * s.w + x];
     for (let y = 0; y < s.h; y += 1) {
@@ -363,3 +364,59 @@ const PROP_SPRITES: Readonly<Record<FieldRoadPropSpriteKind, readonly [FieldRoad
 };
 
 export const getFieldRoadPropSprite = (kind: FieldRoadPropSpriteKind, variant: 0 | 1): FieldRoadSprite => PROP_SPRITES[kind][variant];
+
+/** 실내의 먼지 · 잔해 더미(풀 포기와 같은 크기 · 같은 key) — 깨진 돌 조각과 쌓인 먼지 */
+export const HALL_TUFTS: readonly FieldRoadSprite[] = [
+    spriteFromRows([
+        '..........',
+        '...tt.....',
+        '..tmmt.t..',
+        '.tmmmb.tm.',
+        'tmmmbbtmmb',
+        'mmmbbtmmmb',
+        'mbbbtmmmbb',
+        'bbbbmmmbbb',
+        'dbbbbbbbbd',
+        'dddddddddd',
+    ]),
+    spriteFromRows([
+        '..........',
+        '.....ttt..',
+        '.tt.tmmmb.',
+        'tmmtmmmmbb',
+        'mmmbmmmbbb',
+        'mmbbtmbbbt',
+        'mbbttmmbtm',
+        'bbtmmmbbmb',
+        'dbbmmbbbbd',
+        'dddddddddd',
+    ]),
+];
+
+/** 굴의 버섯밭 포기(풀 포기와 같은 크기 · 같은 key) — 갓이 빛나는 작은 버섯 두셋 */
+export const CAVE_TUFTS: readonly FieldRoadSprite[] = [
+    spriteFromRows([
+        '..........',
+        '..ttt.....',
+        '.tttmm....',
+        'ttmmmmb...',
+        'bbbmbbb.t.',
+        '...m...tmm',
+        '...m..tmmb',
+        '...m...bm.',
+        '.ddmdd.dmd',
+        'dddddddddd',
+    ]),
+    spriteFromRows([
+        '..........',
+        '.....tt...',
+        '....ttmm..',
+        '...ttmmmb.',
+        '.t.bbmmbb.',
+        'tmm..mm...',
+        'bmmb.mm...',
+        '.mm..mm...',
+        'ddmdddmdd.',
+        'dddddddddd',
+    ]),
+];

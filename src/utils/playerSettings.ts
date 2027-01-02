@@ -28,7 +28,23 @@ export const isCombatSpeedFast = (player: SettingsSource): boolean => player?.se
  */
 export const isFieldRoadEnabled = (player: SettingsSource): boolean => player?.settings?.fieldRoadPrototype !== false;
 
+/**
+ * 넓은 지도 화면(2026-12, docs/design/overhaul-2026-12/ONE_WORLD_PLAN.md §6) — 8단계부터 **기본 켬**이다(길 지도와 같은 규칙: 값이 없으면 켬, `false`만 끔).
+ * 언제 서는지(길 지도 · 마을 · 심연 · 대기/이동)는 `utils/worldShell.ts`가 정한다. 표시만 바꾼다.
+ */
+export const isWorldShellEnabled = (player: SettingsSource): boolean => player?.settings?.worldShell !== false;
+
+/**
+ * 새 전투(2026-12-28, docs/design/overhaul-2026-12/FOREST_SLICE_SPEC.md §1) — 2026-12-29 소유자 결정(LIVING_LOOP_SPEC §1)부터 **기본 켬**이다
+ * (위 둘과 같은 규칙: 값이 없으면 켬, `false`만 끔). 끈 게임은 새 전투가 없던 게임과 같다.
+ * 언제 서는지(지역 · 오늘의 시련)는 `isForestSliceActive`(`systems/forestSlice.ts`)가 정한다.
+ */
+export const isForestSliceEnabled = (player: SettingsSource): boolean => player?.settings?.forestSlice !== false;
+
 /** 전투 연출 시간에 곱하는 배율 — 보통 1, 빠르게 `BALANCE.COMBAT_FAST_TIME_SCALE`. */
 export const getCombatTimeScale = (player: SettingsSource): number => (
     isCombatSpeedFast(player) ? BALANCE.COMBAT_FAST_TIME_SCALE : 1
 );
+
+/** 맞춰 막기(2026-12-31, TIMED_GUARD_SPEC) — 위와 같은 규칙으로 **기본 켬**이다. 서는 지역은 `stampSliceEnemy`가 정한다. */
+export const isTimedGuardEnabled = (player: SettingsSource): boolean => player?.settings?.timedGuard !== false;

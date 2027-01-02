@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { stayOnClassicScreen } from './classicScreen';
 import { openTownFacilities, startE2ERun } from './testHelpers';
 import { visitNewScreens } from './screenSweepScreens';
 
@@ -60,6 +61,7 @@ const expectNoClipping = async (page: Page, screen: string) => {
 };
 
 const loadLateKnightWithSignatures = async (page: Page) => {
+    await stayOnClassicScreen(page);
     await page.goto('/?e2e=1&deviceQa=system-settings', { waitUntil: 'domcontentloaded' });
     await expect.poll(() => page.evaluate((key) => Boolean(localStorage.getItem(key)), SETTINGS_KEY), { timeout: 20_000 }).toBe(true);
     const fixture = await page.evaluate(({ key, knight, signatures }) => {
@@ -85,6 +87,7 @@ for (const viewport of [{ width: 375, height: 667 }, { width: 390, height: 844 }
         await page.setViewportSize(viewport);
 
         // 판별: 고정 배치 · 말줄임으로 잘린 탐침을 검사기가 잡는다.
+        await stayOnClassicScreen(page);
         await page.goto('/?e2e=1', { waitUntil: 'domcontentloaded' });
         await expect(page.getByTestId('intro-start-button')).toBeVisible({ timeout: 20_000 });
         await page.evaluate(() => {
@@ -127,6 +130,9 @@ for (const viewport of [{ width: 375, height: 667 }, { width: 390, height: 844 }
         await page.getByTestId('control-quests').click();
         await expect(page.getByTestId('quest-board-panel')).toBeVisible({ timeout: 8_000 });
         await expectNoClipping(page, '임무 게시판');
+        await page.getByTestId('quest-board-locked-toggle').click();
+        await page.getByTestId('quest-board-detail-toggle').first().click();
+        await expectNoClipping(page, '임무 게시판 펼침');
 
         await page.evaluate(() => window.__AETHERIA_TEST_API__?.seedCombatFocusScenario?.(true));
         await expect(page.getByTestId('combat-focus-panel')).toBeVisible({ timeout: 8_000 });

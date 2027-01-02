@@ -39,9 +39,9 @@ test('짧은 예산에서도 실제로 성장한다 — 막힘 감시가 비어 
 
 test('v3 (Wave 128) · v4 (오버월드 3단계) · v5 (노드 지도 측정) · v6 (칸 지도 정리): 받은 곁가지 이야기 임무는 그 이야기가 시작되는 지역에서 끝내고, 회차마다 이야기별 단계를 남긴다', async () => {
     const { DRIVER_VERSION } = await import('../scripts/naturalPlay/driver.mjs');
-    assert.equal(DRIVER_VERSION, 6);
+    assert.equal(DRIVER_VERSION, 7);
     const result = await runNaturalPlay(SHORT);
-    assert.equal(result.driverVersion, 6);
+    assert.equal(result.driverVersion, 7);
     const [run] = result.runs;
     // 본편 장이 여는 이야기(사라진 마법사 · 잊혀진 사령관)와, 게시판에서 받은 곁가지 이야기 임무가 여는 이야기가 함께 열린다.
     for (const chainId of ['lost_wizard', 'forgotten_commander', 'last_hero', 'water_apostle']) {
@@ -324,7 +324,7 @@ test('지도 갈래 · 첫 상자 정책(2026-11)은 옵션이다 — 기본은 
     await assert.rejects(() => runNaturalPlay({ ...ALL, firstChest: 'maybe' }), /unknown firstChest/);
 });
 
-test('자동 걷기 정책(오버월드 3단계)은 옵션이다 — 끄면 흔적이 없고, 켜면 결정론적이며 상자를 열지 않고 걸음 · 멈춤의 합이 맞는다', async () => {
+test('자동 걷기 정책(오버월드 3단계)은 옵션이다 — 끄면 흔적이 없고, 켜면 결정론적이며 지도를 다 돌고 걸음 · 멈춤의 합이 맞는다', async () => {
     const ALL = { seed: 1, path: 'knight', maxSteps: 1500, field: 'all', bagRoom: 'tidy' };
     const off = await runNaturalPlay(ALL);
     assert.equal(off.fieldWalkAuto, undefined);
@@ -342,7 +342,8 @@ test('자동 걷기 정책(오버월드 3단계)은 옵션이다 — 끄면 흔�
     assert.ok(record.walk.combat <= record.walk.encounters, '조우 중 자동으로 싸운 것은 조우 수를 넘지 않는다');
     const stops = Object.values(record.walk.stops).reduce((sum, value) => sum + value, 0);
     assert.ok(stops <= record.walk.starts, '멈춤은 시작보다 많지 않다');
-    assert.ok((record.walk.stops.chest ?? 0) > 0, '상자 앞에서 멈춘다(상자는 손으로 연다)');
+    assert.ok((record.walk.stops.summit ?? 0) > 0, '지도를 다 돌고 꼭대기에서 멈춘다');
+    assert.equal(record.walk.stops.chest, undefined, '상자 앞에서 멈추지 않는다');
     assert.ok(record.doorFights <= record.doorCards, '보스 문 도전은 문 카드 수를 넘지 않는다');
 
     await assert.rejects(() => runNaturalPlay({ ...SHORT, fieldWalkAuto: 'yes', field: 'all' }), /unknown fieldWalkAuto/);
@@ -389,4 +390,20 @@ test('노드 지도 손 정책(v5 → v6, 2026-12)은 옵션이다 — 기본은
     await assert.rejects(() => runNaturalPlay({ ...SHORT, nodePath: 'fight' }), /nodePath · reclimb need field/);
     await assert.rejects(() => runNaturalPlay({ ...ALL, mapShape: 'grid' }), /mapShape was removed/, 'v6은 지도 모양을 고르지 않는다 — 넘기면 조용히 무시하지 않고 던진다');
     await assert.rejects(() => runNaturalPlay({ ...SHORT, reclimb: 'on' }), /nodePath · reclimb need field/);
+});
+
+test('새 전투 정책(FOREST_SLICE_SPEC §11)은 옵션이다 — 끄면 흔적이 없고, 켜면 결정론적으로 축복 · 무리 · 지킴이를 만난다', async () => {
+    const base = { seed: 4, runs: 1, maxSteps: 1_500, field: 'all' };
+    const off = await runNaturalPlay(base);
+    assert.equal('slice' in off || 'slice' in off.runs[0].field, false);
+    for (const slice of ['strongest', 'read']) {
+        const run = await runNaturalPlay({ ...base, slice });
+        assert.deepEqual(await runNaturalPlay({ ...base, slice }), run, slice);
+        const tally = run.runs[0].field.slice;
+        assert.ok(tally.blessings > 0 && tally.packs > 0 && tally.guardians > 0 && tally.fights > 0, JSON.stringify(tally));
+        assert.ok(tally.guardianWins <= tally.guardians && tally.deaths <= run.runs[0].deaths);
+        assert.equal(run.runs[0].field.fallbacks, 0, '걷기가 막히지 않는다');
+    }
+    await assert.rejects(runNaturalPlay({ ...base, slice: '모름' }), /unknown slice/);
+    await assert.rejects(runNaturalPlay({ ...base, field: 'off', slice: 'read' }), /needs field/);
 });

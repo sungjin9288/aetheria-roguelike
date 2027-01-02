@@ -428,7 +428,7 @@ test('UX-11 유물 카드: 다른 화면으로 넘어가는 꺾쇠 아이콘이 
         stats: calculateFullStats(player),
     }));
     assert.match(html, /data-testid="relic-choice-0"/);
-    assert.ok(!html.includes('lucide-chevron-right'), '꺾쇠 아이콘이 없다');
+    assert.ok(!/data-pixel-icon="(back|chevronSmall)"/u.test(html), '꺾쇠 아이콘이 없다');
     assert.ok(!html.includes('_18px]'), '꺾쇠 칸(18px)이 없다');
     assert.ok(!html.includes('data-relic-confirming'), '아직 고르지 않았다');
 });

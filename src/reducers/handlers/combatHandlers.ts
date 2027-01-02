@@ -16,6 +16,7 @@ import type { GameAction, GameState, HandlerMap } from '../gameReducer';
 import { addNewTitles, sanitizeQuickSlots } from './helpers';
 import { activateDevourBonus } from '../../utils/adventureRelicBonuses';
 import { buildCombatFeedback } from './combatFeedback';
+import { recordClimbTurn, resolveSlash } from './climbTurn';
 import type { CombatTurnSignals, Item, LogEntry, Player, Monster } from '../../types';
 import type { FullStats } from '../../utils/statsCalculator.js';
 
@@ -269,7 +270,7 @@ const settleNonVictory = (
         enemy: result.enemy,
         gameState: result.kind === 'defeat'
             ? GS.DEAD
-            : result.kind === 'escape'
+            : result.kind === 'escape' || result.kind === 'joined'
                 ? GS.IDLE
                 : state.gameState,
         grave: result.kind === 'defeat'
@@ -308,7 +309,8 @@ const settleNonVictory = (
     };
 };
 
-export const makeCombatActionMap = (initialPlayer: Player) => ({
+/** 전투 한 차례의 전이 — 수동 입력 · 자동 진행 · 걸으며 베기가 모두 이것을 부른다. */
+const makeCombatTurnMap = (initialPlayer: Player) => ({
     RESOLVE_COMBAT_ACTION: (state, action): GameState => {
         if (state.gameState !== GS.COMBAT || !state.enemy) return state;
         const kind = action.payload?.kind;
@@ -319,7 +321,7 @@ export const makeCombatActionMap = (initialPlayer: Player) => ({
         const expectedTurn = action.payload?.expectedTurn;
         const seed = Number(action.payload?.seed);
         const now = Number(action.payload?.now);
-        if (!['attack', 'skill', 'escape'].includes(kind)) return state;
+        if (!['attack', 'skill', 'escape', 'guard', 'reach'].includes(kind)) return state;
         if (typeof expectedTurn !== 'number' || !Number.isFinite(expectedTurn)) return state;
         if (expectedTurn !== (state.combatTurn || 0)) return state;
         if (!Number.isFinite(seed) || !Number.isFinite(now)) return state;
@@ -333,6 +335,7 @@ export const makeCombatActionMap = (initialPlayer: Player) => ({
             seed,
             now,
             rng: random,
+            timing: action.payload?.timing,
         });
         const nextTurn = (state.combatTurn || 0) + 1;
         if (result.kind === 'victory') {
@@ -431,3 +434,13 @@ export const makeCombatActionMap = (initialPlayer: Player) => ({
         });
     },
 } satisfies HandlerMap);
+
+/** 전투 전이 — 숲 조각 싸움의 차례는 등반 기록에 적힌다(다른 싸움은 받은 결과 그대로다). */
+export const makeCombatActionMap = (initialPlayer: Player) => {
+    const turns = makeCombatTurnMap(initialPlayer);
+    return {
+        RESOLVE_COMBAT_ACTION: (state, action): GameState => recordClimbTurn(state, turns.RESOLVE_COMBAT_ACTION(state, action), action.payload.kind),
+        USE_COMBAT_ITEM: (state, action): GameState => recordClimbTurn(state, turns.USE_COMBAT_ITEM(state, action), 'item'),
+        FIELD_SLASH: (state, action): GameState => resolveSlash(state, action, turns.RESOLVE_COMBAT_ACTION),
+    } satisfies HandlerMap;
+};

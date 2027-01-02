@@ -1,5 +1,5 @@
 import { motion as Motion } from 'framer-motion';
-import { ArrowRight, Coins, Gem, ShieldAlert, Sparkles } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import { createPortal } from 'react-dom';
 import { useRef, useState } from 'react';
 import type { EnhancePreview } from '../utils/enhancementUtils.js';
@@ -63,8 +63,8 @@ const EnhanceDecisionCard = ({ preview, branchStages, equipped, onCancel, onConf
                         <div className="min-w-0 flex-1">
                             <div className="ae-eyebrow text-ae-ether-hi">강화 전 확인</div>
                             <h2 className="mt-0.5 break-words font-readable text-[17px] font-bold text-ae-ink">{preview.item.name}</h2>
-                            <div className="mt-1 font-fira text-[15px] font-bold tabular-nums text-ae-gold-text">
-                                +{preview.currentLevel} <ArrowRight size={14} aria-hidden="true" className="mx-1 inline" /> +{preview.nextLevel}
+                            <div className="mt-1 text-[15px] font-bold tabular-nums text-ae-gold-text">
+                                +{preview.currentLevel} <PixelIcon name="downSmall" className="-rotate-90 mx-1 inline" /> +{preview.nextLevel}
                             </div>
                         </div>
                         <OverlayCloseButton
@@ -77,20 +77,20 @@ const EnhanceDecisionCard = ({ preview, branchStages, equipped, onCancel, onConf
                     <div className="ae-well ae-rows mt-4 px-3">
                         <div className="flex items-center justify-between gap-4 py-3">
                             <span className="flex items-center gap-2 text-[13px] font-readable text-ae-ink-2">
-                                <Sparkles size={15} aria-hidden="true" className="text-ae-gold-text" />
+                                <PixelIcon name="rise" className="text-ae-gold-text" />
                                 {preview.statLabel}
                             </span>
-                            <span data-testid="enhance-stat-change" className="text-right font-fira text-[14px] font-bold tabular-nums text-ae-ink">
+                            <span data-testid="enhance-stat-change" className="text-right text-[14px] font-bold tabular-nums text-ae-ink">
                                 {preview.currentStat} → {preview.nextStat}
                                 <span className="ml-1.5 text-ae-good">+{preview.statDelta}</span>
                             </span>
                         </div>
                         <div className="flex items-center justify-between gap-4 py-3">
                             <span className="flex items-center gap-2 text-[13px] font-readable text-ae-ink-2">
-                                <ShieldAlert size={15} aria-hidden="true" className="text-ae-gold" />
+                                <PixelIcon name="warning" className="text-ae-gold" />
                                 성공률
                             </span>
-                            <span data-testid="enhance-success-rate" className="font-fira text-[14px] font-bold tabular-nums text-ae-gold-text">
+                            <span data-testid="enhance-success-rate" className="text-[14px] font-bold tabular-nums text-ae-gold-text">
                                 {formatRate(preview.successRate)}
                             </span>
                         </div>
@@ -98,19 +98,19 @@ const EnhanceDecisionCard = ({ preview, branchStages, equipped, onCancel, onConf
                             <>
                                 <div className="flex items-center justify-between gap-4 py-3">
                                     <span className="flex items-center gap-2 text-[13px] font-readable text-ae-ink-2">
-                                        <Coins size={15} aria-hidden="true" className="text-ae-gold" />
+                                        <PixelIcon name="coin" className="text-ae-gold" />
                                         골드
                                     </span>
-                                    <span className={`font-fira text-[14px] font-bold tabular-nums ${preview.missing === 'gold' ? 'text-ae-threat' : 'text-ae-ink'}`}>
+                                    <span className={`text-[14px] font-bold tabular-nums ${preview.missing === 'gold' ? 'text-ae-threat' : 'text-ae-ink'}`}>
                                         {requirement.gold.toLocaleString('ko-KR')}
                                     </span>
                                 </div>
                                 <div className="flex items-center justify-between gap-4 py-3">
                                     <span className="flex items-center gap-2 text-[13px] font-readable text-ae-ink-2">
-                                        <Gem size={15} aria-hidden="true" className="text-ae-exp" />
+                                        <PixelIcon name="gem" className="text-ae-exp" />
                                         {requirement.materialName}
                                     </span>
-                                    <span className={`font-fira text-[14px] font-bold tabular-nums ${preview.missing === 'material' ? 'text-ae-threat' : 'text-ae-ink'}`}>
+                                    <span className={`text-[14px] font-bold tabular-nums ${preview.missing === 'material' ? 'text-ae-threat' : 'text-ae-ink'}`}>
                                         {preview.materialCount}/{requirement.materials}
                                     </span>
                                 </div>
@@ -137,10 +137,13 @@ const EnhanceDecisionCard = ({ preview, branchStages, equipped, onCancel, onConf
                                         >
                                             <div className="font-readable text-[14px] font-bold text-ae-ink">{option.name}</div>
                                             <div className="mt-1 font-readable text-[12px] leading-snug text-ae-ink-2">{option.effect}</div>
+                                            {option.elsewhere && (
+                                                <div data-testid={`enhance-branch-elsewhere-${option.id}`} className="mt-1.5 font-readable text-[12px] leading-snug text-ae-ink-2">{option.elsewhere}</div>
+                                            )}
                                             {option.change && (
                                                 <div data-testid={`enhance-branch-change-${option.id}`} className="mt-1.5 font-readable text-[12px] text-ae-ink-2">
                                                     {option.change.label}{' '}
-                                                    <span className="font-fira font-bold tabular-nums text-ae-ink">{option.change.before} → {option.change.after}</span>
+                                                    <span className="font-bold tabular-nums text-ae-ink">{option.change.before} → {option.change.after}</span>
                                                 </div>
                                             )}
                                         </button>

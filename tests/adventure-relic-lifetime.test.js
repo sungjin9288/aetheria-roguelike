@@ -34,6 +34,8 @@ const relic = (id) => structuredClone(RELICS.find((entry) => entry.id === id));
 const player = () => ({
     ...structuredClone(INITIAL_STATE.player),
     name: '수명 검증', job: '전사', loc: '고요한 숲',
+    // 새 전투가 없던 게임의 계약이다 — 새 전투(기본 켬)의 계약은 forest-slice-* 시험이 맡는다
+    settings: { forestSlice: false },
     hp: 100, maxHp: 100, atk: 1000, def: 100, exp: 0, nextExp: 100000,
     equip: { weapon: null, armor: null, offhand: null },
     relics: [relic('void_monarch'), relic('world_eater')],

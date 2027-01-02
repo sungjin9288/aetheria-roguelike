@@ -89,7 +89,7 @@ const signatureLootCount = (result: PostCombatResult): number => (
 );
 
 /** 결과 카드가 접힌 카드(판단할 거리 없는 승리)인가 — 카드와 같은 판정(`isSwiftPostCombat`). */
-const isSwiftResult = (result: PostCombatResult): boolean => {
+export const isSwiftResult = (result: PostCombatResult): boolean => {
     const signatures = signatureLootCount(result);
     const items = Array.isArray(result.items) ? result.items.length : 0;
     return isSwiftPostCombat(result, { signatureLootCount: signatures, nonSignatureLootCount: items - signatures });
@@ -119,24 +119,49 @@ const probeEngine: typeof CombatEngine = Object.create(CombatEngine, {
 
 const probeOtherRoll = (): number => BALANCE.AUTO_EXPLORE_PROBE_OTHER_ROLL;
 
-type StrikeSkill = Parameters<typeof CombatEngine.performSkill>[3];
+export type StrikeSkill = Parameters<typeof CombatEngine.performSkill>[3];
+
+/** 엔진의 공격 · 기술 결과에서 읽는 것 — 두 결과의 모양이 달라 있을 때만 읽는다. */
+interface StrikeResult {
+    success?: boolean;
+    damageDealt?: number;
+    updatedEnemy?: Monster;
+    isVictory?: boolean;
+}
+
+/** 최소 피해로 굴린 한 번의 행동 — 준 피해(동료가 감싸 막힌 몫 포함) · 새로 기절시켰는가 · 쓰러뜨리는가. */
+export interface MinimumStrike {
+    damage: number;
+    stuns: boolean;
+    kills: boolean;
+}
 
 /**
- * 최소 피해로 이 적이 한 번에 쓰러지는가 — 전투 턴(`resolveCombatActionTurn`)과 같은 엔진 호출 · 같은 능력치(`calculateFullStats`).
- * 기술을 주면 그 기술(`performSkill`), 없으면 일반 공격. 계산할 수 없으면 false(멈춤 쪽으로 기운다).
+ * 최소 피해로 이 적을 한 번 치면 — 전투 턴(`resolveCombatActionTurn`)과 같은 엔진 호출 · 같은 능력치(`calculateFullStats`).
+ * 기술을 주면 그 기술(`performSkill`), 없으면 일반 공격. 쓸 수 없거나 계산할 수 없으면 null이다.
  */
-export const isOneShotWithMinimumStrike = (player: Player, enemy: Monster, skill?: StrikeSkill): boolean => {
+export const probeMinimumStrike = (player: Player, enemy: Monster, skill?: StrikeSkill): MinimumStrike | null => {
     try {
         const stats = calculateFullStats(player);
-        if (!stats) return false;
-        const result = skill
+        if (!stats) return null;
+        const result: StrikeResult | null = skill
             ? probeEngine.performSkill(player, enemy, stats, skill, probeOtherRoll)
             : probeEngine.attack(player, enemy, stats, probeOtherRoll);
-        return Boolean(result?.isVictory);
+        if (!result || result.success === false) return null;
+        return {
+            damage: Math.max(0, Number(result.damageDealt) || 0),
+            stuns: (result.updatedEnemy?.stunnedTurns ?? 0) > (enemy.stunnedTurns ?? 0),
+            kills: Boolean(result.isVictory),
+        };
     } catch {
-        return false;
+        return null;
     }
 };
+
+/** 최소 피해로 이 적이 한 번에 쓰러지는가 — 계산할 수 없으면 false(멈춤 쪽으로 기운다). */
+export const isOneShotWithMinimumStrike = (player: Player, enemy: Monster, skill?: StrikeSkill): boolean => (
+    probeMinimumStrike(player, enemy, skill)?.kills ?? false
+);
 
 /** 일반 공격 최소 피해로 한 번에 쓰러지는가. */
 export const isOneShotWithMinimumAttack = (player: Player, enemy: Monster): boolean => isOneShotWithMinimumStrike(player, enemy);

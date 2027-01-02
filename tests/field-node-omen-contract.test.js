@@ -37,6 +37,8 @@ const withThrowingRandom = (run) => {
 const playerAt = (loc, overrides = {}) => {
     const base = {
         ...clone(INITIAL_STATE.player),
+        // 새 전투가 없던 게임의 계약이다 — 새 전투(기본 켬)의 계약은 forest-slice-* 시험이 맡는다
+        settings: { forestSlice: false },
         name: '걷는 사람', job: '전사', level: 40, loc, hp: 900, maxHp: 900, mp: 100, maxMp: 100, inv: [],
         ...overrides,
         stats: { ...clone(INITIAL_STATE.player.stats), firstChestRelic: true, ...(overrides.stats || {}) },

@@ -1,13 +1,12 @@
-import { Gem, MapPin } from 'lucide-react';
+import PixelIcon from './ui/PixelIcon';
 import PixelCharacterAvatar from './PixelCharacterAvatar';
-import SignalBadge from './SignalBadge';
 import GainFloat from './GainFloat';
 import EnemyStatus from './combat/EnemyStatus';
 import { getEnemyIntent } from '../utils/enemyIntent';
 import { getExpeditionHudChips } from '../utils/expeditionHud';
 import { getVisibleLocationName } from '../utils/challengeRules';
 import { MSG } from '../data/messages.js';
-import type { FullStats, Player, Monster } from '../types/index.js';
+import type { FullStats, Player, Monster, SliceTurnEvents } from '../types/index.js';
 
 // 2026-10 에테르 유리 3차(shell): 지표 막대는 공용 게이지 부품의 클래스(`.ae-gauge-*`)를 쓴다 — 색은 토큰 한 곳이 정한다.
 const METER_THEME: Record<string, { gauge: string; label: string }> = {
@@ -47,8 +46,8 @@ const StatusMetric = ({ label, value, max, variant, gainEpoch }: StatusMetricPro
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-1 font-readable text-[11px] leading-tight">
         <span data-testid="status-metric-label" className={`whitespace-nowrap font-semibold ${theme.label}`}>{label}</span>
-        <span data-testid="status-metric-value" aria-label={`${safeValue}/${safeMax}`} className="relative font-fira text-[11px] font-semibold tabular-nums text-ae-ink">
-          {gainEpoch !== undefined && <GainFloat value={safeValue} epoch={gainEpoch} testId={`status-${variant}-gain`} className={theme.label} />}<span className="whitespace-nowrap">{safeValue}</span><wbr /><span className="whitespace-nowrap text-ae-ink-2">/{safeMax}</span></span>
+        <span data-testid="status-metric-value" aria-label={`${safeValue}/${safeMax}`} className="relative text-[11px] font-semibold tabular-nums text-ae-ink">
+          {gainEpoch !== undefined && <GainFloat value={safeValue} epoch={gainEpoch} testId={`status-${variant}-gain`} className={theme.label} whole={safeMax} />}<span className="whitespace-nowrap">{safeValue}</span><wbr /><span className="whitespace-nowrap text-ae-ink-2">/{safeMax}</span></span>
       </div>
       <div className={`ae-gauge ae-sunk mt-1 ${theme.gauge}`}>
         {/* slice 31: 바 fill 부드러운 tween — 데미지/EXP 변화가 끊겨 보이지 않게. EXP 바가 레벨업 직전까지 차오르고 → slice 29 배너. */}
@@ -64,6 +63,43 @@ const StatusMetric = ({ label, value, max, variant, gainEpoch }: StatusMetricPro
 // 감사 A11Y-06: 전투 화면의 내 상태는 제목이 있는 영역이다(화면 낭독기 영역 · 제목 이동). 적 정보는 combat/EnemyStatus.
 const PLAYER_STATUS_HEADING_ID = 'combat-player-status-heading';
 
+interface CombatStatusHeadProps {
+  player: Player;
+  stats?: FullStats | null;
+  /** 처치 순간 — 조작판(생명 · 기력 막대)이 내려간 뒤다. */
+  defeated: boolean;
+  isColumn: boolean;
+}
+
+/**
+ * 전투 중 내 줄 — 휴대폰은 이름 · 레벨 한 줄이다. 내 캐릭터는 무대가 그리고 생명 · 기력은 조작판 막대가 보이므로(소유자 결정 D9),
+ * 초상 · '전투 중' 배지를 싣던 60px 띠를 무대에 돌려준다(2026-12 화면 다듬기 묶음 D). 데스크톱 열에는 내 캐릭터가 선 무대가 없어 초상이 남는다.
+ */
+const CombatStatusHead = ({ player, stats, defeated, isColumn }: CombatStatusHeadProps) => (
+  <div role="region" aria-labelledby={PLAYER_STATUS_HEADING_ID} className={`aether-combat-player-status flex ${isColumn ? 'flex-col items-center gap-1.5 text-center' : 'min-h-5 flex-wrap items-baseline gap-x-3 gap-y-0.5'}`}>
+    <h2 id={PLAYER_STATUS_HEADING_ID} className="sr-only">{MSG.A11Y_PLAYER_STATUS_HEADING}</h2>
+    {isColumn && (
+      <PixelCharacterAvatar player={player} size="lg" dataTestId="status-combat-avatar" label={MSG.A11Y_PLAYER_STATUS_HEADING} className="shrink-0" />
+    )}
+    <div className={`flex min-w-0 flex-wrap items-baseline gap-x-1.5 ${isColumn ? 'justify-center' : ''}`}>
+      <span className="min-w-0 font-display text-[14px] font-bold leading-tight text-ae-ink">{player.name}</span>
+      <span className="shrink-0 text-[11px] leading-tight tabular-nums text-ae-exp">{MSG.SHELL_LEVEL(player.level ?? 1)}</span>
+    </div>
+    {/* 싸우는 동안에는 조작판의 막대(CombatVitalsStrip — 막대마다 이름과 값을 읽는 meter)가 같은 값을 그리고 읽는다 — 여기서는 처치 순간에만
+        보인다(D9: 화면 낭독기 전용 사본이 같은 값을 두 번 읽혔다). 같은 줄의 오른쪽이라 쓰러지는 동안 무대 높이가 튀지 않는다. */}
+    {defeated && (
+      <div
+        data-testid="status-combat-vitals"
+        data-vitals-visible="true"
+        className={`flex flex-wrap items-baseline gap-x-3 font-readable text-[11px] leading-tight ${isColumn ? 'justify-center' : 'ml-auto'}`}
+      >
+        <span className="text-ae-ink"><span className="font-semibold text-ae-life">{MSG.SHELL_LIFE}</span> <span className="tabular-nums">{Math.max(0, player.hp || 0)}/{Math.max(1, stats?.maxHp || player.maxHp || 1)}</span></span>
+        <span className="text-ae-ink"><span className="font-semibold text-ae-will">{MSG.SHELL_WILL}</span> <span className="tabular-nums">{Math.max(0, player.mp || 0)}/{Math.max(1, stats?.maxMp || player.maxMp || 1)}</span></span>
+      </div>
+    )}
+  </div>
+);
+
 // cycle 495: 외부 보조 클래스 prop 인터페이스 제거 — GameRoot 1 callsite 전달
 //   0건이라 보간 결과 ''만 추가되는 unreachable. cycle 463/465/466/493 lens 회귀.
 interface StatusBarProps {
@@ -71,6 +107,8 @@ interface StatusBarProps {
   stats?: FullStats | null;
   enemy?: Monster | null;
   enemyHitCrit?: boolean;
+  /** 숲 조각 싸움의 이 차례 — 적 카드가 강타 끊음 · 받아냄 · 쓰러진 동료를 알린다. */
+  enemyEvents?: SliceTurnEvents | null;
   /** `enemy`가 처치 순간의 쓰러진 적이다(게임 필 GF-02 — 전투는 이미 끝났다). */
   enemyDefeated?: boolean;
   onCrystalClick?: (() => void) | null;
@@ -82,7 +120,7 @@ interface StatusBarProps {
   placement?: 'bar' | 'column';
   /**
    * 2026-11 디자인 고도화 A1: `external`이면 적 카드를 여기서 그리지 않는다 — 휴대폰 전투 화면은 가운데 무대(`CombatStage`)가
-   * 같은 적을 크게 그린다. 상태 표시줄은 전투 모드(내 줄 · '전투 중')로 그대로다.
+   * 같은 적과 내 캐릭터를 크게 그린다. 그래서 전투 중 상태 표시줄은 이름 · 레벨 한 줄이다(2026-12 화면 다듬기 묶음 D).
    */
   enemyPlacement?: 'inline' | 'external';
   /** 2026-11 A2: 복원 epoch — 골드 · 경험이 실제로 늘어난 순간에만 `+N`을 띄운다(없으면 띄우지 않는다). */
@@ -94,6 +132,7 @@ const StatusBar = ({
   stats,
   enemy,
   enemyHitCrit,
+  enemyEvents = null,
   enemyDefeated = false,
   onCrystalClick,
   onOpenEquipment,
@@ -111,50 +150,24 @@ const StatusBar = ({
   const shellPlacementClass = isColumn ? 'ae-status-column' : 'pointer-events-none sticky top-0 z-50';
 
   if (enemy) {
+    // 휴대폰(적 · 나는 무대가 그린다)은 바탕 없는 한 줄이고, 적 카드를 함께 드는 배치는 카드다.
+    const isCard = isColumn || enemyPlacement === 'inline';
     return (
       <section
         data-testid="persistent-status-bar"
         data-status-mode="combat"
         data-status-placement={isColumn ? 'column' : 'bar'}
-        className={`aether-status-shell ae-status-shell ${shellPlacementClass} w-full overflow-hidden rounded-ae-lg px-2.5 py-2`}
+        data-status-surface={isCard ? 'card' : 'line'}
+        className={`aether-status-shell ae-status-shell ${shellPlacementClass} w-full rounded-ae-lg ${isCard ? 'overflow-hidden px-2 py-1.5' : 'px-1.5 py-0.5'}`}
       >
-        <div role="region" aria-labelledby={PLAYER_STATUS_HEADING_ID} className={`aether-combat-player-status flex min-h-[44px] items-center gap-2.5 ${isColumn ? 'flex-col text-center' : ''}`}>
-          <h2 id={PLAYER_STATUS_HEADING_ID} className="sr-only">{MSG.A11Y_PLAYER_STATUS_HEADING}</h2>
-          {/* 감사 VD-02: 전투 중에도 내 캐릭터가 보인다 — 모바일은 44px 초상(높이 불변), 데스크톱 열은 큰 초상. */}
-          <PixelCharacterAvatar
-            player={player}
-            size={isColumn ? 'lg' : 'sm'}
-            dataTestId="status-combat-avatar"
-            label={MSG.A11Y_PLAYER_STATUS_HEADING}
-            className={isColumn ? 'shrink-0' : 'ae-status-combat-avatar shrink-0'}
-          />
-          <div className="min-w-0 flex-1">
-            <div className={`flex min-w-0 flex-wrap items-center gap-1.5 ${isColumn ? 'justify-center' : ''}`}>
-              <span className="min-w-0 font-display text-[14px] font-bold text-ae-ink">{player.name}</span>
-              {!enemyDefeated && <SignalBadge tone="danger" size="sm">{MSG.SHELL_IN_COMBAT}</SignalBadge>}
-              <SignalBadge tone="resonance" size="sm">{MSG.SHELL_LEVEL(player.level ?? 1)}</SignalBadge>
-            </div>
-            {/* 전투 중에는 조작판의 생명 · 기력 막대(CombatVitalsStrip — 막대마다 이름과 값을 읽는 meter)가 같은 값을 그리고
-                화면 낭독기에도 알린다 — 여기서는 그리지 않는다(소유자 결정 D9 2026-10-26: 화면 낭독기 전용 사본이 같은 값을
-                두 번 읽혔다). 처치 순간(조작판이 내려간 뒤)에만 다시 보인다. */}
-            {enemyDefeated && (
-              <div
-                data-testid="status-combat-vitals"
-                data-vitals-visible="true"
-                className={`mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-readable text-[11px] ${isColumn ? 'justify-center' : ''}`}
-              >
-                <span className="text-ae-ink"><span className="font-semibold text-ae-life">{MSG.SHELL_LIFE}</span> <span className="font-fira tabular-nums">{Math.max(0, player.hp || 0)}/{Math.max(1, stats?.maxHp || player.maxHp || 1)}</span></span>
-                <span className="text-ae-ink"><span className="font-semibold text-ae-will">{MSG.SHELL_WILL}</span> <span className="font-fira tabular-nums">{Math.max(0, player.mp || 0)}/{Math.max(1, stats?.maxMp || player.maxMp || 1)}</span></span>
-              </div>
-            )}
-          </div>
-        </div>
+        <CombatStatusHead player={player} stats={stats} defeated={enemyDefeated} isColumn={isColumn} />
         {enemyPlacement === 'inline' && (
           <EnemyStatus
             enemy={enemy}
             enemyHitCrit={enemyHitCrit}
             defeated={enemyDefeated}
             intent={enemyDefeated ? null : getEnemyIntent(player, enemy)}
+            events={enemyEvents}
           />
         )}
       </section>
@@ -165,7 +178,7 @@ const StatusBar = ({
     <section
       data-testid="persistent-status-bar"
       data-status-placement={isColumn ? 'column' : 'bar'}
-      className={`aether-status-shell ae-status-shell ${shellPlacementClass} w-full overflow-hidden rounded-ae-lg ${isColumn ? 'px-4 py-4' : 'px-2.5 py-2'}`}
+      className={`aether-status-shell ae-status-shell ${shellPlacementClass} w-full overflow-hidden rounded-ae-lg ${isColumn ? 'px-3.5 py-3.5' : 'px-2 py-1.5'}`}
     >
       <div className={`flex gap-2.5 ${isColumn ? 'flex-col items-center text-center' : 'items-start'}`}>
         <PixelCharacterAvatar
@@ -187,13 +200,13 @@ const StatusBar = ({
                   모자라면 그때 이름이 줄어든다(레벨 · 골드는 줄지 않는다). */}
               <span className={`${isColumn ? 'text-[17px]' : 'min-w-0 max-w-[6.5rem] truncate text-[15px]'} font-display font-bold leading-tight text-ae-ink`}>{player.name}</span>
               <span className={`min-w-0 text-[11px] text-ae-ink-2 ${isColumn ? '' : 'shrink-[100] truncate'}`}>{player.job}</span>
-              <span className="shrink-0 font-fira text-[11px] tabular-nums text-ae-exp">{MSG.SHELL_LEVEL(player.level ?? 1)}</span>
+              <span className="shrink-0 text-[11px] tabular-nums text-ae-exp">{MSG.SHELL_LEVEL(player.level ?? 1)}</span>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
               <div className="flex items-center gap-2 text-right">
                 <span className="relative whitespace-nowrap">
                   {presentationEpoch !== undefined && <GainFloat value={player.gold || 0} epoch={presentationEpoch} testId="status-gold-gain" className="text-ae-gold-text" />}
-                  <span className="font-fira text-[13px] font-semibold tabular-nums text-ae-gold-text">{player.gold}</span>
+                  <span className="text-[13px] font-semibold tabular-nums text-ae-gold-text">{player.gold}</span>
                   <span className="ml-0.5 font-readable text-[11px] text-ae-ink-2">{MSG.SHELL_GOLD_UNIT}</span>
                 </span>
                 {/* 2026-10 통합 감사(town-nav A11Y-05): 크리스탈은 에테르 교환소를 여는 단추다 — 이름 · 키보드 · 44px 누름 칸.
@@ -204,14 +217,14 @@ const StatusBar = ({
                     data-testid="status-crystal"
                     aria-label={MSG.STATUS_CRYSTAL_ARIA(player.premiumCurrency || 0)}
                     onClick={onCrystalClick}
-                    className="ae-status-crystal pointer-events-auto -my-[15.5px] flex min-h-11 min-w-11 items-center justify-end gap-1 font-fira text-[11px] font-bold leading-none tabular-nums text-ae-ether-hi"
+                    className="ae-status-crystal pointer-events-auto -my-[15.5px] flex min-h-11 min-w-11 items-center justify-end gap-1 text-[11px] font-bold leading-none tabular-nums text-ae-ether-hi"
                   >
-                    <Gem size={13} aria-hidden="true" />
+                    <PixelIcon name="gem" />
                     <span aria-hidden="true">{player.premiumCurrency}</span>
                   </button>
                 ) : (
-                  <span data-testid="status-crystal-passive" className="inline-flex items-center gap-1 font-fira text-[11px] font-bold leading-none tabular-nums text-ae-ether-hi">
-                    <Gem size={13} aria-hidden="true" />
+                  <span data-testid="status-crystal-passive" className="inline-flex items-center gap-1 text-[11px] font-bold leading-none tabular-nums text-ae-ether-hi">
+                    <PixelIcon name="gem" />
                     {player.premiumCurrency}
                   </span>
                 ))}
@@ -222,7 +235,7 @@ const StatusBar = ({
               칩이 셋(보스 접근 · 연속 처치 · 상태이상)이면 좁은 폭에서 칩이 다음 줄로 넘어간다 — 칩 여백은 좁게 둔다(글자는 11px 그대로).
               위치 표시 핀은 줄 바깥 장식이다(줄의 맨 앞은 언제나 위치 글자). */}
           <div className={`mt-1 flex min-w-0 items-start gap-1 ${isColumn ? 'justify-center' : ''}`}>
-            <MapPin size={12} aria-hidden="true" className="mt-[2px] shrink-0" style={{ color: 'var(--region-accent)' }} />
+            <PixelIcon name="pinSmall" className="mt-[2px] shrink-0" style={{ color: 'var(--region-accent)' }} />
             <div data-testid="status-context-line" className={`flex min-h-[18px] min-w-0 flex-wrap items-center gap-x-1 gap-y-1 ${isColumn ? 'justify-center' : ''}`}>
                 <span data-testid="status-location" className="min-w-0 font-readable text-[11px] font-semibold leading-tight" style={{ color: 'var(--region-accent)' }}>
                   {getVisibleLocationName(player, player.loc)}
@@ -231,13 +244,13 @@ const StatusBar = ({
                   <span
                     key={chip.id}
                     data-testid={`status-${chip.id}-chip`}
-                    className={`ae-chip ${chip.tone === 'warning' ? 'ae-chip-gold' : 'ae-chip-ether'} ae-status-chip shrink-0 font-fira tabular-nums`}
+                    className={`ae-chip ${chip.tone === 'warning' ? 'ae-chip-gold' : 'ae-chip-ether'} ae-status-chip shrink-0 tabular-nums`}
                   >
                     {chip.label}
                   </span>
                 ))}
                 {(player.killStreak || 0) >= 3 && (
-                  <span className="ae-chip ae-chip-gold ae-status-chip shrink-0 font-fira tabular-nums">{MSG.SHELL_KILL_STREAK(player.killStreak || 0)}</span>
+                  <span className="ae-chip ae-chip-gold ae-status-chip shrink-0 tabular-nums">{MSG.SHELL_KILL_STREAK(player.killStreak || 0)}</span>
                 )}
                 {/* cycle 111: 활성 디버프 chip — 전투 로그에만 나오고 스크롤되어 사라지던 상태이상을 상시 표시.
                     위험 톤 하나로 통합(모든 상태이상이 플레이어에게 부정적이다). */}
@@ -252,7 +265,7 @@ const StatusBar = ({
                     <span
                       data-testid="status-debuff-chip"
                       data-debuff-count={debuffs.length}
-                      className="ae-chip ae-chip-threat ae-status-chip shrink-0 font-fira tabular-nums"
+                      className="ae-chip ae-chip-threat ae-status-chip shrink-0 tabular-nums"
                       aria-label={MSG.STATUS_AILMENT_ARIA(debuffs.length, debuffs.map((d) => DEBUFF_LABELS[d] || d).join(', '))}
                     >
                       {headLabel}{showCount ? ` +${debuffs.length - 1}` : ''}

@@ -186,7 +186,13 @@ async function markAndDomClick(locator, markName) {
   }, { markName });
 }
 
+// 걷는 마을(2026-12, 기본 화면)은 지도 묶음의 바로 가기에, 옛 화면은 접히는 시설 묶음에 상점 단추가 있다
 async function revealTownMarket(page) {
+  const mapMenu = page.locator('[data-world-command="map"]');
+  if (await mapMenu.count()) {
+    await mapMenu.click();
+    return;
+  }
   const facilities = page.locator('[data-testid="control-town-facilities"]');
   if (await facilities.count() && !await facilities.getAttribute('open')) {
     await facilities.locator('summary').click();

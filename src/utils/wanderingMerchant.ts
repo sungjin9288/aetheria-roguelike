@@ -4,6 +4,7 @@ import { MSG } from '../data/messages.js';
 import { getNextBagRecipe } from '../data/bagRecipes.js';
 import { isSignatureItem } from '../data/signatureItems.js';
 import type { GameMap, Item, Player, WanderingMerchantOffer, WanderingMerchantVisit } from '../types/index.js';
+import { isMerchantInvited } from '../systems/townMeal.js';
 import { createSeededRandom, type RandomSource } from './seededRandom.js';
 import { getShopMaxTier } from './shopRotation.js';
 
@@ -40,9 +41,9 @@ export const getMerchantRoll = (player: Player | null | undefined, loc: string):
     hashKey(`merchant:${exploreCount(player)}:${loc}`) / UINT32
 );
 
-/** 이번 탐험에 행상인을 만나는가. 난수 원천을 받지 않는다 — 판정이 탐험 난수열을 건드리지 않는다는 것이 계약이다. */
+/** 이번 탐험에 행상인을 만나는가 — 오아시스의 대추야자 절임을 먹은 지도에서는 한 번 꼭 온다(`isMerchantInvited`). 난수 원천을 받지 않는다 — 판정이 탐험 난수열을 건드리지 않는다는 것이 계약이다. */
 export const shouldMeetMerchant = (player: Player | null | undefined, mapData: GameMap | null | undefined, loc: string): boolean => (
-    canMeetMerchantIn(mapData) && getMerchantRoll(player, loc) < BALANCE.WANDERING_MERCHANT_CHANCE
+    canMeetMerchantIn(mapData) && (isMerchantInvited(player) || getMerchantRoll(player, loc) < BALANCE.WANDERING_MERCHANT_CHANCE)
 );
 
 const isEquipment = (item: Item): boolean => item.type === 'weapon' || item.type === 'armor' || item.type === 'shield';
@@ -159,6 +160,7 @@ export const buildMerchantEvent = (stock: readonly WanderingMerchantOffer[]) => 
 export const startMerchantVisit = (player: Player, loc: string, stock: WanderingMerchantOffer[]): Player => ({
     ...player,
     merchantVisit: { loc, stock },
+    ...(player.meal && isMerchantInvited(player) ? { meal: { ...player.meal, met: true as const } } : {}),
 });
 
 /** 지금 유효한 만남 — 만난 그 지역에 있을 때만이다(떠나면 행상인도 없다). */
